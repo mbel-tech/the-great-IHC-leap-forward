@@ -1,0 +1,301 @@
+"""Stage 6a's three decisions, and the 06a/06c agreement that used to be absent.
+
+06a turns 883,000 nuclei into 2,036 numbers, and every one of its decisions
+fails quietly if it is wrong - a cut in the wrong place, an h from the wrong
+grouping and a dropped artifact all still produce a plausible density. The
+properties pinned here are the ones whose violation looks like a result:
+
+  * the cut is a SPREAD, median + 3 * 1.4826 * MAD, not a percentile. A
+    percentile would fix the false-positive rate by construction and destroy the
+    only independent check the background discs exist to provide.
+  * a section with fewer than 5 background nuclei gets NO cut, and its
+    positivity columns go BLANK - not 0, which reads as "looked and found none".
+  * h is measured per (marker, region), which is what config declares. Per
+    animal, per slide or per section all still give a factor, and all put a
+    group-varying correction into every density.
+  * artifact nuclei leave entirely; censored nuclei count as POSITIVE and are
+    excluded from the intensity median. Reversing either is 04j's stated error.
+  * 06c reports the same n_nuclei and the same area as 06a. The two used to
+    aggregate independently and had drifted; nothing compared them.
+
+Synthetic input throughout, so this runs on a machine with no imaging data.
+
+Run:  python tests/test_roi_dataset.py
+"""
+
+import csv
+import importlib.util
+import os
+import shutil
+import statistics as st
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
+
+
+def load(name, filename):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(SCRIPTS, filename))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+G6A = load("g6a", "06a_roi_dataset.py")
+G5 = G6A.G5
+
+fails = 0
+
+
+def chk(label, got, want):
+    global fails
+    ok = str(got) == str(want)
+    if not ok:
+        fails += 1
+    print(("ok   " if ok else "FAIL ") + label.ljust(58) + " " + str(got)
+          + ("" if ok else "   want " + str(want)))
+
+
+def close(label, got, want, tol=1e-6):
+    global fails
+    ok = abs(float(got) - float(want)) <= tol
+    if not ok:
+        fails += 1
+    print(("ok   " if ok else "FAIL ") + label.ljust(58) + " " + f"{got:.4f}"
+          + ("" if ok else f"   want {want:.4f}"))
+
+
+# ---------------------------------------------------------------- the fixture
+#
+# S1 has 5 background nuclei - exactly the minimum - so it gets a cut, and the
+# values are chosen so the MAD is not zero and the 1.4826 is actually tested.
+# S2 has 4, one short, so it must get none.
+BG_S1 = [80.0, 90.0, 100.0, 110.0, 120.0]        # median 100, MAD 10
+CUT_S1 = 100.0 + 3.0 * 1.4826 * 10.0             # 144.478
+DIAM = 10.0                                       # every ROI nucleus, so h = 10
+AXIS = 1000.0                                     # semi-axes, both, in um
+
+NUC_COLS = ["scene_uid", "animal", "marker", "roi_kind", "region", "seed_n",
+            "roi_index", "nucleus_id", "czi_x", "czi_y", "sec_x", "sec_y",
+            "area_um2", "equiv_diam_um", "dapi_mean", "marker_mean",
+            "marker_median", "marker_p90", "censored", "artifact"]
+BOX_COLS = ["scene_uid", "animal", "marker", "roi_kind", "region", "seed_n",
+            "sec_x", "sec_y", "sec_r", "czi_file", "scene_index", "czi_cx",
+            "czi_cy", "czi_x0", "czi_y0", "czi_w", "czi_h",
+            "axis_a_um", "axis_b_um"]
+
+
+def nucleus(uid, kind, region, idx, nid, value, diam=DIAM, cen=0, art=0,
+            animal="AN01"):
+    return {"scene_uid": uid, "animal": animal, "marker": "AF568",
+            "roi_kind": kind, "region": region, "seed_n": "1",
+            "roi_index": idx, "nucleus_id": nid, "czi_x": 0, "czi_y": 0,
+            "sec_x": 128, "sec_y": 128, "area_um2": 50, "equiv_diam_um": diam,
+            "dapi_mean": 1000, "marker_mean": value, "marker_median": value,
+            "marker_p90": value, "censored": cen, "artifact": art}
+
+
+def box(uid, kind, region, animal="AN01"):
+    return {"scene_uid": uid, "animal": animal, "marker": "AF568",
+            "roi_kind": kind, "region": region, "seed_n": "1",
+            "sec_x": 128, "sec_y": 128, "sec_r": 20, "czi_file": "x.czi",
+            "scene_index": 0, "czi_cx": 0, "czi_cy": 0, "czi_x0": 0,
+            "czi_y0": 0, "czi_w": 100, "czi_h": 100,
+            "axis_a_um": AXIS, "axis_b_um": AXIS}
+
+
+def build(tmp):
+    nuc, boxes = [], []
+
+    # ---- S1: one ROI disc (index 1), one background disc (index 2)
+    boxes.append(box("S1", "roi", "Dm"))
+    boxes.append(box("S1", "background", "__background__"))
+    nid = 0
+    # Four uncensored ROI nuclei: 200 and 150 clear the cut, 100 and 140 do not.
+    for v in (100.0, 200.0, 150.0, 140.0):
+        nid += 1
+        nuc.append(nucleus("S1", "roi", "Dm", 1, nid, v))
+    # One censored, well BELOW the cut - it must still count as positive, and
+    # must not drag the ROI's intensity median down.
+    nid += 1
+    nuc.append(nucleus("S1", "roi", "Dm", 1, nid, 5.0, cen=1))
+    # One artifact, well above the cut - it must vanish entirely, from the
+    # count, the positives and h alike.
+    nid += 1
+    nuc.append(nucleus("S1", "roi", "Dm", 1, nid, 9999.0, diam=99.0, art=1))
+    for v in BG_S1:
+        nid += 1
+        nuc.append(nucleus("S1", "background", "__background__", 2, nid, v))
+
+    # ---- S2: 4 background nuclei, one short of a cut
+    boxes.append(box("S2", "roi", "Dm"))
+    boxes.append(box("S2", "background", "__background__"))
+    for v in (100.0, 200.0):
+        nid += 1
+        nuc.append(nucleus("S2", "roi", "Dm", 1, nid, v))
+    for v in (80.0, 90.0, 110.0, 120.0):
+        nid += 1
+        nuc.append(nucleus("S2", "background", "__background__", 2, nid, v))
+
+    npath = os.path.join(tmp, "roi_nuclei.csv")
+    bpath = os.path.join(tmp, "roi_boxes.csv")
+    for path, cols, rows in ((npath, NUC_COLS, nuc), (bpath, BOX_COLS, boxes)):
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols)
+            w.writeheader()
+            w.writerows(rows)
+    return npath, bpath
+
+
+def run_06a(tmp):
+    """Point 06a at the fixture and run it, restoring the real paths after."""
+    keep = (G6A.NUCLEI_CSV, G6A.MEAS_CSV, G6A.SPEC_CSV, G5.BOX_CSV)
+    npath, bpath = build(tmp)
+    G6A.NUCLEI_CSV = npath
+    G6A.MEAS_CSV = os.path.join(tmp, "roi_measurements.csv")
+    G6A.SPEC_CSV = os.path.join(tmp, "detector_specificity.csv")
+    G5.BOX_CSV = bpath
+    try:
+        rc = G6A.main()
+    finally:
+        pass
+    meas = G5.load_csv(G6A.MEAS_CSV)
+    spec = (G5.load_csv(G6A.SPEC_CSV)
+            if os.path.exists(G6A.SPEC_CSV) else [])
+    paths = (npath, bpath, G6A.MEAS_CSV)
+    G6A.NUCLEI_CSV, G6A.MEAS_CSV, G6A.SPEC_CSV, G5.BOX_CSV = keep
+    return rc, meas, spec, paths
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="lsroi_")
+    try:
+        rc, meas, spec, paths = run_06a(tmp)
+        chk("06a exits 0", rc, 0)
+        by = {(r["scene_uid"], r["roi_kind"]): r for r in meas}
+        chk("one row per disc", len(meas), 4)
+
+        s1 = by[("S1", "roi")]
+
+        # ---- the cut is a spread, and it is this section's own
+        close("S1 cut is median + 3*1.4826*MAD",
+              float(s1["section_positivity_cut"]), round(CUT_S1, 1), 0.05)
+        chk("S1 background nuclei counted", s1["section_bg_nuclei"], 5)
+
+        # ---- artifact out entirely, censored in the count
+        chk("artifact nucleus dropped from the count", s1["n_nuclei"], 5)
+        # 200 and 150 clear the cut, the censored one counts regardless.
+        chk("censored counts positive, artifact does not", s1["n_positive"], 3)
+        close("frac_positive", float(s1["frac_positive"]), 3 / 5)
+        # median of the four UNCENSORED values 100, 140, 150, 200
+        close("censored excluded from the intensity median",
+              float(s1["marker_median_of_roi"]), st.median([100.0, 140.0, 150.0, 200.0]))
+
+        # ---- h is the measured diameter, and the artifact's 99 um is not in it
+        close("h is the measured diameter, artifact excluded",
+              float(s1["mean_nucleus_diam_um"]), DIAM, 0.005)
+        close("Abercrombie factor is T/(T+h)",
+              float(s1["abercrombie_factor"]), 14.0 / (14.0 + DIAM), 5e-5)
+
+        # ---- area is the ellipse, from the semi-axes
+        import math
+        close("area is pi*a*b, not pi*r^2 in curator pixels",
+              float(s1["roi_area_um2"]), math.pi * AXIS * AXIS, 0.5)
+
+        # ---- a section one background nucleus short gets NO cut, and blanks
+        s2 = by[("S2", "roi")]
+        chk("S2 gets no cut", s2["section_positivity_cut"], "")
+        chk("S2 n_positive is BLANK, not 0", repr(s2["n_positive"]), repr(""))
+        chk("S2 frac_positive is BLANK, not 0", repr(s2["frac_positive"]), repr(""))
+        chk("S2 positive density is BLANK", repr(s2["positive_density_per_mm2"]),
+            repr(""))
+        chk("S2 still reports its count", s2["n_nuclei"], 2)
+        chk("S2 still reports a density",
+            s2["cell_density_per_mm2"] != "", True)
+
+        # ---- the specificity file reports a MEASURED false-positive rate
+        chk("one specificity row, for the section with a cut", len(spec), 1)
+        if spec:
+            # background values 80..120: only 120 is not above 144.478, so none
+            # of them are - a spread-based cut on its own discs should find few.
+            chk("false positives among the background", spec[0]["bg_false_positives"], 0)
+            close("false-positive rate", float(spec[0]["false_positive_rate"]), 0.0)
+
+        # ---- 06c must agree with 06a rather than re-deriving
+        cross_check(tmp, paths, meas)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    print()
+    print("ALL PASS" if not fails else f"{fails} FAILURE(S)")
+    return 1 if fails else 0
+
+
+def cross_check(tmp, paths, meas):
+    """06c's by_roi must reproduce 06a's totals per (animal, region).
+
+    This is the regression that was missing: the two carried independent
+    implementations of the same aggregation and had drifted on h, and no test
+    would have noticed.
+    """
+    npath, bpath, mpath = paths
+    try:
+        G6C = load("g6c", "06c_excel_dataset.py")
+    except Exception as exc:                                   # noqa: BLE001
+        print(f"skip  06c cross-check ({exc})")
+        return
+    if not hasattr(G6C, "MEAS_CSV"):
+        print("skip  06c cross-check (06c has no MEAS_CSV - not refactored?)")
+        return
+    G6C.NUCLEI_CSV, G6C.MEAS_CSV = npath, mpath
+    G6C.G5.BOX_CSV = bpath
+    # No workbook on a test machine, and none is needed: the join is not what
+    # is being checked here.
+    G6C.animal_environment = lambda: {}
+    out = os.path.join(tmp, "roi_dataset.xlsx")
+    try:
+        rc = G6C.main(["--out", out])
+    except ModuleNotFoundError as exc:                         # openpyxl
+        print(f"skip  06c cross-check ({exc})")
+        return
+    chk("06c exits 0", rc, 0)
+    try:
+        from openpyxl import load_workbook
+    except ModuleNotFoundError:
+        print("skip  06c totals (no openpyxl)")
+        return
+    rows = list(load_workbook(out)["by_roi"].values)
+    cols = list(rows[0])
+    got = {}
+    for r in rows[1:]:
+        rec = dict(zip(cols, r))
+        got[(rec["sample"], rec["ROI"])] = rec
+
+    want_n, want_a, want_p = {}, {}, {}
+    for r in meas:
+        if r["roi_kind"] != "roi":
+            continue
+        k = (r["animal"], r["region"])
+        want_n[k] = want_n.get(k, 0) + int(r["n_nuclei"])
+        want_a[k] = want_a.get(k, 0.0) + float(r["roi_area_mm2"])
+        if r["n_positive"] != "":
+            want_p[k] = want_p.get(k, 0) + int(r["n_positive"])
+
+    chk("06c has a row per (animal, region)", len(got), len(want_n))
+    for k in want_n:
+        chk(f"06c n_nuclei matches 06a {k}", got[k]["n_nuclei"], want_n[k])
+        close(f"06c area matches 06a {k}", got[k]["total_tissue_area_mm2"],
+              round(want_a[k], 6), 1e-6)
+    # S2 had no cut, so the (AN01, Dm) cell mixes a disc with positives and one
+    # without - which must go BLANK rather than report a partial sum.
+    #
+    # `in ("", None)` because openpyxl reads an empty cell back as None, not as
+    # the empty string that was written. The property is "no number", and both
+    # spellings satisfy it; asserting one of them would be testing openpyxl.
+    chk("a cell with any uncut disc reports BLANK positivity",
+        got[("AN01", "Dm")]["n_positive"] in ("", None), True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

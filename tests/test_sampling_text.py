@@ -73,5 +73,50 @@ for bad in ("", "hello", "ID\tGroup\n"):
 
 chk("an .xlsx is not a text table", S.is_text("D:/x/sampling.xlsx"), False)
 
+# ---- one sheet row is one animal -------------------------------------------
+# By number, AN1 and AN01 are both row "1", and AN14 and AN14b both row "22".
+# Only an animal on two rows used to be refused, so 06b wrote one row's group
+# for two animals and exited 0. A row matched by two animals is the same
+# mistake the other way round, and is refused the same way, naming both.
+H = ["Fish", "Group"]
+R = [{0: "1", 1: "control"}, {0: "22", 1: "exercise"}, {0: "5", 1: "control"}]
+m = {"id_column": "Fish", "group_columns": ["Group"], "match": "number"}
+j = S.join(["AN1", "AN01", "AN14", "AN14b", "AN5"], H, R, m)
+chk("a row two animals match is named, with both animals",
+    j.get("shared"), [("1", ["AN01", "AN1"]), ("22", ["AN14", "AN14b"])])
+chk("...neither of them is joined to it", sorted(j["meta"]), ["AN5"])
+chk("...and neither is called missing", j["missing"], [])
+# With more columns than the ID and the group, the other columns are carried
+# under their own names beside a refused row (the refusal once reused the
+# column-name table for its animals: IndexError, or a column called "AN1").
+H3 = ["Fish", "Group", "Tank", "Sex"]
+R3 = [{0: "1", 1: "control", 2: "305", 3: "F"}, {0: "5", 1: "exercise", 2: "303", 3: "M"}]
+j = S.join(["AN1", "AN01", "AN5"], H3, R3, m)
+chk("a refused row leaves the other columns carried by name",
+    (j["shared"], {k: v for k, v in j["meta"]["AN5"].items() if k not in S.RESERVED}),
+    ([("1", ["AN01", "AN1"])], {"group": "exercise", "tank": "303", "sex": "M"}))
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "s.tsv")
+    S.write_text(path, [dict(enumerate(H))] + R)
+    rep = S.check(path, {"AN1": 1, "AN01": 1, "AN5": 1}, m)
+    chk("check: the shared row is reported, not matched",
+        (rep.get("shared"), sorted(rep["matched"])), ([("1", ["AN01", "AN1"])], ["AN5"]))
+    chk("check: the words name both animals",
+        any("AN1" in ln and "AN01" in ln for ln in S.words(rep)), True)
+# A cell with two numbers in it is not one number: "Tank 3 fish 1" is not 31.
+found, _rule, _dup = S.match_ids(["Tank 3 fish 1", "7"], ["AN19", "AN7"], "number")
+chk("a cell that is not a single number is not read as one", found, {"AN7": 1})
+
+# ---- a fill rule's `is` -----------------------------------------------------
+# A string is one value. Iterated, "303" was the set {"3", "0"}: tank 3 filled
+# and tank 303 did not.
+H = ["Fish", "Group", "Tank"]
+R = [{0: "1", 2: "3"}, {0: "2", 2: "303"}]
+m = {"id_column": "Fish", "group_columns": ["Group"], "match": "number",
+     "fill": [{"when": "Tank", "is": "303", "set": "Group", "to": "exercise"}]}
+j = S.join(["AN1", "AN2"], H, R, m)
+chk("a string `is` is that one value",
+    {a: x["treatment"] for a, x in j["meta"].items()}, {"AN1": "", "AN2": "exercise"})
+
 print("\n" + ("ALL PASS" if not fails else f"{fails} FAILED"))
 raise SystemExit(1 if fails else 0)

@@ -34,7 +34,7 @@ VERSION = 1
 NEVER = ("project", "curation", "schema_version")
 #: Blocks a stage writes; carrying them would claim a run that did not happen here.
 STAGE_WRITTEN = LP.STAGE_WRITTEN
-GROUP_KEYS = ("groups",)
+GROUP_KEYS = ("groups", "shotgun")
 #: settings.json entries that describe this machine, not a preference.
 APP_MACHINE = ("schema_version", "recent_projects", "recent", "last_project",
                "active_study", "studies_dir")

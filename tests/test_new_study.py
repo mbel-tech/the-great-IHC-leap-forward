@@ -219,34 +219,118 @@ try:
 finally:
     SMD.SlideManifestDialog.exec = _mexec
 
-print("--- Set up > Slides: load the groups for Shotgun ---")
-chk("blind until asked: no groups in the study", project.get("groups.by_animal") or {}, {})
-chk("...and Remove is off", s.clear_groups_btn.isEnabled(), False)
+print("--- Set up > Slides: the Shotgun groups ---")
+import ls_sampling as SAMPLING                                  # noqa: E402
 from PySide6.QtWidgets import QMessageBox                       # noqa: E402
 _q = QMessageBox.question
-QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
-try:
-    s.groups_btn.click()
+# The window is modal and takes no close for an answer, so the suite answers it
+# through the screen's own seam: `_asked` is every window opened, `_answer` what
+# the person does in it.
+_asked = []
+_answer = {"do": lambda dlg: dlg.use()}
+
+
+def _answering(dlg):
+    _asked.append(dlg)
+    _answer["do"](dlg)
+    return dlg.choice()
+
+
+s._shotgun_answer = _answering
+
+
+def _wait_check():
     end = time.monotonic() + 20
     while s.workbook_check.busy and time.monotonic() < end:
         app.processEvents()
         time.sleep(0.005)
     app.processEvents()
-finally:
-    QMessageBox.question = _q
-chk("Load keeps each fish's group for the deck", project.get("groups.by_animal"),
+
+
+chk("blind until asked: no groups in the study", project.get("groups.by_animal") or {}, {})
+chk("...and the question has never been put", SAMPLING.shotgun_state(project.cfg), "unasked")
+chk("...and Remove is off", s.clear_groups_btn.isEnabled(), False)
+chk("the button names what it asks", s.groups_btn.text(), "Shotgun groups…")
+s.groups_btn.click()
+_wait_check()
+chk("the button opens the question", len(_asked), 1)
+chk("...which cannot be closed unanswered the first time", _asked[0].may_cancel, False)
+chk("...offering the sheet's treatment column", list(_asked[0].columns), ["treatment"])
+chk("...with counts, never which fish", _asked[0].columns["treatment"], {"control": 1})
+chk("choosing keeps the study's whole key, as Load did", project.get("groups.by_animal"),
     {"LS22": "control"})
-chk("...and the order the deck draws them in", project.get("groups.order"), ["control"])
+chk("...and its order", project.get("groups.order"), ["control"])
+chk("...and the deck's own choice beside it", project.get("shotgun"),
+    {"use": True, "column": "treatment", "order": ["control"],
+     "by_animal": {"LS22": "control"}})
 chk("...recorded by name only, never by value",
-    [d for d in project.block.get("decisions", []) if d["key"].startswith("groups.")
+    [d for d in project.block.get("decisions", [])
+     if (d["key"].startswith("groups.") or d["key"].startswith("shotgun."))
      and ("to" in d or "from" in d)], [])
 chk("...the screen gives counts, not which fish",
     "control 1 animals" in s.groups_line.text() and "LS22" not in s.groups_line.text(), True)
+chk("...and names the column", "'treatment'" in s.groups_line.text(), True)
 chk("...and Remove turns on", s.clear_groups_btn.isEnabled(), True)
+s.groups_btn.click()
+_wait_check()
+chk("asked again, a study that has answered may cancel", _asked[-1].may_cancel, True)
 s.clear_groups_btn.click()
 chk("Remove makes the study blind again",
     (project.get("groups.by_animal"), project.get("groups.order")), ({}, []))
-chk("...and says so", "blind" in s.groups_line.text(), True)
+chk("...and is kept as the answer, so the study is not asked again",
+    SAMPLING.shotgun_state(project.cfg), "off")
+chk("...with none of the deck's groups left behind",
+    (project.get("shotgun.order"), project.get("shotgun.by_animal")), ([], {}))
+chk("...and says so", "not using Shotgun" in s.groups_line.text()
+    and "blind" in s.groups_line.text(), True)
+
+# "I am not using Shotgun": recorded, nothing loaded.
+del project.cfg["shotgun"]
+_answer["do"] = lambda dlg: dlg.decline()
+s.groups_btn.click()
+_wait_check()
+chk("declining loads nothing", project.get("groups.by_animal") or {}, {})
+chk("...and is remembered", project.get("shotgun"), {"use": False})
+
+# A study opened: asked once if it never was, and only if someone is looking.
+del project.cfg["shotgun"]
+_asked.clear()
+_answer["do"] = lambda dlg: dlg.use()
+s.offer_shotgun()
+_wait_check()
+chk("a study opened with no window on screen is not asked", len(_asked), 0)
+w.show()
+app.processEvents()
+s.offer_shotgun()
+_wait_check()
+chk("a study from before the question is asked on opening", len(_asked), 1)
+chk("...and has to answer", _asked[0].may_cancel, False)
+chk("...and its answer is kept", SAMPLING.shotgun_state(project.cfg), "on")
+s.offer_shotgun()
+_wait_check()
+chk("...so it is not asked a second time", len(_asked), 1)
+# A copy shared as blinded: the answer travelled, the groups did not.
+project.set("shotgun.by_animal", {}, by="test")
+project.set("shotgun.order", [], by="test")
+chk("a blinded copy arrives wanting Shotgun with no groups",
+    SAMPLING.shotgun_state(project.cfg), "empty")
+s.offer_shotgun()
+_wait_check()
+chk("...and is asked for them", len(_asked), 2)
+# No workbook to read here: nothing can be asked, so the line says what to do.
+del project.cfg["shotgun"]
+_was = s.workbook_field.value()
+s.workbook_field.setValue(os.path.join(STUDY.root, "gone.xlsx"))
+s.offer_shotgun()
+_wait_check()
+chk("with no workbook here, nothing is asked", len(_asked), 2)
+chk("...and the groups line says why and what to press",
+    "could not be read here" in s.groups_line.text()
+    and "Shotgun groups…" in s.groups_line.text(), True)
+chk("...leaving the question open", SAMPLING.shotgun_state(project.cfg), "unasked")
+s.workbook_field.setValue(_was)
+w.hide()
+s.clear_groups_btn.click()
 
 print("--- Set up > Slides: Match the sheet ---")
 import sheet_match as SM                                         # noqa: E402
@@ -283,6 +367,8 @@ def _save(self):
 
 
 SM.SheetMatchDialog.exec = _save
+_asked.clear()
+_answer["do"] = lambda dlg: dlg.decline()
 try:
     s.workbook_field.setValue(other)
     s.workbook_field.valueChanged.emit(other)
@@ -294,6 +380,8 @@ try:
     app.processEvents()
 finally:
     SM.SheetMatchDialog.exec = _exec
+chk("matching the sheet is followed by the Shotgun question", len(_asked), 1)
+chk("...about the column just chosen", list(_asked[0].columns) if _asked else None, ["Diet"])
 chk("Save keeps the choice in the study", (project.get("sampling") or {}).get("group_columns"),
     ["Diet"])
 chk("...and the workbook is checked with it", "1 of 1 animals" in s.workbook_line.text(), True)
@@ -378,16 +466,118 @@ _dup["duplicate"] = ["LS7"]
 s._workbook_checked(_dup)
 chk("...and so is an animal on two rows", SC.COLOUR["failed"] in s.workbook_line.styleSheet(),
     True)
-_told = []
-QMessageBox.question = staticmethod(
-    lambda _p, _t, text, *a, **k: (_told.append(text), QMessageBox.No)[1])
+_asked.clear()
+_answer["do"] = lambda dlg: dlg.decline()
+s._ask_shotgun(_rep)
+_told = _asked[0].left_out.text() if _asked else ""
+chk("Shotgun groups: the shared animals are listed as left out",
+    "skips them" in _told and "LS01" in _told and "LS1" in _told, True)
+
+print("--- the Shotgun question, from the places a study is really opened ---")
+import copy as _copy                                            # noqa: E402
+s.workbook_field.setValue(good)
+s.workbook_field.valueChanged.emit(good)
+project.set("sampling", None, by="test")
+project.cfg.pop("shotgun", None)
+_asked.clear()
+_answer["do"] = lambda dlg: dlg.decline()
+w.show()
+app.processEvents()
+
+
+def _pump(seconds=20):
+    """Let the queued question run: the single-shot, then the check off the thread."""
+    app.processEvents()
+    end = time.monotonic() + seconds
+    while s.workbook_check.busy and time.monotonic() < end:
+        app.processEvents()
+        time.sleep(0.005)
+    app.processEvents()
+
+
+# A different study becoming the open one goes through _project_opened.
+w._project_opened(w.config_path, again=True)
+s._shotgun_answer = _answering          # the reload rebuilt nothing; keep the seam
+_pump()
+chk("opening a study asks the question (the hook in _project_opened)", len(_asked), 1)
+chk("...once: the answer is kept", SAMPLING.shotgun_state(s.session.project.cfg), "off")
+project = s.session.project
+# The tutorial's study has a workbook; a window that will not close must not sit on it.
+project.cfg.pop("shotgun", None)
+w.tutorial = object()
+w._offer_shotgun()
+_pump(2)
+chk("not while the tutorial runs", len(_asked), 1)
+w.tutorial = None
+# Nor while a stage is running: an answer changes the study it was started on.
+w._thread = object()
+w._offer_shotgun()
+_pump(2)
+chk("not while a stage is running", len(_asked), 1)
+w._thread = None
+w._offer_shotgun()
+_pump()
+chk("...and then it is", len(_asked), 2)
+
+# A key that is already there is not replaced: it may hold entries typed by hand
+# for animals the sheet cannot resolve, and this window is forced on every study.
+project.cfg.pop("shotgun", None)
+project.set("groups.order", ["control", "kept"], by="test")
+project.set("groups.by_animal", {"LS22": "control", "LS900": "kept"}, by="test")
+_answer["do"] = lambda dlg: dlg.use()
+w._offer_shotgun()
+_pump()
+chk("choosing groups keeps a treatment key that was already there",
+    project.get("groups.by_animal"), {"LS22": "control", "LS900": "kept"})
+chk("...and its order", project.get("groups.order"), ["control", "kept"])
+chk("...while the deck gets its own choice from the sheet",
+    project.get("shotgun.by_animal"), {"LS22": "control"})
+
+# A study with no workbook at all has nothing to be told, however often it opens.
+project.cfg.pop("shotgun", None)
+project.set("groups.order", [], by="test")
+project.set("groups.by_animal", {}, by="test")
+s.workbook_field.setValue("")
+project.set_stage_options("join_sampling", {})
+_asked.clear()
+s.workbook_line.setText("")
+s.workbook_line.setStyleSheet(SC.QUIET)
+_logged = []
+s.logged.connect(_logged.append)
+w._offer_shotgun()
+_pump()
+chk("a study with no workbook is not asked", len(_asked), 0)
+chk("...and opening it says nothing about the workbook: no red line, no log entry",
+    (s.workbook_line.text(), [m for m in _logged if "workbook" in m]), ("", []))
+chk("...and its groups line is the ordinary one, not a complaint",
+    ("could not be read" in s.groups_line.text(),
+     SC.COLOUR["failed"] in s.groups_line.styleSheet()), (False, False))
+# One that named a workbook this machine cannot find is told, quietly.
+s.workbook_field.setValue(os.path.join(STUDY.root, "elsewhere.xlsx"))
+s.workbook_field.valueChanged.emit(os.path.join(STUDY.root, "elsewhere.xlsx"))
+w._offer_shotgun()
+_pump()
+chk("a named workbook that is not here: told what to do, not in red",
+    ("could not be read here" in s.groups_line.text(),
+     SC.COLOUR["failed"] in s.groups_line.styleSheet()), (True, False))
+w.hide()
+
+# The study the app STARTS on never goes through _project_opened: the window asks
+# from its own constructor, once the event loop runs (and so after show()).
+_started = []
+_real = MW.MainWindow._offer_shotgun
+MW.MainWindow._offer_shotgun = lambda self: _started.append(self)
 try:
-    s._keep_groups(_rep)
+    w2 = MW.MainWindow(REPO, config_path=STUDY.path)
+    chk("the window does not ask while it is still being built", len(_started), 0)
+    app.processEvents()
+    chk("...it asks once the event loop runs, for the study it started on",
+        _started == [w2], True)
+    w2.server.stop()
+    w2.deleteLater()
+    app.processEvents()
 finally:
-    QMessageBox.question = _q
-chk("Load the groups: the shared animals are listed as left out",
-    bool(_told) and "Left out" in _told[0] and "LS01" in _told[0].split("Left out")[-1]
-    and "LS1" in _told[0].split("Left out")[-1], True)
+    MW.MainWindow._offer_shotgun = _real
 
 print("\n%s" % ("FAILED: %s" % failures if failures else "all passed"))
 sys.exit(1 if failures else 0)

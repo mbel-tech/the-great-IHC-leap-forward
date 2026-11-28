@@ -96,7 +96,9 @@ once, sit to the side and feed into the overviews and the curator.
 3. **Blind until the end.** No stage before `06b` reads which treatment group an animal is in
    (`config.blinding` in the code says so). Two deliberate exceptions touch no measurement: `05c` reads the
    group key only to choose the *order* in which sections are measured (`--order balanced`), and the ROI
-   curator's Shotgun deck shows favourites side by side by treatment.
+   curator's Shotgun deck shows favourites side by side by treatment. Both are opt-in: Set up asks, when the
+   sampling sheet is matched, which groups the deck compares or whether the study uses Shotgun at all
+   (`app/shotgun_dialog.py`), and the key is loaded only on a yes.
 
 ### Measuring never loses detail
 
@@ -1592,8 +1594,11 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
   until the page is rebuilt.
 - **How:** Python collects the data and fills twenty-two placeholders (`__DATA__`, `__PLATES__`, `__SEED__` and the rest) in one HTML template with `ls_io.fill`, which escapes the JSON for a `<script>` block.
 - **Settings:** `acquisition`, `atlas_source`, `atlas_scope` (`existing_regions`, `regions_to_add`),
-  `atlas_polygon_mirror`, `export_dir`, `display`, and `groups` (only to build the blinded Shotgun deck
-  order, never shown).
+  `atlas_polygon_mirror`, `export_dir`, `display`, and the Shotgun deck's groups
+  (`ls_sampling.deck_groups`: the study's `shotgun` block, `order` and `by_animal`, when it has one with
+  groups; nothing, with `off` set, when `shotgun.use` is false; otherwise `groups.order` /
+  `groups.by_animal`, which is what a study from before the `shotgun` block has). They reach the deck's
+  layout and nothing else in the page.
 - **Failure and re-run:** `--no-seed` builds a page with no saved curation (the tests use it);
   `--analysis-set`, `--worklist` and `--tier` choose which sections load.
 
@@ -2202,7 +2207,7 @@ it. Nothing is overwritten: an existing name or folder is refused. See `docs/add
 ### `ls_bundle.py`
 
 Tool and module, standard library only. A shareable copy of a project: `copy` writes the study file with
-paths blanked and, unless `--unblinded`, the treatment key (`groups`) removed; `export` puts that copy in a
+paths blanked and, unless `--unblinded`, the treatment key removed (`groups.order`, `groups.by_animal`, and the Shotgun deck's `shotgun.column`, `shotgun.order` and `shotgun.by_animal`; `shotgun.use` travels, so whoever opens the copy is asked for the groups and not for the decision); `export` puts that copy in a
 zip with a `manifest.json` (format, version, sizes and SHA-256 of every member) and, optionally, the
 operator's CSVs and the study's own atlases. `inspect` and `import` verify the manifest, every hash and
 every member path (no path may leave the target folder). Importing into an existing output folder first
@@ -2839,6 +2844,17 @@ top-level functions:
   `section_review.csv`, which 04a's `find_review_csv` picks up from the export folder.
 - **Shotgun deck:** `shotgun` builds a PowerPoint file in the browser, with no library: it writes the
   slide XML itself and packs it with a stored zip (`zipStore`, `crc32`). Slides are ordered blind.
+  One panel per group in `GROUPS.order`: two groups are the two halves, five cells across; more get
+  `SLIDE_W / n` each and `shotCols()` cells across at the same cell size (three, two, one), which also
+  sets how many fit before a continuation slide (`perHalf`). `shotWhyNot` gives the reason the buttons
+  are off (opened from `file:`, `GROUPS.off`, or no groups), `shotWhyShort` the few words shown beside
+  them in `#shotWhy`, which reads `building...` for the length of a build.
+- **Plate identity:** `confirmPlate` stamps `plate_id`, `plate_fp` and `plate_px` when the operator moves
+  the plate or presses Assign plate. `ownPlate` does the same the first time plate work is done against
+  the plate on screen (a landmark in `clickPl`, a region in `commitPoly`, `toggleNoRoi`), unless the
+  record is flagged or already names that plate, so a section curated without touching the slider is
+  not read as `by_index` on the next load. `initState` drops the `verified` verdict from a record with
+  no plate work, which names no plate; `plateNotice` counts the rest.
 - **Export:** `exportCsv`, `saveExport` and `dl`. `exportCsv` loops over the saved state, not `DATA`
   (see `04l_roi_curator.py` above). Without a chosen folder, `expWrite` downloads the files of one action
   `EXP_GAP_MS` apart and `expListDownloads` lists each as a re-download link with the count to expect.
@@ -2904,7 +2920,7 @@ Otherwise it sets
 `positivity.cut_k[marker]` to the suggested k and `positivity.cut_k_source[marker]` to
 `{"by": "controls", "check": <sha256 of the csv>, "at": <time>}`, the decision recorded as by
 `cut check`. Once any of 06b's outputs (`results/roi_dataset.csv`, `results/animal_metadata.csv`) exists,
-or the project's `groups.by_animal` is non-empty (06c's treatment column, `resolve_groups`, already shows
+or the project's `groups.by_animal` is non-empty (choosing the Shotgun groups in Set up fills it; 06c's treatment column, `resolve_groups`, already shows
 the groups then; only its emptiness is checked, never a label), the study is unblinded, and it refuses unless the operator types `apply after unblinding`; a k applied
 that way adds `"after_unblinding": true` to the record, and 06c's "Reagent controls" sheet says so. Every refusal
 comes before anything is written. The change puts 06a and the results out of date (they track
@@ -2919,8 +2935,12 @@ which one is the nuclear counterstain, and whether each scan carries every marke
 (`paired`). The study file is written as `study.json` in the output folder. `study_picker.py` chooses an
 existing one; `project_session.py` holds the open project and its New, Open, Save and unsaved-changes
 flows over `ls_project.Project`. `config_dialog.py` offers every setting from `ls_config.SPEC`;
-`channel_editor.py`, `naming_guide.py`, `sheet_match.py` and `workbook_check.py` are the Set up windows
-over `ls_channel_edit`, `ls_naming` and `ls_sampling`. `settings_transfer.py` and `bundle_dialog.py` export
+`channel_editor.py`, `naming_guide.py`, `sheet_match.py`, `shotgun_dialog.py` and `workbook_check.py` are the Set up windows
+over `ls_channel_edit`, `ls_naming` and `ls_sampling`. `shotgun_dialog.py` is the Shotgun question: it opens after
+Match the sheet is saved and once when a study with no answer is opened (`SetupScreen.offer_shotgun`, queued from
+`MainWindow.__init__` and `_project_opened`; not while the tutorial or a stage runs), takes no close for an answer
+the first time, and writes the study's `shotgun` block (`ls_sampling.shotgun_state`, `shotgun_block`). A yes also
+loads `groups.order` / `groups.by_animal` into a study that has none; a key already there is left as it is. `settings_transfer.py` and `bundle_dialog.py` export
 and import settings and shareable copies (`ls_settings_io`, `ls_bundle`).
 
 ### 8.3 Curators inside the app
@@ -5090,7 +5110,9 @@ There are 119 Python suites and 21 page suites. By area:
 - **Normalisation and curation:** `test_reformat_layout`, `test_propagate_frames`, `test_censor_gate`,
   `test_censor_membership`, `test_analysis_set`, `test_proposed_exclusions`, `test_section_provenance`,
   `test_sections_dataset`, `test_worklist_multiplex`, `test_rgb_per_marker`, `test_composite`,
-  `test_import_curation`, `test_curator_offset`, `test_roi_curator_plates`, `test_shotgun_pptx`.
+  `test_import_curation`, `test_curator_offset`, `test_roi_curator_plates`, `test_shotgun_pptx`,
+  `test_shotgun_groups` (the `shotgun` block, blinding, the page 04l builds, the window), and the page
+  suites `plate_identity.test.js` and `shotgun_groups.test.js`.
 - **Geometry, detection and results:** `test_roi_geometry`, `test_detect_*`, `test_native_censor`,
   `test_ls_segment`, `test_ls_tune`, `test_tune_detection`, `test_colocalisation`, `test_roi_dataset`,
   `test_abercrombie_gate`, `test_marker_segmented_density`, `test_join_metadata`, `test_refresh_loop`,

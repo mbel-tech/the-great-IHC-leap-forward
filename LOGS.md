@@ -9,6 +9,67 @@ where things landed, not which plausible-looking route was tried and abandoned, 
 
 ---
 
+## 2026-11-28 - The Shotgun groups are asked for, not left to be found
+
+**Changed:** matching the sampling sheet in Set up is followed by a window that asks which treatment
+groups the Shotgun deck compares: the treatment column to compare by, and the groups to show, left to
+right, or **I am not using Shotgun**. It cannot be closed without one of the two answers. The same window
+opens once when a study with no answer is opened (one made before this, or a copy shared as blinded, which
+carries the answer and not the groups), and **Shotgun groups…** in Set up, which replaces **Load the groups
+for Shotgun**, opens it again; a study that has answered may then cancel. The answer is the study's new
+`shotgun` block (`use`, `column`, `order`, `by_animal`). Choosing groups also writes `groups.order` /
+`groups.by_animal` as the old button did, into a study that has none: a key already there is left as it is. The deck draws one panel per group: two groups are the two
+halves as before, to the EMU; three or more get a third or a quarter of the slide each, with three, two
+or one sections across at the same cell size, and the window warns that the layout may look cramped. At
+most six. The page says "off: not used in this study" for a study that answered no.
+
+**Why:** a study could be curated to the end and reach the Shotgun button to find it off, with the remedy
+a button on another screen that nothing had led to. And the deck could only draw two groups: every group
+after the first was drawn on top of the right half.
+
+**Not in `groups.by_animal`:** the deck's column and the groups picked are kept apart from the study's key
+on purpose. 06c reads `groups.by_animal` as each animal's treatment and stops when it disagrees with what
+06b joined, 05c balances its run by it, and the app takes a filled one to mean the study is unblinded. One
+column of two, or three groups of four, written there would have been a different key.
+
+**Cost / limits:** choosing groups unblinds the study in the app's sense from the moment the sheet is
+matched (a cut changed afterwards has to be confirmed), which is what the old button did later; the window
+says so, and "not using Shotgun" keeps the study blind. A study with no `shotgun` block still gets its deck
+from `groups.*`, so nothing turns off on update, but it is asked once on opening. Nothing can be asked when
+the workbook cannot be read on this machine; the groups line in Set up says so. Nor while the tutorial
+or a stage is running. The check a study's opening starts for this is silent: it leaves the workbook
+line and the log alone, so a study with no workbook does not open to a red line. The ROI curator page is
+not marked out of date by a new answer: Build page still has to be pressed. Animals scanned after the
+answer are not in it until Shotgun groups… is used again.
+
+---
+
+## 2026-11-28 - A section curated without moving the plate keeps its plate identity
+
+**Changed:** the ROI curator stamps `plate_id` / `plate_fp` / `plate_px` the first time plate work is done
+on a record that is not flagged and does not already name the plate on screen: a landmark, a drawn
+region, or "no ROI" (`ownPlate`). That also covers an identity left by previous/next on a section that was
+then drawn on under another plate, which the next load used to move back to the stepped plate. Until now only moving the plate did (slider, previous/next, Assign plate). And a record with
+no plate work at all (a favourite, a tilt, an exclusion, a background disc) no longer carries a
+`verified` verdict after a load, so it is not counted in the "need their plate re-confirming" notice.
+`verifyPlate` and `resolvePlate` answer what they answered; the verdict is dropped in `initState`.
+Shotgun says why it is off beside the button, in a few words ("off: no treatment groups loaded", "off:
+page opened from disk", "building..." during a build).
+
+**Why:** reported from a study where every reagent control came back as needing re-confirming. The slider
+does not follow the section, so on serial sections the plate is usually already right and the operator
+only draws. Those records were saved with no identity and the next load read them as `by_index`
+("recorded before plate ids were kept"), with their landmarks withheld from the fit. The same report read a switched-off Shotgun as broken: the
+reason was only at the foot of the tool column, off screen on a laptop.
+
+**Cost / limits:** records already saved that way stay flagged, because nothing in them tells them apart
+from records that really predate plate ids; Assign plate on each one clears it. A flagged record is
+never stamped by added work, so a flagged record is still released only by the operator
+choosing its plate. The Shotgun line beside the button is the short form only; the full reason and its
+remedy are still at the foot of the tool column and on hover.
+
+---
+
 ## 2026-11-21 - Single stages from the command line; steps wait out a dropped drive
 
 **Changed:** `python -m app --stage <id> <study.json>` runs one stage as the window's Run button does (saved

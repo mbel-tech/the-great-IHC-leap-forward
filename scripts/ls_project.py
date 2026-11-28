@@ -58,7 +58,7 @@ BRIEF_LIMIT = 1500
 STAGE_WRITTEN = ("detection.auto",)
 
 #: Keys whose values are never written into the trail.
-REDACTED_PREFIXES = ("groups.",)
+REDACTED_PREFIXES = ("groups.", "shotgun.")
 
 #: Keys whose value is a single path. Taken from the spec, so a path key added there is
 #: portable without anyone remembering to list it here.

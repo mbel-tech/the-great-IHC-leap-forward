@@ -6,7 +6,7 @@ each column (Animal ID, Treatment, Keep, Ignore) and, every time a menu
 changes, joins the sheet to the animals the slide file names give - the same
 join 06b makes at Unblind (ls_sampling.join), so what it says here is what
 Unblind will do. Save writes the study's `sampling` block; nothing else is
-written, and nothing reads the groups until Load the groups for Shotgun or
+written, and nothing reads the groups until the Shotgun groups window or
 Unblind is run.
 
 The sheet is read once, when the window opens. A workbook is small, so this

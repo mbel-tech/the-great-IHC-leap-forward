@@ -372,6 +372,15 @@ def shoot(app, w, tmp, out):
     _save(dlg, out, "13-sheet-match", shots)
     dlg.close()
 
+    # The window that follows Match the sheet: which groups the Shotgun deck compares.
+    import shotgun_dialog as SD
+    ask = SD.ShotgunDialog({"treatment": {"control": 2, "exercise": 1}}, parent=w)
+    ask.resize(640, ask.sizeHint().height())
+    ask.show()
+    settle(app, 0.5)
+    _save(ask, out, "16-shotgun-groups", shots)
+    ask.decline()                   # it takes no close for an answer
+
     overlay_crop(os.path.join(out, "14-overlay-crop.png"))
     shots.append(os.path.join(out, "14-overlay-crop.png"))
 

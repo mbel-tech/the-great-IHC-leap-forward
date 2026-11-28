@@ -36,7 +36,7 @@ The hexagon is the one place a normal run stops for you.
 
 - **The program proposes, you decide.** Exclusions and rotations are made automatically and you can reverse any of them. Atlas matching is always done by a person.
 - **Nothing is deleted.** A section that is set aside keeps a flag saying so and why, and can be brought back without re-reading any scans.
-- **Blind until the end.** No stage before *Unblind* reads which treatment group an animal is in.
+- **Blind until the end.** No stage before *Unblind* reads which treatment group an animal is in. The one choice that changes this is yours: the ROI curator's Shotgun deck compares groups, so Set up asks whether you use it (see [Setting up a study](Setting-Up-a-Study)).
 
 ## Other documents
 

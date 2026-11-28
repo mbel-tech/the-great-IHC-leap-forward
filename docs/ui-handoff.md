@@ -315,7 +315,7 @@ Mapping from the page's current CSS variables: `--bg #14161a → #f6f8fa`, `--fg
 
 **Keep dark:** the section and plate canvases and the Review preview. They show fluorescence images; the frame around them is light. Overlay text on them uses `#b6bec8`; nav arrows `rgba(14,16,20,.6)` with `#d0d7de`.
 
-Disabled Shotgun / By region: keep amber and visible (not 40% faded) with the reason in the tooltip, as the current page does.
+Disabled Shotgun / By region: keep amber and visible (not 40% faded) with the reason in the tooltip, as the current page does, and keep the short reason beside them (`#shotWhy`: "off: no treatment groups loaded", "off: not used in this study", "off: page opened from disk", "building..."). The export group must still fit on one line with it.
 
 ### 6.4 Coach line
 One line above the panes, colour-coded to the active mode, naming the mode in bold:

@@ -14,7 +14,7 @@ Measure puts your regions back onto the original slides, finds every nucleus ins
 | 05a Place the regions on the slides | Maps every region from the 256-pixel curation picture back onto the slide's own 0.65 µm pixels | Region geometry for each marker |
 | 05b Check signal quality and tune detection | Measures how bright, clean and even the signal is on a sample of regions, gives a verdict (good, marginal or poor), and picks the nucleus-detection setting that suits it. One setting per marker for the whole study. **Open report** on its row shows the reasons. | `qc/detection_tuning.md` and `.csv` |
 | 05c Detect and measure nuclei | Reads each region at full resolution, finds nuclei with StarDist, measures the marker in each, and flags nuclei on clipped pixels. Draws each region's detection overlay picture as it goes. | `results/roi_nuclei.csv`, `detection_overlays/` |
-| 06a Per-region dataset | Turns nuclei into per-region numbers: how many cells, how many positive, per mm² | `results/roi_measurements.csv`, `results/detector_specificity.csv` |
+| 06a Per-ROI dataset | Turns nuclei into per-region numbers: how many cells, how many positive, per mm² | `results/roi_measurements.csv`, `results/detector_specificity.csv` |
 | 06l Per-nucleus shape and texture | On request, for the autofluorescence flag only (below) | `results/nucleus_features.csv` |
 | 06k Autofluorescence flag | On request, with reagent controls: flags positive nuclei that look like the controls' false positives. No count changes. | `results/af_scores.csv`, `qc/af_review.png` |
 

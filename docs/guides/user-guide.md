@@ -52,7 +52,7 @@ The hexagon is the one place the run stops for you: the ROI curator. The atlas p
 
 - **The program proposes, you decide.** Exclusions and rotations are made automatically, and you can reverse any exclusion in the ROI curator's Review. Atlas matching is always done by a person. Automatic atlas matching was tried twice on this data and failed.
 - **Nothing is deleted.** A section that is set aside keeps a flag saying so and why. You can reinstate it later without re-reading any scans.
-- **Blind until the end.** No stage before *Unblind* on the Results screen reads which treatment group an animal is in. Two exceptions are deliberate and do not touch a measurement: the order detection measures sections in, and the ROI curator's Shotgun slide deck.
+- **Blind until the end.** No stage before *Unblind* on the Results screen reads which treatment group an animal is in. Two exceptions are deliberate and do not touch a measurement: the order detection measures sections in, and the ROI curator's Shotgun slide deck. Both use the groups only if you choose them for Shotgun in Set up (section 3, *Shotgun groups…*); answer *I am not using Shotgun* there and the study stays blind to the end.
 
 ### Where you make decisions
 
@@ -406,7 +406,7 @@ This is the main curation job, and the only stop in a normal run. For each secti
 
 **The page, top to bottom.**
 
-- **Top bar.** *Animal* and *Marker* menus and two tick boxes (*favourites only*, *hide excluded*) choose which sections are shown. On the right are counts (shown, registered, plate only, no ROI, favourites, excluded), then **Review**, **?** (all keyboard shortcuts), and the export group: **Folder…**, **Export**, **Shotgun** and **By region**.
+- **Top bar.** *Animal* and *Marker* menus and two tick boxes (*favourites only*, *hide excluded*) choose which sections are shown. On the right are counts (shown, registered, plate only, no ROI, favourites, excluded), then **Review**, **?** (all keyboard shortcuts), and the export group: **Folder…**, **Export**, **Shotgun** and **By region**. When Shotgun is off, a few orange words beside the two buttons say why.
 - **Tool rail (left).** Every tool, in labelled groups, with its key in brackets: *This section* (★ Favourite **f**, No ROI here, Exclude **x**); *Atlas plate* (Assign plate **a**); *Look* (Hide DAPI, Hide the marker, Hulls **h**, Rotate, Restore tilt **r**); *Draw ROIs* (Guided **g**, ROIs… **o**, Skip ROI **s, ADD ROI n**); *Background discs* (Background **d** and a disc-size slider, keys **\[** and **\]**); *Undo* (Point **z**, Region, Undo last **u**, Clear section). Under the rail it says when your work was last saved. If a save fails (the browser's storage is full), a red **NOT SAVED** line above the section says why and stays until a save succeeds; each new decision tries again. The same page open in two browser tabs is safe: each tab saves only the sections it changed and picks up the other's as they are saved. If both change the same section, the later save keeps it and the other tab says so above the section.
 - **Coach line.** One coloured line above the pictures that names the tool you are in and says what a click will do.
 - **Two panes.** The section on the left, the atlas plate on the right. On a narrow screen they stack, and the page scrolls.
@@ -419,7 +419,7 @@ This is the main curation job, and the only stop in a normal run. For each secti
 
 **For each section:**
 
-1. **Find the plate.** Use ← and → (or the plate slider) until the plate matches the section, then press **a** (*Assign plate*). The plate stays put when you move to the next section with ↓, so neighbouring sections are quick.
+1. **Find the plate.** Use ← and → (or the plate slider) until the plate matches the section, then press **a** (*Assign plate*). The plate stays put when you move to the next section with ↓, so neighbouring sections are quick. If the plate on screen is already the right one you do not have to press anything: drawing a region, placing a landmark or pressing **No ROI here** records that plate for the section.
 2. **Draw each region.** With **Guided** on (**g**), the cursor walks through your chosen regions in order. Click the region's corners on the section; close the outline with **Enter**, a double-click, or a click on the first corner. The cursor then moves to the next region. Press **s** to skip a region that is not on this section. For a region the plate has no outline for, press n (ADD ROI): give it a name, and it gets the plate's next free number and becomes the next region you draw. It is exported like any other region. Clicking a region on the plate re-aims the cursor at it.
 3. **Place background discs (d).** Put at least one disc on tissue with no real signal. Detection measures it the same way as a region and uses it to set the positivity cut for this section. **A section without a background disc cannot be used for positivity.**
 4. **Optional: landmarks.** With Guided off, click a point on the section, then the matching point on the plate. Landmarks record how well the plate fits; the sidebar lists each with its error, so a mis-click shows up as a large number.
@@ -452,6 +452,17 @@ Without a chosen folder (and outside the app), Export downloads the three files 
 **Review decisions** are exported with Review's own Export, as `section_review_<date>.csv` in the exports folder. The next reformat run with overrides (04a) applies the newest such file it finds there (or `reformatted/section_review.csv`).
 
 **Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group, one slide per plate or per region. They are the only curator buttons that read the treatment groups, and are switched off unless the study's settings list the groups. When they are off, a short reason sits beside them: *off: no treatment groups loaded* (choose them with **Shotgun groups…** in Set up, then press **Build page**), *off: not used in this study* (that was the answer given in Set up; **Shotgun groups…** changes it), or *off: page opened from disk* (open the curator from the app, or run `serve_curators.bat`). *building...* means a deck is being made. The full reason is at the foot of the tool column.
+
+| Beside the buttons | What it means | What to do |
+| --- | --- | --- |
+| *off: no treatment groups loaded* | The page has no groups: they were never chosen, or the page was built before they were | Set up > Slides > **Shotgun groups…**, choose the groups, then **Build page** on the ROI curator |
+| *off: not used in this study* | The answer given in Set up was *I am not using Shotgun* | **Shotgun groups…**, choose the groups, then **Build page** |
+| *off: page opened from disk* | The page was opened as a file, and a file cannot read its own pictures back | Open the curator from the app, or run `serve_curators.bat` |
+| *building...* | A deck is being made | Wait; progress is at the foot of the tool column |
+
+A deck with two groups splits each slide in half, five sections across each half. With three or more groups each gets its own panel: three sections across for three groups, two for four, one for five or six, and a group with many favourites runs on to more slides. Which groups, and their order from left to right, is what you chose in **Shotgun groups…**.
+
+**"N section(s) need their plate re-confirming."** This line above the panes means the plate recorded for those sections cannot be checked against the atlas now loaded: the atlas pictures changed, a plate is no longer in the set, or the section was matched by an older version that did not record which plate was used. Their landmarks are left out of the fit until you confirm them; drawn regions are not affected. For each one, select the section, check the plate shown is the right one, and press **a** (*Assign plate*). The count goes down each time and the line disappears at zero.
 
 | Option | What it does |
 | --- | --- |
@@ -604,7 +615,7 @@ With a no-primary reagent control measured, 06a tests the positivity cut's multi
 
 The Results screen shows a **Reagent k check (provisional)** panel: each marker's suggested k against the k in force. **Use the suggested multiplier…** applies the chosen marker's suggestion, after asking. The question names the suggested k and the k in force. Nothing changes the multiplier by itself; the button is the only way. It is greyed out, with the reason, when no marker has a suggestion that differs from the one in force. Applying it puts the dataset (06a) and the results out of date, so build the results again.
 
-- **Set the multiplier before you unblind (06b, or filling in the groups).** A cut moved once the groups are known could follow them. Once 06b has run, or once the groups are filled in (`groups.by_animal`, which the dataset workbook's treatment column already shows), the button asks you to type `apply after unblinding` before it changes anything, and the change is recorded as made after unblinding (`positivity.cut_k_source`; the **Reagent controls** sheet then says "k for <marker> was changed after unblinding").
+- **Set the multiplier before you unblind (06b, or filling in the groups).** A cut moved once the groups are known could follow them. Once 06b has run, or once the groups are filled in (`groups.by_animal`, which the dataset workbook's treatment column already shows; choosing the Shotgun groups in Set up fills it), the button asks you to type `apply after unblinding` before it changes anything, and the change is recorded as made after unblinding (`positivity.cut_k_source`; the **Reagent controls** sheet then says "k for <marker> was changed after unblinding").
 - **If the check has changed since the page was shown** (the hourly refresh rebuilds it), the button refuses with *the cut check changed since it was shown - reopen the page*, and nothing is changed. The panel then reads the check again and shows its new suggestion; look at it before you press the button again.
 - **The Reagent controls sheet states the k 06a used.** If the multiplier has changed since, it says "k for <marker> changed since 06a ran ... - rebuild results".
 

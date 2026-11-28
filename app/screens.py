@@ -1467,10 +1467,19 @@ class SetupScreen(QWidget):
                                 project.stage_options("join_sampling"))
         self._checked_path = path
         self.workbook_check.start(project.cfg, path)
-        self.workbook_line.setText("Checking the workbook…")
+        if load != "open":              # a check nobody asked for says nothing here
+            self.workbook_line.setText("Checking the workbook…")
 
     def _workbook_checked(self, rep):
         import ls_sampling as SAMPLING
+        if self._load_groups_after_check == "open":
+            # The check a study's opening starts, only to put the Shotgun
+            # question. Nobody pressed Check workbook, so the workbook line and
+            # the log are left alone: a study with no workbook must not open
+            # with "The workbook cannot be used" in red.
+            self._load_groups_after_check = False
+            self._ask_shotgun(rep, "open")
+            return
         if not rep.get("error") and not rep.get("animals"):
             self.workbook_line.setText(
                 "The workbook can be read, but the study has no fish to match it to yet: "

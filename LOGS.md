@@ -12,8 +12,9 @@ where things landed, not which plausible-looking route was tried and abandoned, 
 ## 2026-11-28 - A section curated without moving the plate keeps its plate identity
 
 **Changed:** the ROI curator stamps `plate_id` / `plate_fp` / `plate_px` the first time plate work is done
-on a record that has no identity and no verdict yet: a landmark, a drawn region, or "no ROI"
-(`ownPlate`). Until now only moving the plate did (slider, previous/next, Assign plate). And a record with
+on a record that is not flagged and does not already name the plate on screen: a landmark, a drawn
+region, or "no ROI" (`ownPlate`). That also covers an identity left by previous/next on a section that was
+then drawn on under another plate, which the next load used to move back to the stepped plate. Until now only moving the plate did (slider, previous/next, Assign plate). And a record with
 no plate work at all (a favourite, a tilt, an exclusion, a background disc) no longer carries a
 `verified` verdict after a load, so it is not counted in the "need their plate re-confirming" notice.
 `verifyPlate` and `resolvePlate` answer what they answered; the verdict is dropped in `initState`.
@@ -24,8 +25,8 @@ only draws. Those records were saved with no identity and the next load read the
 ("recorded before plate ids were kept"), with their landmarks withheld from the fit.
 
 **Cost / limits:** records already saved that way stay flagged, because nothing in them tells them apart
-from records that really predate plate ids; Assign plate on each one clears it. A record that carries a
-verdict is never stamped by added work, so a flagged record is still released only by the operator
+from records that really predate plate ids; Assign plate on each one clears it. A flagged record is
+never stamped by added work, so a flagged record is still released only by the operator
 choosing its plate. Not changed: the reason Shotgun is off is still shown only at the foot of the tool
 column, away from the button.
 

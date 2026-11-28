@@ -37,7 +37,8 @@ matched (a cut changed afterwards has to be confirmed), which is what the old bu
 says so, and "not using Shotgun" keeps the study blind. A study with no `shotgun` block still gets its deck
 from `groups.*`, so nothing turns off on update, but it is asked once on opening. Nothing can be asked when
 the workbook cannot be read on this machine; the groups line in Set up says so. Nor while the tutorial
-or a stage is running. The ROI curator page is
+or a stage is running. The check a study's opening starts for this is silent: it leaves the workbook
+line and the log alone, so a study with no workbook does not open to a red line. The ROI curator page is
 not marked out of date by a new answer: Build page still has to be pressed. Animals scanned after the
 answer are not in it until Shotgun groups… is used again.
 

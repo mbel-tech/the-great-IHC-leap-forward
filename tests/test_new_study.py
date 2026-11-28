@@ -540,9 +540,15 @@ project.set("groups.by_animal", {}, by="test")
 s.workbook_field.setValue("")
 project.set_stage_options("join_sampling", {})
 _asked.clear()
+s.workbook_line.setText("")
+s.workbook_line.setStyleSheet(SC.QUIET)
+_logged = []
+s.logged.connect(_logged.append)
 w._offer_shotgun()
 _pump()
 chk("a study with no workbook is not asked", len(_asked), 0)
+chk("...and opening it says nothing about the workbook: no red line, no log entry",
+    (s.workbook_line.text(), [m for m in _logged if "workbook" in m]), ("", []))
 chk("...and its groups line is the ordinary one, not a complaint",
     ("could not be read" in s.groups_line.text(),
      SC.COLOUR["failed"] in s.groups_line.styleSheet()), (False, False))

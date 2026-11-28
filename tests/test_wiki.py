@@ -23,6 +23,17 @@ RETIRED = {
     "**Build…**": "**Set up from an example…**",   # Slide file names: the pattern dialog
     "**Mark as…**": "**Set up from an example…**",
     "The curator is exported.": "Every section is curated or excluded",  # Curate's done rule
+    # A misnamed slide file stops Read slide headers (00); it is not skipped.
+    "every stage would silently ignore it": "No stage can use it, and *Read slide headers* (00) stops on it",
+    "**Sampling workbook (.xlsx)**": "**Sampling sheet (.xlsx, .csv or .tsv)**",  # the Unblind box
+    "**Stop now** on the banner": "the status bar's Stop button says so",  # a dropped drive
+    "The deck shows the groups by design. Nothing else does":  # loaded groups
+        "the spreadsheets' treatment column shows them too",
+    "**Sampling workbook** names the workbook": "**Sampling sheet** names the workbook",  # Slides tab
+    "Unmatched file names, or an incomplete copy":  # misnamed files now stop 00
+        "An incomplete copy, or files not chosen on the Slides tab",
+    "This window shows each animal's treatment; the CSV":  # Slide manifest
+        "This window, and the CSV, show each animal's treatment",
 }
 
 

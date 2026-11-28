@@ -12,6 +12,7 @@ The program does the repetitive work and asks a person only where judgement is n
 | See the whole job on one page | [Quick start](Quick-Start) |
 | Describe a new study to the app | [Setting up a study](Setting-Up-a-Study) |
 | Understand each step | [Prepare](Prepare), [Curate](Curate), [Measure](Measure), [Results](Results) |
+| Tell the app which sections are reagent (negative) controls, and use them | [Reagent controls](Reagent-Controls) |
 | Use the salmon or zebrafish atlas, or your own | [Atlases](Atlases) |
 | Fix something that went wrong | [Troubleshooting](Troubleshooting) |
 | Run stages from a terminal | [Running from source](Running-from-Source) |

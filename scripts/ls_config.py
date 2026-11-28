@@ -826,8 +826,8 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
     Key("sampling", "raw",
         "Which sampling-sheet column is the animal and which hold the treatment.",
         default=None, ui=False, in_example=False,
-        note="Chosen in Set up > Slides > Match the sheet; read by Check workbook and Load "
-             "the groups for Shotgun when pressed, and by 06b when it runs. "
+        note="Chosen in Set up > Slides > Match the sheet; read by Check workbook and "
+             "Shotgun groups when pressed, and by 06b when it runs. "
              "{id_column, group_columns: [...], ignore_columns: [...], match: auto|exact|"
              "number, fill: [{when, is: [...], set, to}], sheet}. Columns are named by "
              "header text, case and spacing ignored. Two or more group columns make one "
@@ -860,6 +860,45 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "reported and skipped rather than guessed at. The metadata-join "
              "sub-project replaces this with a real table join.",
         consumers=["04l", "05c", "06b", "06c", "06d"]),
+
+    # ---- the Shotgun deck's own groups -------------------------------------
+    Key("shotgun.use", "raw",
+        "Whether this study uses the Shotgun deck: true, false, or absent when "
+        "the question has not been asked yet.",
+        default=None, ui=False, in_example=False,
+        note="Answered in the window Set up opens when the sampling sheet is "
+             "matched (and once for a study made before the question existed). "
+             "false keeps the study blind and turns the Shotgun buttons off. "
+             "See ls_sampling.shotgun_state.",
+        consumers=["04l", "app"]),
+
+    Key("shotgun.column", "raw",
+        "The treatment column of the sampling sheet the Shotgun deck is laid "
+        "out by.",
+        default=None, ui=False, in_example=False,
+        note="One of sampling.group_columns. A study with two treatment columns "
+             "has one group per combination in groups.by_animal; the deck "
+             "compares by one column at a time.",
+        consumers=["app"]),
+
+    Key("shotgun.order", "list_str",
+        "The groups the Shotgun deck puts side by side, left to right.",
+        default=[], in_example=False, ui=False,
+        note="Two is the usual case and splits the slide in half. More are "
+             "drawn as that many panels, with fewer sections across each. A "
+             "group left out is not on the deck. Emptied in a copy shared as "
+             "blinded.",
+        consumers=["04l"]),
+
+    Key("shotgun.by_animal", "raw",
+        "Subject ID -> its group in shotgun.column, for the groups in "
+        "shotgun.order only.",
+        default={}, in_example=False, ui=False,
+        note="UNBLINDING KEY, like groups.by_animal, and written together with "
+             "it: choosing the Shotgun groups loads both. Read by the Shotgun "
+             "deck's layout and by nothing else. Emptied in a copy shared as "
+             "blinded.",
+        consumers=["04l"]),
 
     # ---- positivity: the per-section cut 06a counts by ----------------------
     Key("positivity.fp_target", "float",

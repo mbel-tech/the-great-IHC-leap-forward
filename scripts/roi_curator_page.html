@@ -54,6 +54,9 @@ label.chk{color:var(--dim);font-size:12.5px;display:inline-flex;align-items:cent
 .expdir{font-size:11px;color:var(--dim);max-width:150px;overflow:hidden;
         text-overflow:ellipsis;white-space:nowrap}
 #expStat{font-size:12px;color:var(--dim)}
+/* Why Shotgun is off, in a few words, beside the button it is about. Amber like
+   the button, one line, and short on purpose: this group never splits. */
+.shotwhy{font-size:11px;font-weight:600;color:#9a5b00;white-space:nowrap;cursor:help}
 kbd{display:inline-block;padding:0 5px;border:1px solid var(--line);border-radius:4px;
     background:var(--surface);color:var(--fg);font:600 11px ui-monospace,Consolas,monospace}
 
@@ -387,6 +390,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
     <button class="primary" onclick="exportCsv()">Export</button>
     <button id="shotBtn" class="btn-shot" onclick="shotgun()">Shotgun</button>
     <button id="shotRegBtn" class="btn-shot" onclick="shotgun('region')">By region</button>
+    <span id="shotWhy" class="shotwhy" style="display:none"></span>
   </span>
 </header>
 <!-- The Review pane's colour filters are NOT written out here. They are built
@@ -1012,8 +1016,21 @@ function initState(raw, seed){
   // embedded seed both - so this is the ONE place an assignment made against a
   // different plate set can be checked. Migrating anywhere else would leave
   // whichever of the two did not pass through it silently trusted.
+  //
+  // A VERDICT IS ABOUT A PLATE DECISION, so a record with no plate work carries
+  // none. A favourite, a tilt, an exclusion or a background disc names no plate
+  // - exportCsv already declines to write plate_verified for such a row - and
+  // resolvePlate answering by_index for it put it in the re-confirm notice with
+  // nothing to re-confirm. Dropped here rather than in resolvePlate, whose
+  // answer for a bare record is the same as ls_atlas.plate_status's and has to
+  // stay so. With no verdict and no id, the first plate work done on it stamps
+  // the atlas loaded then (ownPlate), like any section curated now.
   return Object.fromEntries(
-    Object.entries(v).map(([uid, rec]) => [uid, resolvePlate(rec, PLATES)]));
+    Object.entries(v).map(([uid, rec]) => {
+      const out = resolvePlate(rec, PLATES);
+      if(!hasPlateWork(out)) delete out.verified;
+      return [uid, out];
+    }));
 }
 // WHAT THE OPERATOR IS TOLD, and the reason a marked record is allowed to stay
 // on screen at all: a count, not a silent degradation. A section whose plate no
@@ -2794,6 +2811,7 @@ function commitPoly(){
   // `pl` is the plate the ROI number belongs to (see usedRois).
   polysOf(s).push({v: draft.slice(), roi: h.roi, region: h.region, part: h.part,
                    n: s.pairs.length, pl: plateAt(s).id});
+  ownPlate(s);                   // a drawn region is plate work - see ownPlate
   draft = null;
   gAdvance();
   save(); drawSec(); drawPl(); status(); paintCell(active);
@@ -2982,6 +3000,7 @@ function clickPl(e){
   if(!pending) return;
   stampFrame(st(active), active);
   st(active).pairs.push([pending[0],pending[1],px,py,0,pending[2]||defaultR()]);
+  ownPlate(st(active));          // a landmark is plate work - see ownPlate
   pending=null;
   save(); drawSec(); drawPl(); status(); paintCell(active);
 }
@@ -3304,6 +3323,36 @@ function confirmPlate(s, v){
   s.verified = verifyPlate(s, PLATES);
   plateNotice();
 }
+// PLATE WORK IS A CONFIRMATION TOO, the first time. The slider does not follow
+// the section (see select), so on a run of serial sections the plate is usually
+// already right and the operator never touches it: they place landmarks, draw
+// regions or press "no ROI" against the plate on screen. Only moving the plate
+// stamped an identity, so those records were saved with none, and the next load
+// read every one of them as by_index - "recorded before plate ids were kept" -
+// counted them in the notice and withheld their landmarks from the fit.
+//
+// NEVER A FLAGGED RECORD. One whose verdict is not ok was loaded from storage
+// and judged against this atlas; work added to it now must not turn it into a
+// verified one - that is confirmPlate's job, on the operator's own gesture, and
+// doing it here would be the laundering its comment forbids.
+//
+// AND ONLY WHEN THE IDENTITY IS NOT ALREADY THE PLATE ON SCREEN. Usually that
+// means there is none. The other case is an identity left by previous/next on a
+// section that then had no plate work: select() shows such a section on
+// whatever plate the slider is on, so by the time it is drawn on, its index and
+// its stored id can name different plates - and the next load followed the id
+// back to its old slot, landmarks and all, verified. The work is being done
+// against the plate on screen, so that is the one it is stamped with. A record
+// that already has plate work cannot get here in that state: select() keeps its
+// plate, and every gesture that moves it confirms.
+//
+// Called AFTER the caller's undoMark, so one undo takes the stamp back with the
+// work that caused it.
+function ownPlate(s){
+  if(!s || (s.verified && s.verified !== "ok")) return;
+  if(s.plate_id && s.plate_id === (PLATES[+s.plate] || BLANK_PLATE).id) return;
+  confirmPlate(s, s.plate);
+}
 function onSlideUser(v){
   undoMark(active, "plate");
   const s=st(active); s.assigned=true; confirmPlate(s, v); save(); onSlide(v); paintCell(active);
@@ -3328,7 +3377,7 @@ function toggleHard(){
 function toggleNoRoi(){
   if(!active) return;
   undoMark(active, "no ROI");
-  const s=st(active); s.noroi=!s.noroi; if(s.noroi) s.assigned=true;
+  const s=st(active); s.noroi=!s.noroi; if(s.noroi){ s.assigned=true; ownPlate(s); }
   save(); paintCell(active); status();
 }
 
@@ -4424,7 +4473,23 @@ const SHOT_PER_HALF = SHOT_COLS * SHOT_ROWS;
 // plates, and drawing any one of them would assert a level the slide does not
 // have - so the band the plate occupied goes back to the grid: four rows a side
 // rather than two.
-const perHalf = by => SHOT_COLS * (by === "region" ? SHOT_ROWS_REGION : SHOT_ROWS);
+//
+// HOW MANY CELLS ACROSS ONE GROUP'S PANEL. Two groups split the slide in half
+// and a half takes five; that is the layout this deck was designed for and it
+// does not change. A study comparing three or more groups gets one panel each,
+// and a panel a third or a quarter of the slide wide holds fewer cells across
+// at the same size - three, then two, then one. The cell is NOT shrunk to fit
+// more in: its size is shared with every other slide so two decks are
+// comparable, and a smaller tile is a different picture.
+const shotGroups = () => Math.max(1, (GROUPS.order || []).length);
+function shotCols(){
+  const n = shotGroups();
+  if(n <= 2) return SHOT_COLS;
+  const w = SLIDE_W / n / EMU - SHOT_L.margin - SHOT_L.gutter;
+  return Math.max(1, Math.min(SHOT_COLS,
+    Math.floor((w + SHOT_L.gapX) / (SHOT_L.cell + SHOT_L.gapX))));
+}
+const perHalf = by => shotCols() * (by === "region" ? SHOT_ROWS_REGION : SHOT_ROWS);
 const EMU = 914400;                             // EMU per inch, the OOXML unit
 const SLIDE_W = 12192000, SLIDE_H = 6858000;    // 13.333 x 7.5 in, 16:9
 const inch = v => Math.round(v * EMU);
@@ -4459,15 +4524,42 @@ function shotWhyNot(){
          + "images back, so no deck can be built. Serve it instead: run "
          + "serve_curators.bat (or python scripts/serve_curators.py), or open the "
          + "curator from the app - everything else on this page works either way";
+  // Asked, and answered no. Said as that, not as "no groups": the remedy is to
+  // change the answer, and someone who gave it should recognise it.
+  if(GROUPS && GROUPS.off)
+    return "this study is not using Shotgun - that was the answer given in Set up. "
+         + "To use it after all: Set up > Slides > Shotgun groups, choose the groups, "
+         + "then press Build page on the ROI curator";
   if(!(GROUPS && GROUPS.order && GROUPS.order.length
        && GROUPS.by_animal && Object.keys(GROUPS.by_animal).length))
-    return "no group key declared - fill in groups.order and groups.by_animal in "
-         + "config.json and regenerate the page";
+    return "no group key declared - the treatment groups are not in this page. In the "
+         + "app: Set up > Slides > Shotgun groups, choose the groups, then press Build "
+         + "page on the ROI curator (by hand: shotgun.order and shotgun.by_animal in "
+         + "config.json, then regenerate the page)";
   return "";
+}
+
+// The same two refusals in a few words, for beside the button. The paragraph
+// from shotWhyNot stays where it is, at the foot of the tool rail - it is too
+// long for the header - but that is a screen away from the button and below the
+// fold on a laptop, and a disabled button takes no click to ask it why. So the
+// cause is named here and the rest pointed at.
+function shotWhyShort(){
+  if(location.protocol === "file:") return "off: page opened from disk";
+  if(GROUPS && GROUPS.off) return "off: not used in this study";
+  return shotWhyNot() ? "off: no treatment groups loaded" : "";
+}
+function shotWhyShow(text, title){
+  const w = el("shotWhy");
+  if(!w) return;
+  w.textContent = text;
+  w.title = title || "";
+  w.style.display = text ? "" : "none";
 }
 
 function shotBtnState(){
   const why = shotWhyNot();
+  shotWhyShow(shotWhyShort(), why);
   el("shotBtn").disabled = !!why;
   el("shotBtn").title = why
     || "favourites with a plate, one slide per plate, split by treatment";
@@ -4781,6 +4873,9 @@ function shotgun(by){
   if(why){ shotSay(why); return; }
   el("shotBtn").disabled = true;
   el("shotRegBtn").disabled = true;
+  // Off for the length of the build, and said so: otherwise a build that is
+  // slow, or stuck, is a dead button with nothing beside it.
+  shotWhyShow("building...", "the deck is being built - progress is at the foot of the tool column");
   return shotBuild(by)
     .catch(err => { shotSay("shotgun failed: " + ((err && err.message) || err)); throw err; })
     .then(() => shotBtnState(), () => shotBtnState());
@@ -4822,8 +4917,12 @@ async function shotBuild(by){
     return i;
   }
 
-  const half = (SLIDE_W / 2) - inch(L.margin) - inch(L.gutter);
-  const gridW = SHOT_COLS * inch(L.cell) + (SHOT_COLS - 1) * inch(L.gapX);
+  // One panel per group. Two groups: the two halves this always drew, to the
+  // EMU. More: the slide in thirds, quarters..., each with its own heading and
+  // grid and fewer cells across (shotCols).
+  const nG = shotGroups(), cols = shotCols();
+  const half = (SLIDE_W / nG) - inch(L.margin) - inch(L.gutter);
+  const gridW = cols * inch(L.cell) + (cols - 1) * inch(L.gapX);
   const rowH = inch(L.cell) + inch(L.capH) + inch(L.gapY);
   // The region column exists only on a region deck. Adding it unconditionally
   // would put an always-blank column in a file that is already read elsewhere.
@@ -4885,19 +4984,20 @@ async function shotBuild(by){
     }
     // Drawn in both modes: the split down the middle is the point of the slide,
     // not decoration around the plate.
-    body += vline(Math.round(SLIDE_W / 2), inch(L.divTop), inch(L.divBot));
+    for(let k = 1; k < Math.max(2, nG); k++)
+      body += vline(Math.round(SLIDE_W * k / Math.max(2, nG)), inch(L.divTop), inch(L.divBot));
 
     for(let h = 0; h < GROUPS.order.length; h++){
       const x0 = h === 0 ? inch(L.margin)
-                         : Math.round(SLIDE_W / 2) + inch(L.gutter);
+                         : Math.round(SLIDE_W * h / nG) + inch(L.gutter);
       body += tbox(x0, inch(L.headY), half, inch(L.headH),
                    String(GROUPS.order[h]).toUpperCase(), L.headSz, true, INK, "ctr");
       const gx = x0 + Math.round((half - gridW) / 2);
       const cells = sl.halves[h];
       for(let i = 0; i < cells.length; i++){
         const it = cells[i];
-        const cx = gx + (i % SHOT_COLS) * (inch(L.cell) + inch(L.gapX));
-        const cy = inch(L.gridY) + Math.floor(i / SHOT_COLS) * rowH;
+        const cx = gx + (i % cols) * (inch(L.cell) + inch(L.gapX));
+        const cy = inch(L.gridY) + Math.floor(i / cols) * rowH;
         const rid = await addPic(it.d.uid, async () => {
           const img = await shotLoad(it.d.img);
           return shotBytes(await shotPng(shotTile(img, it.d.rgb, it.s.rot || 0)));

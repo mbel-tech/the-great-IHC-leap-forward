@@ -28,7 +28,7 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 
 ## For each section
 
-1. **Find the plate.** Use ← and → until the plate matches the section, then press **a** (*Assign plate*). The plate stays put when you move to the next section with ↓.
+1. **Find the plate.** Use ← and → until the plate matches the section, then press **a** (*Assign plate*). The plate stays put when you move to the next section with ↓. If it is already the right one, just carry on: drawing a region, placing a landmark or pressing **No ROI here** records that plate for the section.
 2. **Draw each region.** With **Guided** on (**g**), the cursor walks through your regions in order. Click the region's corners on the section and close the outline with **Enter**, a double-click, or a click on the first corner. Press **s** to skip a region that is not on this section.
 3. **Place background discs (d).** Put at least one disc on tissue with no real signal. It sets the positivity cut for this section. **A section without a background disc cannot be used for positivity.**
 4. **Optional: landmarks.** With Guided off, click a point on the section, then the matching point on the plate. They record how well the plate fits.
@@ -54,7 +54,9 @@ Review's own export (`section_review_<date>.csv`) is applied by the next reforma
 
 An outline may not cross itself: one that would is not closed, and a corner dragged across another edge springs back, with a red line saying why. A region from earlier work that crosses itself is named in red when its section is opened; redraw it, or ROI placement in Measure fails.
 
-**Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group. They are the only curator buttons that read the groups, and are off unless the study lists them.
+**Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group. They are the only curator buttons that read the groups, and are off unless the study lists them. When they are off, a short reason sits beside them: *off: no treatment groups loaded* (choose them with **Shotgun groups…** in Set up, then press **Build page**), *off: not used in this study* (that was the answer given in Set up; **Shotgun groups…** changes it), or *off: page opened from disk* (open the curator from the app, or run `serve_curators.bat`). *building...* means a deck is being made. The full reason is at the foot of the tool column. Two groups split each slide in half; three or more get one panel each with fewer sections across. See [Troubleshooting](Troubleshooting) for each reason.
+
+**"N section(s) need their plate re-confirming"** above the panes means the plate recorded for those sections cannot be checked against the atlas now loaded. Their landmarks are left out of the fit until you confirm them; drawn regions are not affected. Select each section, check the plate shown, and press **a** (*Assign plate*).
 
 ## Things worth knowing
 

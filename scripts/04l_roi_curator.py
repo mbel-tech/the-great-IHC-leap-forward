@@ -242,6 +242,7 @@ import ls_channels as CH  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_atlas as AT  # noqa: E402
+import ls_sampling as SAMPLING  # noqa: E402
 import atlas_polygons as AP  # noqa: E402
 # Whose curation a stored value holds - shared with 04q and app/import_exports.py,
 # which read and write the same keys' files and must agree with the page.
@@ -865,12 +866,14 @@ def load_provenance():
 # Dropped entirely rather than passed through empty-valued: an animal listed
 # with a blank treatment is an animal nobody has assigned yet, and guessing at
 # it would put a made-up group on a figure.
-_GROUPS_RAW = CONFIG.get("groups", {}) or {}
-GROUPS = {
-    "order": [g for g in _GROUPS_RAW.get("order", []) if g],
-    "by_animal": {a: g for a, g in (_GROUPS_RAW.get("by_animal", {}) or {}).items()
-                  if g and not a.startswith("_")},
-}
+#
+# WHICH groups is the study's own choice (Set up > Slides > Shotgun groups): one
+# treatment column and the groups to put side by side, kept in `shotgun` and not
+# in `groups`, because `groups.by_animal` is each animal's treatment to 06c and
+# 05c and must stay whole. `ls_sampling.deck_groups` reads that choice, and
+# falls back to `groups` for a study made before it existed. `off` is a study
+# that was asked and is not using Shotgun: the page says so.
+GROUPS = SAMPLING.deck_groups(CONFIG)
 
 # The page template: HTML, CSS and the curator's JavaScript, filled by IO.fill
 # in main(). It lived here as a 5,700-line string literal; it is a file of its
@@ -1246,9 +1249,12 @@ def main():
         print(f"  UNBLINDED: group key loaded for {n} animals "
               f"({' / '.join(GROUPS['order'])}) - the Shotgun deck is laid out by "
               f"treatment. Nothing else in the page reads it.")
+    elif GROUPS.get("off"):
+        print("  this study is not using Shotgun (shotgun.use is false) - the "
+              "button is disabled in this page")
     else:
         print("  no group key in config.json - Shotgun is disabled in this page "
-              "(fill in groups.order and groups.by_animal to enable it)")
+              "(choose the groups in Set up > Slides > Shotgun groups)")
     if seed:
         print(f"  carrying {len(seed)} curated sections into the page")
     for m in markers:

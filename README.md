@@ -101,7 +101,9 @@ Two stages read it earlier, both deliberately and neither in a way that touches 
 balanced dataset (`--order uid` makes it blind again, and the finished file is identical either
 way), and `04l`'s Shotgun deck uses it to lay slides out by treatment, which is not something a
 group comparison figure can be built without. Both are documented at `config.groups`, and
-leaving `by_animal` empty disables both.
+leaving `by_animal` empty disables both. In the app the key is loaded by answering the Shotgun
+question Set up asks when the sampling sheet is matched; the deck's own column and groups are kept
+in `config.shotgun`, and answering "I am not using Shotgun" loads nothing.
 
 ## How to cite
 
@@ -496,7 +498,7 @@ screens, each with its progress read from disk:
 | Step | What it is for |
 |---|---|
 | **Project** | Where the study stands, and a **Next up** card naming the one thing to do now |
-| **Set up** | Slides (with **What the slides say...**, **Match the sheet...**, **Check workbook**, **Slide manifest...** and **Load the groups for Shotgun**), then the study's settings as cards: folders, file names, microscope and channels, atlas, nucleus detection. Done only when the slides are |
+| **Set up** | Slides (with **What the slides say...**, **Match the sheet...**, **Check workbook**, **Slide manifest...** and **Shotgun groups...**), then the study's settings as cards: folders, file names, microscope and channels, atlas, nucleus detection. Done only when the slides are |
 | **Prepare** | The automatic stages, from slide headers to the images the curators show |
 | **Curate** | The ROI curator, with coverage per animal and level, and each marker's own pass |
 | **Measure** | ROIs back onto the slides, nucleus detection, the per-ROI dataset. Still blind |

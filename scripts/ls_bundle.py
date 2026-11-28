@@ -99,6 +99,14 @@ def _blank_project(cfg, blinded):
                 groups["order"] = []
             if "by_animal" in groups:
                 groups["by_animal"] = {}
+        # The Shotgun deck's own groups are the same key, narrowed. The answer
+        # (use) travels, so the receiver is asked for the groups and not for
+        # the decision; the column and the labels do not.
+        shotgun = cfg.get("shotgun")
+        if isinstance(shotgun, dict):
+            for key, empty in (("column", None), ("order", []), ("by_animal", {})):
+                if key in shotgun:
+                    shotgun[key] = empty
     # A bundle carries decisions, not who ran what on which machine.
     block = cfg.get("project")
     if isinstance(block, dict):

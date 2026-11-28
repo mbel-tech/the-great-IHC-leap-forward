@@ -9,7 +9,7 @@ from the clipboard is kept as a .tsv next to the study (`parse_text`,
 this decides. Set up reads the same workbook early, with the same functions:
 "Match the sheet" (app/sheet_match.py) is where the person says which column
 is the animal and which hold the treatment, "Check workbook" runs the join and
-"Load the groups for Shotgun" keeps its groups. The check is only worth having
+"Shotgun groups" keeps its groups (app/shotgun_dialog.py). The check is only worth having
 if it cannot disagree with the real join, so the reader and the matching live
 here once. No config is read at import: the app imports this too, and its study
 is not the process's LS_CONFIG.
@@ -37,6 +37,9 @@ is what 06b did before the choice existed.
     workbook_path(cfg, options)       the workbook 06b reads
     words(report)                     the report as lines for a person
     group_key(report)                 groups.order / groups.by_animal from a check
+    shotgun_state(cfg)                unasked / off / empty / on: the Shotgun choice
+    shotgun_block(column, order, rep) the `shotgun` block a choice gives
+    deck_groups(cfg)                  what the Shotgun deck is laid out by
 """
 
 import csv
@@ -562,6 +565,87 @@ def group_key(rep):
         return {"order": [], "by_animal": {}}
     by_animal = dict(rep["by_animal"])
     return {"order": sorted(set(by_animal.values())), "by_animal": by_animal}
+
+
+# ---- the Shotgun deck's own groups --------------------------------------------
+#
+# `groups.order` / `groups.by_animal` are the study's treatment key: 06c reads
+# them as each animal's treatment and stops if they disagree with what 06b
+# joined, 05c balances its run by them, and the app takes a filled one to mean
+# the study is unblinded. The Shotgun deck needs something narrower - ONE of the
+# treatment columns, and the groups the person wants side by side, in their
+# order - so it has a block of its own and the key is left whole:
+#
+#     "shotgun": {"use": true, "column": "treatment",
+#                 "order": ["control", "exercise"], "by_animal": {...}}
+#     "shotgun": {"use": false}        asked, and the study is not using Shotgun
+#
+# No block at all is a study from before the question existed.
+
+UNASKED, OFF, EMPTY, ON = "unasked", "off", "empty", "on"
+
+
+def _clean_key(order, by_animal):
+    """(order, by_animal) with blanks, `_notes` and animals outside the order dropped."""
+    order = [g for g in order or [] if g]
+    by_animal = {a: g for a, g in (by_animal or {}).items()
+                 if g and not str(a).startswith("_") and (not order or g in order)}
+    return order, by_animal
+
+
+def shotgun_state(cfg):
+    """Where the study stands on the Shotgun question.
+
+    UNASKED - no `shotgun` block: the question has never been put.
+    OFF     - asked, and the answer was that Shotgun is not used.
+    EMPTY   - the answer was yes but the groups are not here: what a copy shared
+              as blinded arrives as, since it carries the choice and not the key.
+    ON      - the deck has its groups.
+    """
+    block = (cfg or {}).get("shotgun")
+    if not isinstance(block, dict) or "use" not in block:
+        return UNASKED
+    if not block.get("use"):
+        return OFF
+    order, by_animal = _clean_key(block.get("order"), block.get("by_animal"))
+    return ON if order and by_animal else EMPTY
+
+
+def shotgun_block(column, order, rep):
+    """The `shotgun` block for a choice: `column`'s groups in `order`, from that column's check.
+
+    `rep` is the check run with `column` as the only treatment column, so its
+    by_animal is that column's value per animal (fill rules applied). Animals in
+    a group that was not picked are left out; the deck skips them.
+    """
+    order = [g for g in order if g]
+    return {"use": True, "column": column, "order": order,
+            "by_animal": {a: g for a, g in (rep.get("by_animal") or {}).items()
+                          if g in order}}
+
+
+def deck_groups(cfg):
+    """{"order", "by_animal", "off"}: what the Shotgun deck (04l) is laid out by.
+
+    The `shotgun` block when it has groups. A study that said no gets nothing
+    and `off` True, so the page can say that rather than "no groups". A study
+    with no block, or a choice whose groups are not here, falls back to
+    `groups.*` - which is what every study from before the choice existed has,
+    and must keep working with.
+    """
+    cfg = cfg or {}
+    state = shotgun_state(cfg)
+    if state == OFF:
+        return {"order": [], "by_animal": {}, "off": True}
+    if state == ON:
+        order, by_animal = _clean_key(cfg["shotgun"].get("order"),
+                                      cfg["shotgun"].get("by_animal"))
+        return {"order": order, "by_animal": by_animal, "off": False}
+    groups = cfg.get("groups") or {}
+    order = [g for g in groups.get("order") or [] if g]
+    by_animal = {a: g for a, g in (groups.get("by_animal") or {}).items()
+                 if g and not str(a).startswith("_")}
+    return {"order": order, "by_animal": by_animal, "off": False}
 
 
 def words(rep):

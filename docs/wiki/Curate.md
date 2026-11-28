@@ -16,11 +16,11 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 
 ## The page
 
-- **Top bar.** *Animal* and *Marker* menus, *favourites only* and *hide excluded*, counts, **Review**, **?** (every keyboard shortcut) and the export buttons.
+- **Top bar.** *Animal* and *Marker* menus, *favourites only*, *difficult only* and *hide excluded*, counts, **Review**, **?** (every keyboard shortcut) and the export buttons.
 - **Tool rail (left).** Every tool, grouped, with its key in brackets.
 - **Coach line.** Names the tool you are in and says what a click will do.
 - **Two panes.** The section on the left, the atlas plate on the right.
-- **Section strip (bottom).** Every section, grouped by animal. Purple border: registered. Blue: plate assigned only. Gold edge: favourite. Red and greyed: excluded. Faded: no ROI.
+- **Section strip (bottom).** Every section, grouped by animal. Purple border: registered. Blue: plate assigned only. Gold edge: favourite. Dashed orange outline: hard to attribute. Red and greyed: excluded. Faded: no ROI.
 
 ![The ROI curator: top bar, tool rail, coach line, section and plate panes, info cards and the section strip](images/11-roi-curator.png)
 
@@ -32,7 +32,7 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 2. **Draw each region.** With **Guided** on (**g**), the cursor walks through your regions in order. Click the region's corners on the section and close the outline with **Enter**, a double-click, or a click on the first corner. Press **s** to skip a region that is not on this section.
 3. **Place background discs (d).** Put at least one disc on tissue with no real signal. It sets the positivity cut for this section. **A section without a background disc cannot be used for positivity.**
 4. **Optional: landmarks.** With Guided off, click a point on the section, then the matching point on the plate. They record how well the plate fits.
-5. **Mark the section if needed:** **f** favourite, **No ROI here** (fine, but nothing to measure), or **x** exclude.
+5. **Mark the section if needed:** **f** favourite, **q** *Hard to attribute* (you were unsure which plate or region it is; a flag only, exported in the `difficult` column of `roi_plates.csv`), **No ROI here** (fine, but nothing to measure), or **x** exclude.
 
 **Editing.** Drag a corner to move it, click an edge to add one, press Delete over a corner to remove it. **z** undoes the last corner or region, **u** is the general undo.
 
@@ -50,7 +50,7 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 
 Export writes three files to your exports folder, which Measure reads: `roi_plates.csv` (plate and status per section), `roi_landmarks.csv` and `roi_regions.csv` (every region and background disc). It includes every section you have curated, also those not in the current build of the page, and says how many came from outside it (one the reformat has set aside goes out marked *not carried*, so Measure leaves it out; it is not recorded as your exclusion); a curated section it cannot write correctly is named in red and left out until the page is rebuilt with it. In a browser without a chosen folder the three files download a moment apart, and the line under the tools lists each as a link to download again if the browser refused one.
 
-Review's own export (`section_review_<date>.csv`) is applied by the next reformat run with overrides, which takes the newest one in the exports folder.
+Review's own export (`section_review_<date>.csv`) is applied by the next reformat run with overrides, which takes the newest one it finds in the exports folder, in `reformatted/` or, for this study's sections, in your downloads folder.
 
 An outline may not cross itself: one that would is not closed, and a corner dragged across another edge springs back, with a red line saying why. A region from earlier work that crosses itself is named in red when its section is opened; redraw it, or ROI placement in Measure fails.
 

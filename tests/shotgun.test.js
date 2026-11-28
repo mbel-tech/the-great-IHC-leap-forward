@@ -97,7 +97,17 @@ chk("button disabled off disk", els["shotBtn"].disabled, true);
 chk("...and says why on screen", els["shotStat"].innerHTML.includes("Shotgun off"), true);
 chk("...naming the fix, not just the fault",
     els["shotStat"].innerHTML.includes("from the app"), true);
+// BESIDE THE BUTTON TOO, in a few words. The paragraph sits at the foot of the
+// tool rail, a screen away from the control it explains and below the fold on a
+// laptop; it was reported as "only a red circle comes up" by someone who never
+// saw it. The short form names the cause and where the full text is.
+chk("...and beside the button, in short", els["shotWhy"].textContent.includes("opened from disk"), true);
+chk("...shown", els["shotWhy"].style.display, "");
+chk("...with the full reason on hover", els["shotWhy"].title.includes("from the app"), true);
 global.location = { protocol: savedProto };
+X.shotBtnState();
+chk("enabled: nothing beside the button", els["shotWhy"].textContent, "");
+chk("...and the span is out of the row", els["shotWhy"].style.display, "none");
 
 // Re-enabling must NOT wipe the span: shotSay puts the build summary there and
 // shotBtnState runs at the end of that chain.
@@ -107,7 +117,10 @@ chk("enabling leaves the build summary alone", els["shotStat"].innerHTML, "wrote
 els["shotStat"].innerHTML = "";
 const savedOrder = X.GROUPS.order.splice(0, 2);
 chk("no group key -> refused", X.shotWhyNot().includes("no group key"), true);
+X.shotBtnState();
+chk("...and beside the button: no groups", els["shotWhy"].textContent.includes("no treatment groups"), true);
 X.GROUPS.order.push(...savedOrder);
+X.shotBtnState();
 
 // ---- selection ---------------------------------------------------------------
 note("");

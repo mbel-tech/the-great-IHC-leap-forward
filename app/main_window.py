@@ -353,6 +353,9 @@ class MainWindow(QMainWindow):
             self._log(f"could not write the state export page: {e}")
         held = ST.CurationStore(self.out_root, lambda: self.session.project).all_present()
         self._log("curation state on disk: " + (", ".join(held) if held else "none yet"))
+        # The study the app starts on never goes through _project_opened, so it is
+        # asked the Shotgun question from here (see SetupScreen.offer_shotgun).
+        QTimer.singleShot(0, self.setup.offer_shotgun)
 
     # ---- status bar -------------------------------------------------------
 
@@ -756,6 +759,9 @@ class MainWindow(QMainWindow):
             self._log(f"curation: {line}")
         self._log(f"project is now {self.config_path}")
         self.study_opened.emit(self.config_path)
+        # The one place a different study becomes the open one. A study made before the
+        # Shotgun question existed, or a blinded copy, is asked it here (once).
+        QTimer.singleShot(0, self.setup.offer_shotgun)
 
     def _project_saved(self):
         """After a save the stages see the new settings; re-root only if out_root moved."""

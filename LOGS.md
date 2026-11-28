@@ -18,17 +18,20 @@ then drawn on under another plate, which the next load used to move back to the 
 no plate work at all (a favourite, a tilt, an exclusion, a background disc) no longer carries a
 `verified` verdict after a load, so it is not counted in the "need their plate re-confirming" notice.
 `verifyPlate` and `resolvePlate` answer what they answered; the verdict is dropped in `initState`.
+Shotgun says why it is off beside the button, in a few words ("off: no treatment groups loaded", "off:
+page opened from disk", "building..." during a build).
 
 **Why:** reported from a study where every reagent control came back as needing re-confirming. The slider
 does not follow the section, so on serial sections the plate is usually already right and the operator
 only draws. Those records were saved with no identity and the next load read them as `by_index`
-("recorded before plate ids were kept"), with their landmarks withheld from the fit.
+("recorded before plate ids were kept"), with their landmarks withheld from the fit. The same report read a switched-off Shotgun as broken: the
+reason was only at the foot of the tool column, off screen on a laptop.
 
 **Cost / limits:** records already saved that way stay flagged, because nothing in them tells them apart
 from records that really predate plate ids; Assign plate on each one clears it. A flagged record is
 never stamped by added work, so a flagged record is still released only by the operator
-choosing its plate. Not changed: the reason Shotgun is off is still shown only at the foot of the tool
-column, away from the button.
+choosing its plate. The Shotgun line beside the button is the short form only; the full reason and its
+remedy are still at the foot of the tool column and on hover.
 
 ---
 

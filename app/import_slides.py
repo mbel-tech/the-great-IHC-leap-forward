@@ -113,7 +113,7 @@ class ImportScreen(QWidget):
                 self.table.setItem(i, c, it)
 
         bad = f" &nbsp; <span style='color:{T.DANGER}'><b>{s['n_bad']} not "\
-              f"recognised</b> - these would be ignored by every stage</span>" \
+              f"recognised</b> - no stage can use these, and Read slide headers (00) stops on them until they are renamed or left out</span>" \
               if s["n_bad"] else ""
         self.summary.setText(
             f"<b>{s['n']}</b> files &nbsp; <b>{s['bytes']/1e9:.1f} GB</b> &nbsp; "

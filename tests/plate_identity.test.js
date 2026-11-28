@@ -17,7 +17,7 @@ const { els } = env;
 
 const X = load(`{PLATES, DATA, st, rows, select, onSlideUser, markAssigned,
   toggleGuided, secDown, drawSec, commitPoly, commitPoint, clickPl, toggleNoRoi,
-  toggleFav, toggleExcl, toggleBgMode, undoLast, initState, plateNotice,
+  toggleFav, toggleExcl, stepPlate, toggleBgMode, undoLast, initState, plateNotice,
   transform, save, hasPlateWork,
   get S(){return S}, set S(v){S=v}, get guided(){return guided},
   set active(v){active=v}, get active(){return active}}`);
@@ -118,6 +118,32 @@ if (uids[9]) {
   chk("stamped by 'no ROI'", X.st(u).plate_id, PL.id);
   X.undoLast();
   chk("undo removes the identity with the decision", X.st(u).plate_id, undefined);
+}
+
+// ---- an identity left behind by stepping the plate ---------------------------
+
+// Previous/next stamps an identity with no plate work behind it. The section is
+// left, the slider moves on, and when the operator comes back the section shows
+// the plate now on screen - select() does that for any record with no plate
+// work. Work done then is against THAT plate. Kept under the stale id, the next
+// load followed the id back to its old slot and showed the landmarks on a plate
+// they were never placed against, verified.
+note("\nstepped, left, and drawn on later");
+const [sa, sb] = [uids[10], uids[11]];
+if (sa && sb) {
+  const other = pi > 0 ? pi - 1 : pi + 1;
+  X.select(sa); els["slider"].value = other - 1 < 0 ? 0 : other - 1;
+  X.stepPlate(other - 1 < 0 ? 0 : 1);
+  const stepped = X.st(sa).plate_id;
+  X.select(sb); els["slider"].value = pi; X.onSlideUser(pi);
+  X.select(sa);
+  chk("back on it, the section shows the plate on screen", X.st(sa).plate, pi);
+  chk("...under the identity the step left", X.st(sa).plate_id, stepped);
+  X.commitPoint(10, 10, 5); X.clickPl(ev(10, 10));
+  chk("a landmark re-stamps it to the plate it was placed on", X.st(sa).plate_id, PL.id);
+  reload();
+  chk("...and the next load keeps it there", X.S[sa].plate, pi);
+  chk("...verified", X.S[sa].verified, "ok");
 }
 
 done();

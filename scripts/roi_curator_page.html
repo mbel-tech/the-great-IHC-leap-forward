@@ -3327,17 +3327,26 @@ function confirmPlate(s, v){
 // read every one of them as by_index - "recorded before plate ids were kept" -
 // counted them in the notice and withheld their landmarks from the fit.
 //
-// ONLY A RECORD WITH NO IDENTITY AND NO VERDICT. One that carries a verdict was
-// loaded from storage and judged against this atlas; work added to it now must
-// not turn a flagged record into a verified one - that is confirmPlate's job,
-// on the operator's own gesture, and doing it here would be the laundering its
-// comment forbids. A record made in this session has neither, and nothing to
-// launder: its work is being done against the plate now loaded.
+// NEVER A FLAGGED RECORD. One whose verdict is not ok was loaded from storage
+// and judged against this atlas; work added to it now must not turn it into a
+// verified one - that is confirmPlate's job, on the operator's own gesture, and
+// doing it here would be the laundering its comment forbids.
+//
+// AND ONLY WHEN THE IDENTITY IS NOT ALREADY THE PLATE ON SCREEN. Usually that
+// means there is none. The other case is an identity left by previous/next on a
+// section that then had no plate work: select() shows such a section on
+// whatever plate the slider is on, so by the time it is drawn on, its index and
+// its stored id can name different plates - and the next load followed the id
+// back to its old slot, landmarks and all, verified. The work is being done
+// against the plate on screen, so that is the one it is stamped with. A record
+// that already has plate work cannot get here in that state: select() keeps its
+// plate, and every gesture that moves it confirms.
 //
 // Called AFTER the caller's undoMark, so one undo takes the stamp back with the
 // work that caused it.
 function ownPlate(s){
-  if(!s || s.plate_id || s.verified) return;
+  if(!s || (s.verified && s.verified !== "ok")) return;
+  if(s.plate_id && s.plate_id === (PLATES[+s.plate] || BLANK_PLATE).id) return;
   confirmPlate(s, s.plate);
 }
 function onSlideUser(v){

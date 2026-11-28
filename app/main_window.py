@@ -355,7 +355,7 @@ class MainWindow(QMainWindow):
         self._log("curation state on disk: " + (", ".join(held) if held else "none yet"))
         # The study the app starts on never goes through _project_opened, so it is
         # asked the Shotgun question from here (see SetupScreen.offer_shotgun).
-        QTimer.singleShot(0, self.setup.offer_shotgun)
+        QTimer.singleShot(0, self._offer_shotgun)
 
     # ---- status bar -------------------------------------------------------
 
@@ -761,7 +761,17 @@ class MainWindow(QMainWindow):
         self.study_opened.emit(self.config_path)
         # The one place a different study becomes the open one. A study made before the
         # Shotgun question existed, or a blinded copy, is asked it here (once).
-        QTimer.singleShot(0, self.setup.offer_shotgun)
+        QTimer.singleShot(0, self._offer_shotgun)
+
+    def _offer_shotgun(self):
+        """Put the Shotgun question to the study just opened, if it has never answered it.
+
+        Not while the tutorial runs - its study has a workbook, and a window that will
+        not close would sit on top of the first step - and not while a stage is
+        running, since an answer changes the study the stage was started on.
+        """
+        if self.tutorial is None and self._thread is None:
+            self.setup.offer_shotgun()
 
     def _project_saved(self):
         """After a save the stages see the new settings; re-root only if out_root moved."""

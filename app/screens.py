@@ -969,7 +969,7 @@ class SetupScreen(QWidget):
         top = QHBoxLayout()
         line = QLabel("Choose the folder your slide files are in, or pick individual "
                       "files. The table shows what each file name was read as; a red row "
-                      "is a file every stage would ignore.")
+                      "is a file no stage can use, and Read slide headers stops on it.")
         line.setWordWrap(True)
         line.setStyleSheet(QUIET)
         top.addWidget(line, 1)

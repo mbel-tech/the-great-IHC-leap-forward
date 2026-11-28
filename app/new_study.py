@@ -201,7 +201,7 @@ class NewStudyDialog(QDialog):
         form.addRow("", reagent_note)
         form.addRow(RDLG.NAMING_QUESTION, self.naming)
         form.addRow("", naming_note)
-        form.addRow("Sampling workbook", self.workbook)
+        form.addRow("Sampling sheet", self.workbook)
         form.addRow("", book_note)
         form.addRow("Name (optional)", self.name)
 

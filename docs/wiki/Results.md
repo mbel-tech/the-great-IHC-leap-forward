@@ -4,10 +4,10 @@ Results joins the measurements to the treatment groups and writes the spreadshee
 
 ## Unblind
 
-Do this once the regions and detection settings are final.
+Do this once the regions and detection settings are final. If the study has no-primary reagent controls, first **settle the positivity multiplier**: apply the suggestion, or decide not to (see [Should I use the suggested multiplier?](#should-i-use-the-suggested-multiplier)).
 
 1. Press **Run…** on *Join the experiment* (marked ⚠ unblinds).
-2. A box titled **Unblind the analysis?** opens. The **Sampling workbook (.xlsx)** field shows which workbook will be read. Leave it empty to use `large scale exp sampling data.xlsx` in the slides folder, or press **Choose…** to pick another.
+2. A box titled **Unblind the analysis?** opens. The **Sampling sheet (.xlsx, .csv or .tsv)** field shows which workbook will be read. Leave it empty to use `large scale exp sampling data.xlsx` in the slides folder, or press **Choose…** to pick another.
 3. Press **Unblind and run**.
 
 ![The Unblind the analysis? box, with the sampling workbook field](images/09-unblind-dialog.png)
@@ -40,8 +40,26 @@ The spreadsheets can be rebuilt any time, including while detection is still run
 
 - **Check measurement is finished**, or decide consciously to look at a partial result.
 - **Look at the coverage sheet** in `roi_dataset.xlsx`. Some animals may have few measurable sections because of saturation; note this before comparing groups.
-- **What not to claim.** The LS dataset has no no-primary controls, so absolute statements such as "30% of cells are positive" are not supported. Comparisons between groups at matched brain levels are.
-- **If the study has reagent controls**, the "Reagent controls" sheet in `roi_dataset.xlsx` (and `results/reagent_controls.csv`) says what the positivity rule calls on sections stained without the primary antibody, beside the stained sections of the same marker and region. With a no-primary reagent control measured for a marker, read that marker's absolute rate against that number, not as zero background; the sheet's header names the markers covered, and a control not measured yet is listed with a note but covers nothing. A study without them is as above, and a background disc is not a negative control either way. Reagent controls are never in the group comparisons.
+- **What not to claim.** The LS dataset has no no-primary controls, so absolute statements such as "30% of cells are positive" are not supported. Comparisons between groups at matched brain levels are. For your own study, the Results screen says the same in a line headed **What a positivity rate can claim.**, worded from the reagent controls it has measured.
+- **Reagent controls are never in the group comparisons.** A background disc is not a negative control. See below.
+
+## Should I use the suggested multiplier?
+
+A section's positivity cut is its background median plus k times the spread; k is 3 by default. With a no-primary reagent control measured, 06a tests k from 2.0 to 5.0 against the controls (`results/reagent_cut_check.csv`, and a *Cut check* block on the **Reagent controls** sheet) and suggests the smallest k that meets the *Reagent-control false-positive target* on Set up > Nucleus detection. No k is suggested with too few control nuclei, when none meets the target, or for a marker counted on its own channel. It is provisional.
+
+- **Where is it?** The **Reagent k check (provisional)** panel on Results shows each marker's suggested k against the k in force, with a menu to choose the marker. **Use the suggested multiplier…** applies it after asking. Nothing else changes k. The button is greyed out, with the reason, when no suggestion differs from the k in force.
+- **Before or after unblinding?** Before. A cut moved once the groups are known could follow them. Once 06b has run, or the groups are filled in, an **Already unblinded** box asks you to type `apply after unblinding`, and the change is recorded as made after unblinding; the **Reagent controls** sheet says so.
+- **It says *Multiplier not changed*.** The check was rebuilt (for example by the hourly refresh) after the page showed it. Look at the new suggestion, then press the button again if you still want it.
+- **Then what?** Applying it puts 06a and the results out of date: build the results again.
+
+## What do the reagent controls add to the results?
+
+- **The Reagent controls sheet** in `roi_dataset.xlsx` (and `results/reagent_controls.csv`) gives, per marker and region, the share of a control's nuclei the positivity rule calls positive, beside the stained sections it is compared with, and the control's level against theirs. With a no-primary control measured for a marker, read that marker's absolute rate against this number, not as zero background. A control not measured yet is listed with a note but covers nothing.
+- **Which stained sections?** Those you chose with **Change pairing…** come first; else those on the same slide file, else from the same animal, else the whole study (where the level comparison is left blank, because across batches it measures the batch). See [Reagent controls](Reagent-Controls#which-stained-sections-is-a-control-compared-with).
+- **The corrected_rate sheet** (provisional, with a no-primary control measured) gives each stained section's raw `frac_positive` beside `frac_positive_corrected`, which takes out the paired controls' false-positive rate. It is a lower bound. It uses your pairing, else the same slide file, else the same animal, never the whole study. A blank row has a note saying why (for example *paired control not measured yet*). For PCNA it gives the positive density less the controls'. Raw numbers are never changed.
+- **The af_flag sheet** (provisional, after 06l and 06k on [Measure](Measure#the-autofluorescence-flag-06l-then-06k)) gives the raw rate beside `frac_positive_without_flagged`. A marker 06k did not score has no rows, and the lines above the table say why. A blank row's note says what to run: *06l features out of date - run 06l* or *N of M section(s) have no autofluorescence score* (run 06l, then 06k); *control set changed - run 06k* or *flags older than the cut - run 06k* (run 06k); *af_scores.csv is older than roi_measurements.csv - run 06k again*.
+
+Full detail: the user guide's [Results section](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/user-guide.md#8-results-unblinding-spreadsheets-and-figures).
 
 ## Citing
 

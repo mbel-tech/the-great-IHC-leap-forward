@@ -62,6 +62,10 @@ A key marked *required* has to be present before any stage will run.
 | `sampling` | raw |  | `06b`, `app` | Which sampling-sheet column is the animal and which hold the treatment. |
 | `groups.order` | list_str | `[]` | `04l`, `06c`, `06d` | Which treatment is the LEFT half of every Shotgun slide, and the order the halves are drawn in. |
 | `groups.by_animal` | raw | `{}` | `04l`, `05c`, `06b`, `06c`, `06d` | Subject ID -> treatment, using exactly the labels in groups.order. |
+| `shotgun.use` | raw |  | `04l`, `app` | Whether this study uses the Shotgun deck: true, false, or absent when the question has not been asked yet. |
+| `shotgun.column` | raw |  | `app` | The treatment column of the sampling sheet the Shotgun deck is laid out by. |
+| `shotgun.order` | list_str | `[]` | `04l` | The groups the Shotgun deck puts side by side, left to right. |
+| `shotgun.by_animal` | raw | `{}` | `04l` | Subject ID -> its group in shotgun.column, for the groups in shotgun.order only. |
 | `positivity.fp_target` | float | `0.01` | `05b`, `06a`, `app` | The false-positive rate on no-primary reagent controls the cut is checked against: 0.01 accepts 1 in 100 control nuclei called positive. |
 | `positivity.cut_k` | raw | `{"*": 3.0}` | `05c`, `06a`, `06c`, `06i`, `app` | How many spreads above a section's own background median a nucleus must be to count as positive, per marker, with "*" for every marker not named. |
 | `positivity.cut_k_source` | raw | `{"by": "default"}` | `06c`, `app` | Where positivity.cut_k came from: the default, the operator, or the reagent-control check, and when. |

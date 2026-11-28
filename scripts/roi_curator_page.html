@@ -4473,7 +4473,23 @@ const SHOT_PER_HALF = SHOT_COLS * SHOT_ROWS;
 // plates, and drawing any one of them would assert a level the slide does not
 // have - so the band the plate occupied goes back to the grid: four rows a side
 // rather than two.
-const perHalf = by => SHOT_COLS * (by === "region" ? SHOT_ROWS_REGION : SHOT_ROWS);
+//
+// HOW MANY CELLS ACROSS ONE GROUP'S PANEL. Two groups split the slide in half
+// and a half takes five; that is the layout this deck was designed for and it
+// does not change. A study comparing three or more groups gets one panel each,
+// and a panel a third or a quarter of the slide wide holds fewer cells across
+// at the same size - three, then two, then one. The cell is NOT shrunk to fit
+// more in: its size is shared with every other slide so two decks are
+// comparable, and a smaller tile is a different picture.
+const shotGroups = () => Math.max(1, (GROUPS.order || []).length);
+function shotCols(){
+  const n = shotGroups();
+  if(n <= 2) return SHOT_COLS;
+  const w = SLIDE_W / n / EMU - SHOT_L.margin - SHOT_L.gutter;
+  return Math.max(1, Math.min(SHOT_COLS,
+    Math.floor((w + SHOT_L.gapX) / (SHOT_L.cell + SHOT_L.gapX))));
+}
+const perHalf = by => shotCols() * (by === "region" ? SHOT_ROWS_REGION : SHOT_ROWS);
 const EMU = 914400;                             // EMU per inch, the OOXML unit
 const SLIDE_W = 12192000, SLIDE_H = 6858000;    // 13.333 x 7.5 in, 16:9
 const inch = v => Math.round(v * EMU);
@@ -4508,10 +4524,18 @@ function shotWhyNot(){
          + "images back, so no deck can be built. Serve it instead: run "
          + "serve_curators.bat (or python scripts/serve_curators.py), or open the "
          + "curator from the app - everything else on this page works either way";
+  // Asked, and answered no. Said as that, not as "no groups": the remedy is to
+  // change the answer, and someone who gave it should recognise it.
+  if(GROUPS && GROUPS.off)
+    return "this study is not using Shotgun - that was the answer given in Set up. "
+         + "To use it after all: Set up > Slides > Shotgun groups, choose the groups, "
+         + "then press Build page on the ROI curator";
   if(!(GROUPS && GROUPS.order && GROUPS.order.length
        && GROUPS.by_animal && Object.keys(GROUPS.by_animal).length))
-    return "no group key declared - fill in groups.order and groups.by_animal in "
-         + "config.json and regenerate the page";
+    return "no group key declared - the treatment groups are not in this page. In the "
+         + "app: Set up > Slides > Shotgun groups, choose the groups, then press Build "
+         + "page on the ROI curator (by hand: shotgun.order and shotgun.by_animal in "
+         + "config.json, then regenerate the page)";
   return "";
 }
 
@@ -4522,6 +4546,7 @@ function shotWhyNot(){
 // cause is named here and the rest pointed at.
 function shotWhyShort(){
   if(location.protocol === "file:") return "off: page opened from disk";
+  if(GROUPS && GROUPS.off) return "off: not used in this study";
   return shotWhyNot() ? "off: no treatment groups loaded" : "";
 }
 function shotWhyShow(text, title){
@@ -4892,8 +4917,12 @@ async function shotBuild(by){
     return i;
   }
 
-  const half = (SLIDE_W / 2) - inch(L.margin) - inch(L.gutter);
-  const gridW = SHOT_COLS * inch(L.cell) + (SHOT_COLS - 1) * inch(L.gapX);
+  // One panel per group. Two groups: the two halves this always drew, to the
+  // EMU. More: the slide in thirds, quarters..., each with its own heading and
+  // grid and fewer cells across (shotCols).
+  const nG = shotGroups(), cols = shotCols();
+  const half = (SLIDE_W / nG) - inch(L.margin) - inch(L.gutter);
+  const gridW = cols * inch(L.cell) + (cols - 1) * inch(L.gapX);
   const rowH = inch(L.cell) + inch(L.capH) + inch(L.gapY);
   // The region column exists only on a region deck. Adding it unconditionally
   // would put an always-blank column in a file that is already read elsewhere.
@@ -4955,19 +4984,20 @@ async function shotBuild(by){
     }
     // Drawn in both modes: the split down the middle is the point of the slide,
     // not decoration around the plate.
-    body += vline(Math.round(SLIDE_W / 2), inch(L.divTop), inch(L.divBot));
+    for(let k = 1; k < Math.max(2, nG); k++)
+      body += vline(Math.round(SLIDE_W * k / Math.max(2, nG)), inch(L.divTop), inch(L.divBot));
 
     for(let h = 0; h < GROUPS.order.length; h++){
       const x0 = h === 0 ? inch(L.margin)
-                         : Math.round(SLIDE_W / 2) + inch(L.gutter);
+                         : Math.round(SLIDE_W * h / nG) + inch(L.gutter);
       body += tbox(x0, inch(L.headY), half, inch(L.headH),
                    String(GROUPS.order[h]).toUpperCase(), L.headSz, true, INK, "ctr");
       const gx = x0 + Math.round((half - gridW) / 2);
       const cells = sl.halves[h];
       for(let i = 0; i < cells.length; i++){
         const it = cells[i];
-        const cx = gx + (i % SHOT_COLS) * (inch(L.cell) + inch(L.gapX));
-        const cy = inch(L.gridY) + Math.floor(i / SHOT_COLS) * rowH;
+        const cx = gx + (i % cols) * (inch(L.cell) + inch(L.gapX));
+        const cy = inch(L.gridY) + Math.floor(i / cols) * rowH;
         const rid = await addPic(it.d.uid, async () => {
           const img = await shotLoad(it.d.img);
           return shotBytes(await shotPng(shotTile(img, it.d.rgb, it.s.rot || 0)));

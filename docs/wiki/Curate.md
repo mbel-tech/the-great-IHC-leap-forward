@@ -54,7 +54,7 @@ Review's own export (`section_review_<date>.csv`) is applied by the next reforma
 
 An outline may not cross itself: one that would is not closed, and a corner dragged across another edge springs back, with a red line saying why. A region from earlier work that crosses itself is named in red when its section is opened; redraw it, or ROI placement in Measure fails.
 
-**Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group. They are the only curator buttons that read the groups, and are off unless the study lists them.
+**Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group. They are the only curator buttons that read the groups, and are off unless the study lists them. When they are off, a short reason sits beside them: *off: no treatment groups loaded* (choose them with **Shotgun groups…** in Set up, then press **Build page**), *off: not used in this study* (that was the answer given in Set up; **Shotgun groups…** changes it), or *off: page opened from disk* (open the curator from the app, or run `serve_curators.bat`). *building...* means a deck is being made. The full reason is at the foot of the tool column.
 
 ## Things worth knowing
 

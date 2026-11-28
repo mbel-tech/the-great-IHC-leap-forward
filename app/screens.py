@@ -1561,12 +1561,19 @@ class SetupScreen(QWidget):
             if project.read_only:
                 self._sync_groups(None, bad=True)
             elif origin == "open":
-                # Nothing can be asked: say what is missing, in the line this
-                # screen keeps for the groups, and leave the question open.
+                # Nothing can be asked, and the question stays open. A study
+                # that has named a workbook, matched a sheet or loaded groups is
+                # told what is missing - quietly: this is every opening of it
+                # until the workbook is found, not a fault. One that has done
+                # none of those has nothing to be told.
+                wants = (project.get("sampling") or project.get("groups.by_animal")
+                         or project.stage_options("join_sampling").get("--xlsx")
+                         or state == SAMPLING.EMPTY)
                 self._sync_groups(
                     "Shotgun groups are not chosen yet, and the sampling workbook could "
                     "not be read here%s. Choose the workbook above, then press Shotgun "
-                    "groups…." % (": " + rep["error"] if rep.get("error") else ""), bad=True)
+                    "groups…." % (": " + rep["error"] if rep.get("error") else "")
+                    if wants else None)
             else:
                 self._sync_groups("No groups loaded: the workbook gave no animal a group.",
                                   bad=True)
@@ -1601,15 +1608,26 @@ class SetupScreen(QWidget):
         changed = False
         for sub in ("use", "column", "order", "by_animal"):
             changed = project.set("shotgun." + sub, block[sub], by=by) or changed
-        changed = project.set("groups.order", key["order"], by=by) or changed
-        changed = project.set("groups.by_animal", key["by_animal"], by=by) or changed
+        # The study's whole key is loaded with it, as Load the groups did - but
+        # only into a study that has none. One that already has a key may hold
+        # entries typed by hand for animals the sheet cannot resolve (06b and
+        # 06c read those), and this window is put in front of every such study
+        # on opening: replacing the key here would lose them with no way back,
+        # since the trail records these keys by name only.
+        had_key = bool({a: g for a, g in (project.get("groups.by_animal") or {}).items()
+                        if g and not str(a).startswith("_")})
+        if not had_key:
+            changed = project.set("groups.order", key["order"], by=by) or changed
+            changed = project.set("groups.by_animal", key["by_animal"], by=by) or changed
         if changed:
             self.session.touch()
             self.build()
             self.applied.emit()
             self.logged.emit("Shotgun groups chosen from the workbook: column '%s', %d groups, "
-                             "%d animals" % (block["column"], len(block["order"]),
-                                             len(block["by_animal"])))
+                             "%d animals%s" % (block["column"], len(block["order"]),
+                                               len(block["by_animal"]),
+                                               "; the study's own treatment key was already "
+                                               "there and is left as it was" if had_key else ""))
         self._sync_groups()
 
     def clear_groups(self):

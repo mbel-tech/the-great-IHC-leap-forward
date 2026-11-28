@@ -473,5 +473,105 @@ _told = _asked[0].left_out.text() if _asked else ""
 chk("Shotgun groups: the shared animals are listed as left out",
     "skips them" in _told and "LS01" in _told and "LS1" in _told, True)
 
+print("--- the Shotgun question, from the places a study is really opened ---")
+import copy as _copy                                            # noqa: E402
+s.workbook_field.setValue(good)
+s.workbook_field.valueChanged.emit(good)
+project.set("sampling", None, by="test")
+project.cfg.pop("shotgun", None)
+_asked.clear()
+_answer["do"] = lambda dlg: dlg.decline()
+w.show()
+app.processEvents()
+
+
+def _pump(seconds=20):
+    """Let the queued question run: the single-shot, then the check off the thread."""
+    app.processEvents()
+    end = time.monotonic() + seconds
+    while s.workbook_check.busy and time.monotonic() < end:
+        app.processEvents()
+        time.sleep(0.005)
+    app.processEvents()
+
+
+# A different study becoming the open one goes through _project_opened.
+w._project_opened(w.config_path, again=True)
+s._shotgun_answer = _answering          # the reload rebuilt nothing; keep the seam
+_pump()
+chk("opening a study asks the question (the hook in _project_opened)", len(_asked), 1)
+chk("...once: the answer is kept", SAMPLING.shotgun_state(s.session.project.cfg), "off")
+project = s.session.project
+# The tutorial's study has a workbook; a window that will not close must not sit on it.
+project.cfg.pop("shotgun", None)
+w.tutorial = object()
+w._offer_shotgun()
+_pump(2)
+chk("not while the tutorial runs", len(_asked), 1)
+w.tutorial = None
+# Nor while a stage is running: an answer changes the study it was started on.
+w._thread = object()
+w._offer_shotgun()
+_pump(2)
+chk("not while a stage is running", len(_asked), 1)
+w._thread = None
+w._offer_shotgun()
+_pump()
+chk("...and then it is", len(_asked), 2)
+
+# A key that is already there is not replaced: it may hold entries typed by hand
+# for animals the sheet cannot resolve, and this window is forced on every study.
+project.cfg.pop("shotgun", None)
+project.set("groups.order", ["control", "kept"], by="test")
+project.set("groups.by_animal", {"LS22": "control", "LS900": "kept"}, by="test")
+_answer["do"] = lambda dlg: dlg.use()
+w._offer_shotgun()
+_pump()
+chk("choosing groups keeps a treatment key that was already there",
+    project.get("groups.by_animal"), {"LS22": "control", "LS900": "kept"})
+chk("...and its order", project.get("groups.order"), ["control", "kept"])
+chk("...while the deck gets its own choice from the sheet",
+    project.get("shotgun.by_animal"), {"LS22": "control"})
+
+# A study with no workbook at all has nothing to be told, however often it opens.
+project.cfg.pop("shotgun", None)
+project.set("groups.order", [], by="test")
+project.set("groups.by_animal", {}, by="test")
+s.workbook_field.setValue("")
+project.set_stage_options("join_sampling", {})
+_asked.clear()
+w._offer_shotgun()
+_pump()
+chk("a study with no workbook is not asked", len(_asked), 0)
+chk("...and its groups line is the ordinary one, not a complaint",
+    ("could not be read" in s.groups_line.text(),
+     SC.COLOUR["failed"] in s.groups_line.styleSheet()), (False, False))
+# One that named a workbook this machine cannot find is told, quietly.
+s.workbook_field.setValue(os.path.join(STUDY.root, "elsewhere.xlsx"))
+s.workbook_field.valueChanged.emit(os.path.join(STUDY.root, "elsewhere.xlsx"))
+w._offer_shotgun()
+_pump()
+chk("a named workbook that is not here: told what to do, not in red",
+    ("could not be read here" in s.groups_line.text(),
+     SC.COLOUR["failed"] in s.groups_line.styleSheet()), (True, False))
+w.hide()
+
+# The study the app STARTS on never goes through _project_opened: the window asks
+# from its own constructor, once the event loop runs (and so after show()).
+_started = []
+_real = MW.MainWindow._offer_shotgun
+MW.MainWindow._offer_shotgun = lambda self: _started.append(self)
+try:
+    w2 = MW.MainWindow(REPO, config_path=STUDY.path)
+    chk("the window does not ask while it is still being built", len(_started), 0)
+    app.processEvents()
+    chk("...it asks once the event loop runs, for the study it started on",
+        _started == [w2], True)
+    w2.server.stop()
+    w2.deleteLater()
+    app.processEvents()
+finally:
+    MW.MainWindow._offer_shotgun = _real
+
 print("\n%s" % ("FAILED: %s" % failures if failures else "all passed"))
 sys.exit(1 if failures else 0)

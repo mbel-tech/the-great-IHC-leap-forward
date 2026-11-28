@@ -18,7 +18,7 @@ opens once when a study with no answer is opened (one made before this, or a cop
 carries the answer and not the groups), and **Shotgun groups…** in Set up, which replaces **Load the groups
 for Shotgun**, opens it again; a study that has answered may then cancel. The answer is the study's new
 `shotgun` block (`use`, `column`, `order`, `by_animal`). Choosing groups also writes `groups.order` /
-`groups.by_animal` as the old button did. The deck draws one panel per group: two groups are the two
+`groups.by_animal` as the old button did, into a study that has none: a key already there is left as it is. The deck draws one panel per group: two groups are the two
 halves as before, to the EMU; three or more get a third or a quarter of the slide each, with three, two
 or one sections across at the same cell size, and the window warns that the layout may look cramped. At
 most six. The page says "off: not used in this study" for a study that answered no.
@@ -36,7 +36,8 @@ column of two, or three groups of four, written there would have been a differen
 matched (a cut changed afterwards has to be confirmed), which is what the old button did later; the window
 says so, and "not using Shotgun" keeps the study blind. A study with no `shotgun` block still gets its deck
 from `groups.*`, so nothing turns off on update, but it is asked once on opening. Nothing can be asked when
-the workbook cannot be read on this machine; the groups line in Set up says so. The ROI curator page is
+the workbook cannot be read on this machine; the groups line in Set up says so. Nor while the tutorial
+or a stage is running. The ROI curator page is
 not marked out of date by a new answer: Build page still has to be pressed. Animals scanned after the
 answer are not in it until Shotgun groups… is used again.
 

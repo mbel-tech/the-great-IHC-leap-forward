@@ -19,8 +19,8 @@ const perk = X.DATA.filter(d => d.m === X.DATA[0].m);
 const animals = [...new Set(perk.map(d => d.animal))];
 const of = a => perk.filter(d => d.animal === a);
 const BIG = animals.find(a => of(a).length >= 7);
-const others = animals.filter(a => a !== BIG).slice(0, 3);
-chk("the study has an animal with seven sections and three more", !!BIG && others.length, 3);
+const others = animals.filter(a => a !== BIG).slice(0, 5);
+chk("the study has an animal with seven sections and five more", !!BIG && others.length, 5);
 
 const text = f => new TextDecoder().decode(f.bytes);
 // The stub Image never fires onload (see shotgun.test.js); a build needs it to.
@@ -57,6 +57,7 @@ async function deck(names, wantCols){
   const n = names.length;
   chk("cells across one panel", X.shotCols(), wantCols);
   chk("...and a panel holds two rows of them", X.perHalf(), wantCols * 2);
+  chk("...four rows on a region slide", X.perHalf("region"), wantCols * 4);
   const slides = X.shotSlides(X.shotPick().take);
   chk("one panel per group on every slide", slides.every(s => s.halves.length === n), true);
   chk("seven in the first group run on to " + Math.ceil(7 / (wantCols * 2)) + " slide(s)",
@@ -91,5 +92,7 @@ async function deck(names, wantCols){
   await deck(["control", "exercise"], 5);          // the layout that must not move
   await deck(["a", "b", "c"], 3);
   await deck(["a", "b", "c", "d"], 2);
+  await deck(["a", "b", "c", "d", "e"], 1);
+  await deck(["a", "b", "c", "d", "e", "f"], 1);       // the most the window allows
   done();
 })();

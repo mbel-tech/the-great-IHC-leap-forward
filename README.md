@@ -101,7 +101,9 @@ Two stages read it earlier, both deliberately and neither in a way that touches 
 balanced dataset (`--order uid` makes it blind again, and the finished file is identical either
 way), and `04l`'s Shotgun deck uses it to lay slides out by treatment, which is not something a
 group comparison figure can be built without. Both are documented at `config.groups`, and
-leaving `by_animal` empty disables both.
+leaving `by_animal` empty disables both. In the app the key is loaded by answering the Shotgun
+question Set up asks when the sampling sheet is matched; the deck's own column and groups are kept
+in `config.shotgun`, and answering "I am not using Shotgun" loads nothing.
 
 ## How to cite
 

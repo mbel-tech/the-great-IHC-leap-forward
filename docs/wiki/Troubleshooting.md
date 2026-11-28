@@ -23,6 +23,12 @@
 | A good section is missing from the curator | It was set aside automatically | ROI curator > **Review**, select it, **Reinstate**, export |
 | Curation made in a browser is missing | Browser work is stored in that browser only | **Tools > Migrate browser curation**, or **Bring in browser exports** |
 | Nucleus detection is greyed out | No StarDist in this Python | Use the installer, or `run_app.bat` (uses `work/appenv`) |
+| Shotgun shows a red no-entry cursor and *off: no treatment groups loaded* | The curator page has no treatment groups: they were never chosen, or the page was built before they were | Set up > Slides > **Shotgun groups…**, choose the groups, then **Build page** on the ROI curator |
+| Shotgun says *off: not used in this study* | *I am not using Shotgun* was the answer in Set up | **Shotgun groups…**, choose the groups, then **Build page** |
+| Shotgun says *off: page opened from disk* | The curator was opened as a file | Open it from the app, or run `serve_curators.bat` |
+| The *Treatment groups for Shotgun* window will not close | It needs an answer | Choose the groups, or press **I am not using Shotgun** (nothing is loaded and the study stays blind). **Shotgun groups…** in Set up changes the answer later. |
+| That window did not open for a study made with an older version | The sampling workbook could not be read on this computer | Set up > Slides: choose the workbook, then press **Shotgun groups…** |
+| *N section(s) need their plate re-confirming* in the ROI curator | The plate recorded for those sections cannot be checked against the atlas now loaded, or they were matched by an older version that did not record the plate | Select each section, check the plate shown, press **a** (*Assign plate*). Landmarks are left out of the fit until then; regions are not affected. |
 | A section is left out of positivity | It has no background disc | Add one in the ROI curator and export |
 | *Place the ROIs* and *Detect and measure nuclei* say Out of date | They ran before the region fixes of 14 October 2026, or the export changed since | Press Run all remaining on Measure, then rebuild Results. See [Measure](Measure#out-of-date). |
 | The overview stage fails on Python 3.14 | The CZI reader has no 3.14 version | Use Python 3.13 (`run_app.bat`) |

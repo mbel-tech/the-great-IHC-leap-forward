@@ -18,7 +18,7 @@ To run from the code instead of the installer, see [Running from source](Running
 
 - **Your slides**: the `.czi` files, in one folder or picked one by one. The app records where they are and never moves them.
 - **Space for the output.** Every result is written under one *Analysis output* folder. The overviews alone take several GB.
-- **The sampling workbook**: the spreadsheet that says which animal is in which treatment group. It is read only at the very end, when you unblind.
+- **The sampling workbook**: the spreadsheet that says which animal is in which treatment group. It is read at the very end, when you unblind, and earlier only if you choose treatment groups for the Shotgun deck in Set up.
 - **Fiji**, only if you want to draw your own atlas (see [Adding your own atlas](Adding-Your-Own-Atlas)).
 
 ## The first time you open it

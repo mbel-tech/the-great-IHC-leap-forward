@@ -40,7 +40,7 @@
 
 - [x] Write `test_deck_steps_match_tutorial`: every title in every `SLIDES[i]["steps"]` is a `Step.title` in `app.tutorial_steps.STEPS`, and together they cover all 18 in order.
 - [x] Write `test_deck_has_27_slides_with_notes`: `len(SLIDES) == 27` and every slide has non-empty `notes`.
-- [x] Run: `pytest tests/test_workshop_materials.py -q`; expected FAIL (no module).
+- [x] Run: `python tests/test_workshop_materials.py -q`; expected FAIL (no module).
 - [x] Implement `build_deck.py` to the spec's outline.
 - [x] Run the tests; expected PASS. Build, validate, render every slide to an image and look at each.
 - [x] Commit.

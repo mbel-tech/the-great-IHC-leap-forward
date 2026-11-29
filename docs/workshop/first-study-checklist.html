@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first study: checklist</title>
+<link rel="stylesheet" href="handout.css">
+<style>body { font-size: 10.8pt; } .card { padding: 9px 11px; } h2 { margin-top: 14px; }</style>
+</head><body>
+<header><img src="img/logo.png" alt="">
+<div><h1>Your first study: checklist</h1>
+<p>For the day you start your own study in The Great IHC Leap Forward.</p></div></header>
+
+<h2>1. Does your study fit?</h2>
+<div class="two">
+<div class="card"><b>Fits as it is</b>
+<ul class="tick"><li>The slides are Zeiss CZI whole-slide scans.</li>
+<li>The fish is salmon (Vindas atlas) or zebrafish (Wullimann 1996 atlas).</li>
+<li>There is a nuclear counterstain (DAPI) and at least one marker channel.</li></ul></div>
+<div class="card warm"><b>Needs one more step first</b>
+Another species: add your own atlas from Fiji ROIs before you start. See <i>Adding your own atlas</i> in the wiki (Help &gt; Wiki).<br><br>
+Not sure? Ask before you plan the work: [Contact name and email]</div>
+</div>
+
+<h2>2. Gather these before you open the app</h2>
+<ul class="tick">
+<li><b>The slides:</b> all the <code>.czi</code> files in one folder. The app only reads them; nothing is moved. Folder: <span class="fill"></span></li>
+<li><b>An output folder with space.</b> Everything the study makes goes here, so the whole study is one folder you can move or copy. Allow about [N] GB for [N] sections. Folder: <span class="fill"></span></li>
+<li><b>Section thickness</b> in micrometres, the one number a slide file cannot know: <span class="fill" style="min-width:22mm"></span></li>
+<li><b>A name for each marker channel</b> (for example pERK for AF568): <span class="fill"></span></li>
+<li><b>The sampling workbook:</b> the spreadsheet that says which animal is in which treatment group. It is read when you unblind; give it at the start and it is checked straight away.</li>
+<li><b>Time.</b> Prepare about [N] h unattended, curation about [N] min per section of your own time, Measure about [N] h unattended.</li>
+</ul>
+
+<h2>3. The first hour</h2>
+<ol>
+<li><b>File &gt; New project…</b> Give the two folders, the section thickness, the atlas and the marker names.</li>
+<li>On <b>Set up</b>, look at the <b>Slides</b> tab. Every slide file should be listed with its animal and slide read from the name. Fix any red row before going on; if the names need a rule, the file-name guide asks for one example and writes the pattern.</li>
+<li>Check the other Set up cards and press <b>Apply</b> on any you change. Go back to <b>Project</b>: Next up tells you if a card still lacks something.</li>
+<li>On <b>Prepare</b>, press <b>Run all remaining</b> and leave it. It stops by itself at the ROI curator.</li>
+<li>Open the pictures Prepare made and look at a few sections before you curate: evenly lit tissue is good; pure white areas cannot be measured.</li>
+</ol>
+
+<h2>4. Before you unblind</h2>
+<ul class="tick">
+<li>Every section is curated or excluded, and you pressed <b>Done: export and go to Measure</b>.</li>
+<li>Measure has finished: every section is measured.</li>
+<li>You are happy with the regions and the detection settings. Unblind once they are final.</li>
+<li>The sampling workbook is the right one. Then, on Results: <b>Run</b> on <i>Join the experiment</i>, and <b>Unblind and run</b>.</li>
+</ul>
+
+<h2>If something goes wrong</h2>
+<div class="card"><span>Re-running is safe: stages skip work that is already done. Press <b>(i)</b> on the stage, open <b>Show log</b>, then try <b>Help &gt; Wiki &gt; Troubleshooting</b>. A stage that could not finish its work says so and shows as not done; it never quietly replaces a complete result.</span></div>
+<footer>Workshop handout. Download and guides: github.com/mbel-tech/the-great-IHC-leap-forward</footer>
+</body></html>

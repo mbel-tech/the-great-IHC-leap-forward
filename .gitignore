@@ -110,3 +110,6 @@ manifest/slide_manifest.csv
 
 # User guide screenshots are part of the docs
 !docs/guides/img/user-guide/*.png
+
+# Workshop materials: the logo used by the deck and handouts
+!docs/workshop/img/*.png

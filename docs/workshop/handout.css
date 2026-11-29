@@ -1,0 +1,33 @@
+@page { size: A4; margin: 12mm 13mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; color: #22253A;
+  font-size: 10.2pt; line-height: 1.32; margin: 0 auto; max-width: 184mm; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+header img { width: 44px; height: 44px; }
+h1 { font-size: 19pt; margin: 0; color: #1E2255; }
+header p { margin: 0; color: #6B7080; font-size: 9.5pt; }
+h2 { font-size: 9pt; letter-spacing: .06em; text-transform: uppercase; color: #E8590C;
+  margin: 11px 0 5px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .05em;
+  color: #6B7080; padding: 3px 7px; border-bottom: 1.5px solid #1E2255; }
+td { padding: 5px 7px; vertical-align: top; border-bottom: 1px solid #C9CCDA; }
+td.n { width: 26px; }
+.num { display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%;
+  background: #4F58C8; color: #fff; text-align: center; font-weight: 700; font-size: 9.5pt; }
+.you .num { background: #E8590C; }
+tr.you td { background: #FDEEE5; }
+.cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card { background: #EEF0FB; border-radius: 6px; padding: 7px 9px; }
+.card.warm { background: #FDEEE5; }
+.card > b:first-child { color: #1E2255; display: block; }
+ul, ol { margin: 0; padding-left: 17px; }
+li { margin-bottom: 3px; }
+ul.tick { list-style: none; padding-left: 0; }
+ul.tick li { padding-left: 22px; position: relative; margin-bottom: 5px; }
+ul.tick li::before { content: ""; position: absolute; left: 0; top: 1px; width: 12px; height: 12px;
+  border: 1.5px solid #4F58C8; border-radius: 3px; }
+.fill { border-bottom: 1px solid #6B7080; display: inline-block; min-width: 48mm; }
+footer { margin-top: 9px; color: #6B7080; font-size: 8.5pt; }

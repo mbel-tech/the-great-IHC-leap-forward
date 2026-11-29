@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Great IHC Leap Forward: cheat sheet</title>
+<link rel="stylesheet" href="handout.css"></head><body>
+<header><img src="img/logo.png" alt="">
+<div><h1>The Great IHC Leap Forward: cheat sheet</h1>
+<p>Six screens, top to bottom. When unsure, go back to <b>Project</b> and read <b>Next up</b>.</p></div></header>
+
+<h2>The six screens</h2>
+<table>
+<tr><th></th><th>Screen</th><th>What you do there</th><th>You are done when</th></tr>
+<tr><td class="n"><span class="num">⌂</span></td><td><b>Project</b></td>
+<td>Open or create your study. Read the <b>Next up</b> card and press <b>Go</b>.</td>
+<td>You know which screen to go to next.</td></tr>
+<tr><td class="n"><span class="num">1</span></td><td><b>Set up</b></td>
+<td>Check the few cards it shows: folders, file names, section thickness and markers, atlas. Press <b>Apply</b> on any card you change.</td>
+<td>No red rows on the Slides tab; every card is applied.</td></tr>
+<tr><td class="n"><span class="num">2</span></td><td><b>Prepare</b></td>
+<td>Press <b>Run all remaining</b>. It runs straight through to the ROI curator.</td>
+<td>The step list shows Prepare done.</td></tr>
+<tr class="you"><td class="n"><span class="num">3</span></td><td><b>Curate</b><br>you decide here</td>
+<td>In the ROI curator: bring back any section set aside by mistake, match each section to its atlas plate, draw the brain regions. Then press <b>Done: export and go to Measure</b>.</td>
+<td>Every section is curated or excluded, for each marker.</td></tr>
+<tr><td class="n"><span class="num">4</span></td><td><b>Measure</b></td>
+<td>Press <b>Run all remaining</b>. Nucleus detection takes hours and can be stopped and resumed. If the signal check calls a marker's signal <i>poor</i>, read the report, then press <b>Run</b> on <i>Detect and measure nuclei</i> to carry on.</td>
+<td>Every section is measured.</td></tr>
+<tr><td class="n"><span class="num">5</span></td><td><b>Results</b></td>
+<td>Press <b>Run</b> on <i>Join the experiment</i>, check the sampling workbook in the box that opens, press <b>Unblind and run</b>. Then <b>Run all remaining</b> for the spreadsheets.</td>
+<td><code>roi_dataset.xlsx</code> is in your results folder.</td></tr>
+</table>
+
+<h2>Three habits</h2>
+<div class="cols">
+<div class="card"><b>Press (i)</b>Every screen, stage and setting has one, with a plain explanation.</div>
+<div class="card warm"><b>Always export</b>Your curation is saved as you go, but the next stages only see it after the export.</div>
+<div class="card"><b>Run it again</b>Re-running is safe. Stages skip work that is already done and only fill the gaps.</div>
+</div>
+
+<h2>Three rules the app never breaks</h2>
+<div class="cols">
+<div class="card"><b>The program proposes, you decide</b>You can reverse any exclusion. Atlas matching is always done by a person.</div>
+<div class="card"><b>Nothing is deleted</b>A section set aside keeps a flag saying so and why, and can be brought back.</div>
+<div class="card"><b>Blind until the end</b>No stage before <i>Unblind</i> on Results reads the treatment groups.</div>
+</div>
+
+<h2>Reading the results</h2>
+<div class="two">
+<div class="card"><b>roi_dataset.xlsx</b>One row per region per animal. Use this one for statistics: the animal is the unit of comparison. Look at the coverage sheet first.</div>
+<div class="card"><b>roi_dataset_by_slide.xlsx</b>One level finer, to show spread within an animal. Slides are not independent replicates; do not test on this sheet.</div>
+</div>
+
+<h2>When you are stuck, in this order</h2>
+<ol>
+<li><b>In the app:</b> the (i) buttons, the blue <b>Your part</b> line on each screen, and the <b>Next up</b> card. <b>Show log</b> at the bottom opens the full log.</li>
+<li><b>Help &gt; User guide:</b> step by step, every option.</li>
+<li><b>Help &gt; Wiki:</b> short question-led pages, including Troubleshooting.</li>
+<li><b>The tutorial</b> stays on your laptop: <b>Continue the tutorial</b> or <b>Start over</b> on the Project screen.</li>
+<li><b>Ask:</b> [Contact name and email]</li>
+</ol>
+<footer>Workshop handout. Download and guides: github.com/mbel-tech/the-great-IHC-leap-forward</footer>
+</body></html>

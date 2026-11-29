@@ -24,6 +24,8 @@ and enough practice to start a study on their own slides without help.
 | Species | Salmon, Vindas atlas (what the built-in tutorial uses) |
 | Presentation | PowerPoint file (.pptx) |
 | Language | English |
+| Focus | The app's window only; nothing about the command line (said after approval) |
+| Primer | A short opening on fluorescence, dyes and primary and secondary antibodies, which the presenter can skip (said after approval) |
 
 ## Goals
 
@@ -39,7 +41,7 @@ and enough practice to start a study on their own slides without help.
 - The command line, running from source, the technical guide.
 - Advanced settings, instrument characterisation, reagent controls, Shotgun, own-atlas import.
   Each gets at most one line on a "there is more" slide.
-- Teaching IHC, microscopy or neuroanatomy.
+- Teaching microscopy or neuroanatomy, or IHC beyond the optional three-slide primer.
 - The R figures (switched off in the app for now).
 
 ## Anti-goals
@@ -110,7 +112,16 @@ If time runs short, the cut order is: Measure's explanation slide (17), then the
 practice section in Curate, then slide 22. The Results block and "Your own study" are never
 cut.
 
-## Presentation outline (24 slides, .pptx, with speaker notes)
+## Presentation outline (27 slides, .pptx, with speaker notes)
+
+**Changed after approval.** The owner asked for an optional primer, so three slides were
+added after slide 3 and every later slide moved down by three: 4 *Primer: what fluorescence
+is*, 5 *Primer: two antibodies and a dye* (primary AB I, secondary AB II, DAPI, controls),
+6 *Primer: from dye to channel to count*. They are labelled optional and can be hidden. Used,
+they take about five minutes, won back from "The picture" (12 minutes) and questions (6).
+The numbers in the list below and in the timetable above are the original ones; the run
+sheet in `docs/workshop/` carries the final numbering. The five-part journey is drawn in the
+deck itself rather than taken from the technical workflow figure **(my call)**.
 
 Part 1, arrive
 1. **Title.** Name, logo, presenter, date.

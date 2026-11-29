@@ -36,7 +36,7 @@ Print this and keep it beside the laptop. Slide numbers are those of `workshop-s
 
 ## If you use the primer
 
-Slides 4-6 (fluorescence, primary and secondary antibodies, from dye to channel) take about
+Slides 4-6 (fluorescence, stain and counterstain, from dye to channel) take about
 five minutes. Show them straight after slide 3 and win the time back by keeping "The picture"
 to 12 minutes (go quickly over slides 7 and 8) and questions to 6 minutes.
 

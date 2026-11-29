@@ -113,30 +113,33 @@ SLIDES = [
               "separately.",
     ),
     dict(
-        kind="antibody", section="Optional primer · skip if not needed",
-        title="Primer: two antibodies and a dye",
-        chain=[("Target", "The protein you want to see, in the tissue.",
-                "for example pERK"),
-               ("Primary antibody (AB I)", "Recognises the target and binds "
-                                           "to it. It carries no dye.",
-                "for example made in rabbit"),
-               ("Secondary antibody (AB II)", "Recognises antibodies of that "
-                                              "species, and carries the dye.",
-                "for example anti-rabbit with AF568")],
-        points=[("Why two?", "One labelled secondary works with many primaries, "
-                             "and several secondaries bind each primary, so the "
-                             "signal is brighter."),
-                ("DAPI needs no antibody", "It binds DNA directly, so it lights "
-                                           "up every nucleus."),
-                ("Controls", "A section stained without the primary shows what "
-                             "the secondary and the tissue give on their own.")],
-        notes="Optional. Immunohistochemistry by fluorescence is indirect: the "
-              "primary antibody finds the protein, the secondary antibody finds "
-              "the primary and brings the dye. DAPI is different: it is a dye "
-              "that binds DNA itself, so it marks every nucleus whatever the "
-              "cell is doing. A no-primary control tells you how much signal is "
-              "not your protein; the app can use such controls, but that is "
-              "beyond today.",
+        kind="stain", section="Optional primer · skip if not needed",
+        title="Primer: stain and counterstain",
+        sides=[dict(tag="The stain (your marker)", fill="FDEEE5",
+                    chain=[("Protein", "EEF0FB", "1E2255"),
+                           ("AB I", "4F58C8", "FFFFFF"),
+                           ("AB II + dye", "E8590C", "FFFFFF")],
+                    points=["A primary antibody (**AB I**) finds the protein.",
+                            "A secondary antibody (**AB II**) finds AB I and "
+                            "carries the dye.",
+                            "Lights up **only the cells that have the "
+                            "protein**."],
+                    answers="Which cells?"),
+               dict(tag="The counterstain (DAPI)", fill="EEF0FB",
+                    chain=[("DNA", "FFFFFF", "1E2255"),
+                           ("DAPI", "3B6FE0", "FFFFFF")],
+                    points=["A dye that binds DNA by itself. No antibody.",
+                            "Lights up **every nucleus**, whatever the cell is "
+                            "doing."],
+                    answers="Where are the cells?")],
+        line="The app finds every nucleus on the counterstain, then measures "
+             "the stain inside each one.",
+        notes="Optional. Two different jobs. The stain is your marker: a primary "
+              "antibody finds the protein, a secondary antibody finds the primary "
+              "and brings the dye, so only cells with the protein light up. The "
+              "counterstain, DAPI, needs no antibody: it binds DNA, so every "
+              "nucleus lights up. That is why the app can count all the cells on "
+              "DAPI and then ask, for each one, whether the marker is there.",
     ),
     dict(
         kind="shot", section="Optional primer · skip if not needed",
@@ -161,19 +164,22 @@ SLIDES = [
               "the app flags both.",
     ),
     dict(
-        kind="stats", section="The picture",
+        kind="cards3", section="The picture",
         title="The problem",
-        stats=[("2,572", "brain sections"), ("222", "slide files"),
-               ("12", "animals")],
-        caption="One study: the LS study this app was built for.",
-        points=["Far too many sections to measure by hand.",
-                "Hand measurement drifts between people and between days.",
-                "It is hard to stay blind when you look at every section "
-                "yourself."],
-        notes="These are the real numbers of the study the app was written for. "
-              "Nobody measures two and a half thousand sections by hand and stays "
-              "consistent, and nobody stays blind to treatment while doing it. That "
-              "is the problem the app exists to solve.",
+        cards=[("Too many sections",
+                "A study is far more brain sections than anyone can measure by "
+                "hand."),
+               ("Hand measurement drifts",
+                "Between people, and between a Monday and a Friday. The same "
+                "section does not get the same number twice."),
+               ("Hard to stay blind",
+                "When you look at every section yourself, you know which animal "
+                "you are looking at.")],
+        notes="Three reasons the app exists. A whole-brain study is too many "
+              "sections to measure by hand, hand measurement is not consistent "
+              "between people or days, and it is hard to stay blind to treatment "
+              "while doing it. Everything the app does answers one of these "
+              "three.",
     ),
     dict(
         kind="sentence", section="The picture",
@@ -765,20 +771,6 @@ def k_shot(prs, s, n, total):
             crop=s.get("crop"))
 
 
-def k_stats(prs, s, n, total):
-    slide = frame(prs, s, n, total)
-    cw, gap = 3.84, 0.3
-    for i, (num, label) in enumerate(s["stats"]):
-        x = MX + i * (cw + gap)
-        box(slide, x, TOP, cw, 2.0)
-        text(slide, x, TOP + 0.2, cw, 1.1, num, size=66, color=INDIGO, bold=True,
-             align="c", anchor="m")
-        text(slide, x, TOP + 1.35, cw, 0.4, label, size=16, color=INK, align="c")
-    text(slide, MX, TOP + 2.15, 8, 0.3, s["caption"], size=12, color=MUTE)
-    text(slide, MX, 4.75, W - 2 * MX, 1.8, s["points"], size=20, bullets="dot",
-         gap=10)
-
-
 def k_sentence(prs, s, n, total):
     slide = frame(prs, s, n, total)
     bw, bh, y = 5.1, 2.3, TOP + 0.2
@@ -869,53 +861,40 @@ def k_fluor(prs, s, n, total):
     callout(slide, MX, 5.75, W - 2 * MX, 0.8, s["line"], size=16)
 
 
-def k_antibody(prs, s, n, total):
+def k_stain(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    lw, bw = 7.0, 2.05
-    gap = (lw - 3 * bw) / 2
-    y = TOP + 0.3
-    fills = (TINT, INDIGO, ORANGE)
-    for i, (head, body, eg) in enumerate(s["chain"]):
-        x = MX + i * (bw + gap)
-        b = box(slide, x, y, bw, 1.1, fill=fills[i])
-        tf = b.text_frame
-        tf.word_wrap = True
-        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        tf.paragraphs[0].alignment = PP_ALIGN.CENTER
-        _runs(tf.paragraphs[0], head, 15, NAVY if i == 0 else WHITE, bold=True)
-        text(slide, x, y + 1.3, bw, 1.3, body, size=14)
-        text(slide, x, y + 2.35, bw, 0.6, eg, size=13, color=MUTE)
-        if i:
-            ar = slide.shapes.add_shape(MSO_SHAPE.LEFT_ARROW,
-                                        Inches(x - gap + 0.06), Inches(y + 0.4),
-                                        Inches(gap - 0.12), Inches(0.3))
-            ar.fill.solid()
-            ar.fill.fore_color.rgb = rgb(MUTE)
-            ar.line.fill.background()
-            ar.shadow.inherit = False
-            text(slide, x - gap, y + 0.08, gap, 0.28, "binds to", size=10,
-                 color=MUTE, align="c")
-    star = slide.shapes.add_shape(MSO_SHAPE.STAR_5_POINT,
-                                  Inches(MX + lw - 0.42), Inches(y - 0.42),
-                                  Inches(0.75), Inches(0.75))
-    star.fill.solid()
-    star.fill.fore_color.rgb = rgb("FFC53D")
-    star.line.color.rgb = rgb(WHITE)
-    star.shadow.inherit = False
-    text(slide, MX + lw - 1.6, y - 0.42, 1.1, 0.3, "the dye", size=12,
-         color=MUTE, align="r")
-    callout(slide, MX, 5.75, lw, 0.8,
-            "**AB I finds the protein. AB II finds AB I and brings the light.**",
-            size=15)
-    rx = MX + lw + 0.6
-    rw = W - MX - rx
-    yy = TOP
-    for head, body in s["points"]:
-        box(slide, rx, yy, rw, 1.5)
-        text(slide, rx + 0.3, yy + 0.15, rw - 0.6, 0.35, head, size=17,
+    gap = 0.4
+    cw = (W - 2 * MX - gap) / 2
+    ch = 3.75
+    for i, side in enumerate(s["sides"]):
+        x = MX + i * (cw + gap)
+        box(slide, x, TOP, cw, ch, fill=side["fill"])
+        text(slide, x + 0.35, TOP + 0.25, cw - 0.7, 0.4, side["tag"], size=20,
              color=NAVY, bold=True)
-        text(slide, rx + 0.3, yy + 0.55, rw - 0.6, 0.9, body, size=14)
-        yy += 1.65
+        bw, bg = 1.4, 0.4
+        bx = x + 0.35
+        for k, (label, fill, fg) in enumerate(side["chain"]):
+            b = box(slide, bx, TOP + 0.85, bw, 0.6, fill=fill, radius=0.06)
+            tf = b.text_frame
+            tf.margin_left = tf.margin_right = 0
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+            _runs(tf.paragraphs[0], label, 14, fg, bold=True)
+            if k:
+                ar = slide.shapes.add_shape(MSO_SHAPE.LEFT_ARROW,
+                                            Inches(bx - bg + 0.07),
+                                            Inches(TOP + 1.0),
+                                            Inches(bg - 0.14), Inches(0.3))
+                ar.fill.solid()
+                ar.fill.fore_color.rgb = rgb(MUTE)
+                ar.line.fill.background()
+                ar.shadow.inherit = False
+            bx += bw + bg
+        text(slide, x + 0.35, TOP + 1.7, cw - 0.7, 1.4, side["points"], size=15,
+             bullets="dot", gap=7)
+        text(slide, x + 0.35, TOP + ch - 0.6, cw - 0.7, 0.4,
+             "Answers: **" + side["answers"] + "**", size=16, color=NAVY)
+    callout(slide, MX, 5.75, W - 2 * MX, 0.8, "**" + s["line"] + "**", size=17)
 
 
 def k_cards3(prs, s, n, total):
@@ -1138,7 +1117,7 @@ def k_help(prs, s, n, total):
 
 
 KINDS = dict(title=k_title, end=k_title, goals=k_goals, shot=k_shot,
-             stats=k_stats, fluor=k_fluor, antibody=k_antibody, sentence=k_sentence, journey=k_journey,
+             fluor=k_fluor, stain=k_stain, sentence=k_sentence, journey=k_journey,
              cards3=k_cards3, cards4=k_cards4, screens=k_screens,
              handson=k_handson, flow=k_flow, buttons=k_buttons,
              unblind=k_unblind, files=k_files, fit=k_fit, costs=k_costs,

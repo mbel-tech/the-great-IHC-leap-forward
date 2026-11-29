@@ -7,7 +7,7 @@ Everything here is about the app's window; the command line is not covered.
 
 | File | What it is | For |
 | --- | --- | --- |
-| `workshop-slides.pptx` | The deck: 27 slides with speaker notes. Slides 4-6 are an optional primer on fluorescence and antibodies. | Projector |
+| `workshop-slides.pptx` | The deck: 27 slides with speaker notes. Slides 4-6 are an optional primer on fluorescence, stain and counterstain. | Projector |
 | `pre-workshop-email.md` | Install steps, the demo pack link and a two-minute check, plus a reminder | Send a week before |
 | `cheat-sheet.pdf` | One page: the six screens, three habits, where help is | One per participant |
 | `first-study-checklist.pdf` | One page: does your study fit, what to gather, the first hour | Take-home |

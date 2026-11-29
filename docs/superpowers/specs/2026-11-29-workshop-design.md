@@ -116,7 +116,7 @@ cut.
 
 **Changed after approval.** The owner asked for an optional primer, so three slides were
 added after slide 3 and every later slide moved down by three: 4 *Primer: what fluorescence
-is*, 5 *Primer: two antibodies and a dye* (primary AB I, secondary AB II, DAPI, controls),
+is*, 5 *Primer: stain and counterstain* (the marker through AB I and AB II against DAPI; study figures and antibody examples were cut at the owner's request),
 6 *Primer: from dye to channel to count*. They are labelled optional and can be hidden. Used,
 they take about five minutes, won back from "The picture" (12 minutes) and questions (6).
 The numbers in the list below and in the timetable above are the original ones; the run

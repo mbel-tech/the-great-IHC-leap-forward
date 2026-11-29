@@ -57,14 +57,9 @@ SLIDES = [
     dict(
         kind="goals", section="Welcome",
         title="What you will be able to do in 90 minutes",
-        cards=[
-            ("Run a whole study", "From slide files to a results workbook, on a "
-                                  "small demo study, with your own hands."),
-            ("Explain it", "What the app does, where a person decides, and why the "
-                           "result is blind."),
-            ("Start your own", "What to bring, what to press first, and where to "
-                               "look when you are stuck."),
-        ],
+        cards=[("Run a whole study", "Slide files to a results workbook."),
+               ("Explain it", "What it does, and why it is blind."),
+               ("Start your own", "What to bring and what to press.")],
         timeline=[("Arrive", 5), ("The picture", 15), ("Hands-on", 52),
                   ("Your own study", 10), ("Questions", 8)],
         notes="Three promises, and the shape of the ninety minutes. Point at the "
@@ -75,35 +70,29 @@ SLIDES = [
     dict(
         kind="shot", section="Welcome",
         title="Before we start",
-        numbered=["Open **The Great IHC Leap Forward**.",
-                  "On the Project screen press **Start the tutorial** "
-                  "(or **Help > Tutorial…**).",
-                  "If it asks for the demo study, choose the demo pack `.zip` as it "
-                  "is. Stop at step 1, *Welcome*."],
-        callout="Not opening? Raise a hand now and we pair you with a neighbour.",
+        numbered=["Open the app.",
+                  "Press **Start the tutorial**.",
+                  "Choose the demo pack `.zip`."],
+        callout="Not opening? Raise a hand.",
         shot="12-tutorial.png",
         notes="Walk the room while people do this. Anyone whose app does not open, "
               "or who has no demo pack, pairs up with a neighbour now; do not debug "
               "an installer in front of the room. The demo pack is on the USB "
               "sticks. Everyone should see the tutorial panel on the right with "
-              "'1 of 18, Welcome'.",
+              "'1 of 18, Welcome'."
+              " The tutorial is also under Help > Tutorial. If the app asks for the demo study, they choose the zip as it is, without unzipping, and stop at step 1, Welcome.",
     ),
     dict(
         kind="fluor", section="Optional primer · skip if not needed",
         title="Primer: what fluorescence is",
-        chain=[("Light in", "The microscope shines light of one colour on the "
-                            "section."),
-               ("Dye", "A fluorescent dye (fluorophore) absorbs it."),
-               ("Light out", "The dye gives back light of a longer wavelength: "
-                             "a different colour."),
-               ("Camera", "A filter lets only that colour through. Brighter "
-                          "pixel, more dye.")],
+        chain=[("Light in", "One colour shines on the section."),
+               ("Dye", "The dye absorbs it."),
+               ("Light out", "A redder colour comes back."),
+               ("Camera", "A filter passes only that colour.")],
         dyes=[("DAPI", "violet in, blue out", "3B6FE0"),
-              ("AF488", "blue in (about 488 nm), green out", "2E9E4F"),
-              ("AF568", "yellow-green in (about 568 nm), orange-red out",
-               "E8590C")],
-        line="Each dye is photographed on its own, one after the other. Each "
-             "picture is one **channel** of the scan.",
+              ("AF488", "blue in, green out", "2E9E4F"),
+              ("AF568", "yellow-green in, orange-red out", "E8590C")],
+        line="One dye, one picture: a **channel**.",
         notes="Optional: skip this and the next two slides if the room knows "
               "immunofluorescence. Fluorescence in one breath: light of one "
               "colour goes in, the dye absorbs it and gives back light of "
@@ -119,21 +108,18 @@ SLIDES = [
                     chain=[("Protein", "EEF0FB", "1E2255"),
                            ("AB I", "4F58C8", "FFFFFF"),
                            ("AB II + dye", "E8590C", "FFFFFF")],
-                    points=["A primary antibody (**AB I**) finds the protein.",
-                            "A secondary antibody (**AB II**) finds AB I and "
-                            "carries the dye.",
-                            "Lights up **only the cells that have the "
-                            "protein**."],
+                    points=["**AB I** finds the protein.",
+                            "**AB II** finds AB I and carries the dye.",
+                            "Only cells with the protein light up."],
                     answers="Which cells?"),
                dict(tag="The counterstain (DAPI)", fill="EEF0FB",
                     chain=[("DNA", "FFFFFF", "1E2255"),
                            ("DAPI", "3B6FE0", "FFFFFF")],
-                    points=["A dye that binds DNA by itself. No antibody.",
-                            "Lights up **every nucleus**, whatever the cell is "
-                            "doing."],
+                    points=["Binds DNA by itself. No antibody.",
+                            "Every nucleus lights up."],
                     answers="Where are the cells?")],
-        line="The app finds every nucleus on the counterstain, then measures "
-             "the stain inside each one.",
+        line="Nuclei are found on the counterstain; the stain is measured "
+             "inside each.",
         notes="Optional. Two different jobs. The stain is your marker: a primary "
               "antibody finds the protein, a secondary antibody finds the primary "
               "and brings the dye, so only cells with the protein light up. The "
@@ -144,16 +130,9 @@ SLIDES = [
     dict(
         kind="shot", section="Optional primer · skip if not needed",
         title="Primer: from dye to channel to count",
-        lead="In the app, a dye is a **channel** and you give it the "
-             "**marker**'s name.",
-        bullets=["**DAPI** shows where every nucleus is. The app finds nuclei "
-                 "on it.",
-                 "**Marker channels** (here pERK on AF568, PCNA on AF488) are "
-                 "measured inside each nucleus.",
-                 "A nucleus is **positive** when its marker is clearly above "
-                 "that section's own background."],
-        callout="Tissue also glows a little by itself, and a pure white pixel "
-                "has lost its number. The app checks for both.",
+        bullets=["**DAPI**: finds every nucleus.",
+                 "**Marker**: measured inside each nucleus.",
+                 "**Positive**: clearly above background."],
         shot="15-multiplex-channels.png", crop=(0, 0, 0.36, 0.55),
         notes="Optional. This ties the biology to what they will see on screen: "
               "the channel table in Set up, where each dye the scanner recorded "
@@ -161,20 +140,15 @@ SLIDES = [
               "nuclei; the markers are measured inside those nuclei; positive "
               "means clearly above that section's own background. Autofluorescence "
               "and saturation are the two things that spoil a measurement, and "
-              "the app flags both.",
+              "the app flags both."
+              " On the slide: in the app a dye is a channel, and you give it the marker's name; here pERK is on AF568 and PCNA on AF488.",
     ),
     dict(
         kind="cards3", section="The picture",
         title="The problem",
-        cards=[("Too many sections",
-                "A study is far more brain sections than anyone can measure by "
-                "hand."),
-               ("Hand measurement drifts",
-                "Between people, and between a Monday and a Friday. The same "
-                "section does not get the same number twice."),
-               ("Hard to stay blind",
-                "When you look at every section yourself, you know which animal "
-                "you are looking at.")],
+        cards=[("Too many sections", "More than anyone can measure by hand."),
+               ("Hand measurement drifts", "Between people, and between days."),
+               ("Hard to stay blind", "You see which animal it is.")],
         notes="Three reasons the app exists. A whole-brain study is too many "
               "sections to measure by hand, hand measurement is not consistent "
               "between people or days, and it is hard to stay blind to treatment "
@@ -187,8 +161,8 @@ SLIDES = [
         left=("In", "Zeiss CZI whole-slide scans of brain sections"),
         right=("Out", "Counts of marker-positive cells per brain region, "
                       "per animal"),
-        line="The program does the repetitive work and asks a person only where "
-             "judgement is needed.",
+        line="The program does the repetitive work. You decide where judgement "
+             "is needed.",
         notes="One sentence to remember: from whole-slide scans to counts of "
               "positive cells per region per animal. Everything in between is "
               "either automatic or a decision the app asks you to make and "
@@ -197,17 +171,12 @@ SLIDES = [
     dict(
         kind="journey", section="The picture",
         title="The journey in five parts",
-        parts=[("Read and check", "Every slide file is listed and checked; every "
-                                  "section is saved as a small picture."),
-               ("Standardise", "Each section is cleaned, turned upright, centred "
-                               "and resized to the same square."),
-               ("Curate", "You match each section to an atlas plate and draw the "
-                          "regions to measure."),
-               ("Measure", "Your regions go back onto the full-resolution scan; "
-                           "every nucleus is found and the marker measured."),
-               ("Unblind and report", "Only now are animals joined to their "
-                                      "treatment groups; the spreadsheets are "
-                                      "written.")],
+        parts=[("Read and check", "Every slide, every section."),
+               ("Standardise", "Clean, upright, same size."),
+               ("Curate", "Match the plate, draw the regions."),
+               ("Measure", "Find nuclei, measure the marker."),
+               ("Unblind and report", "Join the groups, write the "
+                                      "spreadsheets.")],
         you=2, blind_after=3,
         notes="Five parts. Parts one, two and four run by themselves. Part three, "
               "in orange, is the one place the run stops for you. Point at the "
@@ -218,63 +187,50 @@ SLIDES = [
         kind="cards3", section="The picture",
         title="Three rules it never breaks",
         cards=[("The program proposes, you decide",
-                "Exclusions and rotations are made automatically, and you can "
-                "reverse any exclusion. Atlas matching is always done by a person."),
-               ("Nothing is deleted",
-                "A section that is set aside keeps a flag saying so and why. You "
-                "can bring it back later without re-reading any scans."),
+                "You can reverse any exclusion."),
+               ("Nothing is deleted", "A section set aside can come back."),
                ("Blind until the end",
-                "No stage before Unblind on the Results screen reads which "
-                "treatment group an animal is in.")],
+                "Groups are read only at Unblind.")],
         notes="These three rules are why the numbers can be trusted. If someone "
               "asks about Shotgun: it is an optional slide deck that can use the "
               "groups earlier, only if you choose them for it in Set up; answer 'I "
-              "am not using Shotgun' there and the study stays blind to the end.",
+              "am not using Shotgun' there and the study stays blind to the end."
+              " A section set aside keeps a flag saying so and why, and comes back without re-reading any scans. Atlas matching is always done by a person.",
     ),
     dict(
         kind="shot", section="The picture",
         title="Where you decide",
         lead="One stop that matters: the **ROI curator**.",
-        bullets=["Bring back any section that was set aside by mistake.",
-                 "Match each section to its atlas plate.",
-                 "Draw the outline of each brain region."],
-        callout="Everything else is a button.",
+        bullets=["Bring back sections.",
+                 "Match the atlas plate.",
+                 "Draw the regions."],
         shot="11-roi-curator.png",
         notes="This is the screen where your judgement shapes the results, and it "
               "is where we will spend the longest block today. The other screens "
               "are a matter of pressing Run all remaining and reading what comes "
-              "back.",
+              "back."
+              " In the curator you bring back any section set aside by mistake, match each section to its atlas plate and draw the outline of each region. Everything else in the app is a button.",
     ),
     dict(
         kind="cards4", section="The picture",
         title="What it does not do",
-        cards=[("It does not match the atlas for you",
-                "Automatic atlas matching was tried twice on this data and failed. "
-                "A person does it, in the ROI curator."),
-               ("It is not instant",
-                "Nucleus detection runs on the CPU and takes hours on a real "
-                "study. It can be stopped and resumed."),
-               ("It does not draw the figures yet",
-                "The R figure steps are switched off in the app for now. The "
-                "spreadsheets are written in full."),
-               ("It does not hide a failure",
-                "A run that skipped work says so and shows as not done. Partial "
-                "runs never replace a complete output.")],
+        cards=[("Match the atlas for you", "A person does it, in the curator."),
+               ("Finish in minutes", "Detection takes hours on a real study."),
+               ("Draw the figures, yet", "The spreadsheets are written in "
+                                         "full."),
+               ("Hide a failure", "A run that skipped work says so.")],
         notes="Say these plainly; this audience will ask. The honest-failure point "
               "matters most for trust: if a stage could not do part of its work, "
-              "it tells you rather than showing a green tick.",
+              "it tells you rather than showing a green tick."
+              " Detail for each card: automatic atlas matching was tried twice on this data and failed; detection runs on the CPU and can be stopped and resumed; the R figure steps are switched off for now; partial runs never replace a complete output.",
     ),
     dict(
         kind="screens", section="The picture",
         title="Six screens, top to bottom",
-        points=[("Do them in order", "Project, Set up, Prepare, Curate, Measure, "
-                                     "Results. Each shows how far it has got."),
-                ("Next up", "The Project screen names the one thing to do now. "
-                            "Press **Go**."),
-                ("Your part", "Every screen opens with a blue line saying what "
-                              "you do there."),
-                ("Press (i)", "Every screen, stage and setting has one, with a "
-                              "plain explanation.")],
+        points=[("Do them in order", "Top to bottom."),
+                ("Next up", "The one thing to do now."),
+                ("Your part", "A blue line on every screen."),
+                ("Press (i)", "A plain explanation, everywhere.")],
         shot="01-project.png", strip="10-step-list.png",
         notes="This is the whole map of the app. If you remember one thing from "
               "this slide: when unsure, go back to Project and read Next up. Now "
@@ -284,10 +240,9 @@ SLIDES = [
         kind="handson", section="Hands-on 1 · Project", time="0:20-0:22",
         title="Project: where the study stands",
         steps=("Welcome", "The Project screen"),
-        notice=["**Next up** names the one thing to do now; **Go** takes you "
-                "there.",
-                "The step list on the left shows how far each screen has got."],
-        done="You know which screen to go to next.",
+        notice=["**Next up**, then **Go**.",
+                "The step list shows progress."],
+        done="You know where to go next.",
         shot="01-project.png",
         notes="Lead tutorial steps 1 and 2 from the projector: read the panel on "
               "the right aloud, press Next. Check everyone has the orange box "
@@ -297,29 +252,27 @@ SLIDES = [
         kind="handson", section="Hands-on 1 · Set up", time="0:22-0:28",
         title="Set up: telling the app about your slides",
         steps=("Your slides", "Settings from the slides", "Markers and atlas"),
-        notice=["Pixel size, the file-name rule and the channels are read from "
-                "the slide files, so there is little to type.",
-                "The Slides tab lists every slide file and what its name was "
-                "read as. A red row needs fixing before you go on.",
-                "In your own study, press **Apply** on any card you change."],
-        done="No red rows on the Slides tab.",
+        notice=["Read from the slide files.",
+                "A red row: fix it first.",
+                "**Apply** what you change."],
+        done="No red rows.",
         shot="02-setup-slides.png",
         notes="Steps 3 to 5. Everyone presses Read settings from the slides and "
               "watches it fill in. Say that the demo study is already filled in; "
               "in their own study this is where they would name the markers and "
               "choose the atlas. Commonly missed: the tabs across the top of Set "
-              "up.",
+              "up."
+              " Pixel size, the file-name rule and the channels are all read from the slide files.",
     ),
     dict(
         kind="handson", section="Hands-on 2 · Prepare", time="0:28-0:35",
         title="Prepare: the automatic part",
         steps=("Prepare runs by itself", "Pictures of every scene",
                "Colour composites", "Look at the pictures"),
-        notice=["Press **Run all remaining**. The quick stages run for real.",
-                "On the slow steps press **Use ready-made results**.",
-                "Good tissue is evenly lit. Clipped areas (pure white) cannot be "
-                "measured."],
-        done="The pictures are open and you have looked at a few scenes.",
+        notice=["**Run all remaining**.",
+                "Slow step: **Use ready-made results**.",
+                "Pure white cannot be measured."],
+        done="You have looked at the pictures.",
         shot="05-prepare.png",
         notes="Steps 6 to 9. Tell everyone to press Use ready-made results on the "
               "two slow steps so nobody waits on a progress bar. Then they open "
@@ -331,33 +284,27 @@ SLIDES = [
         kind="handson", section="Hands-on 3 · Curate", time="0:35-0:42",
         title="Curate: the ROI curator",
         steps=("The ROI curator", "Around the curator"),
-        notice=["Press **Build page** to open the curator.",
-                "Pick the atlas plate that matches the section, with the arrows.",
-                "**Guided mode** walks the plate's regions one at a time and "
-                "asks you to outline each.",
-                "**Review** is where whole sections are kept or excluded."],
-        done="You have found the plate arrows, guided mode and Review.",
+        notice=["**Build page** opens it.",
+                "Arrows pick the plate.",
+                "**Guided mode**: region by region."],
+        done="You found the arrows and guided mode.",
         shot="11-roi-curator.png",
         notes="Steps 10 and 11. Do one section on the projector, slowly: choose "
               "the plate, switch on guided mode, outline two regions. Say that "
               "Rotate only turns the view. This demonstration is what they copy in "
-              "the next step, so do not rush it.",
+              "the next step, so do not rush it."
+              " Review is where whole sections are kept or excluded.",
     ),
     dict(
         kind="flow", section="Hands-on 3 · Curate", time="0:42-0:57",
         title="Your turn: two practice sections",
         steps=("Practise on two sections",),
-        flow=[("Match the plate", "Find the atlas plate that looks like your "
-                                  "section."),
-              ("Outline the regions", "Every region guided mode asks for, on "
-                                      "both sections."),
-              ("Press Done", "In the curator's bar, when both sections are "
-                             "outlined."),
-              ("Compare", "How much each region overlaps an "
-                                      "expert's, drawn dashed on the section.")],
-        callout="**Try again** clears your outlines on the two sections. "
-                "**Carry on** moves to the next step.",
-        tip="About 15 minutes. The comparison is feedback, not a grade.",
+        flow=[("Match the plate", "With the arrows."),
+              ("Outline the regions", "Each one guided mode asks for."),
+              ("Press Done", "In the curator's bar."),
+              ("Compare", "Your outlines against an expert's.")],
+        callout="**Try again** clears your outlines. **Carry on** moves on.",
+        tip="About 15 minutes",
         notes="Step 12, the longest block. Walk the room; this is where people "
               "need help. Around minute 50 say 'five more minutes'. If the room "
               "is slow, tell people one section is enough: press Done anyway and "
@@ -370,26 +317,22 @@ SLIDES = [
         steps=(),
         buttons=[("In the tutorial", "Done"),
                  ("In your own study", "Done: export and go to Measure")],
-        line="The next stages only see your curation after the export.",
-        sub="Your work in the curator is saved as you go, but Measure reads the "
-            "exported file. If Measure seems to ignore your latest outlines, you "
-            "have not exported.",
+        line="Measure only sees exported curation.",
         shot="06-curate.png",
         notes="One habit to take home. In the tutorial the button just says Done; "
               "in a real study it says Done: export and go to Measure. Forgetting "
               "to export is the most common reason a new user thinks their "
-              "curation was lost.",
+              "curation was lost."
+              " Work in the curator is saved as you go, but Measure reads the exported file.",
     ),
     dict(
         kind="handson", section="Hands-on 4 · Measure", time="0:57-1:04",
         title="Measure: counting nuclei in your regions",
         steps=("Place the regions on the slide",
                "Signal quality and detection settings", "Find and count nuclei"),
-        notice=["Press **Run all remaining**: your outlines go back onto the "
-                "full-resolution slide.",
-                "Open the report to see what a healthy section looks like.",
-                "Finding nuclei is the slowest stage. Today: **Use ready-made "
-                "results**."],
+        notice=["**Run all remaining**.",
+                "Open the report.",
+                "Detection: **Use ready-made results**."],
         done="Every section is measured.",
         shot="07-measure.png", inset="14-overlay-crop.png",
         notes="Steps 13 to 15. Explain in one breath: regions go back onto the "
@@ -403,90 +346,77 @@ SLIDES = [
         kind="unblind", section="Hands-on 5 · Results", time="1:04-1:08",
         title="Results: unblinding",
         steps=("Join the treatment groups",),
-        line="This is the first moment the program reads the treatment groups.",
-        bullets=["Press **Run** on *Join the experiment*.",
-                 "The box **Unblind the analysis?** opens and shows which "
-                 "sampling workbook will be read.",
-                 "Press **Unblind and run**.",
-                 "**Run all remaining** never unblinds; it always waits for "
-                 "you."],
+        line="The first moment the program reads the treatment groups.",
+        bullets=["**Run** on *Join the experiment*.",
+                 "Check the sampling workbook.",
+                 "**Unblind and run**."],
         shots=("09-unblind-dialog.png", "13-sheet-match.png"),
         notes="Step 16. Pause before anyone presses the button and make the "
               "point: up to now nobody, including the program, knew which fish "
               "had which treatment. The demo workbook has made-up groups. In a "
               "real study you unblind once regions and detection settings are "
-              "final.",
+              "final."
+              " Run all remaining never unblinds; it always waits for you.",
     ),
     dict(
         kind="files", section="Hands-on 5 · Results", time="1:08-1:12",
         title="Results: the workbook",
         steps=("Build the tables", "Done"),
         files=[("roi_dataset.xlsx",
-                "One row per region per animal. **Use this one for statistics**: "
-                "the animal is the unit of comparison."),
+                "Per animal. **Use this for statistics.**"),
                ("roi_dataset_by_slide.xlsx",
-                "One level finer, to show spread within an animal. Slides are "
-                "not independent replicates; do not test on this sheet.")],
-        callout="Look at the **coverage sheet** first: some animals may have few "
-                "measurable sections.",
+                "Per slide, to show spread. **Do not test on it.**")],
+        callout="Check the **coverage sheet** first.",
         shot="08-results.png",
         notes="Steps 17 and 18. Everyone presses Run to build the tables, then "
               "Open results, and opens roi_dataset.xlsx. Show a row on the "
               "projector: region, animal, counts. Then they press Next to reach "
-              "Done. Congratulate them: that was a whole study.",
+              "Done. Congratulate them: that was a whole study."
+              " roi_dataset.xlsx has one row per region per animal, and the animal is the unit of comparison. The by-slide workbook is one level finer; slides are not independent replicates. The coverage sheet shows animals with few measurable sections.",
     ),
     dict(
         kind="fit", section="Your own study",
         title="Does your study fit, and what to bring",
         fits=["Zeiss CZI whole-slide scans",
-              "Salmon (Vindas atlas) or zebrafish (Wullimann 1996 atlas)"],
-        more="Another species? Add your own atlas first, from Fiji ROIs: see "
-             "*Adding your own atlas* in the wiki.",
-        bring=["A folder of CZI slides. It is read only; nothing is moved.",
-               "An output folder with space: about [N] GB for [N] sections.",
-               "The section thickness, the one number a slide file cannot know.",
-               "A name for each marker channel, such as pERK for AF568.",
-               "The sampling workbook: which animal is in which group."],
+              "Salmon or zebrafish"],
+        more="Another species? Add your own atlas first.",
+        bring=["A folder of CZI slides",
+               "An output folder with [N] GB free",
+               "The section thickness",
+               "A name for each marker channel",
+               "The sampling workbook"],
         notes="Check the fit before planning anything. CZI scans of salmon or "
               "zebrafish work today. Another species means adding an atlas first; "
               "that is documented but is not part of today. Then the five things "
               "to gather. Fill in the disk space figure from your own study "
-              "before the day.",
+              "before the day."
+              " Atlases: Vindas for salmon, Wullimann 1996 for zebrafish; another species is added from Fiji ROIs, see Adding your own atlas in the wiki. The slides folder is read only and nothing is moved. The section thickness is the one number a slide file cannot know.",
     ),
     dict(
         kind="cards4", section="Your own study",
         title="File > New project asks for very little",
         numbered_cards=True,
-        cards=[("Two folders",
-                "The slides, and an output folder. Everything the study makes "
-                "goes in the output folder, so a study is one folder you can "
-                "move or copy."),
+        cards=[("Two folders", "Slides in, results out."),
                ("Section thickness", "In micrometres."),
-               ("Which atlas",
-                "Salmon or zebrafish, both ready-made, or your own, added "
-                "afterwards in Set up."),
-               ("Marker names",
-                "One for each marker channel. Optionally the sampling workbook, "
-                "which is then checked straight away.")],
-        footline="The rest is read from the slide headers. If the file names "
-                 "need a rule, the file-name guide asks for one example name and "
-                 "writes the pattern itself.",
+               ("Which atlas", "Salmon, zebrafish or your own."),
+               ("Marker names", "One for each marker channel.")],
+        footline="Everything else is read from the slide files.",
         notes="Four things, then the app reads the rest from the slide files. If "
               "there is time, open File > New project on the projector and show "
               "the dialog without finishing it. Mention that File > Import "
-              "settings starts a second study from the first one's settings.",
+              "settings starts a second study from the first one's settings."
+              " Everything the study makes goes in the output folder, so a study is one folder you can move or copy. The sampling workbook can be given here too and is then checked straight away. If file names need a rule, the file-name guide asks for one example and writes the pattern.",
     ),
     dict(
         kind="costs", section="Your own study",
         title="What a real study costs you",
         costs=[("Prepare", "[N] h", "Runs by itself."),
-               ("Curate", "[N] min", "Per section. This is your time."),
-               ("Measure", "[N] h", "Unattended. Stop and resume as you like."),
-               ("Disk", "[N] GB", "For the output folder.")],
+               ("Curate", "[N] min", "Per section. Your time."),
+               ("Measure", "[N] h", "Unattended."),
+               ("Disk", "[N] GB", "Output folder.")],
         caption="Figures from [your study: N sections, N animals, which "
                 "computer].",
-        line="Re-running is safe: stages skip work that is already done, so "
-             "running one again only fills the gaps.",
+        line="Re-running is safe: it only fills the gaps.",
         notes="Replace the placeholders with figures from your own study before "
               "the day, and say which computer they come from. Supervisors plan "
               "people's time from this slide, so give honest numbers, not hopeful "
@@ -495,13 +425,12 @@ SLIDES = [
     dict(
         kind="help", section="Your own study",
         title="When you are stuck",
-        habits=[("Press (i)", "On every screen, stage and setting."),
-                ("Always export", "The next stages only see curation after the "
-                                  "export."),
-                ("Run it again", "Re-running is safe; it only fills the gaps.")],
-        ladder=[("In the app", "The (i) buttons and the Next up card"),
-                ("Help > User guide", "Step by step, every option"),
-                ("Help > Wiki", "Short question-led pages, with Troubleshooting"),
+        habits=[("Press (i)", "On every screen and stage."),
+                ("Always export", "Measure only sees exported curation."),
+                ("Run it again", "It only fills the gaps.")],
+        ladder=[("In the app", "(i) and Next up"),
+                ("Help > User guide", "Step by step"),
+                ("Help > Wiki", "Short answers, Troubleshooting"),
                 ("Ask a person", "[Contact name and email]")],
         notes="Three habits and four places to look, in the order to try them. "
               "The cheat sheet on your table has the same thing on one page, and "
@@ -696,7 +625,7 @@ def steps_panel(slide, steps, x, y, w):
     yy = y + 0.38
     for st in steps:
         badge(slide, x, yy, 0.36, titles.index(st) + 1, size=12)
-        text(slide, x + 0.5, yy, w - 0.5, 0.36, st, size=16, color=NAVY,
+        text(slide, x + 0.5, yy, w - 0.5, 0.36, st, size=15, color=NAVY,
              bold=True, anchor="m")
         yy += 0.46
     return yy
@@ -730,11 +659,11 @@ def k_goals(prs, s, n, total):
     cw, gap = 3.84, 0.3
     for i, (head, body) in enumerate(s["cards"]):
         x = MX + i * (cw + gap)
-        box(slide, x, TOP, cw, 2.35)
+        box(slide, x, TOP, cw, 2.1)
         badge(slide, x + 0.3, TOP + 0.3, 0.5, i + 1)
-        text(slide, x + 0.95, TOP + 0.3, cw - 1.2, 0.5, head, size=20, color=NAVY,
+        text(slide, x + 0.95, TOP + 0.3, cw - 1.2, 0.5, head, size=22, color=NAVY,
              bold=True, anchor="m")
-        text(slide, x + 0.3, TOP + 1.0, cw - 0.6, 1.2, body, size=16)
+        text(slide, x + 0.3, TOP + 1.1, cw - 0.6, 0.9, body, size=17)
     y = 4.75
     text(slide, MX, y, 6, 0.3, "THE 90 MINUTES", size=12, color=MUTE, bold=True)
     total_min = sum(m for _, m in s["timeline"])
@@ -752,22 +681,21 @@ def k_goals(prs, s, n, total):
 
 def k_shot(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    lw = 4.5
+    lw = 3.6
     y = TOP
     if s.get("lead"):
-        text(slide, MX, y, lw, 0.9, s["lead"], size=22, color=NAVY)
-        y += 1.1
+        text(slide, MX, y, lw, 1.1, s["lead"], size=22, color=NAVY)
+        y += 1.3
     if s.get("numbered"):
         for i, item in enumerate(s["numbered"]):
-            badge(slide, MX, y, 0.44, i + 1, size=14)
-            text(slide, MX + 0.62, y + 0.04, lw - 0.62, 1.0, item, size=16)
+            badge(slide, MX, y, 0.5, i + 1, size=16)
+            text(slide, MX + 0.7, y, lw - 0.7, 0.9, item, size=18)
             y += 1.05
     if s.get("bullets"):
-        text(slide, MX, y, lw, 2.2, s["bullets"], size=16, bullets="dot", gap=10)
-        y += 2.0
+        text(slide, MX, y, lw, 2.6, s["bullets"], size=18, bullets="dot", gap=12)
     if s.get("callout"):
-        callout(slide, MX, 5.55, lw, 0.95, s["callout"])
-    picture(slide, s["shot"], MX + lw + 0.4, TOP, W - 2 * MX - lw - 0.4, 4.75,
+        callout(slide, MX, 5.75, lw, 0.8, s["callout"], size=16)
+    picture(slide, s["shot"], MX + lw + 0.4, TOP, W - 2 * MX - lw - 0.4, 5.0,
             crop=s.get("crop"))
 
 
@@ -798,7 +726,7 @@ def k_journey(prs, s, n, total):
     gap = 0.22
     extra = 0.5                              # room for the blinding line
     cw = (W - 2 * MX - gap * (k - 1) - extra) / k
-    x, y, ch = MX, TOP + 0.55, 3.5
+    x, y, ch = MX, TOP + 0.55, 3.0
     for i, (head, body) in enumerate(s["parts"]):
         you = i == s["you"]
         box(slide, x, y, cw, ch, fill=WARM if you else TINT,
@@ -807,7 +735,7 @@ def k_journey(prs, s, n, total):
               fill=ORANGE if you else INDIGO)
         text(slide, x + 0.25, y + 0.95, cw - 0.5, 0.8, head, size=18, color=NAVY,
              bold=True)
-        text(slide, x + 0.25, y + 1.75, cw - 0.5, ch - 1.9, body, size=14)
+        text(slide, x + 0.25, y + 1.75, cw - 0.5, ch - 1.9, body, size=16)
         if you:
             text(slide, x, y - 0.42, cw, 0.3, "YOU DECIDE HERE", size=12,
                  color=ORANGE, bold=True, align="c")
@@ -838,7 +766,7 @@ def k_fluor(prs, s, n, total):
         box(slide, x, y, cw, ch, fill=WARM if dye else TINT)
         text(slide, x + 0.25, y + 0.2, cw - 0.5, 0.4, head, size=18, color=NAVY,
              bold=True)
-        text(slide, x + 0.25, y + 0.7, cw - 0.5, ch - 0.8, body, size=14)
+        text(slide, x + 0.25, y + 0.75, cw - 0.5, ch - 0.8, body, size=16)
         if i < k - 1:
             ar = slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW,
                                         Inches(x + cw + 0.08),
@@ -857,8 +785,8 @@ def k_fluor(prs, s, n, total):
         box(slide, x, yy + 0.05, 0.5, 0.5, fill=colour, shape=MSO_SHAPE.OVAL)
         text(slide, x + 0.7, yy - 0.05, dw - 0.7, 0.35, name, size=18, color=NAVY,
              bold=True)
-        text(slide, x + 0.7, yy + 0.3, dw - 0.7, 0.6, what, size=14)
-    callout(slide, MX, 5.75, W - 2 * MX, 0.8, s["line"], size=16)
+        text(slide, x + 0.7, yy + 0.3, dw - 0.7, 0.6, what, size=15)
+    callout(slide, MX, 5.75, W - 2 * MX, 0.8, s["line"], size=20)
 
 
 def k_stain(prs, s, n, total):
@@ -890,7 +818,7 @@ def k_stain(prs, s, n, total):
                 ar.line.fill.background()
                 ar.shadow.inherit = False
             bx += bw + bg
-        text(slide, x + 0.35, TOP + 1.7, cw - 0.7, 1.4, side["points"], size=15,
+        text(slide, x + 0.35, TOP + 1.75, cw - 0.7, 1.4, side["points"], size=17,
              bullets="dot", gap=7)
         text(slide, x + 0.35, TOP + ch - 0.6, cw - 0.7, 0.4,
              "Answers: **" + side["answers"] + "**", size=16, color=NAVY)
@@ -899,14 +827,14 @@ def k_stain(prs, s, n, total):
 
 def k_cards3(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    cw, gap, ch = 3.84, 0.3, 4.3
+    cw, gap, ch = 3.84, 0.3, 3.6
     for i, (head, body) in enumerate(s["cards"]):
         x = MX + i * (cw + gap)
         box(slide, x, TOP, cw, ch)
         badge(slide, x + 0.35, TOP + 0.35, 0.6, i + 1, size=20)
-        text(slide, x + 0.35, TOP + 1.2, cw - 0.7, 1.0, head, size=22, color=NAVY,
+        text(slide, x + 0.35, TOP + 1.2, cw - 0.7, 1.0, head, size=24, color=NAVY,
              bold=True)
-        text(slide, x + 0.35, TOP + 2.2, cw - 0.7, ch - 2.4, body, size=16)
+        text(slide, x + 0.35, TOP + 2.3, cw - 0.7, ch - 2.4, body, size=18)
 
 
 def k_cards4(prs, s, n, total):
@@ -914,7 +842,7 @@ def k_cards4(prs, s, n, total):
     foot = s.get("footline")
     gap = 0.3
     cw = (W - 2 * MX - gap) / 2
-    ch = 1.85 if foot else 2.2
+    ch = 1.7 if foot else 1.9
     for i, (head, body) in enumerate(s["cards"]):
         x = MX + (i % 2) * (cw + gap)
         y = TOP + (i // 2) * (ch + gap)
@@ -923,23 +851,23 @@ def k_cards4(prs, s, n, total):
             badge(slide, x + 0.3, y + 0.3, 0.5, i + 1)
         else:
             badge(slide, x + 0.3, y + 0.3, 0.5, "×", fill=ORANGE, size=20)
-        text(slide, x + 1.0, y + 0.3, cw - 1.3, 0.5, head, size=20, color=NAVY,
+        text(slide, x + 1.0, y + 0.3, cw - 1.3, 0.5, head, size=22, color=NAVY,
              bold=True, anchor="m")
-        text(slide, x + 1.0, y + 0.88, cw - 1.3, ch - 1.0, body, size=15)
+        text(slide, x + 1.0, y + 0.95, cw - 1.3, ch - 1.0, body, size=17)
     if foot:
-        text(slide, MX, TOP + 2 * ch + gap + 0.3, W - 2 * MX, 0.8, foot, size=16,
-             color=INK)
+        text(slide, MX, TOP + 2 * ch + gap + 0.3, W - 2 * MX, 0.8, foot, size=20,
+             color=NAVY, bold=True)
 
 
 def k_screens(prs, s, n, total):
     slide = frame(prs, s, n, total)
     _, (sx, sy, sw, sh) = picture(slide, s["strip"], MX, TOP, 1.7, 4.9, align="l")
     tx = MX + sw + 0.45
-    tw = 3.7
+    tw = 3.0
     y = TOP
     for head, body in s["points"]:
-        text(slide, tx, y, tw, 0.35, head, size=18, color=NAVY, bold=True)
-        text(slide, tx, y + 0.38, tw, 0.8, body, size=14)
+        text(slide, tx, y, tw, 0.4, head, size=20, color=NAVY, bold=True)
+        text(slide, tx, y + 0.42, tw, 0.6, body, size=16)
         y += 1.22
     px = tx + tw + 0.4
     picture(slide, s["shot"], px, TOP, W - MX - px, 4.9, align="r")
@@ -947,20 +875,20 @@ def k_screens(prs, s, n, total):
 
 def k_handson(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    lw = 4.6
+    lw = 3.7
     y = steps_panel(slide, s["steps"], MX, TOP, lw)
     y += 0.2
     text(slide, MX, y, lw, 0.3, "WHAT TO NOTICE", size=12, color=MUTE, bold=True)
-    text(slide, MX, y + 0.38, lw, 5.45 - y - 0.4, s["notice"], size=14,
-         bullets="dot", gap=7)
-    box(slide, MX, 5.75, lw, 0.9, fill=WARM)
-    text(slide, MX + 0.25, 5.75, lw - 0.5, 0.9,
+    text(slide, MX, y + 0.38, lw, 5.6 - y - 0.4, s["notice"], size=16,
+         bullets="dot", gap=8)
+    box(slide, MX, 5.8, lw, 0.85, fill=WARM)
+    text(slide, MX + 0.25, 5.8, lw - 0.5, 0.85,
          "**Done when:** " + s["done"], size=14, anchor="m")
     px = MX + lw + 0.4
-    _, (ix, iy, iw, ih) = picture(slide, s["shot"], px, TOP, W - MX - px, 4.9)
+    _, (ix, iy, iw, ih) = picture(slide, s["shot"], px, TOP, W - MX - px, 5.0)
     if s.get("inset"):
         d = 1.9
-        fx, fy = ix + iw - d - 0.15, iy + ih - d + 0.55
+        fx, fy = ix + iw - d - 0.3, iy + ih - d + 0.3
         box(slide, fx - 0.06, fy - 0.06, d + 0.12, d + 0.12, fill=WHITE,
             line=LINE, radius=0.04)
         picture(slide, s["inset"], fx, fy, d, d, border=False)
@@ -969,8 +897,8 @@ def k_handson(prs, s, n, total):
 def k_flow(prs, s, n, total):
     slide = frame(prs, s, n, total)
     steps_panel(slide, s["steps"], MX, TOP, 6)
-    text(slide, W - MX - 6, TOP + 0.38, 6, 0.36, s["tip"], size=16, color=INK,
-         align="r", anchor="m")
+    text(slide, W - MX - 6, TOP + 0.38, 6, 0.36, s["tip"], size=20, color=ORANGE,
+         bold=True, align="r", anchor="m")
     k = len(s["flow"])
     gap = 0.45
     cw = (W - 2 * MX - gap * (k - 1)) / k
@@ -981,7 +909,7 @@ def k_flow(prs, s, n, total):
         badge(slide, x + 0.25, y + 0.25, 0.5, "abcd"[i].upper(), fill=ORANGE)
         text(slide, x + 0.25, y + 0.9, cw - 0.5, 0.45, head, size=18, color=NAVY,
              bold=True)
-        text(slide, x + 0.25, y + 1.4, cw - 0.5, ch - 1.5, body, size=14)
+        text(slide, x + 0.25, y + 1.4, cw - 0.5, ch - 1.5, body, size=16)
         if i < k - 1:
             ar = slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW,
                                         Inches(x + cw + 0.08),
@@ -991,12 +919,12 @@ def k_flow(prs, s, n, total):
             ar.fill.fore_color.rgb = rgb(ORANGE)
             ar.line.fill.background()
             ar.shadow.inherit = False
-    callout(slide, MX, 5.7, W - 2 * MX, 0.85, s["callout"], size=16)
+    callout(slide, MX, 5.7, W - 2 * MX, 0.85, s["callout"], size=18)
 
 
 def k_buttons(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    lw = 5.6
+    lw = 4.9
     y = TOP
     for tag, label in s["buttons"]:
         text(slide, MX, y, lw, 0.3, tag.upper(), size=12, color=MUTE, bold=True)
@@ -1007,21 +935,20 @@ def k_buttons(prs, s, n, total):
         tf.paragraphs[0].alignment = PP_ALIGN.CENTER
         _runs(tf.paragraphs[0], label, 16, WHITE, bold=True)
         y += 1.2
-    text(slide, MX, y + 0.15, lw, 1.0, s["line"], size=22, color=NAVY, bold=True)
-    text(slide, MX, y + 1.2, lw, 1.5, s["sub"], size=15)
+    callout(slide, MX, y + 0.4, lw, 1.2, "**" + s["line"] + "**", size=20)
     px = MX + lw + 0.4
-    picture(slide, s["shot"], px, TOP, W - MX - px, 4.9)
+    picture(slide, s["shot"], px, TOP, W - MX - px, 5.0)
 
 
 def k_unblind(prs, s, n, total):
     slide = frame(prs, s, n, total)
     callout(slide, MX, TOP, W - 2 * MX, 0.8, "**" + s["line"] + "**", size=20)
-    lw = 4.3
+    lw = 3.7
     y = steps_panel(slide, s["steps"], MX, TOP + 1.05, lw)
-    text(slide, MX, y + 0.15, lw, 3.0, s["bullets"], size=14, bullets="num",
-         gap=7)
+    text(slide, MX, y + 0.2, lw, 3.0, s["bullets"], size=16, bullets="num",
+         gap=9)
     x1 = MX + lw + 0.4
-    w1 = 3.3
+    w1 = 3.9
     _, (_, py, _, ph) = picture(slide, s["shots"][0], x1, TOP + 1.05, w1, 3.6)
     text(slide, x1, py + ph + 0.12, w1, 0.5,
          "The box that opens when you press Run", size=12, color=MUTE)
@@ -1034,17 +961,17 @@ def k_unblind(prs, s, n, total):
 
 def k_files(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    lw = 5.9
+    lw = 4.6
     y = steps_panel(slide, s["steps"], MX, TOP, lw) + 0.15
     for name, body in s["files"]:
-        box(slide, MX, y, lw, 1.3)
-        text(slide, MX + 0.25, y + 0.12, lw - 0.5, 0.35, name, size=16,
+        box(slide, MX, y, lw, 1.15)
+        text(slide, MX + 0.25, y + 0.14, lw - 0.5, 0.35, name, size=17,
              color=INDIGO, bold=True)
-        text(slide, MX + 0.25, y + 0.5, lw - 0.5, 0.8, body, size=13.5)
-        y += 1.42
+        text(slide, MX + 0.25, y + 0.58, lw - 0.5, 0.5, body, size=15)
+        y += 1.27
+    callout(slide, MX, y + 0.05, lw, 0.7, s["callout"], size=16)
     px = MX + lw + 0.4
-    picture(slide, s["shot"], px, TOP, W - MX - px, 3.75)
-    callout(slide, px, 5.7, W - MX - px, 0.85, s["callout"], size=14)
+    picture(slide, s["shot"], px, TOP, W - MX - px, 5.0)
 
 
 def k_fit(prs, s, n, total):
@@ -1053,19 +980,20 @@ def k_fit(prs, s, n, total):
     box(slide, MX, TOP, lw, 2.35)
     text(slide, MX + 0.3, TOP + 0.22, lw - 0.6, 0.35, "FITS AS IT IS", size=12,
          color=ORANGE, bold=True)
-    text(slide, MX + 0.3, TOP + 0.65, lw - 0.6, 1.6, s["fits"], size=17,
+    text(slide, MX + 0.3, TOP + 0.65, lw - 0.6, 1.6, s["fits"], size=18,
          color=NAVY, bold=True, bullets="dot", gap=10)
     box(slide, MX, TOP + 2.6, lw, 2.2, fill=WARM)
     text(slide, MX + 0.3, TOP + 2.82, lw - 0.6, 0.35, "NEEDS ONE MORE STEP",
          size=12, color=ORANGE, bold=True)
-    text(slide, MX + 0.3, TOP + 3.25, lw - 0.6, 1.5, s["more"], size=15)
+    text(slide, MX + 0.3, TOP + 3.25, lw - 0.6, 1.5, s["more"], size=18,
+         color=NAVY, bold=True)
     rx = MX + lw + 0.6
     rw = W - MX - rx
     text(slide, rx, TOP, rw, 0.3, "BRING", size=12, color=MUTE, bold=True)
     y = TOP + 0.45
     for item in s["bring"]:
         badge(slide, rx, y, 0.44, "✓", size=14)
-        text(slide, rx + 0.65, y - 0.08, rw - 0.65, 0.6, item, size=16,
+        text(slide, rx + 0.65, y - 0.08, rw - 0.65, 0.6, item, size=20,
              anchor="m")
         y += 0.88
 
@@ -1083,7 +1011,7 @@ def k_costs(prs, s, n, total):
              color=ORANGE if mine else MUTE, bold=True, align="c")
         text(slide, x, TOP + 0.7, cw, 1.1, num, size=48,
              color=ORANGE if mine else INDIGO, bold=True, align="c", anchor="m")
-        text(slide, x + 0.25, TOP + 1.95, cw - 0.5, 0.85, body, size=14,
+        text(slide, x + 0.25, TOP + 1.95, cw - 0.5, 0.85, body, size=16,
              align="c")
     text(slide, MX, TOP + 3.05, W - 2 * MX, 0.3, s["caption"], size=12,
          color=MUTE)
@@ -1101,7 +1029,7 @@ def k_help(prs, s, n, total):
         badge(slide, MX + 0.3, y + 0.4, 0.5, i + 1, fill=ORANGE)
         text(slide, MX + 1.05, y + 0.2, lw - 1.3, 0.4, head, size=18, color=NAVY,
              bold=True)
-        text(slide, MX + 1.05, y + 0.62, lw - 1.3, 0.6, body, size=14)
+        text(slide, MX + 1.05, y + 0.62, lw - 1.3, 0.6, body, size=16)
         y += 1.45
     rx = MX + lw + 0.7
     rw = W - MX - rx
@@ -1112,7 +1040,7 @@ def k_help(prs, s, n, total):
         badge(slide, rx, y + 0.08, 0.5, i + 1)
         text(slide, rx + 0.75, y, rw - 0.75, 0.4, head, size=18, color=NAVY,
              bold=True)
-        text(slide, rx + 0.75, y + 0.4, rw - 0.75, 0.5, body, size=14)
+        text(slide, rx + 0.75, y + 0.4, rw - 0.75, 0.5, body, size=16)
         y += 1.08
 
 

@@ -21,7 +21,7 @@ Everything written `[in square brackets]` is yours to fill in.
 | Where | Placeholder |
 | --- | --- |
 | Deck, slide 1 | Presenter name, date, room |
-| Deck, slide 23 | Disk space and number of sections |
+| Deck, slide 23 | Disk space |
 | Deck, slide 25 | Hours for Prepare and Measure, minutes per section for Curate, disk space, and which study and computer the figures come from |
 | Deck, slide 26 | Contact name and email |
 | Deck, slide 27 | Where the feedback form is |

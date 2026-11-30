@@ -20,8 +20,8 @@ Stopping and resuming
   version resumes under the next. Entries carry the size and mtime of the
   inputs the item was computed from (`fingerprint`); one whose inputs changed
   since is redone.
-* A `STOP` file in the stage's output folder (or Ctrl+C on the command line)
-  asks every worker to finish the item it is on and exit. The parent removes
+* A `STOP` file in the stage's output folder, the app's Stop (the file named
+  by env LS_STOP_FILE) or Ctrl+C on the command line asks every worker to finish the item it is on and exit. The parent removes
   the STOP file once all have exited, keeps the journal, prints how to resume
   and fails the stage.
 * Workers stop when their stdin closes. The parent closes it to ask, and the
@@ -292,6 +292,16 @@ def stop_file(out_dir):
     return os.path.join(out_dir, STOP_NAME)
 
 
+def stop_requested(out_dir):
+    """A STOP file in `out_dir`, or the app's own stop file (env LS_STOP_FILE,
+    which the app's Stop button creates and removes itself - it is never
+    consumed here)."""
+    if os.path.exists(stop_file(out_dir)):
+        return True
+    app_stop = os.environ.get("LS_STOP_FILE")
+    return bool(app_stop) and os.path.exists(app_stop)
+
+
 def consume_stop(out_dir):
     try:
         os.remove(stop_file(out_dir))
@@ -301,8 +311,7 @@ def consume_stop(out_dir):
 
 def stopped_message(stage, out_dir):
     return (f"!! {stage} STOPPED on request: what was finished is kept. Resume by "
-            f"running it again (it carries on where it stopped; the STOP file in "
-            f"{out_dir} has been removed).")
+            f"running it again: it carries on where it stopped.")
 
 
 class StopWatch:
@@ -334,7 +343,7 @@ class StopWatch:
         return False
 
     def requested(self):
-        if not self.flag and os.path.exists(stop_file(self.out_dir)):
+        if not self.flag and stop_requested(self.out_dir):
             self.flag = True
         return self.flag
 
@@ -451,8 +460,8 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
                 pass
             elif k is not None:
                 print(f"  [w{k}] {line}" if line.strip() else "")
-            if not stopping and os.path.exists(stop_file(out_dir)):
-                print("  STOP file found: workers finish their current item and stop")
+            if not stopping and stop_requested(out_dir):
+                print("  stop requested: workers finish their current item and stop")
                 stopping = True
                 ask_stop()
         except KeyboardInterrupt:

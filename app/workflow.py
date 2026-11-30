@@ -570,8 +570,8 @@ def _workers():
     return Opt("--workers", "int", "Parallel workers",
                "Runs this many sections at once in separate processes. Capped by the "
                "processor cores and the free memory; 1 runs it as before. A run stopped "
-               "part-way (a STOP file in the output folder, or closing the app) picks up "
-               "where it was when started again.",
+               "part-way (Stop, closing the app, or a STOP file in the output folder) "
+               "picks up where it was when started again.",
                default=1, cli_default=1, minimum=1, maximum=16)
 
 

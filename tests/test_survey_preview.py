@@ -55,7 +55,7 @@ with open(os.path.join(SCRIPTS, "04g_artifact_mask.py"), encoding="utf-8") as fh
 # --workers (a run without --preview masks through mask_one, where run_plan(0, 0)
 # would say write anyway).
 chk("the mask write is gated on write_masks",
-    re.search(r"if write_masks:\n\s+with IO\.atomic_save\(", src) is not None, True)
+    re.search(r"^( +)if write_masks:\n\1 +with IO\.atomic_save\(", src, re.M) is not None, True)
 
 print("\n" + ("ALL PASS" if not fails else f"{fails} FAILED"))
 raise SystemExit(1 if fails else 0)

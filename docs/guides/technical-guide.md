@@ -2308,6 +2308,10 @@ per-section cut (`section_cut`, at the marker's `cut_k`), the leave-one-disc-out
 caption (`crop_lines`). One home, so 06a's counts and 05c's and 06i's pictures cannot disagree. Native
 pixels only; nothing is resampled. Reads no study file.
 
+### `ls_parallel.py`
+
+Shared module, standard library only: `--workers N` and stop/resume for 01g, 04g and 04o. `worker_count` caps the request by the cores, the free RAM (each stage's per-worker budget plus 1 GB headroom) and the work left; 1 runs in the stage's own process. `run_shards` starts each worker as the same script with a hidden `--shard-file`; a worker stops when its stdin closes, so killing the parent or closing the app never leaves workers writing on their own. The journal (a `_resume` folder beside each stage's output) holds one atomic JSON file per finished item, keyed on its inputs' size and mtime (`key_of`), so a stopped run resumes where it stopped and an item whose inputs changed is redone. The app's Stop (`LS_STOP_FILE`), a `STOP` file in the output folder, or Ctrl+C finish the current item and fail the stage with `stopped_message`.
+
 ### `ls_paths.py`
 
 Shared module: where each marker's files live, and the legacy names (section 5.6). Imports no stage.
@@ -2507,6 +2511,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `01g_saturation_map.py` | `--figures` | `8` |  |
 | `01g_saturation_map.py` | `--marker` | `_default` | which marker's sections to measure (default <_default>) Choices: MARKERS. |
 | `01g_saturation_map.py` | `--proxy` | off | measure clipping with the OLD 8-bit >=254 proxy instead of the raw masks, writing saturation_<marker>_proxy.csv. For reproducing the pre-fix census with current code. |
+| `01g_saturation_map.py` | `--workers` | `1` | measure with N worker processes (default 1: in this process). Capped by the cores and the free RAM |
 | `01h_tilefield_raw.py` | `--files` | `16` |  |
 | `01h_tilefield_raw.py` | `--tiles` | `60` |  |
 | `01i_multisection_review.py` | `--fit` | off |  |
@@ -2558,6 +2563,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04g_artifact_mask.py` | `--limit` | `0` |  |
 | `04g_artifact_mask.py` | `--marker` | `_default` | which marker to process (default <_default>) Choices: MARKERS. |
 | `04g_artifact_mask.py` | `--include-excluded` | off | mask every scanned section of the marker, from focus.csv, excluded ones included, so they can be reviewed with a mask like every other section. Needs no reformat first. Excluded ones are marked excluded=1 in the summary. |
+| `04g_artifact_mask.py` | `--workers` | `1` | mask with N worker processes (default 1: in this process). Capped by the cores and the free RAM. Not with --preview |
 | `04i_propagate_to_perk.py` | `--limit` | `0` |  |
 | `04i_propagate_to_perk.py` | `--rederive-legacy` | off | replace rows with no `source` mark (written before 04i marked its rows) that this run derives a row for by today's derivation, after a backup; unmarked rows with no derivation are kept. Rows marked manual are never replaced |
 | `04j_censor_clipped.py` | `--tolerance` | `0.01` | section is set aside at or above this clipped fraction |
@@ -2589,6 +2595,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04o_section_rgb.py` | `--verify` | off | check the blue plane still equals the existing greyscale section |
 | `04o_section_rgb.py` | `--thumbs` | off | also write the <RF.GRID>px review-grid thumbnails. With --all, --include-excluded or --tier it builds the composites first and then thumbnails them, so one run does both; on its own it only shrinks the composites already built |
 | `04o_section_rgb.py` | `--thumb-size` | `RF.GRID` | thumbnail edge in pixels (default <RF.GRID>) |
+| `04o_section_rgb.py` | `--workers` | `1` | build with N worker processes, each taking whole CZI files (default 1: in this process). Capped by the cores and the free RAM. Not with --verify |
 | `04p_section_provenance.py` | `--tissue-masks` | off | build a tissue mask per section in the OVERVIEW frame (tissue/<uid>_tissue.png). Slow - it opens every DAPI overview - and only needed once. |
 | `04p_section_provenance.py` | `--force` | off | rebuild tissue masks that already exist |
 | `04q_import_curation.py` | `--plates` |  | roi_plates.csv |
@@ -2710,6 +2717,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_naming.py` | (none) |  |  |
 | `ls_nucleus_features.py` | (none) |  |  |
 | `ls_overlay.py` | (none) |  |  |
+| `ls_parallel.py` | (none) |  |  |
 | `ls_paths.py` | `--migrate` | off | list the legacy files on the drive. Moves nothing. |
 | `ls_paths.py` | `--table` | off | print every artifact path, per marker. |
 | `ls_progress.py` | (none) |  |  |

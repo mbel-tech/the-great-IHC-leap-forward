@@ -109,6 +109,7 @@ import argparse
 import contextlib
 import csv
 import importlib.util
+import io
 import os
 from concurrent.futures import ThreadPoolExecutor
 
@@ -127,6 +128,7 @@ from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import czi_read as CR  # noqa: E402
 import ls_progress as PG  # noqa: E402
+import ls_parallel as LPAR  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -609,8 +611,8 @@ def write_thumbs(rgb_dir, size=RF.GRID, force=False):
             existing += 1
             continue
         try:
-            with Image.open(os.path.join(rgb_dir, name)) as im:
-                im.convert("RGB").resize((size, size), Image.LANCZOS).save(dst)
+            with Image.open(os.path.join(rgb_dir, name)) as im, IO.atomic_save(dst) as tmp:
+                im.convert("RGB").resize((size, size), Image.LANCZOS).save(tmp, format="PNG")
             made += 1
         except OSError:
             failed += 1
@@ -634,18 +636,20 @@ def load_artifact_native(uid):
     return np.asarray(Image.open(p).convert("L")) > 0
 
 
-def refresh_thumb(rgb_dir, uid, size):
-    """Re-shrink one composite's thumbnail, if that marker has thumbnails.
+def save_thumb(pic, rgb_dir, uid, size):
+    """Write one composite's thumbnail from the composite itself, if that
+    marker has thumbnails.
 
     A thumbnail is a downscale of the composite (see write_thumbs), so one
-    left from the old composite would be a picture of a different render.
+    left from the old composite would be a picture of a different render. It
+    is written before the composite (see build_one), from the picture in
+    memory rather than read back from disk.
     """
     tdir = rgb_dir + "_thumb"
     if not os.path.isdir(tdir):
         return
-    with Image.open(os.path.join(rgb_dir, uid + ".png")) as im:
-        IO.save_image(im.convert("RGB").resize((size, size), Image.LANCZOS),
-                      os.path.join(tdir, uid + ".png"))
+    IO.save_image(pic.convert("RGB").resize((size, size), Image.LANCZOS),
+                  os.path.join(tdir, uid + ".png"))
 
 
 class CziSource:
@@ -677,7 +681,6 @@ class CziSource:
         self._rects = None
         self._stack = self._plane_docs = None
         self._opened_at = 0
-        self.rows = []
 
     def file_of(self, uid):
         m = self.man.get(uid)
@@ -778,23 +781,61 @@ class CziSource:
                                ov_um, self.native, um_px, wmask, art_native,
                                self.fields.get(self.n_idx), self.fields.get(self.m_idx))
 
-    def log(self, uid, side, um_px):
-        self.rows.append({"scene_uid": uid, "source": "czi", "um_per_px": um_px,
-                          "side_px": side, "czi_file": self.file_of(uid),
-                          "reader": "pylibCZIrw"})
+    def log_row(self, uid, side, um_px):
+        """This render's line in `<out_dir>_render.csv`: which picture is which."""
+        return {"scene_uid": uid, "source": "czi", "um_per_px": um_px,
+                "side_px": side, "czi_file": self.file_of(uid),
+                "reader": "pylibCZIrw"}
 
-    def close(self, out_dir):
-        """Append this run's renders to `<out_dir>_render.csv`: which picture is which."""
+    def close(self):
         self.reset()
-        if not self.rows:
-            return
-        path = out_dir + "_render.csv"
-        new = not os.path.exists(path)
-        with open(path, "a", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(self.rows[0]))
-            if new:
-                w.writeheader()
-            w.writerows(self.rows)
+
+
+#: The columns of `<out_dir>_render.csv`, in order (CziSource.log_row).
+RENDER_KEYS = ["scene_uid", "source", "um_per_px", "side_px", "czi_file", "reader"]
+
+#: RAM one worker process of this stage needs at most (`--workers`), from the
+#: measured peak of a CZI render, with headroom.
+WORKER_RAM = 2.0e9
+
+
+def append_render_rows(path, rows, journal):
+    """Append `rows` to the render log `path`, header first if it is new.
+
+    The same bytes the old in-place append wrote, but swapped in whole: the
+    file is either as it was or has every row. The journal's commit marker
+    records the size before, so a run killed between this and clearing the
+    journal does not append the same rows twice when it is resumed.
+    """
+    existed = os.path.exists(path)
+    old = b""
+    if existed:
+        with open(path, "rb") as fh:
+            old = fh.read()
+    buf = io.StringIO(newline="")
+    w = csv.DictWriter(buf, fieldnames=RENDER_KEYS)
+    if not existed:
+        w.writeheader()
+    w.writerows(rows)
+    journal.set_commit_marker({"pre_size": len(old)})
+    with IO.atomic_save(path) as tmp:
+        with open(tmp, "wb") as fh:
+            fh.write(old + buf.getvalue().encode("utf-8"))
+
+
+def settle_commit(path, journal):
+    """Finish what a run killed while committing left: see append_render_rows."""
+    m = journal.commit_marker()
+    if m is None:
+        return
+    size = os.path.getsize(path) if os.path.exists(path) else 0
+    if size > int(m.get("pre_size", 0)):
+        journal.clear()          # the rows landed; only the clean-up was cut short
+    else:
+        try:
+            os.remove(os.path.join(journal.folder, journal.COMMIT))
+        except OSError:
+            pass
 
 
 def rgb_dir(marker):
@@ -859,6 +900,11 @@ def main():
                          "already built")
     ap.add_argument("--thumb-size", type=int, default=RF.GRID, metavar="N",
                     help=f"thumbnail edge in pixels (default {RF.GRID})")
+    ap.add_argument("--workers", type=int, default=1, metavar="N",
+                    help="build with N worker processes, each taking whole CZI "
+                         "files (default 1: in this process). Capped by the cores "
+                         "and the free RAM. Not with --verify")
+    ap.add_argument(LPAR.SHARD_FLAG, default=None, help=argparse.SUPPRESS)
     args = ap.parse_args()
 
     paths = RF.marker_paths(args.marker)
@@ -982,21 +1028,53 @@ def main():
         print(f"rendering from the CZI at {args.um_px} um/px "
               f"(native {GEO.BASE_PX_UM}); --source overview for the old route")
 
-    for n_done, uid in enumerate(uids):
-        PG.report(n_done, len(uids), "sections")
-        # Before anything is looked for - the composite, the overviews, the
-        # CZI: a drive that has dropped is waited for here, not reported as a
-        # file missing.
+    journal = LPAR.Journal(out_dir + "_resume")
+
+    def key_of(uid):
+        """What one composite depends on: its focus row, rotation override and
+        masking, the render settings and colour, and the size and time of every
+        file it reads (overviews, artifact and censor masks, the CZI and its
+        tile fields). Nothing about the code, so a resume after an update reuses
+        it; a section whose inputs changed since the stopped run is built again,
+        as it would be by a run that was never stopped."""
+        r = secs.get(uid) or {}
+        base = os.path.join(OUT_ROOT, "overviews", r.get("animal", ""),
+                            r.get("marker_channel", ""), uid)
+        files = [base + "_DAPI.png", base + "_MARK.png",
+                 os.path.join(OUT_ROOT, "artifacts", uid + "_artifact.png"),
+                 os.path.join(OUT_ROOT, "censor", uid + "_censor.png")]
+        man = None
+        if czi is not None:
+            man = czi.man.get(uid)
+            if man:
+                files.append(os.path.join(CONFIG["source_dir"], man["file"]))
+            files += [os.path.join(FIELD_DIR, f"tilefield_c{i}.npy")
+                      for i in sorted({czi.n_idx, czi.m_idx})]
+        return LPAR.roundtrip({
+            "row": r, "manifest": man, "override": list(overrides.get(uid, (0.0, False))),
+            "excluded": uid not in in_index, "colour": list(colour),
+            "source": "czi" if czi is not None else "overview",
+            "um_px": args.um_px, "scale": args.scale, "inputs": LPAR.fingerprint(files)})
+
+    def build_one(uid):
+        """Build one composite (and its thumbnail) and journal the outcome.
+
+        Order matters for a kill at any point: the thumbnail first, then the
+        journal entry, then the composite - each swapped in whole. A composite
+        on disk therefore always has its current thumbnail and its journal
+        entry; an entry without a composite is redone.
+        """
+        def fail(why):
+            journal.put(uid, {"why": why})
+
+        # Before anything is looked for - the overviews, the CZI: a drive that
+        # has dropped is waited for here, not reported as a file missing.
         if czi is not None:
             wait_if_gone(czi.file_of(uid) or uid)
         out_path = os.path.join(out_dir, uid + ".png")
-        if not args.verify and not args.force and os.path.exists(out_path):
-            existing += 1
-            continue
         r = secs.get(uid)
         if r is None:
-            not_built(uid, "not in focus.csv")
-            continue
+            return fail("not in focus.csv")
         # The row's own marker_channel, as 04a builds the path: that is the
         # folder 01 wrote this scan's overviews into. Under paired it IS
         # args.marker; under multiplex it is the scan's one overview folder, so
@@ -1006,8 +1084,7 @@ def main():
         base = os.path.join(OUT_ROOT, "overviews", r["animal"], r["marker_channel"], uid)
         dapi, mark = base + "_DAPI.png", base + "_MARK.png"
         if not os.path.exists(dapi) or not os.path.exists(mark):
-            not_built(uid, "overview PNG missing")
-            continue
+            return fail("overview PNG missing")
 
         extra, flip = overrides.get(uid, (0.0, False))
         # Masked exactly as this section's own greyscale was - see the module
@@ -1016,6 +1093,21 @@ def main():
         excluded_here = uid not in in_index
         art = None if excluded_here else RF.load_artifact(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
         cen = None if excluded_here else RF.load_censor(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
+        def save(img, comp, row):
+            # Thumbnail, journal entry, composite - in that order, each swapped
+            # in whole (IO.save_image), so a kill between any two leaves
+            # nothing a resumed run would wrongly keep.
+            pic = Image.fromarray(composite(comp, img, colour, NUCLEAR_COLOUR))
+            save_thumb(pic, out_dir, uid, args.thumb_size)
+            # Under --force an older composite is still there: it goes before
+            # the entry, or a run killed between the two would resume counting
+            # the old picture as this run's (entry + PNG = done) beside the
+            # new thumbnail.
+            if os.path.exists(out_path):
+                os.remove(out_path)
+            journal.put(uid, {"made": True, "row": row, "key": key_of(uid)})
+            IO.save_image(pic, out_path)
+
         if czi is not None:
             art_native = None if excluded_here else load_artifact_native(uid)
             tries = [0]
@@ -1023,46 +1115,68 @@ def main():
             # One section render is the unit a dropped drive redoes: read,
             # drawn and written whole each attempt, and a redo first forgets
             # the handles opened before the drop, so the CZI is opened again.
-            # The picture and its thumbnail are written atomically to their
-            # final names, so a redo overwrites them; the log row and the
-            # count are added only once the unit has returned.
-            def unit(uid=uid, r=r, dapi=dapi, extra=extra, flip=flip, art=art,
-                     cen=cen, art_native=art_native, out_path=out_path):
+            # Every write in it goes to its final name whole, so a redo
+            # overwrites them; the journal entry is keyed by section, so a
+            # redo replaces it rather than adding a second log row.
+            def unit():
                 if tries[0]:
                     czi.reset()
                 tries[0] += 1
                 got = czi.render(uid, r, dapi, extra, flip, art, cen, art_native,
                                  args.um_px)
                 if got is None:
-                    return None
+                    return False
                 img, comp = got
-                IO.save_image(composite(comp, img, colour, NUCLEAR_COLOUR), out_path)
-                refresh_thumb(out_dir, uid, args.thumb_size)
-                return img.shape[0]
+                save(img, comp, czi.log_row(uid, img.shape[0], args.um_px))
+                return True
 
             try:
-                side = per_slide(unit, label=f"{uid} ({czi.file_of(uid) or 'no CZI'})")
+                ok = per_slide(unit, label=f"{uid} ({czi.file_of(uid) or 'no CZI'})")
             except CziUnavailable as exc:
-                not_built(uid, str(exc))
-                continue
-            if side is None:
-                not_built(uid, "no tissue mask could be formed")
-                continue
-            czi.log(uid, side, args.um_px)
-            made += 1
-            continue
-
+                return fail(str(exc))
+            if not ok:
+                return fail("no tissue mask could be formed")
+            return
         out = RF.reformat(dapi, light_background=False, extra_angle=extra, flip=flip,
                           artifact=art, censor=cen, companion=mark,
-                          render_scale=1 if args.verify else args.scale)
+                          render_scale=args.scale)
         if out is None:
-            not_built(uid, "no tissue mask could be formed")
-            continue
+            return fail("no tissue mask could be formed")
         img, _mask, _angle, _a, _c, comp = out
+        save(img, comp, None)
 
-        # The blue plane must be the image the curator was already showing, or a
-        # landmark placed on this picture does not mean what the exports say.
-        if args.verify:
+    if args.shard_file:
+        # A worker started by the run below: build its share, then exit
+        # without any of the summary, render log or thumbnail pass.
+        code = LPAR.worker_loop(LPAR.shard_uids(args.shard_file), build_one)
+        if czi is not None:
+            czi.close()
+        sys.exit(code)
+
+    if args.verify:
+        for n_done, uid in enumerate(uids):
+            PG.report(n_done, len(uids), "sections")
+            r = secs.get(uid)
+            if r is None:
+                not_built(uid, "not in focus.csv")
+                continue
+            base = os.path.join(OUT_ROOT, "overviews", r["animal"], r["marker_channel"], uid)
+            dapi, mark = base + "_DAPI.png", base + "_MARK.png"
+            if not os.path.exists(dapi) or not os.path.exists(mark):
+                not_built(uid, "overview PNG missing")
+                continue
+            extra, flip = overrides.get(uid, (0.0, False))
+            excluded_here = uid not in in_index
+            art = None if excluded_here else RF.load_artifact(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
+            cen = None if excluded_here else RF.load_censor(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
+            out = RF.reformat(dapi, light_background=False, extra_angle=extra, flip=flip,
+                              artifact=art, censor=cen, companion=mark, render_scale=1)
+            if out is None:
+                not_built(uid, "no tissue mask could be formed")
+                continue
+            img = out[0]
+            # The blue plane must be the image the curator was already showing, or a
+            # landmark placed on this picture does not mean what the exports say.
             prev = os.path.join(src_dir, uid + ".png")
             if os.path.exists(prev):
                 if np.array_equal(img, np.array(Image.open(prev))):
@@ -1071,18 +1185,87 @@ def main():
                     mismatched += 1
                     print(f"  MISMATCH {uid}")
             else:
-                # Nothing to compare with. This fell through to the save
-                # below and wrote a 256 px render (verify renders at scale 1)
-                # over the composite path - a check that changed the output.
+                # Nothing to compare with. This used to fall through to the
+                # save and write a 256 px render over the composite path - a
+                # check that changed the output.
                 not_built(uid, "no greyscale section to compare with")
-            continue
+    else:
+        # Resumable: what a stopped or killed run finished is in the journal
+        # (and on disk), so only the rest is built. See ls_parallel.
+        # What is already on disk is looked at below, so if the output drive
+        # dropped it is waited for first - or every composite on it would
+        # read as missing. Only the output folder: an overview run must not
+        # hang because the CZI source drive is unplugged.
+        if DR is not None:
+            DR.wait_for_drive("the composites", paths=[out_dir])
+        render_csv = out_dir + "_render.csv"
+        settle_commit(render_csv, journal)
+        LPAR.consume_stop(out_dir)          # a STOP left from before is not for this run
 
-        Image.fromarray(composite(comp, img, colour, NUCLEAR_COLOUR)).save(out_path)
-        refresh_thumb(out_dir, uid, args.thumb_size)
-        made += 1
+        def png(uid):
+            return os.path.join(out_dir, uid + ".png")
 
-    if czi is not None:
-        czi.close(out_dir)
+        # Finished by a stopped run AND made from what is there now. A stale
+        # entry (inputs changed since, e.g. a re-export that makes the app add
+        # --force) is not counted, so the section is built again.
+        prior = {u for u, e in journal.entries().items()
+                 if e.get("made") and os.path.exists(png(u)) and e.get("key") == key_of(u)}
+        todo = [u for u in uids
+                if u not in prior and (args.force or not os.path.exists(png(u)))]
+        if prior:
+            print(f"  resuming: {len(prior & set(uids))} section(s) finished by an "
+                  f"earlier run that was stopped")
+        n_workers = LPAR.worker_count(args.workers, WORKER_RAM, len(todo),
+                                      threads_per_worker=2)
+        done_before = len(uids) - len(todo)
+        stopped = False
+        if n_workers == 1:
+            with LPAR.StopWatch(out_dir) as sw:
+                for i, uid in enumerate(todo):
+                    if sw.requested():
+                        stopped = True
+                        break
+                    PG.report(done_before + i, len(uids), "sections")
+                    build_one(uid)
+        else:
+            groups = {}
+            for u in todo:
+                key = (czi.file_of(u) or u) if czi is not None else u
+                groups.setdefault(key, []).append(u)
+            shards = LPAR.balance(list(groups.values()), n_workers)
+            stopped = LPAR.run_shards(os.path.abspath(__file__),
+                                      LPAR.strip_workers(sys.argv[1:]), shards,
+                                      journal, out_dir, done_before, len(uids))
+        if czi is not None:
+            czi.close()
+        if stopped:
+            LPAR.consume_stop(out_dir)
+            print(LPAR.stopped_message(f"{args.marker} colour composites", out_dir))
+            return 1
+        entries = journal.entries()
+        todo_set = set(todo)
+        lost, rows = [], []
+        for uid in uids:
+            e = entries.get(uid) if (uid in prior or uid in todo_set) else None
+            if e is None:
+                if uid in todo_set:
+                    lost.append(uid)
+                else:
+                    existing += 1
+            elif e.get("made"):
+                made += 1
+                if e.get("row"):
+                    rows.append(e["row"])
+            else:
+                not_built(uid, e.get("why", "?"))
+        if lost:
+            print(f"!! {len(lost)} {args.marker} section(s) got no result (a worker "
+                  f"failed - see above), e.g. {lost[0]}. What was built is kept; run "
+                  f"this again to build the rest.")
+            return 1
+        if rows:
+            append_render_rows(render_csv, rows, journal)
+        journal.clear()
     if args.verify:
         print(f"verified {skipped} sections, {mismatched} mismatched")
     else:

@@ -6,6 +6,7 @@ Run:  python tests/test_survey_preview.py
 import sys
 import importlib.util
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
@@ -50,7 +51,11 @@ chk("preview 3 with 2 collected: keep going, no masks", G.run_plan(3, 2), (True,
 chk("preview 3 with 3 collected: stop", G.run_plan(3, 3), (False, False))
 with open(os.path.join(SCRIPTS, "04g_artifact_mask.py"), encoding="utf-8") as fh:
     src = fh.read()
-chk("the mask write is gated on write_masks", "if write_masks:\n            with IO.atomic_save(" in src, True)
+# Any indentation: the --preview loop sits one level deeper since 04g grew
+# --workers (a run without --preview masks through mask_one, where run_plan(0, 0)
+# would say write anyway).
+chk("the mask write is gated on write_masks",
+    re.search(r"^( +)if write_masks:\n\1 +with IO\.atomic_save\(", src, re.M) is not None, True)
 
 print("\n" + ("ALL PASS" if not fails else f"{fails} FAILED"))
 raise SystemExit(1 if fails else 0)

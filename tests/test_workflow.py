@@ -210,7 +210,7 @@ chk("the overlay pictures open their folder",
     W.output_folder("detection_overlays", {"out_root": "/s"}),
     ("Open pictures", os.path.join("/s", "detection_overlays")))
 chk("the artifact masks always include excluded sections (no option to break it)",
-    [o.flag for o in W.options_for("artifact_pcna")], ["--limit"])
+    [o.flag for o in W.options_for("artifact_pcna")], ["--limit", "--workers"])
 chk("the scene pictures folder follows Set up",
     W.output_folder("scene_renders", {"out_root": "/s", "scene_render": {"out_dir": "/p"}}),
     ("Open pictures", "/p"))

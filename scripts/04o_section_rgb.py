@@ -1192,6 +1192,12 @@ def main():
     else:
         # Resumable: what a stopped or killed run finished is in the journal
         # (and on disk), so only the rest is built. See ls_parallel.
+        # What is already on disk is looked at below, so if the output drive
+        # dropped it is waited for first - or every composite on it would
+        # read as missing. Only the output folder: an overview run must not
+        # hang because the CZI source drive is unplugged.
+        if DR is not None:
+            DR.wait_for_drive("the composites", paths=[out_dir])
         render_csv = out_dir + "_render.csv"
         settle_commit(render_csv, journal)
         LPAR.consume_stop(out_dir)          # a STOP left from before is not for this run

@@ -1029,6 +1029,33 @@ def main():
               f"(native {GEO.BASE_PX_UM}); --source overview for the old route")
 
     journal = LPAR.Journal(out_dir + "_resume")
+
+    def key_of(uid):
+        """What one composite depends on: its focus row, rotation override and
+        masking, the render settings and colour, and the size and time of every
+        file it reads (overviews, artifact and censor masks, the CZI and its
+        tile fields). Nothing about the code, so a resume after an update reuses
+        it; a section whose inputs changed since the stopped run is built again,
+        as it would be by a run that was never stopped."""
+        r = secs.get(uid) or {}
+        base = os.path.join(OUT_ROOT, "overviews", r.get("animal", ""),
+                            r.get("marker_channel", ""), uid)
+        files = [base + "_DAPI.png", base + "_MARK.png",
+                 os.path.join(OUT_ROOT, "artifacts", uid + "_artifact.png"),
+                 os.path.join(OUT_ROOT, "censor", uid + "_censor.png")]
+        man = None
+        if czi is not None:
+            man = czi.man.get(uid)
+            if man:
+                files.append(os.path.join(CONFIG["source_dir"], man["file"]))
+            files += [os.path.join(FIELD_DIR, f"tilefield_c{i}.npy")
+                      for i in sorted({czi.n_idx, czi.m_idx})]
+        return LPAR.roundtrip({
+            "row": r, "manifest": man, "override": list(overrides.get(uid, (0.0, False))),
+            "excluded": uid not in in_index, "colour": list(colour),
+            "source": "czi" if czi is not None else "overview",
+            "um_px": args.um_px, "scale": args.scale, "inputs": LPAR.fingerprint(files)})
+
     def build_one(uid):
         """Build one composite (and its thumbnail) and journal the outcome.
 
@@ -1078,7 +1105,7 @@ def main():
             # new thumbnail.
             if os.path.exists(out_path):
                 os.remove(out_path)
-            journal.put(uid, {"made": True, "row": row})
+            journal.put(uid, {"made": True, "row": row, "key": key_of(uid)})
             IO.save_image(pic, out_path)
 
         if czi is not None:
@@ -1172,8 +1199,11 @@ def main():
         def png(uid):
             return os.path.join(out_dir, uid + ".png")
 
+        # Finished by a stopped run AND made from what is there now. A stale
+        # entry (inputs changed since, e.g. a re-export that makes the app add
+        # --force) is not counted, so the section is built again.
         prior = {u for u, e in journal.entries().items()
-                 if e.get("made") and os.path.exists(png(u))}
+                 if e.get("made") and os.path.exists(png(u)) and e.get("key") == key_of(u)}
         todo = [u for u in uids
                 if u not in prior and (args.force or not os.path.exists(png(u)))]
         if prior:

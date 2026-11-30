@@ -101,8 +101,12 @@ def peak_rss():
                         ("PeakPagefileUsage", ctypes.c_size_t)]
         c = _Counters()
         c.cb = ctypes.sizeof(_Counters)
-        proc = ctypes.windll.kernel32.GetCurrentProcess()
-        if ctypes.windll.psapi.GetProcessMemoryInfo(proc, ctypes.byref(c), c.cb):
+        k32, psapi = ctypes.WinDLL("kernel32"), ctypes.WinDLL("psapi")
+        k32.GetCurrentProcess.restype = wintypes.HANDLE     # a 64-bit pseudo-handle
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p,
+                                               wintypes.DWORD]
+        psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+        if psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(c), c.cb):
             return int(c.PeakWorkingSetSize)
     except Exception:  # noqa: BLE001
         return None
@@ -350,8 +354,11 @@ def worker_loop(uids, do_one):
     stop = threading.Event()
 
     def watch():
+        # The raw descriptor, not sys.stdin.buffer: a daemon thread blocked
+        # in the buffered reader holds its lock, and CPython then dies with a
+        # fatal error (0xC0000005) at interpreter shutdown.
         try:
-            while sys.stdin.buffer.read(4096):
+            while os.read(0, 4096):
                 pass
         except Exception:  # noqa: BLE001
             pass
@@ -397,6 +404,7 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
     env["LS_PROGRESS"] = "0"
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONFAULTHANDLER"] = "1"     # a native crash prints its Python stack
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     total = total if total is not None else done_before + sum(len(s) for s in shards)
     lines = queue.Queue()

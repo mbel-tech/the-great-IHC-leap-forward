@@ -534,19 +534,19 @@ try:
     err = None
 except OSError as exc:
     again, err = None, exc
-czi_src.close(os.path.join(STUDY.out_root, "scratch_rgb"))
+czi_src.close()
 chk("the section after the wait renders, from the file opened again", err is None, err)
 chk("...the same pixels", again is not None and all(
     np.array_equal(x, y) for x, y in zip(first, again)))
 
 print()
 print("--- a wait absorbed by the composite's write: the section is redone ---")
-real_thumb = O.refresh_thumb
+real_thumb = O.save_thumb
 ABSORB = {"on": True}
 
 
-def absorbing_thumb(rgb_dir, uid, size):
-    # The composite is written; its thumbnail's write waits out a drop and then
+def absorbing_thumb(pic, rgb_dir, uid, size):
+    # The thumbnail's write waits out a drop and then
     # succeeds. Nothing fails here, so only "the drive was lost during this
     # render" says the render must be done again.
     if ABSORB["on"]:
@@ -555,13 +555,13 @@ def absorbing_thumb(rgb_dir, uid, size):
         GEN["n"] += 1
         DR.wait_for_drive("a thumbnail write")
         tt.join(5)
-    real_thumb(rgb_dir, uid, size)
+    real_thumb(pic, rgb_dir, uid, size)
 
 
-O.refresh_thumb = absorbing_thumb
+O.save_thumb = absorbing_thumb
 calls_before = dict(COUNT)
 rc, text = run_o(DROP_ARGV)
-O.refresh_thumb = real_thumb
+O.save_thumb = real_thumb
 chk("the absorbed wait happened", ABSORB["on"] is False)
 chk("finishes", rc is None, (rc, text[-300:]))
 chk("...rendered twice: the section was redone", COUNT.get(1, 0) == 4, dict(COUNT))

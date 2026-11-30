@@ -566,6 +566,15 @@ def _force(what):
                "the gaps. Turn this on after changing something that affects them.")
 
 
+def _workers():
+    return Opt("--workers", "int", "Parallel workers",
+               "Runs this many sections at once in separate processes. Capped by the "
+               "processor cores and the free memory; 1 runs it as before. A run stopped "
+               "part-way (a STOP file in the output folder, or closing the app) picks up "
+               "where it was when started again.",
+               default=1, cli_default=1, minimum=1, maximum=16)
+
+
 _RGB = [
     Opt("--scale", "int", "Picture size (x 256 px)",
         "How large the colour pictures are drawn when Set up > Pictures takes "
@@ -580,6 +589,7 @@ _RGB = [
         "pictures made in the same run.", default=256, cli_default=256, minimum=64,
         maximum=1024),
     _force("pictures"),
+    _workers(),
 ]
 
 OPTIONS = {
@@ -668,6 +678,7 @@ OPTIONS = {
     "saturation_map": [
         Opt("--figures", "int", "Example figures", "How many example sections are drawn "
             "with their saturation marked.", default=8, cli_default=8, minimum=0),
+        _workers(),
     ],
     "atlas_remerge": [
         Opt("--dpi", "int", "Render resolution (dpi)", "How finely the atlas pages are "
@@ -692,8 +703,8 @@ OPTIONS = {
             "How many proposed exclusions are shown in the summary picture.",
             default=32, cli_default=32, minimum=0),
     ],
-    "artifact_pcna": [_limit()],
-    "artifact_perk": [_limit()],
+    "artifact_pcna": [_limit(), _workers()],
+    "artifact_perk": [_limit(), _workers()],
     "censor_pcna": [
         Opt("--tolerance", "float", "Set aside above this saturated fraction",
             "A section with at least this fraction of its tissue saturated is set aside. "

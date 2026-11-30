@@ -36,13 +36,14 @@ import signal
 import subprocess
 import sys
 import threading
-import time
+
 
 import ls_progress as PG
 
 STOP_NAME = "STOP"
 SHARD_FLAG = "--shard-file"
 DONE_MARK = "@@done "
+PEAK_MARK = "@@peak "
 #: Free RAM left to everything else on the computer.
 RAM_HEADROOM = 1.0e9
 
@@ -77,6 +78,34 @@ def available_ram():
                 return int(st.ullAvailPhys)
         except Exception:  # noqa: BLE001
             return None
+    return None
+
+
+def peak_rss():
+    """This process's peak working set in bytes (Windows), or None."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _Counters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                        ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t),
+                        ("PeakPagefileUsage", ctypes.c_size_t)]
+        c = _Counters()
+        c.cb = ctypes.sizeof(_Counters)
+        proc = ctypes.windll.kernel32.GetCurrentProcess()
+        if ctypes.windll.psapi.GetProcessMemoryInfo(proc, ctypes.byref(c), c.cb):
+            return int(c.PeakWorkingSetSize)
+    except Exception:  # noqa: BLE001
+        return None
     return None
 
 
@@ -329,12 +358,17 @@ def worker_loop(uids, do_one):
         stop.set()
 
     threading.Thread(target=watch, daemon=True).start()
+    code = 0
     for uid in uids:
         if stop.is_set():
-            return 3
+            code = 3
+            break
         do_one(uid)
         print(DONE_MARK + uid, flush=True)
-    return 0
+    peak = peak_rss()
+    if peak:
+        print(f"{PEAK_MARK}{peak}", flush=True)
+    return code
 
 
 # ---------------------------------------------------------------------------
@@ -383,7 +417,7 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
         threading.Thread(target=pump, daemon=True).start()
     print(f"  {len(procs)} workers on {sum(len(s) for s in shards)} {what}")
 
-    done, open_pipes, stopping = done_before, len(procs), False
+    done, open_pipes, stopping, peaks = done_before, len(procs), False, []
 
     def ask_stop():
         for p in procs:
@@ -403,6 +437,8 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
             elif line.startswith(DONE_MARK):
                 done += 1
                 PG.report(done, total, what)
+            elif line.startswith(PEAK_MARK):
+                peaks.append(int(line[len(PEAK_MARK):]))
             elif line.startswith(PG.MARK):
                 pass
             elif k is not None:
@@ -427,6 +463,8 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
                 continue
     if not stopping:
         ask_stop()
+    if peaks:
+        print(f"  worker peak memory {max(peaks) / 1e9:.2f} GB")
     bad = [p.returncode for p in procs if p.returncode not in (0, 3)]
     if bad:
         print(f"  !! {len(bad)} worker(s) failed (exit {bad})")

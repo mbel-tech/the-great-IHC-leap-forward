@@ -66,6 +66,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_io as IO  # noqa: E402
+import ls_parallel as LPAR  # noqa: E402
 
 MARKERS = list(CH.marker_names(CONFIG))
 
@@ -265,7 +266,9 @@ def figure(samples, path):
             a.axis("off")
     fig.suptitle("Where the clipping falls - red = clipped, blue = tissue outline", fontsize=12)
     fig.tight_layout()
-    fig.savefig(path, dpi=100)
+    # Atomic, like the table: a half-written figure must not read as done.
+    with IO.atomic_save(path) as tmp:
+        fig.savefig(tmp, dpi=100, format="png")
     plt.close(fig)
 
 
@@ -293,7 +296,29 @@ def build_parser():
                     help="measure clipping with the OLD 8-bit >=254 proxy instead "
                          "of the raw masks, writing saturation_<marker>_proxy.csv. "
                          "For reproducing the pre-fix census with current code.")
+    ap.add_argument("--workers", type=int, default=1, metavar="N",
+                    help="measure with N worker processes (default 1: in this "
+                         "process). Capped by the cores and the free RAM")
+    ap.add_argument(LPAR.SHARD_FLAG, default=None, help=argparse.SUPPRESS)
     return ap
+
+
+#: RAM one worker process of this stage needs at most (`--workers`).
+WORKER_RAM = 0.6e9
+
+
+def item_key(row, proxy):
+    """What one section's measurement depends on, for the journal: its own
+    fields, the scale, the mode, and the size and time of the three files it
+    reads. Nothing about the code, so a resume after an update reuses it."""
+    uid = row["scene_uid"]
+    base = os.path.join(OVERVIEW_DIR, row["animal"], row["marker_channel"], uid)
+    files = [base + "_MARK.png", base + "_DAPI.png",
+             os.path.join(RAW_MASK_DIR, uid + "_clipped.png")]
+    fields = {k: row.get(k) for k in ("scene_uid", "animal", "slide", "marker_channel",
+                                       "section_order", "um_px")}
+    return LPAR.roundtrip({"fields": fields, "proxy": bool(proxy),
+                           "inputs": LPAR.fingerprint(files)})
 
 
 def main():
@@ -320,18 +345,81 @@ def main():
     # uncounted, and a run where every one was missing wrote a header-only
     # census and succeeded.
     no_overview = []
-    for i, row in enumerate(rows):
-        um_px = float(row["um_px"] or 5.2)
-        out = analyse(row, um_px, fallbacks)
-        if out is None:
+    # One journal entry per section (ls_parallel): a stopped run resumes with
+    # what it measured. Named by uid plus its occurrence, so a uid listed twice
+    # cannot overwrite its own entry.
+    journal = LPAR.Journal(os.path.join(REPORT_DIR, f"saturation_{args.marker}{suffix}_resume"))
+    names, seen = [], defaultdict(int)
+    for row in rows:
+        names.append(f"{row['scene_uid']}~{seen[row['scene_uid']]}")
+        seen[row["scene_uid"]] += 1
+    row_of = dict(zip(names, rows))
+
+    def measure(name):
+        row = row_of[name]
+        fell = []
+        out = analyse(row, float(row["um_px"] or 5.2), fell)
+        journal.put(name, {"key": item_key(row, args.proxy),
+                           "result": None if out is None else out[0],
+                           "imgs": bool(out is not None and out[1] is not None),
+                           "fell_back": bool(fell)})
+
+    if args.shard_file:
+        # A worker started by the run below: measure its share and exit.
+        sys.exit(LPAR.worker_loop(LPAR.shard_uids(args.shard_file), measure))
+
+    LPAR.consume_stop(REPORT_DIR)           # a STOP left from before is not for this run
+    old = journal.entries()
+    todo = [n for n in names
+            if not (n in old and old[n].get("result") is not None
+                    and old[n].get("key") == item_key(row_of[n], args.proxy))]
+    if len(todo) < len(names):
+        print(f"  resuming: {len(names) - len(todo)} section(s) measured by an "
+              f"earlier run that was stopped")
+    n_workers = LPAR.worker_count(args.workers, WORKER_RAM, len(todo))
+    stopped = False
+    if n_workers == 1:
+        with LPAR.StopWatch(REPORT_DIR) as sw:
+            for i, name in enumerate(todo):
+                if sw.requested():
+                    stopped = True
+                    break
+                measure(name)
+                if (i + 1) % 200 == 0:
+                    print(f"  {i + 1}/{len(todo)}")
+    else:
+        shards = LPAR.balance([[n] for n in todo], n_workers)
+        stopped = LPAR.run_shards(os.path.abspath(__file__),
+                                  LPAR.strip_workers(sys.argv[1:]), shards, journal,
+                                  REPORT_DIR, len(names) - len(todo), len(names))
+    if stopped:
+        LPAR.consume_stop(REPORT_DIR)
+        print(LPAR.stopped_message(f"{args.marker} saturation census", REPORT_DIR))
+        return 1
+
+    # Built from the journal in both cases, so a section measured before a stop
+    # and one measured now are written the same way.
+    entries = journal.entries()
+    lost = [n for n in names if n not in entries]
+    if lost:
+        print(f"!! {len(lost)} section(s) got no result (a worker failed - see "
+              f"above), e.g. {lost[0]}. Run this again to measure the rest.")
+        return 1
+    for name, row in zip(names, rows):
+        e = entries[name]
+        res = e["result"]
+        if res is None:
             no_overview.append(row["scene_uid"])
             continue
-        res, imgs = out
+        if e.get("fell_back"):
+            fallbacks.append(row["scene_uid"])
         results.append(res)
-        if imgs and res["scene_uid"] in want and len(samples) < args.figures:
-            samples.append((res, imgs))
-        if (i + 1) % 200 == 0:
-            print(f"  {i + 1}/{len(rows)}")
+        if e.get("imgs") and res["scene_uid"] in want and len(samples) < args.figures:
+            # The pictures are not journaled; the few the figure shows are
+            # measured again.
+            out = analyse(row, float(row["um_px"] or 5.2), [])
+            if out is not None and out[1] is not None:
+                samples.append((res, out[1]))
 
     if not results:
         # Not written: this CSV is the stage's declared output, and an empty
@@ -341,6 +429,7 @@ def main():
         else:
             print(f"no {args.marker} section measured: {len(no_overview)} of {len(rows)} "
                   f"have no _MARK/_DAPI overview pair in {OVERVIEW_DIR} - run 01_overviews")
+        journal.clear()
         return 1
 
     path = os.path.join(REPORT_DIR, f"saturation_{args.marker}{suffix}.csv")
@@ -353,6 +442,7 @@ def main():
         fig_path = os.path.join(REPORT_DIR, f"saturation_{args.marker}{suffix}.png")
         figure(samples, fig_path)
         print(f"wrote {fig_path}")
+    journal.clear()
 
     report(results, args.marker, fallbacks)
     if no_overview:

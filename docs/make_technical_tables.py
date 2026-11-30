@@ -161,6 +161,8 @@ def script_options(path):
         flags = [a.value for a in node.args
                  if isinstance(a, ast.Constant) and isinstance(a.value, str)]
         kw = {k.arg: k.value for k in node.keywords if k.arg}
+        if "help" in kw and _src(text, kw["help"]) == "argparse.SUPPRESS":
+            continue                # hidden on purpose, e.g. a worker's --shard-file
         default = ""
         if "default" in kw:
             default = _src(text, kw["default"], env)

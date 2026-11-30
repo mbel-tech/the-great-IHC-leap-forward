@@ -1072,6 +1072,12 @@ def main():
             # nothing a resumed run would wrongly keep.
             pic = Image.fromarray(composite(comp, img, colour, NUCLEAR_COLOUR))
             save_thumb(pic, out_dir, uid, args.thumb_size)
+            # Under --force an older composite is still there: it goes before
+            # the entry, or a run killed between the two would resume counting
+            # the old picture as this run's (entry + PNG = done) beside the
+            # new thumbnail.
+            if os.path.exists(out_path):
+                os.remove(out_path)
             journal.put(uid, {"made": True, "row": row})
             IO.save_image(pic, out_path)
 

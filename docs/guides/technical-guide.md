@@ -2310,7 +2310,7 @@ pixels only; nothing is resampled. Reads no study file.
 
 ### `ls_parallel.py`
 
-Shared module, standard library only: `--workers N` and stop/resume for 01g, 04g and 04o. `worker_count` caps the request by the cores, the free RAM (each stage's per-worker budget plus 1 GB headroom) and the work left; 1 runs in the stage's own process. `run_shards` starts each worker as the same script with a hidden `--shard-file`; a worker stops when its stdin closes, so killing the parent or closing the app never leaves workers writing on their own. The journal (`<output folder>_resume/`) holds one atomic JSON file per finished item, keyed on its inputs' size and mtime (`key_of`), so a stopped run resumes where it stopped and an item whose inputs changed is redone. The app's Stop (`LS_STOP_FILE`), a `STOP` file in the output folder, or Ctrl+C finish the current item and fail the stage with `stopped_message`.
+Shared module, standard library only: `--workers N` and stop/resume for 01g, 04g and 04o. `worker_count` caps the request by the cores, the free RAM (each stage's per-worker budget plus 1 GB headroom) and the work left; 1 runs in the stage's own process. `run_shards` starts each worker as the same script with a hidden `--shard-file`; a worker stops when its stdin closes, so killing the parent or closing the app never leaves workers writing on their own. The journal (a `_resume` folder beside each stage's output) holds one atomic JSON file per finished item, keyed on its inputs' size and mtime (`key_of`), so a stopped run resumes where it stopped and an item whose inputs changed is redone. The app's Stop (`LS_STOP_FILE`), a `STOP` file in the output folder, or Ctrl+C finish the current item and fail the stage with `stopped_message`.
 
 ### `ls_paths.py`
 

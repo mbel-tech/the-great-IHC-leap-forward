@@ -85,6 +85,7 @@ if _HERE not in sys.path:
 # lines copy-pasted into every stage.
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
+import ls_parallel as LPAR  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -371,7 +372,16 @@ def build_parser():
                          "reviewed with a mask like every other section. Needs "
                          "no reformat first. Excluded ones are marked excluded=1 "
                          "in the summary.")
+    ap.add_argument("--workers", type=int, default=1, metavar="N",
+                    help="mask with N worker processes (default 1: in this "
+                         "process). Capped by the cores and the free RAM. Not "
+                         "with --preview")
+    ap.add_argument(LPAR.SHARD_FLAG, default=None, help=argparse.SUPPRESS)
     return ap
+
+
+#: RAM one worker process of this stage needs at most (`--workers`).
+WORKER_RAM = 0.8e9
 
 
 def indexed_sections(paths):
@@ -468,46 +478,145 @@ def main():
     # excluding it again changes nothing - and Run all stopped at it every time.
     # What is missing is a mask to compare with in Review mode: said, not failed.
     excl_not_masked = []
-    for i, r in enumerate(index):
-        go, write_masks = run_plan(args.preview, len(previews))
-        if not go:
-            break
-        uid = r["id"]
-        src = os.path.join(OVERVIEW_DIR, r["animal"], chan.get(uid, args.marker), uid + "_DAPI.png")
-        if not os.path.exists(src):
-            (excl_not_masked if r["excluded"] else not_masked).append(
-                (uid, "overview PNG missing"))
-            if write_masks and not args.limit:
+    journal = LPAR.Journal(os.path.join(REPORT_DIR, f"resume_{args.marker}"))
+    by_id = {r["id"]: r for r in index}
+
+    def src_of(uid):
+        return os.path.join(OVERVIEW_DIR, by_id[uid]["animal"],
+                            chan.get(uid, args.marker), uid + "_DAPI.png")
+
+    def key_of(uid):
+        """What one section's mask depends on: its overview (size and time)
+        and its scale. Nothing about the code, so a resume after an update
+        reuses it."""
+        return LPAR.roundtrip({"src": src_of(uid), "um_px": um_px.get(uid),
+                               "inputs": LPAR.fingerprint([src_of(uid)])})
+
+    def mask_one(uid):
+        """Mask one section and journal what the summary needs from it.
+        The mask goes first, each swapped in whole, so an entry always has
+        its mask on disk."""
+        src = src_of(uid)
+
+        def fail(why):
+            if not args.limit:
                 drop_stale_mask(uid)
-            continue
+            journal.put(uid, {"why": why})
+
+        if not os.path.exists(src):
+            return fail("overview PNG missing")
         im = np.asarray(Image.open(src).convert("L")).astype(np.float32)
         tis = load_tissue(im)
         if tis is None:
-            (excl_not_masked if r["excluded"] else not_masked).append(
-                (uid, "no tissue mask could be formed"))
-            if write_masks and not args.limit:
-                drop_stale_mask(uid)
-            continue
+            return fail("no tissue mask could be formed")
         mm_px = _RF.overview_um_px({"um_px": um_px.get(uid)}) / 1000.0
         mask, recs = detect(im, tis, mm_px)
-
         # Written per section rather than batched: this drive has dropped writes
         # mid-run before, and a partial run should cost minutes, not the lot.
-        if write_masks:
-            with IO.atomic_save(os.path.join(MASK_DIR, uid + "_artifact.png")) as tmp:
-                Image.fromarray(mask).save(tmp, format="PNG")
+        with IO.atomic_save(os.path.join(MASK_DIR, uid + "_artifact.png")) as tmp:
+            Image.fromarray(mask).save(tmp, format="PNG")
+        journal.put(uid, {"key": key_of(uid),
+                          "recs": [{"label": int(x["label"]), "area_mm2": float(x["area_mm2"])}
+                                   for x in recs],
+                          "tissue_mm2": float(tis.sum()) * mm_px ** 2})
 
-        tissue_mm2 = float(tis.sum()) * mm_px ** 2
-        rows.append(summary_row(uid, r, recs, tissue_mm2, satur, satur_raw))
-        if args.preview and len(previews) < args.preview and recs:
-            previews.append((uid, im, tis, mask))
-        if (i + 1) % 100 == 0:
-            print(f"\r  {i + 1}/{len(index)}", end="")
+    if args.shard_file:
+        # A worker started by the run below: mask its share and exit.
+        sys.exit(LPAR.worker_loop(LPAR.shard_uids(args.shard_file), mask_one))
+
+    if args.preview:
+        # A look, not a run: the original loop, in this process, nothing kept.
+        for i, r in enumerate(index):
+            go, write_masks = run_plan(args.preview, len(previews))
+            if not go:
+                break
+            uid = r["id"]
+            src = os.path.join(OVERVIEW_DIR, r["animal"], chan.get(uid, args.marker), uid + "_DAPI.png")
+            if not os.path.exists(src):
+                (excl_not_masked if r["excluded"] else not_masked).append(
+                    (uid, "overview PNG missing"))
+                if write_masks and not args.limit:
+                    drop_stale_mask(uid)
+                continue
+            im = np.asarray(Image.open(src).convert("L")).astype(np.float32)
+            tis = load_tissue(im)
+            if tis is None:
+                (excl_not_masked if r["excluded"] else not_masked).append(
+                    (uid, "no tissue mask could be formed"))
+                if write_masks and not args.limit:
+                    drop_stale_mask(uid)
+                continue
+            mm_px = _RF.overview_um_px({"um_px": um_px.get(uid)}) / 1000.0
+            mask, recs = detect(im, tis, mm_px)
+
+            # Written per section rather than batched: this drive has dropped writes
+            # mid-run before, and a partial run should cost minutes, not the lot.
+            if write_masks:
+                with IO.atomic_save(os.path.join(MASK_DIR, uid + "_artifact.png")) as tmp:
+                    Image.fromarray(mask).save(tmp, format="PNG")
+
+            tissue_mm2 = float(tis.sum()) * mm_px ** 2
+            rows.append(summary_row(uid, r, recs, tissue_mm2, satur, satur_raw))
+            if args.preview and len(previews) < args.preview and recs:
+                previews.append((uid, im, tis, mask))
+            if (i + 1) % 100 == 0:
+                print(f"\r  {i + 1}/{len(index)}", end="")
+    else:
+        # Resumable (ls_parallel): what a stopped run masked is reused.
+        LPAR.consume_stop(MASK_DIR)         # a STOP left from before is not for this run
+        old = journal.entries()
+        ids = [r["id"] for r in index]
+
+        def finished(uid):
+            e = old.get(uid)
+            return (e is not None and "why" not in e and e.get("key") == key_of(uid)
+                    and os.path.exists(os.path.join(MASK_DIR, uid + "_artifact.png")))
+
+        todo = [u for u in ids if not finished(u)]
+        if len(todo) < len(ids):
+            print(f"  resuming: {len(ids) - len(todo)} section(s) masked by an "
+                  f"earlier run that was stopped")
+        n_workers = LPAR.worker_count(args.workers, WORKER_RAM, len(todo))
+        stopped = False
+        if n_workers == 1:
+            with LPAR.StopWatch(MASK_DIR) as sw:
+                for i, uid in enumerate(todo):
+                    if sw.requested():
+                        stopped = True
+                        break
+                    mask_one(uid)
+                    if (i + 1) % 100 == 0:
+                        print(f"\r  {i + 1}/{len(todo)}", end="")
+        else:
+            shards = LPAR.balance([[u] for u in todo], n_workers)
+            stopped = LPAR.run_shards(os.path.abspath(__file__),
+                                      LPAR.strip_workers(sys.argv[1:]), shards, journal,
+                                      MASK_DIR, len(ids) - len(todo), len(ids))
+        if stopped:
+            LPAR.consume_stop(MASK_DIR)
+            print(LPAR.stopped_message(f"{args.marker} artifact masks", MASK_DIR))
+            return 1
+        entries = journal.entries()
+        lost = [u for u in ids if u not in entries]
+        if lost:
+            print(f"!! {len(lost)} section(s) got no result (a worker failed - see "
+                  f"above), e.g. {lost[0]}. Run this again to mask the rest.")
+            return 1
+        # Rows from the journal in index order, in both cases, so a section
+        # masked before a stop and one masked now are written the same way.
+        for r in index:
+            e = entries[r["id"]]
+            if "why" in e:
+                (excl_not_masked if r["excluded"] else not_masked).append((r["id"], e["why"]))
+            else:
+                rows.append(summary_row(r["id"], r, e["recs"], e["tissue_mm2"],
+                                        satur, satur_raw))
     print(f"\r  masked {len(rows)}/{len(index)} sections        ")
     # A preview that found no artifact in its first few sections reports; only
     # a full run with nothing masked is a missing-input error.
     if not rows and not args.preview:
         report_not_masked(not_masked + excl_not_masked)
+        journal.clear()
         raise SystemExit("nothing masked - run 01_overviews.py first, or "
                          "04a_reformat.py when running without --include-excluded")
 
@@ -518,6 +627,7 @@ def main():
 
     out = output_path(args.marker, args.limit)
     IO.atomic_write_csv(out, rows, SUMMARY_KEYS)
+    journal.clear()
 
     pct = np.array([r["artifact_pct_of_tissue"] for r in rows])
     aff = sum(1 for r in rows if r["n_compact"] or r["n_elongated"])
@@ -628,7 +738,8 @@ def overlay(previews):
     fig.suptitle("artifact mask - red = bubble/aggregate, blue = fibre/debris", fontsize=12)
     fig.tight_layout()
     path = os.path.join(REPORT_DIR, "overlay.png")
-    fig.savefig(path, dpi=112)
+    with IO.atomic_save(path) as tmp:
+        fig.savefig(tmp, dpi=112, format="png")
     plt.close(fig)
     print(f"wrote {path}")
 

@@ -88,6 +88,8 @@ for sid, opts in W.OPTIONS.items():
         continue
     src = open(os.path.join(REPO, "scripts", st.script), encoding="utf-8").read()
     flags = set(re.findall(r'add_argument\(\s*["\'](--[\w-]+)', src))
+    # Scripts that read sys.argv directly (00b) instead of argparse.
+    flags |= set(re.findall(r'["\'](--[\w-]+)["\']\s+in\s+sys\.argv', src))
     for o in opts:
         chk(f"{sid} {o.flag}: the script takes it", o.flag in flags)
         chk(f"{sid} {o.flag}: has a label and help", bool(o.label and o.help))

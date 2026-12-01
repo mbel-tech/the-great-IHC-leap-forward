@@ -167,6 +167,27 @@ class Plan:
         return bool(self.changes or self.app)
 
 
+def path_differences(project, data):
+    """[(key, now, in the file)] for each folder or file path the file would change.
+
+    Only paths the file actually carries (a settings export made without them
+    carries none) and that differ from this study's. A study imported with the
+    same settings from another computer or drive differs here and nowhere else,
+    so this is what the app asks about before the preview: settings only, or
+    the paths too.
+    """
+    incoming = data.get("study") or {}
+    out = []
+    for key in LP.path_keys():
+        found, new = LP._get(incoming, key.split("."))
+        if not found or new in (None, ""):
+            continue
+        _f, old = LP._get(project.cfg, key.split("."))
+        if LP._canon(old) != LP._canon(new):
+            out.append((key, old, new))
+    return out
+
+
 def plan_import(project, data, use_paths=False, use_groups=False, use_app=True):
     incoming = copy.deepcopy(data.get("study") or {})
     for k in NEVER:

@@ -1105,6 +1105,23 @@ ONE_MARKER_TWINS = {"artifact_pcna": "artifact_perk",
                     "reformat_pcna_final": "reformat_perk_final"}
 
 
+def sampling_sheet(study):
+    """The sampling workbook 06b would read, or "" when there is none on disk.
+
+    Treatment groups and the sheet are optional: without one 06b has nothing to
+    join (it stops with "no workbook"), while 06c, 06d and 06e build the results
+    with the treatment left blank. So 06b is Not used rather than a step Results
+    can never finish. Same file _extra_inputs fingerprints.
+    """
+    if not study.cfg:
+        return ""
+    import ls_sampling as SAMPLING
+    opts = (((study.cfg.get("project") or {}).get("stage_options") or {})
+            .get("join_sampling"))
+    book = SAMPLING.workbook_path(study.cfg, opts)
+    return book if book and os.path.isfile(book) else ""
+
+
 def plain(stage, study=None):
     text = PLAIN.get(stage.sid) or stage.blurb
     return study.words(text) if study is not None else text
@@ -1122,6 +1139,10 @@ def applies(stage, study):
         if stage.sid in ATLAS_BUILD and plates_ship(study):
             return False, ("Not needed: this atlas's plates come ready-made with the app. "
                            "Turn on Set up > Atlas > Rebuild atlas plates to make them again.")
+        if stage.sid == "join_sampling" and not sampling_sheet(study):
+            return False, ("Not used in this study: no sampling sheet is loaded, so the "
+                           "results are built without treatment groups. Load one in "
+                           "Set up > Slides to join the groups.")
         need = marker_slots(stage)
         if study.markers and need > len(study.markers):
             n = len(study.markers)

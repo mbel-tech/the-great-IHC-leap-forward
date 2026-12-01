@@ -1047,6 +1047,12 @@ if MW:
             dlg.field.setValue(book)
         return MW.QDialog.Accepted if accept else MW.QDialog.Rejected
     MW.UnblindDialog.exec = _unblind_exec
+    # A sampling sheet on disk, so the Unblind row is part of this study
+    # (without one, 06b is Not used - see the no-groups checks above).
+    import ls_sampling as _LSS
+    _src = json.load(open(PATH))["source_dir"]
+    os.makedirs(_src, exist_ok=True)
+    open(os.path.join(_src, _LSS.DEFAULT_NAME), "a").close()
     w = MW.MainWindow(REPO, config_path=PATH)
     chk("the step bar has the six steps", w.nav.count(), 6)
     import widgets as WG

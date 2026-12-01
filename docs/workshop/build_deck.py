@@ -75,6 +75,7 @@ SLIDES = [
                   "Choose the demo pack `.zip`."],
         callout="Not opening? Raise a hand.",
         shot="12-tutorial.png",
+        marks=[(256, 600, 456, 641), (1400, 24, 1672, 840)],
         notes="Walk the room while people do this. Anyone whose app does not open, "
               "or who has no demo pack, pairs up with a neighbour now; do not debug "
               "an installer in front of the room. The demo pack is on the USB "
@@ -146,12 +147,15 @@ SLIDES = [
               "in the spreadsheet.",
     ),
     dict(
-        kind="shot", section="Optional primer · skip if not needed",
+        kind="wide", section="Optional primer · skip if not needed",
         title="Primer: from dye to channel to count",
-        bullets=["**DAPI**: finds every nucleus.",
-                 "**Marker**: measured inside each nucleus.",
-                 "**Positive**: clearly above background."],
-        shot="15-multiplex-channels.png", crop=(0, 0, 0.36, 0.55),
+        shot="15-multiplex-channels.png",
+        crop=(0, 28 / 520, 460 / 1280, 344 / 520),
+        marks=[(112, 30, 262, 174, "the marker"),
+               (362, 30, 502, 174, "the dye")],
+        points=[("DAPI", "Finds every nucleus.", "3B6FE0"),
+                ("Marker", "Measured inside each nucleus.", "D62839"),
+                ("Positive", "Clearly above background.", "E8590C")],
         notes="Optional. This ties the biology to what they will see on screen: "
               "the channel table in Set up, where each dye the scanner recorded "
               "is given the name of the marker it carries. DAPI is the map of "
@@ -162,8 +166,9 @@ SLIDES = [
               " On the slide: in the app a dye is a channel, and you give it the marker's name; here pERK is on AF568 and PCNA on AF488.",
     ),
     dict(
-        kind="cards3", section="The picture",
+        kind="problem", section="The picture",
         title="The problem",
+        caption="One study. Every tile is a brain section.",
         cards=[("Too many sections", "More than anyone can measure by hand."),
                ("Hand measurement drifts", "Between people, and between days."),
                ("Hard to stay blind", "You see which animal it is.")],
@@ -223,6 +228,7 @@ SLIDES = [
                  "Match the atlas plate.",
                  "Draw the regions."],
         shot="11-roi-curator.png",
+        marks=[(236, 152, 1072, 636)],
         notes="This is the screen where your judgement shapes the results, and it "
               "is where we will spend the longest block today. The other screens "
               "are a matter of pressing Run all remaining and reading what comes "
@@ -250,6 +256,7 @@ SLIDES = [
                 ("Your part", "A blue line on every screen."),
                 ("Press (i)", "A plain explanation, everywhere.")],
         shot="01-project.png", strip="10-step-list.png",
+        marks=[(260, 218, 1367, 286)],
         notes="This is the whole map of the app. If you remember one thing from "
               "this slide: when unsure, go back to Project and read Next up. Now "
               "we stop talking and start clicking.",
@@ -262,6 +269,7 @@ SLIDES = [
                 "The step list shows progress."],
         done="You know where to go next.",
         shot="01-project.png",
+        marks=[(260, 218, 1367, 286)],
         notes="Lead tutorial steps 1 and 2 from the projector: read the panel on "
               "the right aloud, press Next. Check everyone has the orange box "
               "pointing at the step list. Two minutes; do not linger.",
@@ -275,6 +283,7 @@ SLIDES = [
                 "**Apply** what you change."],
         done="No red rows.",
         shot="02-setup-slides.png",
+        marks=[(268, 314, 502, 351), (279, 663, 1333, 695)],
         notes="Steps 3 to 5. Everyone presses Read settings from the slides and "
               "watches it fill in. Say that the demo study is already filled in; "
               "in their own study this is where they would name the markers and "
@@ -292,6 +301,7 @@ SLIDES = [
                 "Pure white cannot be measured."],
         done="You have looked at the pictures.",
         shot="05-prepare.png",
+        marks=[(258, 178, 429, 216), (1092, 539, 1209, 575)],
         notes="Steps 6 to 9. Tell everyone to press Use ready-made results on the "
               "two slow steps so nobody waits on a progress bar. Then they open "
               "the pictures: ask what they notice about lighting and clipped "
@@ -307,6 +317,7 @@ SLIDES = [
                 "**Guided mode**: region by region."],
         done="You found the arrows and guided mode.",
         shot="11-roi-curator.png",
+        marks=[(605, 364, 643, 424), (18, 645, 218, 687)],
         notes="Steps 10 and 11. Do one section on the projector, slowly: choose "
               "the plate, switch on guided mode, outline two regions. Say that "
               "Rotate only turns the view. This demonstration is what they copy in "
@@ -337,6 +348,7 @@ SLIDES = [
                  ("In your own study", "Done: export and go to Measure")],
         line="Measure only sees exported curation.",
         shot="06-curate.png",
+        marks=[(882, 546, 1168, 585)],
         notes="One habit to take home. In the tutorial the button just says Done; "
               "in a real study it says Done: export and go to Measure. Forgetting "
               "to export is the most common reason a new user thinks their "
@@ -353,6 +365,7 @@ SLIDES = [
                 "Detection: **Use ready-made results**."],
         done="Every section is measured.",
         shot="07-measure.png", inset="14-overlay-crop.png",
+        marks=[(258, 178, 429, 216), (1103, 533, 1209, 570)],
         notes="Steps 13 to 15. Explain in one breath: regions go back onto the "
               "original scan, nuclei are found with StarDist, and the marker is "
               "measured inside each nucleus. The small picture shows detected "
@@ -368,7 +381,11 @@ SLIDES = [
         bullets=["**Run** on *Join the experiment*.",
                  "Check the sampling workbook.",
                  "**Unblind and run**."],
-        shots=("09-unblind-dialog.png", "13-sheet-match.png"),
+        row="08-results.png",
+        row_crop=(236 / 1391, 262 / 1010, 0, 618 / 1010),
+        row_marks=[(1239, 320, 1340, 360)],
+        dialog="09-unblind-dialog.png",
+        dialog_marks=[(303, 274, 461, 314)],
         notes="Step 16. Pause before anyone presses the button and make the "
               "point: up to now nobody, including the program, knew which fish "
               "had which treatment. The demo workbook has made-up groups. In a "
@@ -386,6 +403,8 @@ SLIDES = [
                 "Per slide, to show spread. **Do not test on it.**")],
         callout="Check the **coverage sheet** first.",
         shot="08-results.png",
+        crop=(236 / 1391, 400 / 1010, 0, 310 / 1010),
+        marks=[(1239, 462, 1340, 502)],
         notes="Steps 17 and 18. Everyone presses Run to build the tables, then "
               "Open results, and opens roi_dataset.xlsx. Show a row on the "
               "projector: region, animal, counts. Then they press Next to reach "
@@ -585,14 +604,19 @@ def badge(slide, x, y, d, label, fill=INDIGO, size=16):
     return shp
 
 
-def picture(slide, name, x, y, w, h, align="c", border=True, crop=None):
+def picture(slide, name, x, y, w, h, align="c", border=True, crop=None,
+            marks=None):
     """Fit a screenshot inside the frame (x, y, w, h) without stretching it.
 
     crop is (left, top, right, bottom), each the share of the picture cut off.
+    marks are orange boxes drawn over the picture: (left, top, right, bottom)
+    in pixels of the screenshot file, with an optional label as a fifth item.
+    After retaking a screenshot, check its marks still sit on their buttons.
     """
     path = os.path.join(SHOTS, name)
     with Image.open(path) as im:
         iw, ih = im.size
+    full_w, full_h = iw, ih
     cl, ct, cr, cb = crop or (0, 0, 0, 0)
     iw, ih = iw * (1 - cl - cr), ih * (1 - ct - cb)
     scale = min(w / iw, h / ih)
@@ -604,6 +628,25 @@ def picture(slide, name, x, y, w, h, align="c", border=True, crop=None):
     if border:
         pic.line.color.rgb = rgb(LINE)
         pic.line.width = Pt(1)
+    for mark in marks or ():
+        x0, y0, x1, y1 = mark[:4]
+        mx = px + (x0 / full_w - cl) / (1 - cl - cr) * pw
+        my = y + (y0 / full_h - ct) / (1 - ct - cb) * ph
+        mw = (x1 - x0) / full_w / (1 - cl - cr) * pw
+        mh = (y1 - y0) / full_h / (1 - ct - cb) * ph
+        m = box(slide, mx - 0.04, my - 0.04, mw + 0.08, mh + 0.08, fill=None,
+                line=ORANGE, radius=0.05)
+        m.line.width = Pt(3)
+        m.name = "Highlight"
+        if len(mark) > 4:
+            lw_ = 0.11 * len(mark[4]) + 0.3
+            tag = box(slide, mx - 0.04, my - 0.42, lw_, 0.32, fill=ORANGE,
+                      radius=0.05)
+            tf = tag.text_frame
+            tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+            _runs(tf.paragraphs[0], mark[4], 12, WHITE, bold=True)
     return pic, (px, y, pw, ph)
 
 
@@ -714,7 +757,7 @@ def k_shot(prs, s, n, total):
     if s.get("callout"):
         callout(slide, MX, 5.75, lw, 0.8, s["callout"], size=16)
     picture(slide, s["shot"], MX + lw + 0.4, TOP, W - 2 * MX - lw - 0.4, 5.0,
-            crop=s.get("crop"))
+            crop=s.get("crop"), marks=s.get("marks"))
 
 
 def k_sentence(prs, s, n, total):
@@ -893,13 +936,14 @@ def k_signal(prs, s, n, total):
 def k_cards3(prs, s, n, total):
     slide = frame(prs, s, n, total)
     cw, gap, ch = 3.84, 0.3, 3.6
+    top = TOP + 0.55
     for i, (head, body) in enumerate(s["cards"]):
         x = MX + i * (cw + gap)
-        box(slide, x, TOP, cw, ch)
-        badge(slide, x + 0.35, TOP + 0.35, 0.6, i + 1, size=20)
-        text(slide, x + 0.35, TOP + 1.2, cw - 0.7, 1.0, head, size=24, color=NAVY,
+        box(slide, x, top, cw, ch)
+        badge(slide, x + 0.35, top + 0.35, 0.6, i + 1, size=20)
+        text(slide, x + 0.35, top + 1.2, cw - 0.7, 1.0, head, size=24, color=NAVY,
              bold=True)
-        text(slide, x + 0.35, TOP + 2.3, cw - 0.7, ch - 2.4, body, size=18)
+        text(slide, x + 0.35, top + 2.3, cw - 0.7, ch - 2.4, body, size=18)
 
 
 def k_cards4(prs, s, n, total):
@@ -910,7 +954,7 @@ def k_cards4(prs, s, n, total):
     ch = 1.7 if foot else 1.9
     for i, (head, body) in enumerate(s["cards"]):
         x = MX + (i % 2) * (cw + gap)
-        y = TOP + (i // 2) * (ch + gap)
+        y = TOP + (0 if foot else 0.4) + (i // 2) * (ch + gap)
         box(slide, x, y, cw, ch)
         if s.get("numbered_cards"):
             badge(slide, x + 0.3, y + 0.3, 0.5, i + 1)
@@ -935,7 +979,8 @@ def k_screens(prs, s, n, total):
         text(slide, tx, y + 0.42, tw, 0.6, body, size=16)
         y += 1.22
     px = tx + tw + 0.4
-    picture(slide, s["shot"], px, TOP, W - MX - px, 4.9, align="r")
+    picture(slide, s["shot"], px, TOP, W - MX - px, 4.9, align="r",
+            marks=s.get("marks"))
 
 
 def k_handson(prs, s, n, total):
@@ -950,10 +995,11 @@ def k_handson(prs, s, n, total):
     text(slide, MX + 0.25, 5.8, lw - 0.5, 0.85,
          "**Done when:** " + s["done"], size=14, anchor="m")
     px = MX + lw + 0.4
-    _, (ix, iy, iw, ih) = picture(slide, s["shot"], px, TOP, W - MX - px, 5.0)
+    _, (ix, iy, iw, ih) = picture(slide, s["shot"], px, TOP, W - MX - px, 5.0,
+                                  marks=s.get("marks"))
     if s.get("inset"):
         d = 1.9
-        fx, fy = ix + iw - d - 0.3, iy + ih - d + 0.3
+        fx, fy = ix + iw - d - 0.25, iy + ih - d - 0.2
         box(slide, fx - 0.06, fy - 0.06, d + 0.12, d + 0.12, fill=WHITE,
             line=LINE, radius=0.04)
         picture(slide, s["inset"], fx, fy, d, d, border=False)
@@ -1002,7 +1048,7 @@ def k_buttons(prs, s, n, total):
         y += 1.2
     callout(slide, MX, y + 0.4, lw, 1.2, "**" + s["line"] + "**", size=20)
     px = MX + lw + 0.4
-    picture(slide, s["shot"], px, TOP, W - MX - px, 5.0)
+    picture(slide, s["shot"], px, TOP, W - MX - px, 5.0, marks=s.get("marks"))
 
 
 def k_unblind(prs, s, n, total):
@@ -1013,30 +1059,89 @@ def k_unblind(prs, s, n, total):
     text(slide, MX, y + 0.2, lw, 3.0, s["bullets"], size=16, bullets="num",
          gap=9)
     x1 = MX + lw + 0.4
-    w1 = 3.9
-    _, (_, py, _, ph) = picture(slide, s["shots"][0], x1, TOP + 1.05, w1, 3.6)
-    text(slide, x1, py + ph + 0.12, w1, 0.5,
-         "The box that opens when you press Run", size=12, color=MUTE)
-    x2 = x1 + w1 + 0.3
-    _, (_, py, _, ph) = picture(slide, s["shots"][1], x2, TOP + 1.05,
-                                W - MX - x2, 3.6)
-    text(slide, x2, py + ph + 0.12, W - MX - x2, 0.5,
-         "The sampling workbook, matched to the animals", size=12, color=MUTE)
+    w1 = W - MX - x1
+    y1 = TOP + 1.05
+    _, (_, py, _, ph) = picture(slide, s["row"], x1, y1, w1, 1.2, align="l",
+                                crop=s["row_crop"], marks=s["row_marks"])
+    ar = slide.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, Inches(x1 + 0.5),
+                                Inches(py + ph + 0.12), Inches(0.4), Inches(0.4))
+    ar.fill.solid()
+    ar.fill.fore_color.rgb = rgb(ORANGE)
+    ar.line.fill.background()
+    ar.shadow.inherit = False
+    y2 = py + ph + 0.64
+    _, (dx, dy, dw, dh) = picture(slide, s["dialog"], x1, y2, w1, 6.75 - y2,
+                                  align="l", marks=s["dialog_marks"])
+    text(slide, dx + dw + 0.3, dy, W - MX - dx - dw - 0.3, 1.2,
+         "The box that opens when you press **Run…**", size=14, color=MUTE)
 
 
 def k_files(prs, s, n, total):
     slide = frame(prs, s, n, total)
-    lw = 4.6
-    y = steps_panel(slide, s["steps"], MX, TOP, lw) + 0.15
-    for name, body in s["files"]:
-        box(slide, MX, y, lw, 1.15)
-        text(slide, MX + 0.25, y + 0.14, lw - 0.5, 0.35, name, size=17,
-             color=INDIGO, bold=True)
-        text(slide, MX + 0.25, y + 0.58, lw - 0.5, 0.5, body, size=15)
-        y += 1.27
-    callout(slide, MX, y + 0.05, lw, 0.7, s["callout"], size=16)
+    lw = 3.7
+    y = steps_panel(slide, s["steps"], MX, TOP, lw) + 0.3
+    callout(slide, MX, y, lw, 0.9, s["callout"], size=16)
     px = MX + lw + 0.4
-    picture(slide, s["shot"], px, TOP, W - MX - px, 5.0)
+    pw = W - MX - px
+    _, (_, py, _, ph) = picture(slide, s["shot"], px, TOP, pw, 2.6, align="l",
+                                crop=s.get("crop"), marks=s.get("marks"))
+    y = py + ph + 0.35
+    gap = 0.3
+    cw = (pw - gap) / 2
+    for k, (name, body) in enumerate(s["files"]):
+        x = px + k * (cw + gap)
+        box(slide, x, y, cw, 2.0)
+        text(slide, x + 0.3, y + 0.25, cw - 0.6, 0.4, name, size=18,
+             color=INDIGO, bold=True)
+        text(slide, x + 0.3, y + 0.85, cw - 0.6, 1.0, body, size=18)
+
+
+def k_wide(prs, s, n, total):
+    """One wide zoomed picture across the slide, short points under it."""
+    slide = frame(prs, s, n, total)
+    _, (_, py, _, ph) = picture(slide, s["shot"], MX, TOP + 0.45, W - 2 * MX, 2.6,
+                                crop=s.get("crop"), marks=s.get("marks"))
+    y = py + ph + 0.4
+    k = len(s["points"])
+    gap = 0.3
+    cw = (W - 2 * MX - gap * (k - 1)) / k
+    for i, (head, body, fill) in enumerate(s["points"]):
+        x = MX + i * (cw + gap)
+        box(slide, x, y, cw, 1.45)
+        box(slide, x + 0.3, y + 0.3, 0.4, 0.4, fill=fill, shape=MSO_SHAPE.OVAL)
+        text(slide, x + 0.9, y + 0.25, cw - 1.1, 0.5, head, size=20, color=NAVY,
+             bold=True, anchor="m")
+        text(slide, x + 0.3, y + 0.85, cw - 0.6, 0.5, body, size=16)
+
+
+def k_problem(prs, s, n, total):
+    """A wall of section tiles on the left, three short reasons on the right."""
+    slide = frame(prs, s, n, total)
+    cols, rows = 16, 9
+    gw, gh = 6.9, 4.3
+    tw, th = gw / cols, gh / rows
+    for r in range(rows):
+        for c in range(cols):
+            x, y = MX + c * tw, TOP + r * th
+            box(slide, x + 0.03, y + 0.03, tw - 0.06, th - 0.06, fill=DARK,
+                radius=0.04)
+            o = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x + tw * 0.2),
+                                       Inches(y + th * 0.26), Inches(tw * 0.6),
+                                       Inches(th * 0.48))
+            o.fill.solid()
+            o.fill.fore_color.rgb = rgb("2B3F9E")
+            o.line.fill.background()
+            o.shadow.inherit = False
+    text(slide, MX, TOP + gh + 0.12, gw, 0.3, s["caption"], size=13, color=MUTE)
+    rx = MX + gw + 0.6
+    rw = W - MX - rx
+    y = TOP + 0.2
+    for i, (head, body) in enumerate(s["cards"]):
+        badge(slide, rx, y, 0.55, i + 1, size=18)
+        text(slide, rx + 0.8, y - 0.02, rw - 0.8, 0.5, head, size=22, color=NAVY,
+             bold=True, anchor="m")
+        text(slide, rx + 0.8, y + 0.58, rw - 0.8, 0.7, body, size=17)
+        y += 1.5
 
 
 def k_fit(prs, s, n, total):
@@ -1065,30 +1170,32 @@ def k_fit(prs, s, n, total):
 
 def k_costs(prs, s, n, total):
     slide = frame(prs, s, n, total)
+    top = TOP + 0.4
     k = len(s["costs"])
     gap = 0.3
     cw = (W - 2 * MX - gap * (k - 1)) / k
     for i, (head, num, body) in enumerate(s["costs"]):
         x = MX + i * (cw + gap)
         mine = head == "Curate"
-        box(slide, x, TOP, cw, 2.9, fill=WARM if mine else TINT)
-        text(slide, x, TOP + 0.25, cw, 0.35, head.upper(), size=12,
+        box(slide, x, top, cw, 2.9, fill=WARM if mine else TINT)
+        text(slide, x, top + 0.25, cw, 0.35, head.upper(), size=12,
              color=ORANGE if mine else MUTE, bold=True, align="c")
-        text(slide, x, TOP + 0.7, cw, 1.1, num, size=48,
+        text(slide, x, top + 0.7, cw, 1.1, num, size=48,
              color=ORANGE if mine else INDIGO, bold=True, align="c", anchor="m")
-        text(slide, x + 0.25, TOP + 1.95, cw - 0.5, 0.85, body, size=16,
+        text(slide, x + 0.25, top + 1.95, cw - 0.5, 0.85, body, size=16,
              align="c")
-    text(slide, MX, TOP + 3.05, W - 2 * MX, 0.3, s["caption"], size=12,
+    text(slide, MX, top + 3.05, W - 2 * MX, 0.3, s["caption"], size=12,
          color=MUTE)
-    text(slide, MX, 5.55, W - 2 * MX, 0.9, s["line"], size=20, color=NAVY,
+    text(slide, MX, 5.8, W - 2 * MX, 0.9, s["line"], size=20, color=NAVY,
          bold=True, anchor="m")
 
 
 def k_help(prs, s, n, total):
     slide = frame(prs, s, n, total)
+    top = TOP + 0.35
     lw = 5.3
-    text(slide, MX, TOP, lw, 0.3, "THREE HABITS", size=12, color=MUTE, bold=True)
-    y = TOP + 0.45
+    text(slide, MX, top, lw, 0.3, "THREE HABITS", size=12, color=MUTE, bold=True)
+    y = top + 0.45
     for i, (head, body) in enumerate(s["habits"]):
         box(slide, MX, y, lw, 1.3)
         badge(slide, MX + 0.3, y + 0.4, 0.5, i + 1, fill=ORANGE)
@@ -1098,9 +1205,9 @@ def k_help(prs, s, n, total):
         y += 1.45
     rx = MX + lw + 0.7
     rw = W - MX - rx
-    text(slide, rx, TOP, rw, 0.3, "WHERE TO LOOK, IN THIS ORDER", size=12,
+    text(slide, rx, top, rw, 0.3, "WHERE TO LOOK, IN THIS ORDER", size=12,
          color=MUTE, bold=True)
-    y = TOP + 0.45
+    y = top + 0.45
     for i, (head, body) in enumerate(s["ladder"]):
         badge(slide, rx, y + 0.08, 0.5, i + 1)
         text(slide, rx + 0.75, y, rw - 0.75, 0.4, head, size=18, color=NAVY,
@@ -1113,7 +1220,7 @@ KINDS = dict(title=k_title, end=k_title, goals=k_goals, shot=k_shot,
              fluor=k_fluor, stain=k_stain, signal=k_signal, sentence=k_sentence, journey=k_journey,
              cards3=k_cards3, cards4=k_cards4, screens=k_screens,
              handson=k_handson, flow=k_flow, buttons=k_buttons,
-             unblind=k_unblind, files=k_files, fit=k_fit, costs=k_costs,
+             unblind=k_unblind, files=k_files, wide=k_wide, problem=k_problem, fit=k_fit, costs=k_costs,
              help=k_help)
 
 

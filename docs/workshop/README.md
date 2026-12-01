@@ -59,3 +59,7 @@ slides that do not match the screen.
 ## What is not here
 
 The demo pack holds unpublished sections and is shared privately, not in this repository.
+
+The orange highlight boxes on the screenshots are placed by pixel position (`marks` in
+`build_deck.py`). After retaking a screenshot, rebuild and check each box still sits on its
+button.

@@ -36,6 +36,7 @@ import updates as UP
 from update_ui import Updater
 from screens import CurateScreen, HomeScreen, SetupScreen, StageListScreen
 from widgets import COLOUR, QUIET, StepList, UnblindDialog
+import window_fit  # noqa: E402
 
 
 # The project's own pages, by the same repository name the updater checks for
@@ -240,8 +241,9 @@ class MainWindow(QMainWindow):
         self._tray = None               # made on the first notification
         self.tutorial = None            # the TutorialController while the tutorial runs
 
-        self.resize(1400, 900)
-
+        # Most of whatever screen it opens on: a small laptop and a large
+        # monitor both get a window that fits, and it stays resizable.
+        window_fit.fill(self, 0.88)
         # ---- the screens ----------------------------------------------------
         self.curator = CuratorView(self.server, self.out_root,
                                    project_source=lambda: self.session.project)
@@ -470,7 +472,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "_guide", None) is None:
             self._guide = QDialog(self)
             self._guide.setWindowTitle("User guide")
-            self._guide.resize(900, 760)
+            window_fit.fit(self._guide, 900, 760)
             self._guide.browser = QTextBrowser(self._guide)
             self._guide.browser.setOpenExternalLinks(True)
             QVBoxLayout(self._guide).addWidget(self._guide.browser)

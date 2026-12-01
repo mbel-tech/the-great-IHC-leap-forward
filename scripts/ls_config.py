@@ -408,6 +408,18 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "clipped pixels is stretched per scene in either mode.",
         consumers=["01l"]),
 
+    Key("scene_render.scale_bar", "bool",
+        "Draw a white scale bar below every scene picture.",
+        default=True, label="Scale bar on scene pictures",
+        note="The bar's length comes from the pixel size each CZI states in its "
+             "own header (Scaling), times how many scan pixels each picture "
+             "pixel averages, so it is right whatever resolution is chosen. It "
+             "sits on a black strip added BELOW the picture: no pixel of the "
+             "picture is covered or changed. A CZI that states no pixel size "
+             "gets no bar. Switching this on or off changes pictures already "
+             "drawn on the next run without reading the scans again.",
+        consumers=["01l"]),
+
     # ---- Optional steps (ls_steps) -----------------------------------------
     # The three that change what is measured have NO default here: unset is
     # answered by ls_steps from the output folder (a study that already ran the
@@ -969,6 +981,19 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "deck's layout and by nothing else. Emptied in a copy shared as "
              "blinded.",
         consumers=["04l"]),
+
+    Key("shotgun.labels", "raw",
+        "Group -> the blinded name the Shotgun deck shows for it (\"Group A\", "
+        "\"Group B\"...).",
+        default={}, in_example=False, ui=False,
+        note="The letters are dealt at random when the groups are chosen, so "
+             "their order says nothing about the names, and kept so a group has "
+             "the same letter on every deck. The page, the deck, its manifest "
+             "and the app show only these. Holds the real names as keys, so it "
+             "is UNBLINDING like by_animal and emptied in a copy shared as "
+             "blinded. A study without it gets a fixed deal from a hash of its "
+             "key (ls_sampling.complete_labels).",
+        consumers=["04l", "app"]),
 
     # ---- positivity: the per-section cut 06a counts by ----------------------
     Key("positivity.fp_target", "float",

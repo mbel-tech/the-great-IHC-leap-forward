@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 import theme as T
 import updates as UP
+import window_fit  # noqa: E402
 
 TITLE = "Updates"
 
@@ -55,7 +56,7 @@ class UpdateDialog(QDialog):
     def __init__(self, decision, installed, parent=None):
         super().__init__(parent)
         self.setWindowTitle(f"Version {decision.version}")
-        self.resize(560, 420)
+        window_fit.fit(self, 560, 420)
         lay = QVBoxLayout(self)
         if decision.kind == "code":
             head = (f"<b>Version {decision.version} is ready to install.</b> You have "

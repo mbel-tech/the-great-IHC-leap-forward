@@ -108,7 +108,15 @@ print("--- one stage: --stage ---")
 
 
 def fresh(name):
-    return write_study(os.path.join(TMP, name))
+    """A study with a sampling sheet on disk, so 06b is part of it (without
+    one it is Not used, and refused for that instead of for --unblind)."""
+    path = write_study(os.path.join(TMP, name))
+    with open(path, encoding="utf-8") as fh:
+        src = json.load(fh)["source_dir"]
+    os.makedirs(src, exist_ok=True)
+    import ls_sampling
+    open(os.path.join(src, ls_sampling.DEFAULT_NAME), "a").close()
+    return path
 
 
 def runs_of(path):

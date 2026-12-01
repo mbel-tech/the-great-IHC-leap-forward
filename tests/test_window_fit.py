@@ -7,7 +7,7 @@ here. Checked:
 
   * fit() never gives a window more than its screen, and gives what was asked
     when it fits; fill() takes a share of the screen, so it grows on a big one;
-  * the application-wide safety net shrinks an oversized dialog, lowers a
+  * the safety net fit() puts on each window shrinks an oversized dialog, lowers a
     minimum the screen cannot hold, keeps it resizable, and leaves message
     boxes alone;
   * the dialogs that were too tall for a small laptop now scroll their form
@@ -49,7 +49,6 @@ except ImportError:
 app = QApplication.instance() or QApplication([])
 import window_fit as WF                                         # noqa: E402
 
-WF.install(app)
 avail = app.primaryScreen().availableGeometry()
 room = WF.room(QDialog())
 print(f"screen {avail.width()} x {avail.height()}, room {room}")
@@ -70,7 +69,8 @@ chk("the main window takes most of the screen, whatever its size",
 
 print("--- the safety net ---")
 big = QDialog()
-big.resize(2000, 1500)
+WF.fit(big, 600, 400)                   # fit() puts the net on the window...
+big.resize(2000, 1500)                  # ...which still catches a later resize
 big.setMinimumSize(1200, 1000)
 big.show()
 app.processEvents()
@@ -87,6 +87,8 @@ box.show()
 app.processEvents()
 chk("a message box sizes itself and is left alone", bool(box.property("_ls_window_fitted")),
     False)
+chk("the net is on each window, never on the whole application (that crashed the "
+    "packaged app at exit)", getattr(app, "_ls_screen_fit", None), None)
 box.close()
 
 print("--- the dialogs that were too tall ---")

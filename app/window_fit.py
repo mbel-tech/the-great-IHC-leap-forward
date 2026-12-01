@@ -13,10 +13,16 @@ Two parts:
                    on a screen big enough for it, and it gets no more than
                    MAX_SHARE of the screen it is on. MainWindow asks for most of
                    the screen, so it grows on a large monitor too.
-  install(app)     the safety net: the first time any dialog or main window is
-                   shown it is shrunk to the screen if it is still too big, its
+  watch(win)       the safety net, which fit() and fill() put on the window: the
+                   first time it is shown it is shrunk to the screen if it is
+                   still too big (a layout can ask for more than fit() gave), its
                    minimum size is lowered to what the screen can hold, and it is
-                   moved back onto the screen. Every such window stays resizable.
+                   moved back onto the screen. The window stays resizable.
+
+The net is on each window, not on the whole application: an application-wide
+Python event filter sees every event of every object, QtWebEngine's included,
+and crashed the app at exit (the packaged self-test died with a segmentation
+fault).
 
 Message boxes and progress dialogs size themselves and are left alone, as are
 pop-ups, tool tips and anything maximised or full screen.
@@ -65,6 +71,7 @@ def fit(win, w, h):
     if r is not None:
         w, h = min(w, r[0]), min(h, r[1])
     win.resize(int(w), int(h))
+    watch(win)
     return int(w), int(h)
 
 
@@ -116,29 +123,28 @@ def wants_fit(obj):
 
 
 class ScreenFit(QObject):
-    """Application-wide: clamp each dialog and main window the first time it shows."""
+    """On one window: clamp it the first time it shows, then step aside."""
 
     def eventFilter(self, obj, event):
-        # Every event in the app passes through here: leave at once unless it
-        # is a window being shown.
         if event.type() != QEvent.Show:
             return False
         try:
             if wants_fit(obj):
                 obj.setProperty(_FITTED, True)
                 clamp(obj)
+            obj.removeEventFilter(self)
         except RuntimeError:            # a window torn down while showing
             pass
         return False
 
 
-def install(app):
-    """Put the safety net on `app`. Idempotent; returns the filter."""
-    f = getattr(app, "_ls_screen_fit", None)
-    if f is None:
-        f = ScreenFit(app)
-        app.installEventFilter(f)
-        app._ls_screen_fit = f
+def watch(win):
+    """Put the safety net on `win` (once). Returns the filter, or None."""
+    if not isinstance(win, (QDialog, QMainWindow)) or getattr(win, "_ls_screen_fit", None):
+        return None
+    f = ScreenFit(win)                  # a child: it goes when the window goes
+    win.installEventFilter(f)
+    win._ls_screen_fit = f
     return f
 
 
@@ -183,4 +189,4 @@ def scroll_body(dialog, keep_last=1):
     return area
 
 
-__all__ = ["fit", "fill", "clamp", "install", "scrolling", "scroll_body", "room"]
+__all__ = ["fit", "fill", "clamp", "watch", "scrolling", "scroll_body", "room"]

@@ -1122,6 +1122,13 @@ def sampling_sheet(study):
     return book if book and os.path.isfile(book) else ""
 
 
+#: Stages that compare markers with each other, and how many they need. Their
+#: argv names no `{markerN}` token, so marker_slots cannot see it: 00c reads
+#: every marker channel and makes NO CALL unless there are exactly two, and on
+#: a one-marker study it fails ("no sections could be analysed") instead.
+MARKERS_COMPARED = {"channel_identity": 2}
+
+
 def plain(stage, study=None):
     text = PLAIN.get(stage.sid) or stage.blurb
     return study.words(text) if study is not None else text
@@ -1148,6 +1155,11 @@ def applies(stage, study):
             n = len(study.markers)
             return False, (f"Not used in this study: it is for marker {need}, and this "
                            f"study has {'one marker' if n == 1 else f'{n} markers'}.")
+        least = MARKERS_COMPARED.get(stage.sid)
+        if least and study.markers and len(study.markers) < least:
+            n = len(study.markers)
+            return False, ("Not used in this study: it tells %d markers apart, and this "
+                           "study has %s." % (least, "one marker" if n == 1 else f"{n} markers"))
         twin = ONE_MARKER_TWINS.get(stage.sid)
         if twin and len(study.markers) == 1:
             return False, ("Not used in this study: with one marker, \"%s\" does the "

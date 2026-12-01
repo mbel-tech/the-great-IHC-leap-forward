@@ -39,6 +39,7 @@ import subprocess
 
 import ls_config as LC
 import ls_jsonio
+import ls_steps as ST
 
 PROJECT_VERSION = 1
 CAPS = LC.PROJECT_CAPS                      # {"detected": 20, "decisions": 500, "runs": 200}
@@ -1059,11 +1060,16 @@ class Project:
             if drv is not None and not drv.reachable(folders)[0]:
                 raise DriveGone("%s: the drive it is on is disconnected" % self.path)
             rec["config_sha"] = self.config_sha()
+            rec["steps"] = ST.resolved(self.cfg)
             self.block.setdefault("runs", []).append(rec)
             _cap(self.block)
             return rec
         disk, seen = self._read_disk("record the run")
         rec["config_sha"] = config_sha(disk)
+        # Which optional steps were on for this run (ls_steps), as the file on
+        # disk - what the stage read - has them. The app tells from this that a
+        # stage ran before a switch was flipped (workflow.steps_reason).
+        rec["steps"] = ST.resolved(disk)
         block = disk.get("project")
         if block is None:
             # A file with no record yet gets the identity this project already has,

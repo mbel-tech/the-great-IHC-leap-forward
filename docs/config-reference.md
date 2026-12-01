@@ -30,6 +30,13 @@ A key marked *required* has to be present before any stage will run.
 | `scene_render.um_per_px` | float | `2.6` | `01l` | Resolution of the scene pictures, in micrometres per pixel. |
 | `scene_render.source` | str | `"scan"` | `01l` | Where the scene pictures take their pixels from: `scan` is exact; `zeiss_preview` is about ten times faster and changes the pictures slightly, never what is measured. |
 | `scene_render.range` | str | `"dataset"` | `01l` | How the scene pictures are brightened. |
+| `steps.mask_artifacts` | bool |  | `04a`, `04p`, `05a`, `05c`, `app` | Find bright objects inside the tissue (bubbles, aggregates, fibres), blank them in the analysis pictures and leave the nuclei on them out of the counts. |
+| `steps.censor_clipped` | bool |  | `04a`, `04l`, `04m`, `04n`, `04p`, `05a`, `05c`, `app` | Set aside sections with 1% or more of their tissue at the camera's ceiling, and flag nuclei holding a clipped pixel so their intensity is not used. |
+| `steps.propose_exclusions` | bool |  | `04a`, `04m`, `04p`, `app` | Exclude sections with no tissue worth the name or no nuclear detail, as 04f proposes them. |
+| `steps.contact_sheets` | bool | `true` | `app` | Draw the contact sheets and gallery of every section (01d). |
+| `steps.marker_identity` | bool | `true` | `app` | Check from the pictures which dye is which marker (00c). Reports only. |
+| `steps.clipping_map` | bool | `true` | `app` | Draw the figure of where clipped pixels fall across the slides (01g). |
+| `steps.reagent_screen` | bool | `true` | `app` | Look for sections stained without the primary antibody (01m). |
 | `curation_coverage.sections_per_level` | int | `1` | `app` | How many curated sections each animal should have at each brain level (atlas plate). The Curate screen marks the animals and levels below it. |
 | `acquisition.layout` | str | `"multiplex"` | `01_overviews`, `02_pair_passes`, `04a_reformat`, `05c`, `app` | How the markers were imaged: one multi-channel scan per section, or one scan per marker. |
 | `acquisition.channels` | raw | `[]` | `01_overviews`, `05c`, `app` | What each CZI channel is: its name, what it is for, and how it is found in a file. |

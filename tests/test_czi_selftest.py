@@ -428,8 +428,8 @@ class _DeepCzi:
             if not cb(idx, info):
                 break
 
-    def read(self, roi, plane, zoom):
-        self.reads.append((roi, dict(plane), zoom))
+    def read(self, roi, plane, zoom, scene=None):
+        self.reads.append((roi, dict(plane), zoom, scene))
         if roi in self._bad:
             raise RuntimeError("COM-ERROR 0x88982F48")
 
@@ -442,7 +442,7 @@ chk("plane: odd coordinate reads as C0", ST._plane_of(object()), {"C": 0})
 
 dc = _DeepCzi([_DeepInfo(0, 0, 100, 100, 100, {"C": 0}),
                _DeepInfo(100, 0, 100, 100, 100, {"C": 1}),
-               _DeepInfo(0, 0, 400, 400, 100, {"C": 1})],      # a 4x pyramid tile
+               _DeepInfo(0, 0, 400, 400, 100, {"C": 1, "S": (True, 2)})],  # 4x pyramid, scene 2
               bad_rois={(150, 50, 1, 1)})
 res = ST.deep_check(dc)
 chk("deep: every subblock is read", len(dc.reads), 3)
@@ -450,6 +450,8 @@ chk("deep: subblock count", res["subblocks"], 3)
 chk("deep: one damaged tile found", len(res["bad"]), 1)
 chk("deep: the finding names subblock and channel", res["bad"][0].startswith("subblock 1 C1"), True)
 chk("deep: pyramid tile read at its own zoom", dc.reads[2][2], 0.25)
+chk("deep: tile read in its own scene", dc.reads[2][3], 2)
+chk("deep: no scene when the file has none", dc.reads[0][3], None)
 chk("deep: pyramid tile read in its own channel", dc.reads[2][1], {"C": 1})
 chk("deep: a clean file has no findings",
     ST.deep_check(_DeepCzi([_DeepInfo(0, 0, 10, 10, 10, {"C": 0})]))["bad"], [])

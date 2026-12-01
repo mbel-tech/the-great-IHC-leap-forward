@@ -595,13 +595,15 @@ _RGB = [
 
 OPTIONS = {
     "verify": [
-        Opt("--unpack", "bool", "Unpack zipped slides",
+        Opt("--no-unpack", "bool", "Leave zipped slides zipped",
             "The slides folder may hold .czi files, zips of them, or both. Every later step "
-            "reads unzipped .czi files, so this unzips each slide that is only inside a zip "
-            "into the slides folder, checking every byte against the zip. It needs as much "
-            "free space as those slides take once unzipped (more than the zips, when "
-            "they are compressed), and checks for it before writing anything. Slides already unzipped are never overwritten. Without it the step "
-            "says how many slides are still zipped and how much room there is."),
+            "reads unzipped .czi files, so by default this step unzips each slide that is "
+            "only inside a zip into the slides folder, checking every byte against the zip. "
+            "That needs as much free space as those slides take once unzipped (more than "
+            "the zips, when they are compressed); the step checks for it before writing "
+            "anything, and never overwrites a slide already unzipped. Tick this to leave "
+            "the zips alone: the step then only says how many slides are still zipped "
+            "and how much room there is."),
     ],
     "czi_selftest": [
         Opt("--pixels", "int", "Also read N files' pixels",

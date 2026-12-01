@@ -1,4 +1,4 @@
-"""00b --unpack: slides that exist only inside a zip are extracted into
+"""00b unpacking: slides that exist only inside a zip are extracted into
 source_dir, byte for byte, from STORED and compressed zips alike and from a
 folder inside the zip; nothing half-written, nothing overwritten, nothing at
 all when there is no room.
@@ -93,8 +93,8 @@ with tempfile.TemporaryDirectory() as tmp:
         chk("still zipped: A and B only", sorted(V.still_zipped(inv)),
             ["A_1a.czi", "B_1a.czi"])
         hint = V.zipped_hint(inv)
-        chk("without --unpack: the hint names the count and the option",
-            bool(hint and hint.startswith("2 slide(s)") and "--unpack" in hint), True)
+        chk("with --no-unpack: the hint names the count and the option",
+            bool(hint and hint.startswith("2 slide(s)") and "--no-unpack" in hint), True)
 
         # A stale half-written unpack from a stopped run is removed.
         with open(os.path.join(src, "A_1a.czi" + V.UNPACK_SUFFIX), "wb") as fh:
@@ -166,22 +166,25 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             V.shutil.disk_usage = real
 
-        # The whole stage: --unpack extracts, then fails on C's mismatch and
+        # The whole stage: by default it extracts, then fails on C's mismatch and
         # on the two archive problems above.
         for z in ("zz_more.zip",):
             os.remove(os.path.join(src, z))
-        sys.argv = ["00b", "--unpack"]
+        sys.argv = ["00b", "--no-unpack"]
         code = V.main()
-        chk("main --unpack: A extracted again", read(os.path.join(src, "A_1a.czi")) == A, True)
-        chk("main --unpack: exits 1 for the mismatched loose C", code, 1)
+        chk("main --no-unpack: A left zipped", os.path.exists(os.path.join(src, "A_1a.czi")), False)
+        sys.argv = ["00b"]
+        code = V.main()
+        chk("main, by default: A extracted again", read(os.path.join(src, "A_1a.czi")) == A, True)
+        chk("main: exits 1 for the mismatched loose C", code, 1)
         os.remove(os.path.join(src, "C_1a.czi"))
-        chk("main --unpack: a clean folder exits 0", V.main(), 0)
-        chk("main --unpack: C extracted from its zip",
+        chk("main: a clean folder exits 0", V.main(), 0)
+        chk("main: C extracted from its zip",
             read(os.path.join(src, "C_1a.czi")) == C, True)
 
         # --watch never writes: an extraction is running elsewhere.
         os.remove(os.path.join(src, "B_1a.czi"))
-        sys.argv = ["00b", "--unpack", "--watch"]
+        sys.argv = ["00b", "--watch"]
         V.WATCH_INTERVAL_S = 0
         real_sleep = V.time.sleep
         V.time.sleep = lambda s: (_ for _ in ()).throw(KeyboardInterrupt)
@@ -191,7 +194,7 @@ with tempfile.TemporaryDirectory() as tmp:
             pass
         finally:
             V.time.sleep = real_sleep
-        chk("--watch: --unpack ignored, B not written",
+        chk("--watch: never unpacks, B not written",
             os.path.exists(os.path.join(src, "B_1a.czi")), False)
     finally:
         V.SOURCE_DIR, V.QC_DIR, sys.argv = saved_src, saved_qc, saved_argv

@@ -248,6 +248,7 @@ class MainWindow(QMainWindow):
         self.curator = CuratorView(self.server, self.out_root,
                                    project_source=lambda: self.session.project)
         self.curator.logged.connect(self._log)
+        self.curator.backup_chosen.connect(self._record_backup_dir)
         self.importer = ImportScreen(self.session, self.runner)
         self.importer.logged.connect(self._log)
         self.importer.imported.connect(self.refresh)
@@ -775,7 +776,63 @@ class MainWindow(QMainWindow):
         if self.tutorial is None and self._thread is None:
             # First, and by itself: its answer can put stages out of date.
             self.setup.offer_steps(self.study())
+            self._write_backup_key()
             self.setup.offer_shotgun()
+
+    # ---- curator exports saved on this computer ------------------------------
+
+    BACKUP_KEY = "curator_backup_dir"
+
+    def _record_backup_dir(self, folder):
+        """Keep the folder the curator's exports went to instead of the output folder.
+
+        settings.json first: it is on this computer, and the study file is in the
+        output folder, which is what cannot be written. Then the study's own
+        `curator_backup_dir`, saved now if nothing else was unsaved - a failed save
+        says so itself and leaves the change in memory for the next one.
+        """
+        import ls_config as LC
+        project = self.session.project
+        try:
+            LC.remember_backup_dir(self.out_root, folder)
+        except Exception as exc:                            # noqa: BLE001
+            self._log(f"could not note {folder} in the app's settings: {exc}")
+        if project is None or project.read_only:
+            return
+        was_dirty = project.dirty
+        if not project.set(self.BACKUP_KEY, folder, by="ROI curator: exports saved on "
+                           "this computer"):
+            return
+        self._log(f"study: {self.BACKUP_KEY} = {folder}")
+        if not was_dirty and project.path:
+            self.session.save(self)
+        else:
+            self.session.touch()
+
+    def _write_backup_key(self):
+        """A study opened without `curator_backup_dir`: write it, as the study stands.
+
+        Empty unless settings.json holds a folder this output folder's exports were
+        saved to while the study file could not be written - then that folder, so
+        the study file says where its exports are. Older apps read the key as
+        an unknown setting and carry on.
+        """
+        import ls_config as LC
+        project = self.session.project
+        if project is None or project.read_only or self.BACKUP_KEY in project.cfg:
+            return
+        try:
+            value = LC.backup_dir(project.cfg)
+        except Exception:                                   # noqa: BLE001
+            value = None
+        was_dirty = project.dirty
+        project.set(self.BACKUP_KEY, value, by="Curator exports backup: written on open")
+        self._log("study file: added curator_backup_dir"
+                  + (f" = {value}" if value else " (empty)"))
+        if not was_dirty and project.path:
+            self.session.save(self)
+        else:
+            self.session.touch()
 
     def _project_saved(self):
         """After a save the stages see the new settings; re-root only if out_root moved."""

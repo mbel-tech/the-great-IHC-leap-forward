@@ -459,7 +459,10 @@ CURATOR_HELP = {
 DECISION_FILES = {
     "atlas_reframe": ["atlas/plate_boxes.csv"],
     "roi_curator": ["reformatted/roi_regions*.csv", "reformatted/*/roi_regions*.csv",
-                    "{export}/roi_regions*.csv", "{export}/*/roi_regions*.csv"],
+                    "{export}/roi_regions*.csv", "{export}/*/roi_regions*.csv",
+                    # Saved on this computer when the output folder could not be
+                    # written ("Save exports on this computer"); 05a and 04q read it.
+                    "{backup}/roi_regions*.csv", "{backup}/*/roi_regions*.csv"],
 }
 
 #: Curator stages that only apply to one atlas source.
@@ -888,7 +891,7 @@ def with_options(stage, values=None):
 SETTING_SECTIONS = [
     ("folders", "Study and folders",
      "The study's name, where the slide files are, and where every output is written.",
-     ["study.name", "source_dir", "out_root", "export_dir",
+     ["study.name", "source_dir", "out_root", "export_dir", "curator_backup_dir",
       "reagent_controls.declared"]),
     ("naming", "Slide file names",
      "How a file name says which animal and slide it is. A file whose name does not "
@@ -1053,6 +1056,15 @@ class Study:
     @property
     def export_root(self):
         return self.cfg.get("export_dir") or os.path.join(self.out_root, "exports")
+
+    @property
+    def backup_root(self):
+        """Where curator exports were saved on this computer instead, or None."""
+        try:
+            import ls_config as LC
+            return LC.backup_dir(self.cfg)
+        except Exception:                                   # noqa: BLE001
+            return None
 
     def marker_label(self, i):
         """The name a person knows marker i by: its confirmed antibody, else the dye."""
@@ -1295,6 +1307,10 @@ def _exports(sid, study):
     for pat in DECISION_FILES.get(sid, ()):
         if pat.startswith("{export}"):
             full = os.path.join(study.export_root, pat[len("{export}/"):])
+        elif pat.startswith("{backup}"):
+            if not study.backup_root:
+                continue
+            full = os.path.join(study.backup_root, pat[len("{backup}/"):])
         else:
             full = os.path.join(study.out_root, pat)
         found += [p for p in glob.glob(full) if not USED_COPY.match(os.path.basename(p))]
@@ -1967,6 +1983,9 @@ NOT_TRACKED = {
                   "them to another drive changes no result",
     "export_dir": "where the curator's exports are; the export itself is what is "
                   "compared",
+    "curator_backup_dir": "where the curator's exports were saved when the output "
+                          "folder could not be written; the export itself is what "
+                          "is compared",
     "groups.by_animal": "05c reads it only for the order it measures sections in, "
                         "and the finished file is the same either way",
     "reagent_controls.paired_with": "05c reads it only to pick the stained section "

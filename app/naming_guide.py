@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 import naming_build as B
 import theme as T
+import window_fit  # noqa: E402
 
 MONO = "Consolas, Menlo, monospace"
 
@@ -57,8 +58,7 @@ class GuidedNamingDialog(QDialog):
         self.manual = False             # the pattern was typed by hand
         self.got = None
         self.setWindowTitle("Slide file names")
-        self.resize(820, 720)
-
+        window_fit.fit(self, 820, 720)
         lay = QVBoxLayout(self)
         intro = QLabel("Every file name says which animal, slide and replicate it is. Show "
                        "the program one name and which part is which; it writes the rule "

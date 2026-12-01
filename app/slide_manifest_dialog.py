@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 import slide_manifest as SM
 import theme as T
+import window_fit  # noqa: E402
 
 HEADERS = ("Animal", "Treatment", "Slides", "Files", "Slide files", "Status")
 
@@ -65,7 +66,7 @@ class SlideManifestDialog(QDialog):
     def __init__(self, manifest, out_root=None, read_only=False, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Slide manifest")
-        self.resize(900, 640)
+        window_fit.fit(self, 900, 640)
         self.manifest = manifest
         self.out_root = out_root
         self.saved_path = None

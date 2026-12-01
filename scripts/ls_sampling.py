@@ -39,13 +39,16 @@ is what 06b did before the choice existed.
     group_key(report)                 groups.order / groups.by_animal from a check
     shotgun_state(cfg)                unasked / off / empty / on: the Shotgun choice
     shotgun_block(column, order, rep) the `shotgun` block a choice gives
-    deck_groups(cfg)                  what the Shotgun deck is laid out by
+    deck_groups(cfg)                  what the Shotgun deck is laid out by, BLINDED
+    new_labels(groups)                {group: "Group A"...}, letters dealt at random
 """
 
 import csv
+import hashlib
 import html
 import io
 import os
+import random
 import re
 import zipfile
 
@@ -611,21 +614,94 @@ def shotgun_state(cfg):
     return ON if order and by_animal else EMPTY
 
 
-def shotgun_block(column, order, rep):
+def shotgun_block(column, order, rep, labels=None):
     """The `shotgun` block for a choice: `column`'s groups in `order`, from that column's check.
 
     `rep` is the check run with `column` as the only treatment column, so its
     by_animal is that column's value per animal (fill rules applied). Animals in
-    a group that was not picked are left out; the deck skips them.
+    a group that was not picked are left out; the deck skips them. `labels` is
+    the blinded name of each group ({group: "Group A"}); a group without one is
+    dealt a letter that is free.
     """
     order = [g for g in order if g]
     return {"use": True, "column": column, "order": order,
             "by_animal": {a: g for a, g in (rep.get("by_animal") or {}).items()
-                          if g in order}}
+                          if g in order},
+            "labels": complete_labels(order, labels)}
+
+
+# ---- blinded names ------------------------------------------------------------
+#
+# The deck is used to choose ROIs while the study is still blind, so nothing a
+# person sees on it or about it names a group: the panels are "Group A",
+# "Group B"... The letters are DEALT AT RANDOM, not in alphabetical order of the
+# real names - "CD" before "CO" or "control" before "exercise" would otherwise
+# give the game away to anyone who knows the design. The deal is kept with the
+# choice (`shotgun.labels`, real name -> label) so the same group keeps its
+# letter on every deck of the study. A study with no deal kept (one from before
+# this existed, or one whose deck still runs off `groups.*`) gets a fixed deal
+# from a hash of its key: the same every run, and no easier to read than the
+# random one.
+
+def label(i):
+    """"Group A", "Group B"... "Group Z", then "Group 27"..."""
+    return "Group " + (chr(ord("A") + i) if i < 26 else str(i + 1))
+
+
+def new_labels(groups, rng=None):
+    """{group: label} for `groups`, the letters dealt in a random order."""
+    groups = sorted({g for g in groups if g})
+    letters = [label(i) for i in range(len(groups))]
+    (rng or random.SystemRandom()).shuffle(letters)
+    return dict(zip(groups, letters))
+
+
+def complete_labels(groups, labels=None, seed=""):
+    """`labels` kept where valid, every other group of `groups` dealt a free letter.
+
+    A letter is never given twice. Without `seed` the free letters are dealt at
+    random; with one they are dealt by a hash of the seed and the group, so the
+    same study gets the same deal every run."""
+    groups = [g for g in groups if g]
+    out, used = {}, set()
+    for g in groups:
+        lab = (labels or {}).get(g)
+        if isinstance(lab, str) and lab and lab not in used:
+            out[g] = lab
+            used.add(lab)
+    rest = [g for g in groups if g not in out]
+    if rest:
+        if seed:
+            rest.sort(key=lambda g: hashlib.sha256(
+                (seed + "\x00" + g).encode("utf-8")).hexdigest())
+        else:
+            random.SystemRandom().shuffle(rest)
+        free = [label(i) for i in range(len(groups) + len(used)) if label(i) not in used]
+        for g, lab in zip(rest, free):
+            out[g] = lab
+    return out
+
+
+def _label_rank(lab):
+    tail = lab[len("Group "):]
+    return (0, ord(tail)) if len(tail) == 1 and tail.isalpha() else (1, int(tail) if tail.isdigit() else 0)
+
+
+def deal_seed(cfg, groups):
+    """The seed of a study's fixed deal: its name and its set of groups.
+
+    Not its animals, which grow as slides are added: a deal that moved with
+    them would swap the letters between two decks of the same study."""
+    name = (((cfg or {}).get("study") or {}).get("name") or "") if isinstance(
+        (cfg or {}).get("study"), dict) else ""
+    return "study=" + str(name) + "|" + "|".join(sorted({g for g in groups if g}))
 
 
 def deck_groups(cfg):
     """{"order", "by_animal", "off"}: what the Shotgun deck (04l) is laid out by.
+
+    BLINDED: every group is its label ("Group A"...), never its name, so the
+    page, the deck, its manifest and 04l's log cannot show a treatment.
 
     The `shotgun` block when it has groups. A study that said no gets nothing
     and `off` True, so the page can say that rather than "no groups". A study
@@ -637,15 +713,37 @@ def deck_groups(cfg):
     state = shotgun_state(cfg)
     if state == OFF:
         return {"order": [], "by_animal": {}, "off": True}
+    labels = None
     if state == ON:
         order, by_animal = _clean_key(cfg["shotgun"].get("order"),
                                       cfg["shotgun"].get("by_animal"))
-        return {"order": order, "by_animal": by_animal, "off": False}
-    groups = cfg.get("groups") or {}
-    order = [g for g in groups.get("order") or [] if g]
-    by_animal = {a: g for a, g in (groups.get("by_animal") or {}).items()
-                 if g and not str(a).startswith("_")}
-    return {"order": order, "by_animal": by_animal, "off": False}
+        labels = cfg["shotgun"].get("labels")
+    else:
+        groups = cfg.get("groups") or {}
+        order = [g for g in groups.get("order") or [] if g]
+        by_animal = {a: g for a, g in (groups.get("by_animal") or {}).items()
+                     if g and not str(a).startswith("_")}
+    return blind(order, by_animal, labels,
+                 seed=deal_seed(cfg, list(order) + list(by_animal.values())))
+
+
+def blind(order, by_animal, labels=None, seed="-"):
+    """{"order", "by_animal", "off"} with every group named by its label only.
+
+    With a kept deal (`labels`, made in the blinded Shotgun window) the order
+    is the left-to-right the person chose there, among labels. Without one the
+    order came from the real names - alphabetical, or picked while seeing them -
+    so it would give the deal away: the panels then run A, B, C... instead.
+    Groups without a kept label get the study's fixed deal."""
+    kept = labels if isinstance(labels, dict) and labels else None
+    groups = list(order) + [g for g in by_animal.values() if g not in order]
+    lab = complete_labels(groups, kept, seed=seed or "-")
+    shown = [lab[g] for g in order]
+    if not kept or any(g not in kept for g in order):
+        shown = sorted(shown, key=_label_rank)
+    return {"order": shown,
+            "by_animal": {a: lab[g] for a, g in by_animal.items()},
+            "off": False}
 
 
 def words(rep):
@@ -657,8 +755,10 @@ def words(rep):
     if rep.get("rule"):
         out.append("IDs matched %s." % ("by name" if rep["rule"] == "exact" else "by number"))
     if rep["groups"]:
-        out.append("Groups: " + ", ".join("%s %d" % (g, n)
-                                         for g, n in sorted(rep["groups"].items())) + ".")
+        # How many, never which: the names are the treatment, and this is shown
+        # while the study is still blind.
+        out.append("%d treatment group%s found." % (len(rep["groups"]),
+                                                     "" if len(rep["groups"]) == 1 else "s"))
     if rep["missing"]:
         out.append("No row in the sheet for %s: Unblind stops on these."
                    % ", ".join(rep["missing"]))

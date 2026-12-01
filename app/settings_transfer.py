@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 import ls_config as LC
 import ls_settings_io as SI
 import theme as T
+import window_fit  # noqa: E402
 
 BTN = QMessageBox
 FILTER = "Settings (*.json)"
@@ -57,7 +58,7 @@ class ImportPreviewDialog(QDialog):
         super().__init__(parent)
         self.project, self.data = project, data
         self.setWindowTitle("Import settings")
-        self.resize(820, 520)
+        window_fit.fit(self, 820, 520)
         src = data.get("from_study")
         head = QLabel("From %s%s" % (os.path.basename(path), (" (study “%s”)" % src) if src else ""))
         head.setStyleSheet(T.HINT)

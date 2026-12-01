@@ -609,5 +609,70 @@ os.environ.pop("LS_WATCH")
 os.environ.pop("LS_PROGRESS")
 
 print()
+print("--- the scale bar: white, below the picture, its length from the CZI ---")
+import ls_scalebar as SB  # noqa: E402
+FILES = os.path.join(STUDY.out_root, "manifest", "manifest_files.csv")
+with open(FILES, "w", newline="", encoding="utf-8") as fh:
+    w = csv.writer(fh)
+    w.writerow(["file", "px_um", "clip_ceiling"])
+    w.writerow(["LS1_1a.czi", "0.65", "65535"])
+run("--force", "--no-scale-bar")
+plain = {u: (np.asarray(Image.open(pic("stain+DAPI", u))).copy(),
+             np.asarray(Image.open(pic("stain_only", u))).copy()) for u in UIDS}
+chk("switched off: the picture is the scene alone",
+    plain[UIDS[0]][1].shape == (H // 4, W // 4), plain[UIDS[0]][1].shape)
+run("--force")
+barred = np.asarray(Image.open(pic("stain_only", UIDS[0])))
+rgb_b = np.asarray(Image.open(pic("stain+DAPI", UIDS[0])))
+r0 = index_rows()[UIDS[0]]
+strip_px = int(r0["scale_bar_px"])
+chk("on by default: a strip is added BELOW the picture",
+    barred.shape[0] == H // 4 + strip_px and strip_px > 0 and barred.shape[1] == W // 4,
+    (barred.shape, strip_px))
+chk("...every pixel of the picture above it untouched",
+    np.array_equal(barred[:H // 4], plain[UIDS[0]][1])
+    and np.array_equal(rgb_b[:H // 4], plain[UIDS[0]][0]))
+chk("...the bar is white on black", barred[H // 4:].max() == 255
+    and np.all(rgb_b[H // 4:].reshape(-1, 3).min(axis=1) == rgb_b[H // 4:].reshape(-1, 3).max(axis=1)))
+um = float(r0["scale_bar_um"])
+chk("its length is from the CZI's pixel size x the block (0.65 x 4 = 2.6 um/px)",
+    r0["czi_px_um"] == "0.6500" and um == SB.length_for(2.6, W // 4)[0], (r0["czi_px_um"], um))
+bar_row = barred[H // 4 + strip_px // 2]
+lit = np.flatnonzero(bar_row == 255)
+chk("...drawn as long as it says: um / 2.6 px",
+    abs(int(SB.length_for(2.6, W // 4)[1]) - (lit[lit < 5 + round(um / 2.6)].size)) <= 1,
+    lit[:5])
+before = len(READS)
+run("--no-scale-bar")
+chk("switching it off takes the strip off without reading the scans",
+    len(READS) == before
+    and np.array_equal(np.asarray(Image.open(pic("stain_only", UIDS[0]))), plain[UIDS[0]][1]))
+chk("...and the index says no bar", index_rows()[UIDS[0]]["scale_bar_um"] == "",
+    index_rows()[UIDS[0]]["scale_bar_um"])
+run()
+chk("switching it back on puts it back, still without a read",
+    len(READS) == before
+    and np.array_equal(np.asarray(Image.open(pic("stain_only", UIDS[0]))), barred))
+# A run stopped after a picture got its strip but before the index said so:
+# the strip is read off the file, so the next run does not stack a second one.
+rows_now = list(csv.DictReader(open(L.INDEX_CSV, encoding="utf-8")))
+for r in rows_now:
+    r["scale_bar_um"], r["scale_bar_px"] = "", "0"
+L.IO.atomic_write_csv(L.INDEX_CSV, rows_now, L.INDEX_KEYS)
+run()
+chk("an index behind its pictures does not stack a second strip",
+    np.array_equal(np.asarray(Image.open(pic("stain_only", UIDS[0]))), barred))
+# The pixel size cannot be had today (manifest gone, scans offline): the bars
+# already drawn stay as they are.
+os.remove(FILES)
+run()
+chk("a pixel size unknown today does not take bars off",
+    np.array_equal(np.asarray(Image.open(pic("stain_only", UIDS[0]))), barred))
+run("--force")
+chk("a CZI that states no pixel size gets no bar, not a guessed one",
+    np.asarray(Image.open(pic("stain_only", UIDS[0]))).shape == (H // 4, W // 4))
+chk("the setting is on by default for a study without it", L.DEFAULT_SCALE_BAR is True)
+
+print()
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

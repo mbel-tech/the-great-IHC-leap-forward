@@ -243,6 +243,20 @@ SPEC = [
              "web page cannot be handed a path.",
         consumers=["04l", "05a", "app/curator_view"]),
 
+    Key("curator_backup_dir", "path_dir_opt",
+        "A folder on this computer the ROI curator's exports were saved to "
+        "when they could not be written to the output folder. Empty means none.",
+        default=None, label="Curator exports backup", in_example=False,
+        note="Set by the app's \"Save exports on this computer\" button, shown "
+             "beside the red NOT SAVED warning above the curator. Import "
+             "curation (04q) looks here when the output folder has no export, "
+             "and 05a counts an export here among the newest. The same folder "
+             "is also kept in settings.json against the output folder, because "
+             "this file lives in the output folder and may be the thing that "
+             "cannot be written. The app adds this key, empty, to an older "
+             "study when it opens it.",
+        consumers=["04q", "05a", "app/curator_view"]),
+
     Key("source_files", "list_str_opt",
         "Optional allowlist of filenames to process. Empty means every file "
         "in source_dir.",
@@ -1601,6 +1615,66 @@ def export_dir(cfg=None):
     """
     cfg = cfg if cfg is not None else load()
     return cfg.get("export_dir") or os.path.join(cfg["out_root"], "exports")
+
+
+#: settings.json's record of curator export backups, by output folder.
+BACKUP_SETTING = "curator_backup_dirs"
+
+
+def _root_key(out_root):
+    return os.path.normcase(os.path.abspath(out_root)) if out_root else ""
+
+
+def _study_token(out_root):
+    """The study's own mark in its output folder (ls_curation), or None."""
+    if not out_root:
+        return None
+    try:
+        import ls_curation
+        return ls_curation.study_token(out_root)
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def remember_backup_dir(out_root, folder):
+    """Keep `folder` in settings.json as where this output folder's curator
+    exports were saved when the output folder could not be written.
+
+    settings.json is in the app's home folder, on this computer: the study file
+    sits in the output folder, which is the very place that was failing, so the
+    record there alone could be lost with it. The study's own mark (the token
+    file ls_curation keeps in the output folder) is kept too, so the same output
+    folder under another drive letter (E: to F:) still finds it - and a copy of
+    the study under the same NAME does not, since a name is not an identity.
+    """
+    table = read_settings().get(BACKUP_SETTING)
+    table = dict(table) if isinstance(table, dict) else {}
+    table[_root_key(out_root)] = {"dir": os.path.abspath(folder),
+                                  "token": _study_token(out_root) or ""}
+    write_settings({BACKUP_SETTING: table})
+
+
+def backup_dir(cfg=None):
+    """Where this study's curator exports were saved instead, or None.
+
+    `curator_backup_dir` in the study config first; failing that, settings.json's
+    record for this output folder, then for this study's mark (a drive letter can
+    change between sessions; the mark moves with the folder).
+    """
+    cfg = cfg if cfg is not None else load()
+    own = cfg.get("curator_backup_dir")
+    if isinstance(own, str) and own.strip():
+        return own
+    table = read_settings().get(BACKUP_SETTING)
+    if not isinstance(table, dict):
+        return None
+    hit = table.get(_root_key(cfg.get("out_root")))
+    if not isinstance(hit, dict):
+        token = _study_token(cfg.get("out_root"))
+        hit = next((v for v in table.values() if isinstance(v, dict) and token
+                    and v.get("token") == token), None)
+    folder = hit.get("dir") if isinstance(hit, dict) else None
+    return folder if isinstance(folder, str) and folder.strip() else None
 
 
 def scene_render_dir(cfg=None):

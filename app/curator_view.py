@@ -43,8 +43,9 @@ from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEngineScript, QWebEngineProfile)
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
-    QLabel, QMessageBox, QPushButton, QVBoxLayout, QHBoxLayout, QWidget)
+    QFileDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout, QHBoxLayout, QWidget)
 
+import export_backup as EB
 import state as ST
 import theme as T
 
@@ -61,6 +62,10 @@ def _tutorial_js():
 # a loose pattern would pull the date out of an ordinary filename and file it
 # somewhere the operator never asked for.
 _STAMP_RE = re.compile(r"_(\d{2}\.\d{2}\.\d{4}_\d{2}\.\d{2})(?:\.[A-Za-z0-9]+)?$")
+
+
+#: The failing "key" a download that could not be written stands for (`_failing_keys`).
+EXPORT_KEY = "(export)"
 
 
 def _export_stamp(name):
@@ -127,6 +132,9 @@ class CuratorView(QWidget):
     exported = Signal(str)
     #: The Done button was pressed.
     done_requested = Signal()
+    #: A folder on this computer the exports were saved to, because the output
+    #: folder could not be written. The window records it in the study.
+    backup_chosen = Signal(str)
 
     def __init__(self, server, out_root, parent=None, project_source=None):
         super().__init__(parent)
@@ -177,6 +185,22 @@ class CuratorView(QWidget):
         self.save_warning.setStyleSheet(
             f"background:{T.DANGER};color:#ffffff;font-weight:600;padding:6px 8px")
         self.save_warning.setVisible(False)
+        # Beside the warning, only while saves to DISK fail (not for the page's own
+        # storage, nor for a page set aside after an import): the exports would fail
+        # the same way, so they go to a folder on this computer instead.
+        self.backup_btn = QPushButton("Save exports on this computer…", self)
+        self.backup_btn.setObjectName("curatorBackup")
+        self.backup_btn.setToolTip(
+            "Export the curator's decisions to a folder on this computer instead of the "
+            "output folder, which cannot be written now. The folder is recorded in the "
+            "study, and \"Bring in browser exports\" imports from it.")
+        self.backup_btn.setVisible(False)
+        self.backup_btn.clicked.connect(self.save_elsewhere)
+        # The folder chosen with it, for this study. While disk saves fail, every export
+        # goes there; once they reach disk again exports go back to the usual place.
+        self.backup_dir = None
+        self._disk_failing = False
+        self._disk_keys = set()             # keys in _failing_keys by a failed DISK write
         self._save_failing = False
         # Which keys are failing now. A save of ANOTHER key succeeding says nothing about
         # them - the 60 s snapshot reaching disk does not mean the curation does - so the
@@ -195,7 +219,11 @@ class CuratorView(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addLayout(bar)
-        lay.addWidget(self.save_warning)
+        warn_row = QHBoxLayout()
+        warn_row.setSpacing(6)
+        warn_row.addWidget(self.save_warning, 1)
+        warn_row.addWidget(self.backup_btn)
+        lay.addLayout(warn_row)
         lay.addWidget(self.view, 1)
 
         prof = self.view.page().profile()
@@ -351,15 +379,27 @@ class CuratorView(QWidget):
         # disk: a save that succeeds shows the disk is writable again.
         self._failing_keys -= self._quiet_disk_failed
         self._quiet_disk_failed.clear()
+        # Exports keep going to this computer only while a DISK write is still failing
+        # (a key whose disk save failed, or an export), not for the page's own storage.
+        self._disk_keys &= self._failing_keys
+        self._disk_failing = bool(self._disk_keys) or EXPORT_KEY in self._failing_keys
+        self.backup_btn.setVisible(self._disk_failing and self.save_warning.isVisible())
+        self._clear_if_saved("curation saves are reaching disk again")
+
+    def _clear_if_saved(self, line):
+        """Take the warning down once nothing is failing any more."""
         if self._save_failing and not self._failing_keys:
             self._save_failing = False
+            self._disk_failing = False
+            self._disk_keys.clear()
             self.save_warning.setVisible(False)
-            self.logged.emit("curation saves are reaching disk again")
+            self.backup_btn.setVisible(False)
+            self.logged.emit(line)
 
     def _page_store_failed(self, key, message):
         """The file has the save, the page's own storage does not: the same warning, said so."""
         self._save_failed(key, message, lead="Curation is NOT SAVED in the curator page's own "
-                          "storage - the file on disk has it. ")
+                          "storage - the file on disk has it. ", disk=False)
 
     def _stale_page(self, load, key, message):
         """A load that started from an older copy than the file: its saves go aside.
@@ -374,6 +414,7 @@ class CuratorView(QWidget):
         self.save_warning.setText("Curation is NOT SAVED - this page's decisions are being set "
                                   "aside, not written to the file. " + message)
         self.save_warning.setVisible(True)
+        self.backup_btn.setVisible(self._disk_failing)
         if load not in self._stale_loads:
             self._stale_loads.add(load)
             box = QMessageBox(QMessageBox.Warning, "Curation not saved",
@@ -383,7 +424,7 @@ class CuratorView(QWidget):
             box.open()
 
     def _save_failed(self, key, message, lead="Curation is NOT being saved to disk - "
-                     "decisions made now are in this page only. "):
+                     "decisions made now are in this page only. ", disk=True):
         """Show a failed save now, and keep showing it until one succeeds.
 
         The strip and the log line repeat for every failure; the message box comes once per
@@ -394,8 +435,12 @@ class CuratorView(QWidget):
         self._failing_keys.add(key)
         if key in ST.QUIET_KEYS:
             self._quiet_disk_failed.add(key)
-        self.save_warning.setText(lead + message)
+        if disk:
+            self._disk_keys.add(key)
+            self._disk_failing = True
+        self.save_warning.setText(lead + message + self._backup_words())
         self.save_warning.setVisible(True)
+        self.backup_btn.setVisible(self._disk_failing)
         if not self._save_failing:
             self._save_failing = True
             box = QMessageBox(QMessageBox.Warning, "Curation not saved",
@@ -405,6 +450,125 @@ class CuratorView(QWidget):
             box.setAttribute(Qt.WA_DeleteOnClose)
             # Not exec(): a modal loop inside the page's save call would stall the page.
             box.open()
+
+    # ---- exports to a folder on this computer ------------------------------
+
+    def _backup_words(self):
+        if self.backup_dir and self._disk_failing:
+            return f" Exports go to {self.backup_dir} until saves reach disk again."
+        return ""
+
+    def _study_name(self):
+        try:
+            project = self.store._project()
+            cfg = getattr(project, "cfg", None) or {}
+            return (cfg.get("study") or {}).get("name") or os.path.basename(self.out_root)
+        except Exception:                                   # noqa: BLE001
+            return os.path.basename(self.out_root or "") or "study"
+
+    def _choose_folder(self, suggested):
+        """Ask for the folder, starting at `suggested` (a seam: the tests answer it)."""
+        return QFileDialog.getExistingDirectory(
+            self, "Save the curator's exports on this computer", suggested)
+
+    def _confirm(self, title, text):
+        """Yes or no (a seam: the tests answer it)."""
+        return QMessageBox.question(self, title, text) == QMessageBox.Yes
+
+    def save_elsewhere(self):
+        """Export to a folder on this computer, and record it. True when an export started.
+
+        Offered beside the red warning while saves to disk fail. The folder offered is
+        on the computer's own disk (EB.suggest), not on the drive the output folder is
+        on, which is the likely reason the saves fail.
+        """
+        try:
+            import ls_config as LC
+            home = LC.app_home()
+        except Exception:                                   # noqa: BLE001
+            home = None
+        try:
+            import ls_curation
+            token = ls_curation.study_token(self.out_root)
+        except Exception:                                   # noqa: BLE001
+            token = None
+        suggested = self._recorded_backup() or EB.suggest(self.out_root, self._study_name(),
+                                                  app_home=home, token=token)
+        made = not os.path.isdir(suggested)
+        try:
+            os.makedirs(suggested, exist_ok=True)
+        except OSError:
+            made = False
+        folder = self._choose_folder(suggested)
+        if made and os.path.normcase(os.path.abspath(folder or "")) != \
+                os.path.normcase(os.path.abspath(suggested)):
+            try:
+                os.rmdir(suggested)       # offered, not taken, and still empty
+            except OSError:
+                pass
+        if not folder:
+            return False
+        folder = os.path.abspath(folder)
+        why = EB.writable(folder)
+        if why:
+            QMessageBox.warning(self, "Cannot save there",
+                                f"{folder} cannot be written ({why}). Choose another folder.")
+            return False
+        if EB.on_outputs_drive(folder, self.out_root) and not self._confirm(
+                "Same drive as the output folder",
+                f"{folder} is on the same drive as the output folder, which is failing to "
+                "save. A folder on this computer's own disk (Documents) is safer. Use it "
+                "anyway?"):
+            return False
+        self.backup_dir = folder
+        self.logged.emit(f"curator exports go to {folder} while the output folder cannot "
+                         "be written; \"Bring in browser exports\" imports them from there")
+        self.backup_chosen.emit(folder)
+        if self.save_warning.isVisible() and self._disk_failing:
+            text = self.save_warning.text()
+            cut = text.find(" Exports go to ")
+            self.save_warning.setText((text if cut < 0 else text[:cut]) + self._backup_words())
+        self.run_export(lambda ok: ok or self.logged.emit(
+            "could not export: the curator page is not loaded - press Export in it once "
+            "it is"))
+        return True
+
+    def _recorded_backup(self):
+        """The folder chosen now, else the one recorded for this study, else None."""
+        if self.backup_dir:
+            return self.backup_dir
+        try:
+            import ls_config as LC
+            return LC.backup_dir()
+        except BaseException:                               # noqa: BLE001
+            return None
+
+    def export_target(self, name):
+        """The folder a download called `name` is saved into, and whether it is the backup.
+
+        A stamped export goes to its own folder under export_dir; anything else
+        beside the page. While saves to disk fail and a folder on this computer
+        was chosen, a stamped export goes under that instead. If the usual
+        folder cannot be made, the recorded backup folder takes it, so the
+        export is not lost with nothing said.
+        """
+        stamp = _export_stamp(name)
+        if stamp:
+            normal = os.path.join(_export_root(self.out_root), stamp)
+            if self.backup_dir and self._disk_failing:
+                return os.path.join(self.backup_dir, stamp), True
+        else:
+            normal = os.path.join(self.out_root, os.path.dirname(self.rel or "reformatted/"))
+        try:
+            os.makedirs(normal, exist_ok=True)
+            return normal, False
+        except OSError as exc:
+            backup = self._recorded_backup() if stamp else None
+            if not backup:
+                raise
+            self.logged.emit(f"cannot write {normal} ({exc.strerror or exc}) - "
+                             f"saving {name} to {backup} instead")
+            return os.path.join(backup, stamp), True
 
     def refresh_seed(self):
         """Rebuild the injected script so a later import is picked up on reload."""
@@ -490,12 +654,27 @@ class CuratorView(QWidget):
         app and a browser to the same layout.
         """
         name = item.downloadFileName() or "export.csv"
-        stamp = _export_stamp(name)
-        if stamp:
-            target = os.path.join(_export_root(self.out_root), stamp)
-        else:
-            target = os.path.join(self.out_root, os.path.dirname(self.rel or "reformatted/"))
-        os.makedirs(target, exist_ok=True)
+        try:
+            target, backup = self.export_target(name)
+            os.makedirs(target, exist_ok=True)
+        except OSError as exc:
+            item.cancel()
+            # Held up until an export completes: a curation save reaching disk says
+            # nothing about the exports folder, which can be elsewhere.
+            stamped = bool(_export_stamp(name))
+            self._failing_keys.add(EXPORT_KEY)
+            self._save_failing = True
+            self._disk_failing = self._disk_failing or stamped
+            self.logged.emit(f"export of {name} NOT SAVED: {exc.strerror or exc}"
+                             + (". Use \"Save exports on this computer\" above the curator."
+                                if stamped else ""))
+            self.save_warning.setText(f"Export NOT SAVED - {name} could not be written "
+                                      f"({exc.strerror or exc})."
+                                      + (" Save the exports on this computer instead."
+                                         if stamped else ""))
+            self.save_warning.setVisible(True)
+            self.backup_btn.setVisible(self._disk_failing)
+            return
         item.setDownloadDirectory(target)
         item.setDownloadFileName(name)
         item.accept()
@@ -505,7 +684,11 @@ class CuratorView(QWidget):
             # and "exported" would then name a file that is not there.
             done = QWebEngineDownloadRequest.DownloadState.DownloadCompleted
             if item.state() == done:
-                self.logged.emit(f"exported  {os.path.join(target, name)}")
+                if EXPORT_KEY in self._failing_keys:
+                    self._failing_keys.discard(EXPORT_KEY)
+                    self._clear_if_saved("exports are reaching disk again")
+                self.logged.emit(f"exported  {os.path.join(target, name)}"
+                                 + ("  (backup folder on this computer)" if backup else ""))
                 self.exported.emit(os.path.join(target, name))
             else:
                 self.logged.emit(f"export of {name} did not complete ({item.state().name})")
@@ -515,6 +698,7 @@ class CuratorView(QWidget):
         """Point at a different out_root after Settings changed it."""
         self.server = server
         self.out_root = out_root
+        self.backup_dir = None              # another study's folder is not this one's
         self.store.dir = os.path.join(out_root, "curation")
         self.store.out_root = out_root
         self.refresh_seed()

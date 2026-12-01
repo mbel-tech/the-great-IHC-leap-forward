@@ -64,6 +64,12 @@ chk("...and makes the final images once",
     [s for s in plan if s.startswith("reformat_") and s.endswith("_final")],
     ["reformat_perk_final"])
 
+chk("one marker: 00c is not run (it tells two markers apart)",
+    W.applies(S.BY_ID["channel_identity"], ONE)[0], False)
+chk("...and says why", "one marker" in W.applies(S.BY_ID["channel_identity"], ONE)[1])
+chk("two markers: 00c still is", W.applies(S.BY_ID["channel_identity"], TWO)[0], True)
+chk("the plan leaves 00c out", "channel_identity" in plan, False)
+
 titles = [W.display_title(S.BY_ID[s], ONE) for s in plan]
 chk("no screen names a marker the study does not have",
     [t for t in titles if "marker 2" in t], [])

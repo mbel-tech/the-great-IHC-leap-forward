@@ -760,8 +760,10 @@ STUDY_FILE = "study.json"
 OWN_ATLAS = "own"
 
 #: Template values that are placeholders or another study's answer, not settings.
+#: groups.order ships as "<TREATMENT A>"/"<TREATMENT B>": a study has groups
+#: only if it has any (the sampling sheet names them), so it starts with none.
 _TEMPLATE_ONLY = ("atlas_pdf", "export_dir", "scene_render.out_dir",
-                  "section_thickness_um", "slide_naming.example")
+                  "section_thickness_um", "slide_naming.example", "groups.order")
 
 
 def study_file(out_root):

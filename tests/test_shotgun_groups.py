@@ -49,13 +49,47 @@ chk("use true with groups", S.shotgun_state({"shotgun": ON}), "on")
 print("--- what the deck is laid out by ---")
 OLD = {"groups": {"order": ["control", "exercise"],
                   "by_animal": {"LS1": "control", "LS2": "exercise", "_n": "x", "LS3": ""}}}
-chk("a study from before the question keeps its groups", S.deck_groups(OLD),
-    {"order": ["control", "exercise"], "by_animal": {"LS1": "control", "LS2": "exercise"},
+# BLINDED: the deck only ever sees "Group A", "Group B"..., never a name.
+old = S.deck_groups(OLD)
+chk("a study from before the question keeps its groups, as labels only",
+    (old["order"], sorted(old["by_animal"]), sorted(set(old["by_animal"].values())), old["off"]),
+    (["Group A", "Group B"], ["LS1", "LS2"], ["Group A", "Group B"], False))
+chk("...the two animals in different groups", old["by_animal"]["LS1"] != old["by_animal"]["LS2"],
+    True)
+chk("...no real name anywhere", "control" in repr(old) or "exercise" in repr(old), False)
+chk("...and the same deal every time (a fixed hash, kept nowhere)", S.deck_groups(OLD), old)
+LAB = dict(ON, labels={"low": "Group B", "high": "Group A"})
+chk("the choice wins over the study's key, named by its kept deal",
+    S.deck_groups(dict(OLD, shotgun=LAB)),
+    {"order": ["Group B", "Group A"], "by_animal": {"LS1": "Group A", "LS2": "Group B"},
      "off": False})
-chk("the choice wins over the study's key", S.deck_groups(dict(OLD, shotgun=ON)),
-    {"order": ["low", "high"], "by_animal": {"LS1": "high", "LS2": "low"}, "off": False})
-chk("...in the order chosen, not alphabetical",
-    S.deck_groups(dict(OLD, shotgun=ON))["order"], ["low", "high"])
+chk("...in the order chosen (in the blinded window), not by letter",
+    S.deck_groups(dict(OLD, shotgun=LAB))["order"], ["Group B", "Group A"])
+chk("a choice with no deal kept (made before labels): the panels run A, B",
+    S.deck_groups(dict(OLD, shotgun=ON))["order"], ["Group A", "Group B"])
+
+grow = dict(OLD, groups={"order": ["control", "exercise"],
+                          "by_animal": {"LS1": "control", "LS2": "exercise",
+                                        "LS7": "exercise", "LS9": "control"}})
+chk("the fixed deal does not move when animals are added",
+    S.deck_groups(grow)["by_animal"]["LS1"], old["by_animal"]["LS1"])
+
+print("--- the deal ---")
+import random                                                   # noqa: E402
+deals = {tuple(S.new_labels(["CD", "CO"], random.Random(i)).items()) for i in range(40)}
+chk("letters are dealt at random, so A is not always the first name", len(deals), 2)
+chk("every group gets a letter, none twice",
+    sorted(S.new_labels(["a", "b", "c"]).values()), ["Group A", "Group B", "Group C"])
+chk("a kept letter stays, the others get free ones",
+    S.complete_labels(["a", "b"], {"a": "Group B"}), {"a": "Group B", "b": "Group A"})
+chk("a letter kept twice is given once",
+    sorted(S.complete_labels(["a", "b"], {"a": "Group A", "b": "Group A"}).values()),
+    ["Group A", "Group B"])
+chk("the sheet check says how many groups, never which",
+    [ln for ln in S.words({"error": None, "matched": ["LS1"], "animals": 1,
+                           "slides_matched": 1, "slides": 1, "groups": {"CD": 1, "CO": 2},
+                           "missing": [], "blank": []}) if "treatment" in ln],
+    ["2 treatment groups found."])
 chk("not used: nothing, and said as off", S.deck_groups(dict(OLD, shotgun={"use": False})),
     {"order": [], "by_animal": {}, "off": True})
 chk("a blinded copy falls back to the key it has (none)",
@@ -66,19 +100,23 @@ chk("nothing at all", S.deck_groups({}), {"order": [], "by_animal": {}, "off": F
 
 print("--- the block a choice gives ---")
 rep = {"by_animal": {"LS1": "high", "LS2": "low", "LS3": "mid"}}
-chk("only the picked groups' animals are in it", S.shotgun_block("Diet", ["low", "high"], rep),
+chk("only the picked groups' animals are in it",
+    S.shotgun_block("Diet", ["low", "high"], rep, {"low": "Group A", "high": "Group B",
+                                                   "mid": "Group C"}),
     {"use": True, "column": "Diet", "order": ["low", "high"],
-     "by_animal": {"LS1": "high", "LS2": "low"}})
+     "by_animal": {"LS1": "high", "LS2": "low"},
+     "labels": {"low": "Group A", "high": "Group B"}})
 
 print("--- a copy shared as blinded ---")
 SECRET = "TREATMENT-X-SECRET"
 cfg = {"groups": {"order": [SECRET], "by_animal": {"LS1": SECRET}},
        "shotgun": {"use": True, "column": SECRET + "-col", "order": [SECRET],
-                   "by_animal": {"LS1": SECRET}}}
+                   "by_animal": {"LS1": SECRET}, "labels": {SECRET: "Group A"}}}
 blind = LB._blank_project(cfg, True)
 chk("no group label or column name is left anywhere", SECRET in repr(blind), False)
 chk("...the answer travels, so the receiver is asked for groups only",
-    blind["shotgun"], {"use": True, "column": None, "order": [], "by_animal": {}})
+    blind["shotgun"], {"use": True, "column": None, "order": [], "by_animal": {},
+                       "labels": {}})
 chk("...and arrives as wanting Shotgun with no groups", S.shotgun_state(blind), "empty")
 chk("an unblinded copy keeps it", LB._blank_project(cfg, False)["shotgun"], cfg["shotgun"])
 chk("'not used' travels as it is",
@@ -116,19 +154,24 @@ def page_groups(extra):
 
 g, said = page_groups({"groups": {"order": ["a", "b"], "by_animal": {"LS101": "a", "LS102": "b"}},
                        "shotgun": {"use": True, "column": "Diet", "order": ["low", "high", "mid"],
-                                   "by_animal": {"LS101": "high", "LS102": "low", "LS103": "mid"}}})
-chk("the page carries the deck's choice, not the study's key", g,
-    {"order": ["low", "high", "mid"],
-     "by_animal": {"LS101": "high", "LS102": "low", "LS103": "mid"}, "off": False})
+                                   "by_animal": {"LS101": "high", "LS102": "low", "LS103": "mid"},
+                                   "labels": {"low": "Group C", "high": "Group A",
+                                              "mid": "Group B"}}})
+chk("the page carries the deck's choice, not the study's key, by label only", g,
+    {"order": ["Group C", "Group A", "Group B"],
+     "by_animal": {"LS101": "Group A", "LS102": "Group C", "LS103": "Group B"}, "off": False})
 chk("...and 04l says the page is not blind", "UNBLINDED" in said, True)
+chk("...without naming a group in its log",
+    any(n in said for n in ("low", "high", "mid")), False)
 g, said = page_groups({"groups": {"order": ["a", "b"], "by_animal": {"LS101": "a"}},
                        "shotgun": {"use": False}})
 chk("not used: the page has no key at all, and knows why",
     g, {"order": [], "by_animal": {}, "off": True})
 chk("...and 04l says so", "not using Shotgun" in said, True)
 g, _ = page_groups({"groups": {"order": ["a", "b"], "by_animal": {"LS101": "a", "LS102": "b"}}})
-chk("a study from before the question: its groups, as before",
-    g, {"order": ["a", "b"], "by_animal": {"LS101": "a", "LS102": "b"}, "off": False})
+chk("a study from before the question: its groups, as before, by label only",
+    (g["order"], sorted(g["by_animal"].values()), "\"a\"" in json.dumps(g)),
+    (["Group A", "Group B"], ["Group A", "Group B"], False))
 
 print("--- the window ---")
 try:
@@ -144,16 +187,29 @@ import shotgun_dialog as SD                                     # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 COLS = {"Diet": {"high": 3, "low": 3, "mid": 2}, "Tank": {"303": 4, "305": 4}}
-d = SD.ShotgunDialog(COLS)
+LABS = {"Diet": {"high": "Group A", "low": "Group B", "mid": "Group C"},
+        "Tank": {"303": "Group A", "305": "Group B"}}
+d = SD.ShotgunDialog(COLS, labels=LABS)
 chk("it starts on the first treatment column", d.column.currentText(), "Diet")
-chk("...with every group ticked, alphabetical", d.order(), ["high", "low", "mid"])
-chk("...showing how many animals, and nothing about which",
-    d.groups.item(0).text(), "high  (3 animals)")
+chk("...with every group ticked, by letter", d.order(), ["high", "low", "mid"])
+chk("...showing its label and nothing else: no name, no count per group",
+    [d.groups.item(i).text() for i in range(3)], ["Group A", "Group B", "Group C"])
+shown = " ".join([d.groups.item(i).text() for i in range(3)] + [d.note.text()])
+chk("...no group's name anywhere in the window's list or note",
+    any(n in shown for n in ("high", "low", "mid")), False)
+fresh = SD.ShotgunDialog({"Diet": {"CD": 4, "CO": 5}})
+chk("without a deal given, the window deals one",
+    sorted(fresh.groups.item(i).text() for i in range(2)), ["Group A", "Group B"])
 chk("three groups: it can be used", d.use_btn.isEnabled(), True)
 chk("...with a warning that the slide may look cramped",
     "cramped" in d.note.text() and "3 panels" in d.note.text(), True)
 d.groups.item(2).setCheckState(Qt.Unchecked)
-chk("two groups: no warning", d.note.text(), "")
+chk("two groups: no warning, only the column's total", d.note.text(),
+    "8 animals in this column's groups between them.")
+d.groups.item(1).setCheckState(Qt.Unchecked)
+chk("...and unticking a group shows no count that would give its size away",
+    any(ch.isdigit() for ch in d.note.text()), False)
+d.groups.item(1).setCheckState(Qt.Checked)
 d.groups.setCurrentRow(1)
 d._move(-1)
 chk("Move left reorders the slide", d.order(), ["low", "high"])
@@ -174,16 +230,32 @@ d.closeEvent(ev)
 chk("the close box does not close it", ev.isAccepted(), False)
 chk("...and there is no Cancel", d.cancel_btn.isHidden(), True)
 d.use()
-chk("Use answers with the column and the order", d.choice(),
-    {"use": True, "column": "Tank", "order": ["303", "305"]})
+chk("Use answers with the column, the order and the deal", d.choice(),
+    {"use": True, "column": "Tank", "order": ["303", "305"],
+     "labels": {"303": "Group A", "305": "Group B"}})
 chk("...and closes", d.result(), 1)
 
 d = SD.ShotgunDialog(COLS)
 d.decline()
 chk("Not using Shotgun is an answer", (d.choice(), d.result()), ({"use": False}, 1))
 
-d = SD.ShotgunDialog(COLS, saved={"use": True, "column": "Diet", "order": ["mid", "high"]},
+d = SD.ShotgunDialog(COLS, saved={"use": True, "column": "Diet", "order": ["mid", "high"],
+                                 "labels": {"mid": "Group B", "high": "Group A"}},
                      may_cancel=True)
+chk("a study that answered keeps its deal", d.groups.item(0).text(), "Group B")
+legacy_cfg = {"study": {"name": "s1"},
+              "shotgun": {"use": True, "column": "Diet", "order": ["mid", "high"],
+                          "by_animal": {"LS1": "mid", "LS2": "high"}}}
+legacy = SD.ShotgunDialog({"Diet": {"high": 1, "mid": 1}}, saved=legacy_cfg["shotgun"],
+                          may_cancel=True, cfg=legacy_cfg)
+deck = S.deck_groups(legacy_cfg)
+chk("a choice from before the deals: the window shows the deal its decks use",
+    {legacy.groups.item(i).data(Qt.UserRole): legacy.groups.item(i).text()
+     for i in range(2)},
+    {a_g: deck["by_animal"][a] for a, a_g in legacy_cfg["shotgun"]["by_animal"].items()})
+chk("...and lists them A, B - not in the order picked while seeing the names",
+    [legacy.groups.item(i).text() for i in range(2)], ["Group A", "Group B"])
+legacy.reject()
 chk("a study that answered starts from its answer", d.order(), ["mid", "high"])
 chk("...with the group it left out still offered, unticked",
     [d.groups.item(i).data(Qt.UserRole) for i in range(d.groups.count())],

@@ -908,7 +908,7 @@ SETTING_SECTIONS = [
      "pixels, whatever this says.",
      ["curation_render.source", "curation_render.um_per_px",
       "scene_render.out_dir", "scene_render.um_per_px", "scene_render.source",
-      "scene_render.range"]),
+      "scene_render.range", "scene_render.scale_bar"]),
     ("atlas", "Atlas",
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",

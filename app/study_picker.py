@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 import ls_config as LC
 import theme as T
+import window_fit  # noqa: E402
 
 
 def reveal(path):
@@ -47,8 +48,7 @@ class StudyPicker(QDialog):
         self.repo_root = repo_root
         self.chosen = None
         self.setWindowTitle("Studies")
-        self.resize(560, 380)
-
+        window_fit.fit(self, 560, 380)
         self.list = QListWidget()
         self.list.itemDoubleClicked.connect(lambda _: self._open())
 

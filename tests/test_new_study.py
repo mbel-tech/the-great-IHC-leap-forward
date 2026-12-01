@@ -262,14 +262,15 @@ chk("choosing keeps the study's whole key, as Load did", project.get("groups.by_
 chk("...and its order", project.get("groups.order"), ["control"])
 chk("...and the deck's own choice beside it", project.get("shotgun"),
     {"use": True, "column": "treatment", "order": ["control"],
-     "by_animal": {"LS22": "control"}})
+     "by_animal": {"LS22": "control"}, "labels": {"control": "Group A"}})
 chk("...recorded by name only, never by value",
     [d for d in project.block.get("decisions", [])
      if (d["key"].startswith("groups.") or d["key"].startswith("shotgun."))
      and ("to" in d or "from" in d)], [])
 chk("...the screen gives counts, not which fish",
-    "control 1 animals" in s.groups_line.text() and "LS22" not in s.groups_line.text(), True)
-chk("...and names the column", "'treatment'" in s.groups_line.text(), True)
+    "1 animals" in s.groups_line.text() and "LS22" not in s.groups_line.text(), True)
+chk("...and names the group by its letter only, never by its name",
+    ("Group A" in s.groups_line.text(), "control" in s.groups_line.text()), (True, False))
 chk("...and Remove turns on", s.clear_groups_btn.isEnabled(), True)
 s.groups_btn.click()
 _wait_check()
@@ -347,7 +348,8 @@ chk("...the check says the animal has a row", "1 of 1" in dlg.check.text(), True
 chk("...and no treatment yet: Save is off", dlg.save_btn.isEnabled(), False)
 dlg.roles[2].setCurrentText("Treatment")
 dlg.roles[3].setCurrentText("Treatment")
-chk("two treatment columns make one group", "high \u00b7 1 1" in dlg.check.text(), True)
+chk("two treatment columns make one group (counted, never named)",
+    ("1 treatment group found." in dlg.check.text(), "high" in dlg.check.text()), (True, False))
 chk("...and Save turns on", dlg.save_btn.isEnabled(), True)
 dlg.roles[0].setCurrentText("Animal ID")
 chk("one ID column: choosing another moves it", dlg.roles[1].currentText(), "Keep")

@@ -387,6 +387,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
     <button id="expDirBtn" class="btn-edit" onclick="chooseExportDir()"
             title="pick the folder exports are written into">Folder...</button>
     <span id="expDirLbl" class="expdir"></span>
+    <label id="sidesLbl" class="row" title="Bilateral regions (one outline on each side of the atlas plate) are exported as two regions, e.g. Dl_left and Dl_right, so the results have a column for each side. Left and right are as seen on the atlas plate in this window. Unticked, the two sides are pooled into one region, as before.">
+      <input type="checkbox" id="sidesChk" onchange="sidesSet(this.checked)"> Keep left and right separate</label>
     <button class="primary" onclick="exportCsv()">Export</button>
     <button id="shotBtn" class="btn-shot" onclick="shotgun()">Shotgun</button>
     <button id="shotRegBtn" class="btn-shot" onclick="shotgun('region')">By region</button>
@@ -2752,6 +2754,45 @@ function polyRefuse(msg){
 // leaves the polygon intact and unhulled; it is still the operator's region.
 const hullOf = (P, pg) => ((P && P.hulls) || []).find(
   h => h.region === pg.region && h.part === pg.part) || null;
+
+// LEFT OR RIGHT, for a region the atlas draws on both sides of the plate.
+//
+// "left"/"right" when the polygon answers one of EXACTLY two hulls of its
+// region on that plate, and the two lie on opposite sides of the plate's middle
+// (their centres either side of x = 0.5): the left one is the one further left
+// AS THE PLATE IS SHOWN here. Anything else - one hull, three, two on the same
+// side, a custom region, no plate - is "" and stays pooled: a side is never
+// guessed. `part` alone is not a side (it is reading order on a polygon atlas),
+// so the side is read off the hulls' positions, not the part number.
+//
+// The region name itself is never changed in the page or in roi_regions.csv:
+// the curation must still find its hull when it is imported back. The export
+// writes the side in a column of its own and whether the person asked for the
+// sides to be kept apart (`split_sides`), and 05a appends _left / _right to the
+// region it measures, so the results have one column per side.
+const hullCx = h => { let x = 0; const v = h.v || []; for(const p of v) x += p[0];
+                      return v.length ? x / v.length : NaN; };
+function sideOf(P, pg){
+  if(!P || !pg || !pg.region) return "";
+  const hs = (P.hulls || []).filter(h => h.region === pg.region && !h.custom);
+  if(hs.length !== 2) return "";
+  const own = hs.find(h => h.part === pg.part);
+  if(!own) return "";
+  const other = hs[0] === own ? hs[1] : hs[0];
+  const a = hullCx(own), b = hullCx(other);
+  if(!(a < 0.5 && b > 0.5) && !(a > 0.5 && b < 0.5)) return "";
+  return a < b ? "left" : "right";
+}
+// The tick box beside Export, remembered in this browser. Off by default:
+// pooled, as every export before it.
+const SIDES_KEY = "ls_roi_curator_v1_split_sides";
+let SPLIT_SIDES = false;
+try { SPLIT_SIDES = localStorage.getItem(SIDES_KEY) === "1"; } catch(e){}
+function sidesSet(on){
+  SPLIT_SIDES = !!on;
+  try { localStorage.setItem(SIDES_KEY, SPLIT_SIDES ? "1" : "0"); } catch(e){}
+}
+function sidesShow(){ const c = el("sidesChk"); if(c) c.checked = SPLIT_SIDES; }
 const polyCol = (P, pg) => {
   const h = hullOf(P, pg);
   if(!h) return "#4da3ff";
@@ -3927,7 +3968,13 @@ function exportCsv(){
              // back in. Named for what it holds: `n_landmarks` two columns over
              // is the section's count now, this one is the count back then.
              // Blank on every row that is not a polygon.
-             "landmarks_at_draw"]];
+             "landmarks_at_draw",
+             // "left"/"right" for one side of a region drawn on both sides of
+             // the plate (sideOf), blank otherwise; and 1 when the person
+             // ticked "Keep left and right separate", so 05a measures the two
+             // sides as region_left / region_right. Appended, like every new
+             // column: an older reader never sees them.
+             "side","split_sides"]];
 
   // EVERY SECTION THE STORE HOLDS WORK FOR, not only the sections in this
   // build. DATA is what this page was built with - the worklist, the analysis
@@ -4106,7 +4153,7 @@ function exportCsv(){
       rg.push([d.uid,d.animal,d.m,PLATE_SET, chosen?plateIdOf(s):"", "background","__background__",
                0,"",0,
                (pr[0]/K).toFixed(2),(pr[1]/K).toFixed(2),(pairR(pr)/K).toFixed(2),
-               "", n, "", "", "disc","","","",""]);
+               "", n, "", "", "disc","","","","","",""]);
     }
 
     // Polygons count. A region drawn over tissue is an ROI whether or not a
@@ -4165,7 +4212,8 @@ function exportCsv(){
                // Not `pg.n || ""`: the stamp is 0 for a region drawn before
                // any landmark, and that is a real value, not a missing one.
                "polygon", pg.part, vs.join(";"), pg.roi || "",
-               pg.n === undefined ? "" : pg.n]);
+               pg.n === undefined ? "" : pg.n,
+               sideOf(P, pg), SPLIT_SIDES ? 1 : 0]);
     }
   }
   beginExport(3);
@@ -5864,6 +5912,7 @@ render();
 // has no picker, because offering it there would be a lie.
 if(!window.showDirectoryPicker){ const b = el("expDirBtn"); if(b) b.style.display = "none"; }
 expShow();
+sidesShow();
 expRestoreDir();
 selAsk();
 </script>

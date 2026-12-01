@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QVBoxLayout, QWidget)
 
 import naming_build as B
+import window_fit  # noqa: E402
 
 MONO = "Consolas, Menlo, monospace"
 
@@ -38,8 +39,7 @@ class NamingDialog(QDialog):
         self.spans = []
         self.result_block = None
         self.setWindowTitle("Filename pattern")
-        self.resize(860, 700)
-
+        window_fit.fit(self, 860, 700)
         self.example = QComboBox()
         self.example.addItems(self.filenames or ["<no files scanned>"])
         self.example.currentIndexChanged.connect(self._example_changed)
@@ -104,6 +104,7 @@ class NamingDialog(QDialog):
         lay.addWidget(self.table, 1)
         lay.addWidget(self.accept_bad)
         lay.addWidget(self.buttons)
+        window_fit.scroll_body(self, keep_last=2)
 
         self._recheck() if current else self._rebuild()
 

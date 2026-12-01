@@ -526,8 +526,14 @@ def _deep_in_child(path):
                                      f"(exit {shown}) {tail[0][:160]}".rstrip()]}
 
 
+# Bumped whenever deep_check's verdict can change for the same file, so an
+# entry made by an older check is done again. 2: each tile read in its own
+# scene (a scene-less read flagged the good tile under a damaged one).
+DEEP_VERSION = 2
+
+
 class DeepCache:
-    """name -> {size, mtime_ns, subblocks, bad}, saved after every file."""
+    """name -> {size, mtime_ns, v, subblocks, bad}, saved after every file."""
 
     def __init__(self, path):
         self.path = path
@@ -543,14 +549,16 @@ class DeepCache:
         st = os.stat(path)
         e = self.data.get(os.path.basename(path))
         if (isinstance(e, dict) and e.get("size") == st.st_size
-                and e.get("mtime_ns") == st.st_mtime_ns):
+                and e.get("mtime_ns") == st.st_mtime_ns
+                and e.get("v") == DEEP_VERSION):
             return e
         return None
 
     def put(self, path, result):
         st = os.stat(path)
         self.data[os.path.basename(path)] = dict(result, size=st.st_size,
-                                                 mtime_ns=st.st_mtime_ns)
+                                                 mtime_ns=st.st_mtime_ns,
+                                                 v=DEEP_VERSION)
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with IO.atomic_save(self.path) as tmp:
             with open(tmp, "w", encoding="utf-8") as fh:

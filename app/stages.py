@@ -329,8 +329,10 @@ STAGES = [
           needs=["manifest"],
           blurb="Checks extracted CZIs against the zip central directories: size "
                 "and content (CRC, each file read once and remembered). "
-                "--size-only skips the content check. With no zips there is "
-                "nothing to check against; 00d --deep checks loose CZIs."),
+                "--size-only skips the content check. --unpack first extracts "
+                "every slide that is only inside a zip (compressed or not, in a "
+                "folder or not) into source_dir. With no zips there is nothing "
+                "to check against; 00d --deep checks loose CZIs."),
 
     Stage("czi_selftest", "00d  CZI self-test", "Ingest and QC",
           script="00d_czi_selftest.py", reader="pylibCZIrw",

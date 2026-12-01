@@ -638,7 +638,7 @@ def main():
         print(f"  (--limit trial: {os.path.basename(summary_csv(args.marker))} is "
               f"untouched; run without --limit to write it)")
     print(f"  masks written to {MASK_DIR}/<uid>_artifact.png  "
-          f"(0 clean, {LBL_COMPACT} compact, {LBL_ELONGATED} elongated)")
+          f"(pixel values: 0 = clean, {LBL_COMPACT} = compact, {LBL_ELONGATED} = elongated)")
     print(f"  sections with >=1 artifact : {aff} ({100 * aff / len(rows):.0f}%)")
     print(f"  compact objects total      : {sum(r['n_compact'] for r in rows)}")
     print(f"  elongated objects total    : {sum(r['n_elongated'] for r in rows)}")

@@ -1131,7 +1131,7 @@ class MainWindow(QMainWindow):
         self._set_run_state(f"Running: {title}"
                             + (f"  ({n} of {self._queue_total})" if self._queue_total > 1 else ""),
                             "running")
-        self._log(f"\n=== {base.title} ===")
+        self._log(f"\n=== {W.log_title(base, study)} ===")
         if why:
             self._log(f"out of date ({why}): redoing all of it")
         if values:
@@ -1284,11 +1284,11 @@ class MainWindow(QMainWindow):
         self.drawer.state.setStyleSheet("")
         if res.ok:
             self._running.pop(st.sid, None)
-            self._log(f"--- {st.title}: done in {res.seconds:.1f}s")
+            self._log(f"--- {W.log_title(st, self.study())}: done in {res.seconds:.1f}s")
             short = W.shortfall(st.sid, res.output)
             if short:
-                self._log(f"--- {st.title}: {short}; the reasons are listed above")
-                self._shortfalls.append(f"{W.display_title(st)}: {short}")
+                self._log(f"--- {W.log_title(st, self.study())}: {short}; the reasons are listed above")
+                self._shortfalls.append(f"{W.display_title(st, self.study())}: {short}")
             # A stop already asked for (or a close waiting on this stage) ends the
             # run anyway, and a box here would only stand in the close's way.
             hold = None if self._stop_requested else W.run_hold(st.sid, self._queue,
@@ -1324,10 +1324,10 @@ class MainWindow(QMainWindow):
             self._running.pop(sid, None)
         self._queue = []
         self.drawer.stop_btn.setVisible(False)
-        self.drawer.state.setText(f"{W.display_title(st)} failed")
+        self.drawer.state.setText(f"{W.display_title(st, self.study())} failed")
         self.drawer.state.setStyleSheet(f"color:{COLOUR['failed']}")
-        self._set_run_state(f"Failed: {W.display_title(st)}", "failed")
-        self._log(f"--- {st.title}: FAILED\n{res.error}")
+        self._set_run_state(f"Failed: {W.display_title(st, self.study())}", "failed")
+        self._log(f"--- {W.log_title(st, self.study())}: FAILED\n{res.error}")
         self.refresh()
         QMessageBox.warning(self, f"{W.display_title(st)} failed",
                             (res.error or "").split("\n\n")[0][:600]

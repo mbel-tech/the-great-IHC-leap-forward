@@ -609,7 +609,7 @@ def worklist_uid_column(marker, fields):
     return "scene_uid"
 
 
-def write_thumbs(rgb_dir, size=RF.GRID, force=False):
+def write_thumbs(rgb_dir, size=RF.GRID, force=False, fill=False):
     """Downscale every composite in `rgb_dir` into `<rgb_dir>_thumb`.
 
     Reads the composites rather than rebuilding from the overviews: a thumbnail
@@ -636,8 +636,15 @@ def write_thumbs(rgb_dir, size=RF.GRID, force=False):
             made += 1
         except OSError:
             failed += 1
-    print(f"wrote {made} thumbnails ({size}px) to {out_dir}")
-    if existing:
+    if fill:
+        # The pass after a build: each composite built above already shrank its
+        # own thumbnail, so "N already there, left alone" read as if this run's
+        # thumbnails had been skipped. They are current; only gaps are filled.
+        print(f"thumbnails ({size}px) in {out_dir}: {existing} up to date"
+              + (f", {made} missing one(s) written" if made else ""))
+    else:
+        print(f"wrote {made} thumbnails ({size}px) to {out_dir}")
+    if existing and not fill:
         print(f"  {existing} already there, left alone (--force rebuilds them)")
     if failed:
         print(f"  {failed} could not be read")
@@ -1425,7 +1432,7 @@ def main():
     # Every composite rebuilt above already re-shrank its own thumbnail; this
     # fills in the ones that were left alone and never had one.
     if args.thumbs and not args.verify:
-        write_thumbs(out_dir, args.thumb_size, force=False)
+        write_thumbs(out_dir, args.thumb_size, force=False, fill=True)
     # A SECTION NOT BUILT FAILS THE RUN - 05c's rule. The list above used to be
     # the whole of it and the run returned None, so the app showed the stage
     # done and the curator showed those sections grey. What was built stays;

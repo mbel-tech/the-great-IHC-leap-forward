@@ -1185,7 +1185,6 @@ def main():
         print(f"  the list is in {paths['excluded']}")
         print(f"  they are absent from {os.path.basename(paths['index'])}, "
               f"so no later stage can pick them up")
-    print("NEXT: 04c_atlas_match.py")
     print("=" * 72)
     # A KEPT SECTION THAT DID NOT SURVIVE FAILS THE RUN. The banners above say
     # so, but the app runs this in process and shows it done on None, so a

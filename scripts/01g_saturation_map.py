@@ -488,34 +488,48 @@ def report(results, marker, fallbacks=()):
         print(f"\n!! {len(fallbacks)} sections had no raw clipping mask and fell "
               f"back to the 8-bit proxy, which UNDERCOUNTS by roughly 2x.")
         print(f"   Run 01k_saturation_raw.py. First few: {fallbacks[:5]}")
-    print(f"verdicts: {dict(sorted(defaultdict_count(results, 'verdict').items(), key=lambda kv: -kv[1]))}")
+    every = defaultdict_count(results, 'verdict')
+    print(f"verdicts: {dict(sorted(every.items(), key=lambda kv: -kv[1]))}")
     if not affected:
         print("=" * 72)
         return
 
-    print(f"\nverdicts: {dict(sorted(defaultdict_count(affected, 'verdict').items(), key=lambda kv: -kv[1]))}")
+    some = defaultdict_count(affected, 'verdict')
+    if some != every:
+        # Printed twice over the same counts, it read as a stutter.
+        print(f"\nverdicts: {dict(sorted(some.items(), key=lambda kv: -kv[1]))}")
 
     def med(key):
         vals = [r[key] for r in affected if isinstance(r.get(key), (int, float))]
         return float(np.median(vals)) if vals else float("nan")
 
-    print(f"\nof the clipped pixels, median {100 * med('in_tissue_fraction'):.0f}% fall inside tissue")
-    print(f"clipping covers a median {100 * med('tissue_coverage'):.1f}% of the tissue area")
-    print(f"edge affinity: clipped {med('edge_affinity'):.3f} vs tissue overall {med('tissue_edge_affinity'):.3f}")
-    print(f"  (lower than tissue = hugging the rim; similar or higher = inside the parenchyma)")
-    print(f"median blob {med('median_blob_um2'):.0f} um2, largest {med('max_blob_um2'):.0f} um2")
-    print(f"median share of clipped area sitting in blobs >{BIG_BLOB_UM2:.0f} um2: "
-          f"{100 * med('frac_area_in_big_blobs'):.0f}%")
+    # A section can be flagged (inverted contrast) with nothing clipped at all:
+    # the clipping summary over no clipped pixels was a page of "nan%" and
+    # numpy's "Mean of empty slice" warnings.
+    if np.isnan(med("in_tissue_fraction")):
+        print("\nno clipped pixels in the flagged sections: the verdicts are about "
+              "contrast, not clipping")
+    else:
+        print(f"\nof the clipped pixels, median {100 * med('in_tissue_fraction'):.0f}% fall inside tissue")
+        print(f"clipping covers a median {100 * med('tissue_coverage'):.1f}% of the tissue area")
+        print(f"edge affinity: clipped {med('edge_affinity'):.3f} vs tissue overall {med('tissue_edge_affinity'):.3f}")
+        print(f"  (lower than tissue = hugging the rim; similar or higher = inside the parenchyma)")
+        print(f"median blob {med('median_blob_um2'):.0f} um2, largest {med('max_blob_um2'):.0f} um2")
+        print(f"median share of clipped area sitting in blobs >{BIG_BLOB_UM2:.0f} um2: "
+              f"{100 * med('frac_area_in_big_blobs'):.0f}%")
 
-    print("\nby animal:")
-    by = defaultdict(list)
-    for r in affected:
-        by[r["animal"]].append(r)
-    for a in sorted(by, key=lambda k: -len(by[k])):
-        g = by[a]
-        cov = [r["tissue_coverage"] for r in g if isinstance(r.get("tissue_coverage"), (int, float))]
-        print(f"  {a:<7} {len(g):>3} sections, median {100 * np.median(cov):.1f}% of tissue clipped, "
-              f"top verdict {max(defaultdict_count(g, 'verdict').items(), key=lambda kv: kv[1])[0]}")
+        print("\nby animal:")
+        by = defaultdict(list)
+        for r in affected:
+            by[r["animal"]].append(r)
+        for a in sorted(by, key=lambda k: -len(by[k])):
+            g = by[a]
+            cov = [r["tissue_coverage"] for r in g
+                   if isinstance(r.get("tissue_coverage"), (int, float))
+                   and not np.isnan(r["tissue_coverage"])]
+            share = f"{100 * np.median(cov):.1f}%" if cov else "no"
+            print(f"  {a:<7} {len(g):>3} sections, median {share} of tissue clipped, "
+                  f"top verdict {max(defaultdict_count(g, 'verdict').items(), key=lambda kv: kv[1])[0]}")
 
     print()
     big = med("frac_area_in_big_blobs")

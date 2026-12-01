@@ -44,6 +44,9 @@ import ls_progress as PG
 
 STOP_NAME = "STOP"
 SHARD_FLAG = "--shard-file"
+#: Env var a restarted worker finds the items that took a worker down in, as
+#: a comma list (crashed_items). A stage can build those a slower, safer way.
+CRASHED_ENV = "LS_CRASHED_ITEMS"
 DONE_MARK = "@@done "
 PEAK_MARK = "@@peak "
 # Printed by a worker that stops early on request, just before it exits 3.
@@ -358,6 +361,17 @@ class StopWatch:
 # The worker side
 # ---------------------------------------------------------------------------
 
+def crashed_items():
+    """The items that already took a worker of this run down once (set).
+
+    Set by run_shards on a restarted worker; empty in a first worker and in
+    this process. A stage reads it to build such an item a safer way - 04o
+    reads the CZI on one thread without the tile cache - so a crash that only
+    the fast path provokes costs a retry, not the section.
+    """
+    return set(filter(None, os.environ.get(CRASHED_ENV, "").split(",")))
+
+
 def shard_uids(path):
     with open(path, encoding="utf-8") as fh:
         return [ln.strip() for ln in fh if ln.strip()]
@@ -450,7 +464,8 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
     A worker that dies (any exit but 0, or 3 after its stop mark: a native
     crash, a kill) is started again on the items of its shard it had not
     reported done. The first of those is the one it died on: it is moved to
-    the end of the shard, so the items after it are built first, and an item
+    the end of the shard, so the items after it are built first, and the
+    restarted worker finds it in env CRASHED_ENV (crashed_items) - an item
     that takes its worker down CRASHES_PER_ITEM times is given up on -
     `on_crash(uid, why)` records it as the stage's failure for that item. A
     slot restarted RESTARTS_PER_WORKER times in a row with no item finished in
@@ -476,9 +491,11 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
         s["todo"] = list(uids)
         name = k if s["gen"] == 0 else f"{k}r{s['gen']}"
         f = journal.write_shard(name, uids)
+        wenv = dict(env)
+        wenv[CRASHED_ENV] = ",".join(sorted(s["crashes"]))
         p = subprocess.Popen([exe, script, *argv, SHARD_FLAG, f],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, env=env, creationflags=flags,
+                             stderr=subprocess.STDOUT, env=wenv, creationflags=flags,
                              cwd=os.path.dirname(os.path.abspath(script)))
         s["proc"] = p
 

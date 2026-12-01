@@ -47,7 +47,8 @@ WORKER = textwrap.dedent(f"""
                 sys.stdout.flush()
                 # 0xC0000005 as Windows reports it; elsewhere any non-0/3 code.
                 os._exit({ACCESS_VIOLATION - (1 << 32)} if os.name == "nt" else 70)
-        open(os.path.join(out, uid), "w").close()
+        with open(os.path.join(out, uid), "w") as fh:
+            fh.write(",".join(sorted(LPAR.crashed_items())))
 
     shard = sys.argv[sys.argv.index(LPAR.SHARD_FLAG) + 1]
     sys.exit(LPAR.worker_loop(LPAR.shard_uids(shard), do_one))
@@ -94,6 +95,11 @@ def test_a_crash_that_does_not_repeat_is_retried(stage, monkeypatch, tmp_path):
     _, built, given_up = run(stage, [["a", "b", "c"]], monkeypatch, "b", once)
     assert built == ["a", "b", "c"]
     assert given_up == {}
+    # The restarted worker was told which item took the first one down, so a
+    # stage can build it the careful way (04o: one thread, no tile cache).
+    out = stage[1]
+    assert (out / "b").read_text() == "b"
+    assert (out / "a").read_text() == ""
 
 
 def test_an_item_that_always_crashes_is_given_up_and_the_rest_built(stage, monkeypatch, capsys):

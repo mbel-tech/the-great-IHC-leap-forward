@@ -810,33 +810,67 @@ class MainWindow(QMainWindow):
             self.session.touch()
 
     def _write_backup_key(self):
-        """A study opened without `curator_backup_dir`: write it, as the study stands.
+        """A study just opened: write what an older one does not say, and save it.
 
-        Empty unless settings.json holds a folder this output folder's exports were
-        saved to while the study file could not be written - then that folder, so
-        the study file says where its exports are. Older apps read the key as
-        an unknown setting and carry on.
+        `curator_backup_dir`, if absent: empty, unless settings.json holds a folder
+        this output folder's exports were saved to while the study file could not
+        be written - then that folder. Older apps read it as an unknown setting and
+        carry on. And `project.output_folders`, where the study writes (see
+        `_note_output_folders`). Saved at once when nothing else was unsaved.
         """
         import ls_config as LC
         project = self.session.project
-        if project is None or project.read_only or self.BACKUP_KEY in project.cfg:
+        if project is None or project.read_only:
             return
-        try:
-            value = LC.backup_dir(project.cfg)
-        except Exception:                                   # noqa: BLE001
-            value = None
         was_dirty = project.dirty
-        project.set(self.BACKUP_KEY, value, by="Curator exports backup: written on open")
-        self._log("study file: added curator_backup_dir"
-                  + (f" = {value}" if value else " (empty)"))
+        changed = False
+        if self.BACKUP_KEY not in project.cfg:
+            try:
+                value = LC.backup_dir(project.cfg)
+            except Exception:                               # noqa: BLE001
+                value = None
+            project.set(self.BACKUP_KEY, value, by="Curator exports backup: written on open")
+            self._log("study file: added curator_backup_dir"
+                      + (f" = {value}" if value else " (empty)"))
+            changed = True
+        changed = self._note_output_folders() or changed
+        if not changed:
+            return
         if not was_dirty and project.path:
             self.session.save(self)
         else:
             self.session.touch()
 
+    def _note_output_folders(self):
+        """Record every folder the study writes into in the study file. True when it changed.
+
+        In the `project` block, which no stage reads and a settings export never
+        carries: a record of where things went, not a setting, so a study whose
+        drive letter changes keeps working from out_root as before.
+        """
+        project = self.session.project
+        if project is None or project.read_only:
+            return False
+        try:
+            folders = W.output_folders(project.cfg)
+        except Exception as exc:                            # noqa: BLE001
+            self._log(f"could not list the study's output folders: {exc}")
+            return False
+        if not folders or not project.note_output_folders(folders):
+            return False
+        self._log(f"study file: recorded {len(folders)} output folders")
+        return True
+
     def _project_saved(self):
         """After a save the stages see the new settings; re-root only if out_root moved."""
         new_root = self._config()["out_root"]
+        # A setting that names a folder may have changed: the record of where the
+        # study writes follows it, saved now (the second save changes nothing more).
+        project = self.session.project
+        if project is not None and not project.read_only and not project.dirty \
+                and self._note_output_folders():
+            self.session.save(self)
+            return
         line = self.session.sync_curation(self) if new_root != self.out_root else None
         if new_root != self.out_root:
             self._rebase()

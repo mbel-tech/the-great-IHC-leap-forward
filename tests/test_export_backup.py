@@ -313,6 +313,7 @@ if CV is not None:
         BACKUP_KEY = MW.MainWindow.BACKUP_KEY
         _write_backup_key = MW.MainWindow._write_backup_key
         _record_backup_dir = MW.MainWindow._record_backup_dir
+        _note_output_folders = MW.MainWindow._note_output_folders
 
         def __init__(self, project, out_root):
             self.session, self.out_root, self.logs = Session(project), out_root, []
@@ -334,6 +335,9 @@ if CV is not None:
     chk("the key is written, empty, and saved", ("curator_backup_dir" in on_disk,
                                                 on_disk.get("curator_backup_dir"),
                                                 host.session.saves), (True, None, 1))
+    chk("...with where the study writes, in the project block",
+        (on_disk.get("project") or {}).get("output_folders", {}).get("out_root"),
+        os.path.abspath(older["out_root"]))
     host._write_backup_key()
     chk("...once", host.session.saves, 1)
     chk("...and the study still validates", LC.validate(on_disk, old_path)[0], [])

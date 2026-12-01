@@ -561,6 +561,23 @@ class Project:
                              if d.get("file") != entry["file"]] + [entry]
         _cap(block)
 
+    def note_output_folders(self, folders):
+        """Keep where this study writes, as `project.output_folders`. Evidence only.
+
+        {name: absolute folder}, from `workflow.output_folders`: the output folder,
+        each folder the stages write into under it, and the folders that may sit
+        elsewhere (exports, scene pictures, the curator exports backup). Nothing
+        reads it back - the settings that decide (out_root, export_dir, ...) stay
+        as they are, so a study moved to another drive keeps working - it says
+        where everything went. True when it changed.
+        """
+        self._check_writable()
+        folders = {str(k): os.path.abspath(v) for k, v in dict(folders).items() if v}
+        if _canon(self.block.get("output_folders")) == _canon(folders):
+            return False
+        self.block["output_folders"] = folders
+        return True
+
     def note_slides(self, report, notes=(), problems=(), full_report="slide_metadata.json",
                     source_dir=None):
         """Keep the summary of what the slide headers said. Evidence only.

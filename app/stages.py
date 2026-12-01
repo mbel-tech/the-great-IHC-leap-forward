@@ -706,14 +706,16 @@ STAGES = [
     Stage("import_curation", "04q  Import the curator's exports",
           "Normalisation and curation",
           script="04q_import_curation.py",
-          argv=["--plates", "{out_root}/reformatted/roi_plates.csv",
-                "--landmarks", "{out_root}/reformatted/roi_landmarks.csv",
-                "--regions", "{out_root}/reformatted/roi_regions.csv", "--write"],
+          # No paths: 04q finds the newest complete export itself - in the
+          # output folder, the exports folder, or the backup folder on this
+          # computer that "Save exports on this computer" records.
+          argv=["--write"],
           outputs=["curation/ls_roi_curator_v1.json"],
           needs=["roi_curator"],
           blurb="Turns roi_plates / roi_landmarks / roi_regions back into the "
                 "curator's seed state, so work exported from a browser reaches "
-                "the app. Merges: sections the export does not hold are kept, "
+                "the app. Takes the newest export, and looks in the backup "
+                "folder on this computer when the output folder has none. Merges: sections the export does not hold are kept, "
                 "and the previous seed is kept beside it as a dated backup."),
 
     Stage("level_curator", "04k  Level curator (superseded)", "Normalisation and curation",

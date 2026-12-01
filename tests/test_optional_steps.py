@@ -158,22 +158,47 @@ with tempfile.TemporaryDirectory() as root:
     old = study(root)
     before = ST.resolved(old.cfg, root)
     later = W.steps_to_write(old, None)
-    check("unanswered: the steps it ran are left unwritten (still on, asked again)",
-          sorted(n for n in ST.STEPS if n not in later), ["censor_clipped", "mask_artifacts"])
-    check("the step it never ran is written off", later["propose_exclusions"], False)
+    check("unanswered: the measured three are left unwritten (still on, asked again)",
+          sorted(n for n in ST.STEPS if n not in later),
+          ["censor_clipped", "mask_artifacts", "propose_exclusions"])
     check("the checks are written on", later["contact_sheets"], True)
     old.cfg["steps"] = dict(later)
     check("...and the study does exactly what it did", ST.resolved(old.cfg, root), before)
-    kept = W.steps_to_write(study(root), {"mask_artifacts": True, "censor_clipped": True})
+    kept = W.steps_to_write(study(root), {"mask_artifacts": True, "censor_clipped": True,
+                                          "propose_exclusions": True})
     check("answered 'keep on': every step written", sorted(kept), sorted(ST.STEPS))
     check("...as it stood", kept, before)
-    off = W.steps_to_write(study(root), {"mask_artifacts": False, "censor_clipped": True})
+    off = W.steps_to_write(study(root), {"mask_artifacts": False, "censor_clipped": True,
+                                         "propose_exclusions": True})
     check("answered 'off': only that step changes",
           {k for k in off if off[k] != before[k]}, {"mask_artifacts"})
     done = study(root, **kept)
     check("a file that says everything is not written again", W.steps_to_write(done), {})
     check("the block is only `steps` bools (an older app ignores it)",
           all(isinstance(v, bool) for v in kept.values()), True)
+
+print("--- an older study half way through keeps the steps it has not reached ---")
+with tempfile.TemporaryDirectory() as root:
+    touch(root, "artifacts/artifact_summary_AF568.csv")      # ran 04g, not 04j or 04f
+    old = study(root)
+    for name in ST.MEASURED:
+        check(f"{name}: on, as the study was set up to run it", ST.enabled(old.cfg, name, root), True)
+    check("all three are asked about", W.steps_to_ask(old), list(ST.MEASURED))
+    check("unanswered, none of the three is written off",
+          [n for n, v in W.steps_to_write(old, None).items() if n in ST.MEASURED], [])
+    check("one explicit answer ends the inference for the others",
+          ST.enabled({"steps": {"mask_artifacts": True}}, "censor_clipped", root), False)
+
+print("--- an output folder that cannot be reached writes nothing ---")
+with tempfile.TemporaryDirectory() as parent:
+    gone = os.path.join(parent, "unplugged-drive", "study")
+    old = study(gone)
+    check("not asked", W.steps_to_ask(old), [])
+    check("nothing written", W.steps_to_write(old, None), {})
+    check("nothing written even with an answer",
+          W.steps_to_write(old, {"mask_artifacts": False}), {})
+    check("reachable() says so", (ST.reachable(gone), ST.reachable(parent), ST.reachable("")),
+          (False, True, False))
 
 print()
 print("ALL PASS" if not FAILED else f"{FAILED} FAILED")

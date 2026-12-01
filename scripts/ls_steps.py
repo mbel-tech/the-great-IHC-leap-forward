@@ -21,7 +21,9 @@ before the switch existed and says nothing, so "unset" cannot be read as "off"
 there: the next reformat would quietly put masked pixels, censored sections and
 excluded sections back into results already produced. Unset is therefore
 answered from the output folder - the step's own summary file being there means
-it ran - and only an explicit false turns it off. Set up writes the value out
+it ran - and only an explicit false turns it off. A study that ran any of the
+three keeps all three on (older_study_measured): it was set up before there was
+a switch, so it was going to run the rest too. Set up writes the value out
 when the card is applied, and a new study has all of them written at birth.
 """
 
@@ -87,6 +89,26 @@ def ran(name, out_root):
     return bool(glob.glob(pattern))
 
 
+def reachable(out_root):
+    """True when `out_root` is set and is a folder this computer can see now."""
+    return bool(out_root) and os.path.isdir(out_root)
+
+
+def older_study_measured(cfg, out_root):
+    """True when the study predates the switches and ran any of the measured three.
+
+    Its file says nothing about all three, and one of them left its summary
+    file. Such a study was set up to run all three (there was no switch), so
+    the ones it has not reached yet stay on too: otherwise a study half way
+    through would come out masked but not censored, a mix no earlier version
+    could produce. A new study has all three written at birth, so this never
+    applies to it.
+    """
+    if any(explicit(cfg, n) is not None for n in MEASURED):
+        return False
+    return any(ran(n, out_root) for n in MEASURED)
+
+
 def explicit(cfg, name):
     """What the config says: True, False, or None when it is silent."""
     value = ((cfg or {}).get("steps") or {}).get(name)
@@ -104,7 +126,9 @@ def enabled(cfg, name, out_root=None):
         return said
     if out_root is None:
         out_root = (cfg or {}).get("out_root") or ""
-    return STEPS[name][0] or ran(name, out_root)
+    if STEPS[name][0] or ran(name, out_root):
+        return True
+    return name in MEASURED and older_study_measured(cfg, out_root)
 
 
 def kept_from_before(cfg, name, out_root=None):

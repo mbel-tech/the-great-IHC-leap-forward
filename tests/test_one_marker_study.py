@@ -42,6 +42,10 @@ def chk(name, got, want=True):
 
 
 CFG = json.load(open(PATH))
+# The optional steps on, as a study that uses them: this suite is about which
+# of a marker's twin stages run, not about the switches (test_optional_steps).
+CFG["steps"] = {"mask_artifacts": True, "censor_clipped": True,
+                "propose_exclusions": True}
 
 
 def study(markers, layout="multiplex"):

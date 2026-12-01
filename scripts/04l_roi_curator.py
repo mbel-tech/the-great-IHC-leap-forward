@@ -242,6 +242,7 @@ import ls_channels as CH  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_atlas as AT  # noqa: E402
+import ls_steps as ST  # noqa: E402
 import ls_sampling as SAMPLING  # noqa: E402
 import atlas_polygons as AP  # noqa: E402
 # Whose curation a stored value holds - shared with 04q and app/import_exports.py,
@@ -1071,7 +1072,9 @@ def main():
         # got front-to-back, and was told nothing. The subset belongs to
         # whichever marker is declared first, which for this study IS AF568.
         first = MARKERS[0] if MARKERS else None
-        if args.analysis_set and marker == first:
+        # With censoring switched off there is no subset: every section stays.
+        if (args.analysis_set and marker == first
+                and ST.enabled(CONFIG, "censor_clipped", OUT_ROOT)):
             keep, _n_first, _unpaired = analysis_uids(marker)
             rows = [r for r in rows if r["id"] in keep]
             # The tag the page shows for this side, taken from the file the

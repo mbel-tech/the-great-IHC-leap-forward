@@ -76,6 +76,11 @@ def write_study(tmp, **overrides):
     cfg["out_root"] = os.path.join(tmp, "out")
     cfg["export_dir"] = os.path.join(tmp, "exports")
     cfg["atlas_pdf"] = atlas
+    # Every optional step ON (ls_steps): the suites built on this study test
+    # what masking, censoring and the proposals DO. The switches themselves,
+    # and a study with them off, are tests/test_optional_steps.py's.
+    cfg.setdefault("steps", {}).update(
+        mask_artifacts=True, censor_clipped=True, propose_exclusions=True)
     cfg.update(overrides)
 
     path = os.path.join(tmp, "study.json")

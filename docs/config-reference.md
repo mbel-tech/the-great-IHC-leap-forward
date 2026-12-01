@@ -30,6 +30,7 @@ A key marked *required* has to be present before any stage will run.
 | `scene_render.um_per_px` | float | `2.6` | `01l` | Resolution of the scene pictures, in micrometres per pixel. |
 | `scene_render.source` | str | `"scan"` | `01l` | Where the scene pictures take their pixels from: `scan` is exact; `zeiss_preview` is about ten times faster and changes the pictures slightly, never what is measured. |
 | `scene_render.range` | str | `"dataset"` | `01l` | How the scene pictures are brightened. |
+| `scene_render.scale_bar` | bool | `true` | `01l` | Draw a white scale bar below every scene picture. |
 | `curation_coverage.sections_per_level` | int | `1` | `app` | How many curated sections each animal should have at each brain level (atlas plate). The Curate screen marks the animals and levels below it. |
 | `acquisition.layout` | str | `"multiplex"` | `01_overviews`, `02_pair_passes`, `04a_reformat`, `05c`, `app` | How the markers were imaged: one multi-channel scan per section, or one scan per marker. |
 | `acquisition.channels` | raw | `[]` | `01_overviews`, `05c`, `app` | What each CZI channel is: its name, what it is for, and how it is found in a file. |
@@ -66,6 +67,7 @@ A key marked *required* has to be present before any stage will run.
 | `shotgun.column` | raw |  | `app` | The treatment column of the sampling sheet the Shotgun deck is laid out by. |
 | `shotgun.order` | list_str | `[]` | `04l` | The groups the Shotgun deck puts side by side, left to right. |
 | `shotgun.by_animal` | raw | `{}` | `04l` | Subject ID -> its group in shotgun.column, for the groups in shotgun.order only. |
+| `shotgun.labels` | raw | `{}` | `04l`, `app` | Group -> the blinded name the Shotgun deck shows for it ("Group A", "Group B"...). |
 | `positivity.fp_target` | float | `0.01` | `05b`, `06a`, `app` | The false-positive rate on no-primary reagent controls the cut is checked against: 0.01 accepts 1 in 100 control nuclei called positive. |
 | `positivity.cut_k` | raw | `{"*": 3.0}` | `05c`, `06a`, `06c`, `06i`, `app` | How many spreads above a section's own background median a nucleus must be to count as positive, per marker, with "*" for every marker not named. |
 | `positivity.cut_k_source` | raw | `{"by": "default"}` | `06c`, `app` | Where positivity.cut_k came from: the default, the operator, or the reagent-control check, and when. |

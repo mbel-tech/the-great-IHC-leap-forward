@@ -2988,7 +2988,16 @@ Match the sheet is saved and once when a study with no answer is opened (`SetupS
 `MainWindow.__init__` and `_project_opened`; not while the tutorial or a stage runs), takes no close for an answer
 the first time, and writes the study's `shotgun` block (`ls_sampling.shotgun_state`, `shotgun_block`). A yes also
 loads `groups.order` / `groups.by_animal` into a study that has none; a key already there is left as it is. `settings_transfer.py` and `bundle_dialog.py` export
-and import settings and shareable copies (`ls_settings_io`, `ls_bundle`).
+and import settings and shareable copies (`ls_settings_io`, `ls_bundle`). Before the import preview,
+`ls_settings_io.path_differences` lists the folder and file paths (`ls_project.path_keys`) the file carries that
+differ from the open study's; when there are any, `settings_transfer.ask_paths` asks "Study settings only" (the
+default) or "Settings and file paths", and the preview opens with that choice ticked.
+
+When a study is opened (`MainWindow._write_backup_key`) and after a save, `MainWindow._note_output_folders` records
+every folder the study writes into, from `workflow.output_folders` (the folder settings resolved, `curation/`, and
+the top folder of each stage's declared outputs), as `project.output_folders` in the study file. It is evidence
+only: no stage reads it and a settings export never carries it, so the settings that decide (out_root, export_dir,
+scene_render.out_dir, curator_backup_dir) keep their meaning and a study moved to another drive works as before.
 
 ### 8.3 Curators inside the app
 

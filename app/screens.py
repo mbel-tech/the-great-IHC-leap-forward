@@ -1595,7 +1595,8 @@ class SetupScreen(QWidget):
         reports = self._column_reports(rep)
         dlg = SD.ShotgunDialog(SD.columns_from(reports), project.get("shotgun"),
                                left_out=missing,
-                               may_cancel=state in (SAMPLING.ON, SAMPLING.OFF), parent=self)
+                               may_cancel=state in (SAMPLING.ON, SAMPLING.OFF), parent=self,
+                               cfg=project.cfg)
         choice = self._shotgun_answer(dlg)
         if not choice:
             self._sync_groups()
@@ -1603,7 +1604,8 @@ class SetupScreen(QWidget):
         by = "Set up: Shotgun groups"
         if not choice["use"]:
             changed = project.set("shotgun.use", False, by=by)
-            for sub, empty in (("column", None), ("order", []), ("by_animal", {})):
+            for sub, empty in (("column", None), ("order", []), ("by_animal", {}),
+                               ("labels", {})):
                 if project.get("shotgun." + sub):
                     changed = project.set("shotgun." + sub, empty, by=by) or changed
             if changed:
@@ -1613,9 +1615,9 @@ class SetupScreen(QWidget):
             self._sync_groups()
             return
         block = SAMPLING.shotgun_block(choice["column"], choice["order"],
-                                       reports[choice["column"]])
+                                       reports[choice["column"]], choice.get("labels"))
         changed = False
-        for sub in ("use", "column", "order", "by_animal"):
+        for sub in ("use", "column", "order", "by_animal", "labels"):
             changed = project.set("shotgun." + sub, block[sub], by=by) or changed
         # The study's whole key is loaded with it, as Load the groups did - but
         # only into a study that has none. One that already has a key may hold
@@ -1632,8 +1634,8 @@ class SetupScreen(QWidget):
             self.session.touch()
             self.build()
             self.applied.emit()
-            self.logged.emit("Shotgun groups chosen from the workbook: column '%s', %d groups, "
-                             "%d animals%s" % (block["column"], len(block["order"]),
+            self.logged.emit("Shotgun groups chosen from the workbook: %d groups (shown as "
+                             "Group A, B...), %d animals%s" % (len(block["order"]),
                                                len(block["by_animal"]),
                                                "; the study's own treatment key was already "
                                                "there and is left as it was" if had_key else ""))
@@ -1649,7 +1651,8 @@ class SetupScreen(QWidget):
         # Removing them is an answer to the Shotgun question too, and is kept as
         # one: otherwise the next time the study opened it would be asked again.
         changed = project.set("shotgun.use", False, by="Set up: groups removed") or changed
-        for sub, empty in (("column", None), ("order", []), ("by_animal", {})):
+        for sub, empty in (("column", None), ("order", []), ("by_animal", {}),
+                           ("labels", {})):
             if project.get("shotgun." + sub):
                 changed = project.set("shotgun." + sub, empty,
                                       by="Set up: groups removed") or changed
@@ -1680,16 +1683,13 @@ class SetupScreen(QWidget):
                    "it blind again." if by_animal else
                    " No treatment groups in the study: the analysis is blind until Unblind."))
         elif deck["by_animal"] and deck["order"]:
-            counts = {}
-            for g in deck["by_animal"].values():
-                counts[g] = counts.get(g, 0) + 1
-            column = (project.get("shotgun.column") if state == SAMPLING.ON else None)
+            # deck_groups is blinded: labels only, never a group's name, and no
+            # count per group (unequal groups would name themselves).
             self.groups_line.setText(
-                "Groups kept for the Shotgun deck%s: %s (left to right: %s). Press Build page "
-                "on the ROI curator to turn Shotgun on. Curation and counting stay blind."
-                % (" from the column '%s'" % column if column else "",
-                   ", ".join("%s %d animals" % (g, counts.get(g, 0)) for g in sorted(counts)),
-                   ", ".join(deck["order"]) or "not set"))
+                "%d groups kept for the Shotgun deck, %d animals between them, shown "
+                "only as %s (left to right). Press Build page on the ROI curator to "
+                "turn Shotgun on. Curation and counting stay blind."
+                % (len(deck["order"]), len(deck["by_animal"]), ", ".join(deck["order"])))
         elif state == SAMPLING.EMPTY:
             self.groups_line.setText(
                 "Shotgun is wanted for this study but its groups are not here (a copy "

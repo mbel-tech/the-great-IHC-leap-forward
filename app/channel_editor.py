@@ -31,6 +31,7 @@ import ls_channel_guess as G
 import ls_channels as CH
 import slide_read as SRD
 import theme as T
+import window_fit  # noqa: E402
 
 DEFAULT_TEXT = "(default)"
 CUSTOM_TEXT = "Custom..."
@@ -99,8 +100,7 @@ class ChannelEditor(QDialog):
         self.paired = layout == CH.LAYOUT_PAIRED
         self.result_edits = None
         self.setWindowTitle("Channels and markers")
-        self.resize(1280 if not self.paired else 560, 520)
-
+        window_fit.fit(self, 1280 if not self.paired else 560, 520)
         self.cols = (["Show", "Name", "Stains", "Colour"] if self.paired else
                      ["Show", "Name", "Role", "CZI channel name", "Plane",
                       "Measured in", "Detector", "Nucleus-shaped", "Colour", "Detected"])

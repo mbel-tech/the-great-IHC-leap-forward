@@ -363,6 +363,29 @@ def invert_affine(M):
     return np.hstack([inv, t.reshape(2, 1)])
 
 
+#: What 05a appends to a region measured one side at a time.
+SIDES = ("left", "right")
+
+
+def measured_region(row):
+    """The region a curated ROI is measured as: its own, or `<region>_left` /
+    `<region>_right` when the export asked for the two sides of a bilateral
+    region to be kept apart.
+
+    The curator writes `side` (left/right as seen on the atlas plate, blank
+    where the region is not drawn on both sides) and `split_sides` (1 when
+    "Keep left and right separate" was ticked at export). The region column of
+    the export itself is never suffixed - the curation has to find its atlas
+    outline again when imported back - so the split happens here, and an
+    export from before these columns existed measures as it always did."""
+    region = row.get("region", "") or ""
+    side = (row.get("side") or "").strip().lower()
+    if str(row.get("split_sides") or "").strip() in ("1", "true", "True") \
+            and side in SIDES and region and not region.startswith("__"):
+        return f"{region}_{side}"
+    return region
+
+
 def parse_poly(text):
     """The `sec_poly` cell as an (N, 2) array of canonical-grid points, or None.
 
@@ -879,7 +902,7 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
             box_rows.append({
                 "scene_uid": uid, "animal": f["animal"], "marker": stamp,
                 "roi_kind": r.get("roi_kind") or "roi",
-                "region": r.get("region", ""), "seed_n": r.get("seed_n", ""),
+                "region": measured_region(r), "seed_n": r.get("seed_n", ""),
                 "sec_x": sx, "sec_y": sy, "sec_r": sr,
                 "czi_file": czi, "scene_index": si,
                 "czi_cx": round(float(cx), 2), "czi_cy": round(float(cy), 2),

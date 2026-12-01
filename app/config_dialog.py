@@ -29,6 +29,7 @@ import ls_jsonio
 from channel_editor import ChannelEditor
 import theme as T
 from widgets import InfoButton
+import window_fit  # noqa: E402
 
 
 #: How a paired study finds the objects each marker is measured in, as Set up
@@ -705,8 +706,7 @@ class ConfigDialog(QDialog):
         self.rows = self.form.rows
         self.detected = self.form.detected
         self.setWindowTitle(f"Settings — {os.path.basename(self.path)}")
-        self.resize(760, 620)
-
+        window_fit.fit(self, 760, 620)
         scroll = QScrollArea()
         scroll.setWidget(self.form)
         scroll.setWidgetResizable(True)

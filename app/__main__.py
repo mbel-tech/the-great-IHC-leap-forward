@@ -134,6 +134,9 @@ def main():
     # Before any window exists, so the study picker is drawn light too.
     import theme
     theme.apply(app)
+    # Every dialog and window fits the screen it opens on (window_fit).
+    import window_fit
+    window_fit.install(app)
 
     try:
         from study_picker import ensure_study

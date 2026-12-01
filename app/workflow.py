@@ -905,7 +905,7 @@ SETTING_SECTIONS = [
      "pixels, whatever this says.",
      ["curation_render.source", "curation_render.um_per_px",
       "scene_render.out_dir", "scene_render.um_per_px", "scene_render.source",
-      "scene_render.range"]),
+      "scene_render.range", "scene_render.scale_bar"]),
     ("atlas", "Atlas",
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",
@@ -977,6 +977,9 @@ BASIC = {
     # Beside the atlas, not under advanced: with Wullimann's one-sided outlines
     # it decides whether the curator numbers one hemisphere or both.
     "atlas_polygon_mirror",
+    # Asked for by name: the scale bar on the scene pictures is on by default
+    # and switched off here, so it is not hidden under advanced.
+    "scene_render.scale_bar",
 }
 
 

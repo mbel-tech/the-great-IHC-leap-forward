@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget)
 
 import theme as T
+import window_fit  # noqa: E402
 
 
 def _text(v):
@@ -204,7 +205,7 @@ class SlideReportDialog(QDialog):
     def __init__(self, report, full_path=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("What the slides say")
-        self.resize(820, 640)
+        window_fit.fit(self, 820, 640)
         self.tables = {}
         report = report or {}
         outer = QVBoxLayout(self)

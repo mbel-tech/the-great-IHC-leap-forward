@@ -16,7 +16,11 @@ groups also loads the study's treatment key (groups.order / groups.by_animal),
 exactly as the old button did - this window is that step, not an extra one - so
 it says what that means before the person agrees to it.
 
-It shows how many animals each group has and never which animal is in which.
+It never names a group. The groups are "Group A", "Group B"... with the letters
+dealt at random (ls_sampling.new_labels) and kept with the answer, so the deck
+and this window agree and the curation stays blind. It shows how many animals
+the groups hold between them, not per group: unequal groups would otherwise
+identify themselves to anyone who knows the design.
 """
 
 from PySide6.QtCore import Qt
@@ -32,6 +36,32 @@ def columns_from(reports):
     """{column: {group: animal count}} from one check per treatment column."""
     return {col: dict(sorted((rep.get("groups") or {}).items()))
             for col, rep in reports.items()}
+
+
+def labels_for(columns, saved=None, cfg=None):
+    """{column: {group: label}}: the saved deal for the saved column; for a
+    study that chose its groups before there were deals, the fixed deal its
+    decks have been using (so the letters do not change); a fresh random deal
+    for every other column."""
+    import ls_sampling as SAMPLING
+    saved = saved if isinstance(saved, dict) else {}
+    out = {}
+    for col, groups in (columns or {}).items():
+        kept = saved.get("labels") if saved.get("column") == col else None
+        if isinstance(kept, dict) and kept:
+            out[col] = SAMPLING.complete_labels(sorted(groups), kept)
+        elif saved.get("column") == col or (cfg is not None and not saved.get("column")):
+            # What deck_groups deals this study today, for the groups it has.
+            out[col] = SAMPLING.complete_labels(
+                sorted(groups), None, seed=SAMPLING.deal_seed(cfg, groups) or "-")
+        else:
+            out[col] = SAMPLING.complete_labels(sorted(groups), None)
+    return out
+
+
+def _rank(lab):
+    import ls_sampling as SAMPLING
+    return SAMPLING._label_rank(lab)
 
 
 def crowding(n):
@@ -55,7 +85,8 @@ class ShotgunDialog(QDialog):
     looking again: only then is there a way out that changes nothing.
     """
 
-    def __init__(self, columns, saved=None, left_out=(), may_cancel=False, parent=None):
+    def __init__(self, columns, saved=None, left_out=(), may_cancel=False, parent=None,
+                 labels=None, cfg=None):
         super().__init__(parent)
         self.setWindowTitle("Treatment groups for Shotgun")
         self.setModal(True)
@@ -64,6 +95,7 @@ class ShotgunDialog(QDialog):
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.columns = {c: dict(g) for c, g in (columns or {}).items()}
         self.saved = saved if isinstance(saved, dict) else {}
+        self.labels = labels or labels_for(self.columns, self.saved, cfg)
         self.may_cancel = bool(may_cancel)
         self._choice = None
 
@@ -75,9 +107,10 @@ class ShotgunDialog(QDialog):
             "<p>To do that it needs the treatment groups now. <b>Choosing them here reads "
             "each animal's group from the sampling sheet into the study</b>, as Unblind "
             "will later. The curator's sections, plates and ROIs and every count stay "
-            "keyed by animal, and this window shows only how many animals each group "
-            "has. But the study then counts as unblinded: a positivity cut changed "
-            "afterwards has to be confirmed as such.</p>"
+            "keyed by animal. The groups are only ever shown as <b>Group A, Group B"
+            "…</b>, lettered at random, here and on the deck. But the study then "
+            "counts as unblinded: a positivity cut changed afterwards has to be "
+            "confirmed as such.</p>"
             "<p>If you will not use Shotgun, say so and the study stays blind. You can "
             "change the answer later with <b>Shotgun groups…</b> in Set up.</p>")
         intro.setWordWrap(True)
@@ -135,6 +168,11 @@ class ShotgunDialog(QDialog):
         self.use_btn.clicked.connect(self.use)
         buttons.addWidget(self.use_btn)
         lay.addLayout(buttons)
+        # The explanation is long: on a small screen it scrolls, and the three
+        # answers stay in view under it.
+        import window_fit
+        window_fit.scroll_body(self, keep_last=1)
+        window_fit.fit(self, 640, 600)
 
         self.column.currentTextChanged.connect(self._fill)
         # Bound methods, not lambdas: Qt drops a bound slot with the window, and
@@ -152,9 +190,14 @@ class ShotgunDialog(QDialog):
     def _fill(self, column):
         """The groups of `column`: the saved order first when it is this column's."""
         counts = self.columns.get(column) or {}
-        names = sorted(counts)
+        lab = self.labels.get(column) or {}
+        names = sorted(counts, key=lambda g: _rank(lab.get(g, "Group ?")))
         picked = set(names)
-        if self.saved.get("column") == column and self.saved.get("order"):
+        # The saved left-to-right is kept only when it was chosen here, among
+        # letters. One chosen before there were letters was chosen seeing the
+        # names, so it would give them away: those groups run A, B, C instead.
+        if (self.saved.get("column") == column and self.saved.get("order")
+                and self.saved.get("labels")):
             kept = [g for g in self.saved["order"] if g in counts]
             if kept:
                 names = kept + [g for g in names if g not in kept]
@@ -162,8 +205,8 @@ class ShotgunDialog(QDialog):
         self.groups.blockSignals(True)
         self.groups.clear()
         for g in names:
-            n = counts[g]
-            item = QListWidgetItem("%s  (%d animal%s)" % (g, n, "" if n == 1 else "s"))
+            # The label only: the group's own name is the treatment.
+            item = QListWidgetItem(lab.get(g, "Group ?"))
             item.setData(Qt.UserRole, g)
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
             item.setCheckState(Qt.Checked if g in picked else Qt.Unchecked)
@@ -218,13 +261,17 @@ class ShotgunDialog(QDialog):
             problem = ("%d groups do not fit on a slide: tick at most %d."
                        % (len(order), MAX_GROUPS))
         self.use_btn.setEnabled(not problem)
+        # The whole column, whatever is ticked: a total that followed the ticks
+        # would give each group's size away one untick at a time.
+        total = sum((self.columns.get(self.column.currentText()) or {}).values())
         alone = ""
         if len(order) == 1:
             # Not refused: early in a study only one group may have slides yet,
             # and a deck of one group is still the favourites at matched levels.
             alone = ("Only one group is ticked, so the deck shows it alone with "
                      "nothing beside it. Shotgun groups… in Set up changes this later.")
-        self.note.setText(problem or alone or crowding(len(order)))
+        self.note.setText(problem or alone or crowding(len(order))
+                          or "%d animals in this column's groups between them." % total)
         self.note.setStyleSheet("color:#9a5b00" if (problem or len(order) != 2) else "")
 
     # ---- the two answers, and no third ------------------------------------------
@@ -232,8 +279,9 @@ class ShotgunDialog(QDialog):
     def use(self):
         if not self.use_btn.isEnabled():
             return
-        self._choice = {"use": True, "column": self.column.currentText(),
-                        "order": self.order()}
+        column = self.column.currentText()
+        self._choice = {"use": True, "column": column, "order": self.order(),
+                        "labels": dict(self.labels.get(column) or {})}
         self.accept()
 
     def decline(self):

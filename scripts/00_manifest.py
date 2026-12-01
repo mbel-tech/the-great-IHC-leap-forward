@@ -1155,8 +1155,9 @@ def _report(file_rows, scene_rows, layout_rows):
         print(f"    {k[0]} slide {k[1]} {k[2]}: {v}")
 
     print("=" * 72)
-    print("NEXT: open qc/slidemaps/, compare a few against the physical slides,")
-    print("      and tell me which convention (A/B/C/D) is correct.")
+    print("NEXT: open qc/slidemaps/, compare a few against the physical slides, and")
+    print("      set the mounting convention that matches (A/B/C/D) in Set up >")
+    print(f"      Slide file names (now: {ORDER_CONVENTION}).")
 
 
 if __name__ == "__main__":

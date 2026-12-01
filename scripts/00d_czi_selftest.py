@@ -48,10 +48,29 @@ are measured and reported prominently, but never fail the run.
                         disagreement is metadata worth a human's eye rather
                         than something that breaks a read.
 
+  DEEP CHECK (--deep; gated):
+
+    damaged tiles       Every subblock (tile) of every file is decoded: a tiny
+                        read at the tile's centre, at the tile's own zoom and
+                        channel. A tile whose compressed bytes are damaged fails
+                        to decode, and the file fails the gate with each bad
+                        tile's index, channel and rectangle. The header checks
+                        above read no tiles, and a file whose bytes were damaged
+                        in copying or unzipping passed them - then crashed a
+                        pixel stage hours later. Slow (minutes per file), so
+                        opt-in; each file's result is remembered in
+                        qc/czi_deep_check.json against its size and
+                        modification time, so a run resumes and a file is
+                        decoded again only when it changes. Each file is
+                        decoded in a child process where one can be started,
+                        so a decoder that crashes outright on a damaged file
+                        fails that file, not the run.
+
 Run:  work/appenv/Scripts/python.exe scripts/00d_czi_selftest.py
       ... --limit 20            check only the first 20 files
       ... --pixels 6            also sample N files, spread across the
                                  dataset, for observed maxima
+      ... --deep                also decode every tile of every file
 """
 
 import sys
@@ -112,7 +131,13 @@ KEYS = ["file", "error", "violations",
         "shading", "online_stitching",
         "strip_rows", "strip_frac_of_scene",
         "strip_max_by_channel", "clipped_at_ceiling_by_channel",
-        "shallow_signature_by_channel"]
+        "shallow_signature_by_channel",
+        "deep_subblocks", "deep_bad_subblocks", "deep_detail"]
+
+DEEP_CACHE = os.path.join(QC_DIR, "czi_deep_check.json")
+#: Bad tiles named per file in the CSV and the report; the count is always whole.
+DEEP_LISTED = 10
+DEEP_ONE_FLAG = "--deep-one"
 
 
 # ---------------------------------------------------------------- pure geometry
@@ -399,6 +424,152 @@ def inspect(path, pyczi, want_pixels):
     return row
 
 
+# ---------------------------------------------------------------- deep check
+
+def _plane_of(coordinate):
+    """The C/Z/T plane a subblock sits in, as `read(plane=...)` takes it."""
+    try:
+        dims = coordinate.to_dict()
+    except Exception:  # noqa: BLE001 - an odd coordinate reads as plane 0
+        dims = {}
+    plane = {}
+    for k in ("C", "Z", "T"):
+        v = dims.get(k)
+        if isinstance(v, tuple):          # (valid, value) on some builds
+            v = v[1] if v and v[0] else None
+        if isinstance(v, int):
+            plane[k] = v
+    plane.setdefault("C", 0)
+    return plane
+
+
+def deep_check(d):
+    """Decode every subblock of an open CZI: {"subblocks": n, "bad": [...]}.
+
+    pylibCZIrw decodes whole tiles but offers no per-tile read, so each tile is
+    read through the normal reader: a one-pixel read at the tile's centre, at
+    the zoom the tile was stored at (its pyramid level) and in its own
+    channel. That forces the tile's compressed data through the decoder; a
+    damaged tile raises (seen: COM-ERROR 0x88982F48 from the JPG-XR decoder).
+    Where tiles of one level overlap, the read may be served by a neighbour as
+    well - the point is that every tile is asked for, not which one answers.
+    """
+    blocks = []
+
+    def collect(idx, info):
+        r, ps = info.logicalRect, info.physicalSize
+        blocks.append((idx, r.x, r.y, r.w, r.h, ps.w, _plane_of(info.coordinate)))
+        return True
+
+    d.enumerate_subblocks(collect)
+    bad = []
+    for idx, x, y, w, h, pw, plane in blocks:
+        zoom = pw / w if (w and pw) else 1.0
+        step = max(1, round(w / pw)) if pw else 1
+        try:
+            d.read(roi=(x + w // 2, y + h // 2, step, step), plane=plane, zoom=zoom)
+        except Exception as exc:  # noqa: BLE001 - a bad tile is the finding
+            bad.append(f"subblock {idx} C{plane.get('C', 0)} "
+                       f"rect=({x},{y},{w},{h}): {str(exc)[:160]}")
+    return {"subblocks": len(blocks), "bad": bad}
+
+
+def _deep_in_child(path):
+    """deep_check of `path` in a child process, or None if none can start.
+
+    A decoder that dies outright on a damaged file (an access violation, not
+    an exception) takes the process with it; in a child, that is this file's
+    finding rather than the end of the run.
+    """
+    import subprocess
+    try:
+        import ls_parallel as LPAR
+        exe = LPAR.python_exe()
+    except Exception:  # noqa: BLE001
+        exe = None
+    if exe is None or os.environ.get("LS_IN_PROCESS") == "1":
+        return None
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONFAULTHANDLER="1")
+    # Twice before a crash is called the file's: the reader has also crashed
+    # once at random on a healthy file.
+    for _attempt in range(2):
+        p = subprocess.run([exe, os.path.abspath(__file__), DEEP_ONE_FLAG, path],
+                           capture_output=True, env=env,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        out = p.stdout.decode("utf-8", errors="replace").strip().splitlines()
+        if p.returncode == 0 and out:
+            try:
+                return json.loads(out[-1])
+            except ValueError:
+                return None
+        code = p.returncode
+        if 0 <= code <= 255:
+            # A Python error, not a native crash (the child could not start
+            # its work at all): decode in this process instead.
+            return None
+    shown = f"0x{code & 0xFFFFFFFF:08X}"
+    tail = p.stderr.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
+    return {"subblocks": "", "bad": [f"the decoder crashed reading this file "
+                                     f"(exit {shown}) {tail[0][:160]}".rstrip()]}
+
+
+class DeepCache:
+    """name -> {size, mtime_ns, subblocks, bad}, saved after every file."""
+
+    def __init__(self, path):
+        self.path = path
+        try:
+            with open(path, encoding="utf-8") as fh:
+                self.data = json.load(fh)
+            if not isinstance(self.data, dict):
+                self.data = {}
+        except (OSError, ValueError):
+            self.data = {}
+
+    def get(self, path):
+        st = os.stat(path)
+        e = self.data.get(os.path.basename(path))
+        if (isinstance(e, dict) and e.get("size") == st.st_size
+                and e.get("mtime_ns") == st.st_mtime_ns):
+            return e
+        return None
+
+    def put(self, path, result):
+        st = os.stat(path)
+        self.data[os.path.basename(path)] = dict(result, size=st.st_size,
+                                                 mtime_ns=st.st_mtime_ns)
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with IO.atomic_save(self.path) as tmp:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.data, fh, sort_keys=True)
+
+
+def deep_result(path, pyczi, cache):
+    """This file's deep-check result: remembered, or decoded now."""
+    hit = cache.get(path) if cache is not None else None
+    if hit is not None:
+        return hit
+    result = _deep_in_child(path)
+    if result is None:
+        with pyczi.open_czi(path) as d:
+            result = deep_check(d)
+    if cache is not None:
+        cache.put(path, result)
+    return result
+
+
+def apply_deep(row, result):
+    """Fill the deep columns of `row`; damaged tiles are a gated violation."""
+    bad = result.get("bad") or []
+    row["deep_subblocks"] = result.get("subblocks", "")
+    row["deep_bad_subblocks"] = len(bad)
+    row["deep_detail"] = " | ".join(bad[:DEEP_LISTED]) + (
+        f" | ... and {len(bad) - DEEP_LISTED} more" if len(bad) > DEEP_LISTED else "")
+    if bad:
+        row["violations"] = ";".join(v for v in (row["violations"], "damaged_tiles") if v)
+    return row
+
+
 def build_error_row(name, exc):
     """The row for a file that raised. Always a full row, never a bare stdout line -
     the CSV row count must equal the file count, or an all-failed run looks like a
@@ -490,6 +661,19 @@ def summarise(rows):
                               f"strip={r['strip_rows']} rows = {cover} of the scene"
                               + (f"  !! shallow-bit signature: {sig}" if sig.strip(",") else ""))
 
+        deep_rows = [r for r in ok_rows if r.get("deep_bad_subblocks", "") != ""]
+        if deep_rows:
+            damaged = [r for r in deep_rows if r["deep_bad_subblocks"]]
+            tiles = sum(int(r["deep_subblocks"] or 0) for r in deep_rows)
+            lines.append(f"DEEP CHECK      every tile decoded in {len(deep_rows)} file(s), "
+                          f"{tiles} tiles: {len(damaged)} file(s) with damaged tiles")
+            for r in damaged[:50]:
+                lines.append(f"                !! {r['file']}: {r['deep_bad_subblocks']} bad - "
+                              f"{r['deep_detail']}")
+            if damaged:
+                lines.append("                -> copy or extract these files again from the "
+                              "original, then run 00d --deep again")
+
     if error_rows:
         lines.append("")
         lines.append(f"ERRORS          {len(error_rows)} file(s) raised while being inspected:")
@@ -506,28 +690,61 @@ def summarise(rows):
     return lines, exit_code
 
 
+def deep_one(path):
+    """The child side of --deep: one file's result as one JSON line."""
+    from pylibCZIrw import czi as pyczi
+    with pyczi.open_czi(path) as d:
+        result = deep_check(d)
+    print(json.dumps(result), flush=True)
+
+
 def main():
+    if DEEP_ONE_FLAG in sys.argv:
+        deep_one(sys.argv[sys.argv.index(DEEP_ONE_FLAG) + 1])
+        raise SystemExit(0)
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--pixels", type=int, default=0,
                     help="also read N files, spread across the dataset, "
                          "to compare observed maxima against the ceiling")
+    ap.add_argument("--deep", action="store_true",
+                    help="also decode every tile of every file (slow; remembered "
+                         "per file in qc/czi_deep_check.json)")
     args = ap.parse_args()
 
     from pylibCZIrw import czi as pyczi
+    import time
 
     files = sorted(glob.glob(os.path.join(SOURCE_DIR, "*.czi")))
     if args.limit:
         files = files[:args.limit]
     print(f"{len(files)} CZIs in {SOURCE_DIR}")
+    cache = DeepCache(DEEP_CACHE) if args.deep else None
+    if cache is not None:
+        known = sum(1 for p in files if cache.get(p) is not None)
+        print(f"  deep check: every tile decoded; {known} file(s) already checked and "
+              f"unchanged, {len(files) - known} to decode (minutes each)")
 
     sample = pick_sample_indices(len(files), args.pixels)
     rows = []
     for i, path in enumerate(files):
         try:
-            rows.append(inspect(path, pyczi, i in sample))
+            row = inspect(path, pyczi, i in sample)
         except Exception as exc:  # noqa: BLE001 - one bad file must not kill the run
             rows.append(build_error_row(os.path.basename(path), exc))
+            print(f"\r  {i + 1}/{len(files)}", end="")
+            continue
+        if cache is not None:
+            t0 = time.time()
+            fresh = cache.get(path) is None
+            try:
+                apply_deep(row, deep_result(path, pyczi, cache))
+            except Exception as exc:  # noqa: BLE001 - this file's finding
+                apply_deep(row, {"subblocks": "", "bad": [f"deep check failed: {exc!r}"[:200]]})
+            if fresh:
+                print(f"\r  {i + 1}/{len(files)} {row['file']}: {row['deep_subblocks']} tiles, "
+                      f"{row['deep_bad_subblocks']} bad ({time.time() - t0:.0f}s)", flush=True)
+        rows.append(row)
         print(f"\r  {i + 1}/{len(files)}", end="")
     if files:
         print()

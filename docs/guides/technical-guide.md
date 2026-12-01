@@ -1000,8 +1000,11 @@ came from.
 - **Reads:** the zips and the extracted files in `source_dir`.
 - **Writes:** `qc/extraction_status.csv`, one row per zip member.
 - **How:** the zips are stored, not compressed, so each member's size and CRC-32 are already in the
-  central directory. The default compares sizes, which costs nothing. `--crc` reads every extracted file
-  end to end and compares the CRC (about 420 GB on the LS study). `--watch` polls until extraction ends.
+  central directory. By default each extracted file is also read end to end and its CRC compared (about
+  420 GB on the LS study, once): the CRC is remembered in `qc/extraction_crc_cache.json` by size and
+  modification time, so a re-run reads only files that changed. `--size-only` compares sizes alone;
+  `--crc` is still accepted and means the default. With no zips there is nothing to check against, and
+  the run says so: loose CZIs are checked by `00d --deep`. `--watch` polls until extraction ends.
 - **Failure and re-run:** a mismatch is a row with its status, not an exception, but any corrupt, missing
   or still-extracting file, or an unreadable archive, makes the run exit 1 with the counts as its last
   line. No zips at all is nothing to verify, and exits 0. With `source_files`, only the named zips and
@@ -1041,6 +1044,13 @@ gate over the structural ones.
   fail the run): overlapping scene rectangles, stored pyramid levels, the maxima of a top strip of the
   largest scene against the nominal ceiling, and `BitCountRange` in the display settings as a second
   statement of sensor depth.
+- **Deep check (`--deep`, gated):** decodes every stored tile of every file, at every pyramid level and
+  in every channel, by a one-pixel read at the tile's own zoom. A tile that fails to decode is the
+  violation `damaged_tiles`, listed with its subblock, channel and rectangle; the cure is to copy the
+  file again. Each file is decoded in a child process, so a decoder that crashes outright on a damaged
+  file is that file's finding (after a second try) rather than the end of the run. Results are kept in
+  `qc/czi_deep_check.json` by size and modification time, so a stopped run resumes and an unchanged
+  file is never decoded twice. Slow: minutes per file.
 - **Failure and re-run:** exit 2 means a file breaks an assumption and later stages would quietly be
   wrong on it. `--limit` checks only the first N files.
 
@@ -2489,11 +2499,12 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | Script | Option | Default | What it does |
 |------------|------------|---------|---------------------------|
 | `00_manifest.py` | `--accept-suggestions` | off | read straight off the command line |
-| `00b_verify_extraction.py` | `--crc` | off | read straight off the command line |
+| `00b_verify_extraction.py` | `--size-only` | off | read straight off the command line |
 | `00b_verify_extraction.py` | `--watch` | off | read straight off the command line |
 | `00c_channel_identity.py` | `--accept` | off |  |
 | `00d_czi_selftest.py` | `--limit` | `0` |  |
 | `00d_czi_selftest.py` | `--pixels` | `0` | also read N files, spread across the dataset, to compare observed maxima against the ceiling |
+| `00d_czi_selftest.py` | `--deep` | off | also decode every tile of every file (slow; remembered per file in qc/czi_deep_check.json) |
 | `01_overviews.groovy` | (none) |  |  |
 | `01_overviews.py` | `--limit` | `0` |  |
 | `01_overviews.py` | `--force` | off |  |
@@ -3167,7 +3178,7 @@ One row per file in the transfer zips: did it arrive whole.
 | `expected_bytes` | int | bytes | Size recorded in the zip's directory. |
 | `actual_bytes` | int | bytes | Size on disk. |
 | `status` | text |  | `ok`, `missing`, `in_progress`, `size_mismatch` or `crc_mismatch`. |
-| `crc_ok` | 0/1 |  | 1 when the content checksum matched (only with `--crc`). |
+| `crc_ok` | 0/1 |  | 1 when the content checksum matched; empty with `--size-only`. |
 
 #### `qc/channel_identity/channel_identity.csv`
 
@@ -3220,6 +3231,9 @@ One row per file: the four assumptions every reading stage makes, and the measur
 | `strip_max_by_channel` | text |  | Highest value per channel in the strip. |
 | `clipped_at_ceiling_by_channel` | text |  | Fraction of strip pixels at the ceiling, per channel. |
 | `shallow_signature_by_channel` | text |  | Channels whose values look like a shallower sensor than declared. |
+| `deep_subblocks` | int |  | Subblocks (tiles) decoded by `--deep`; empty without it. |
+| `deep_bad_subblocks` | int |  | Tiles that failed to decode (`--deep`). Any is the gated violation `damaged_tiles`. |
+| `deep_detail` | text |  | The first damaged tiles: subblock, channel, rectangle and the decoder's error. |
 
 #### `qc/focus.csv`
 
@@ -4062,6 +4076,18 @@ Which colour composite was drawn from what, appended per run.
 | `side_px` | int | px | Side of the square picture. |
 | `czi_file` | text |  | The CZI read. |
 | `reader` | text |  | Which library decoded the pixels (always `pylibCZIrw`). |
+
+#### `reformatted/<composite folder>_not_built.csv`
+
+The sections the last run could not build, with the reason for each (a read error, or a reader crash that was retried and then given up). Removed by a run that builds them all.
+
+- **Written by:** 04o_section_rgb.py
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `uid` | text |  | The section. |
+| `why` | text |  | Why it was not built. |
 
 #### `reformatted/section_provenance.csv`
 

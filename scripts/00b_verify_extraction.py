@@ -4,12 +4,18 @@ The transfer zips are STORED, so every member's uncompressed size and CRC are
 already recorded in the central directory and can be checked without reading a
 single byte of the archives.
 
-Size checking is the default and is nearly free. --crc additionally verifies
-content, which means reading every extracted file end to end (~420 GB), so it
-is opt-in.
+Content (CRC) checking is the default. A size check alone passed a CZI whose
+bytes were damaged in extraction, and a pixel stage then crashed reading it.
+Reading every extracted file end to end is slow (~420 GB), so each file's CRC
+is remembered in qc/extraction_crc_cache.json against its size and
+modification time: a file is read once, and again only when it changes.
+--size-only skips the content check; --crc is still accepted (the default).
 
-Run:  python 00b_verify_extraction.py
-      python 00b_verify_extraction.py --crc        # slow, full content check
+A study of loose CZIs (no zips in source_dir) has nothing to check against:
+the run says so plainly. 00d --deep checks such files by decoding every tile.
+
+Run:  python 00b_verify_extraction.py              # size + cached CRC
+      python 00b_verify_extraction.py --size-only  # quick, size alone
       python 00b_verify_extraction.py --watch      # poll until extraction ends
 """
 
@@ -165,9 +171,52 @@ def file_crc(path):
     return crc & 0xFFFFFFFF
 
 
-def check_one(name, meta, do_crc=False):
+CRC_CACHE_NAME = "extraction_crc_cache.json"
+
+
+class CrcCache:
+    """name -> {size, mtime_ns, crc}: each file's own CRC as last computed.
+
+    The file's CRC is kept, not the verdict, so a file is compared afresh with
+    whatever archive lists it. An entry counts only while the file's size and
+    modification time are unchanged; a file rewritten (re-extracted) is read
+    again. Saved after every file read, so a stopped run keeps what it did.
+    """
+
+    def __init__(self, path):
+        self.path = path
+        try:
+            with open(path, encoding="utf-8") as fh:
+                self.data = json.load(fh)
+            if not isinstance(self.data, dict):
+                self.data = {}
+        except (OSError, ValueError):
+            self.data = {}
+
+    def crc(self, path, name):
+        st = os.stat(path)
+        e = self.data.get(name)
+        if (isinstance(e, dict) and e.get("size") == st.st_size
+                and e.get("mtime_ns") == st.st_mtime_ns and "crc" in e):
+            return e["crc"]
+        value = file_crc(path)
+        self.data[name] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "crc": value}
+        self.save()
+        return value
+
+    def save(self):
+        if not self.path:
+            return
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with IO.atomic_save(self.path) as tmp:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.data, fh, sort_keys=True)
+
+
+def check_one(name, meta, do_crc=False, cache=None):
     """One extracted CZI's status row: missing, size, and with `do_crc` its
-    bytes. A file absent because the drive has dropped is waited for."""
+    bytes (through `cache`, a CrcCache, when given). A file absent because
+    the drive has dropped is waited for."""
     path = os.path.join(SOURCE_DIR, name)
     row = {
         "file": name,
@@ -188,16 +237,17 @@ def check_one(name, meta, do_crc=False):
         else:
             row["status"] = "ok"
             if do_crc:
-                row["crc_ok"] = int(file_crc(path) == meta["crc"])
+                got = cache.crc(path, name) if cache is not None else file_crc(path)
+                row["crc_ok"] = int(got == meta["crc"])
                 if not row["crc_ok"]:
                     row["status"] = "crc_mismatch"
     return row
 
 
-def check(inventory, do_crc=False):
+def check(inventory, do_crc=False, cache=None):
     # One file is the unit a dropped drive redoes: looked for, sized and
-    # (--crc) read again from its first byte, its row added once.
-    return [per_file(lambda name=name, meta=meta: check_one(name, meta, do_crc),
+    # (CRC) read again from its first byte, its row added once.
+    return [per_file(lambda name=name, meta=meta: check_one(name, meta, do_crc, cache),
                      label=name)
             for name, meta in sorted(inventory.items())]
 
@@ -242,8 +292,10 @@ def report(rows, inventory, do_crc):
             by_zip[r["zip"]] += 1
         for z, n in sorted(by_zip.items(), key=lambda kv: -kv[1]):
             print(f"    {n:>3} from {z}")
-    elif not bad:
-        print("\n  extraction complete and every size matches." + ("" if do_crc else "  (run --crc to verify content)"))
+    elif not bad and rows:
+        print("\n  extraction complete and every "
+              + ("file's content matches its archive." if do_crc else
+                 "size matches.  (content not checked: run without --size-only)"))
     print("=" * 72)
     return counts
 
@@ -267,17 +319,29 @@ def verdict(counts, problems):
 
 
 def main():
-    do_crc = "--crc" in sys.argv
+    do_crc = "--size-only" not in sys.argv
     watch = "--watch" in sys.argv
+    cache = CrcCache(os.path.join(QC_DIR, CRC_CACHE_NAME)) if do_crc else None
 
     print(f"Reading zip central directories in {SOURCE_DIR} ...")
     problems = []
     inventory = zip_inventory(problems)
     stored = sum(1 for m in inventory.values() if m["compress_type"] == 0)
     print(f"  {len(inventory)} CZI members ({stored} STORED)")
+    if not inventory:
+        # Not a failure: a study of loose CZIs has nothing to check against.
+        # But "0 checked" must not read as "verified": say it, and where the
+        # files can be checked instead.
+        print("  !! no zip archives in source_dir: 0 files were checked against an "
+              "archive. Loose CZIs are not verified here - run 00d with --deep to "
+              "decode every tile of every file.")
+    elif do_crc:
+        cached = sum(1 for n in inventory if n in cache.data)
+        print(f"  content check on: each file is read once and remembered "
+              f"({cached} already in {CRC_CACHE_NAME})")
 
     while True:
-        rows = check(inventory, do_crc)
+        rows = check(inventory, do_crc, cache)
         counts = report(rows, inventory, do_crc)
 
         os.makedirs(QC_DIR, exist_ok=True)

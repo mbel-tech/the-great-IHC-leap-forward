@@ -527,7 +527,7 @@
      "name": "crc_ok",
      "type": "0/1",
      "units": "",
-     "meaning": "1 when the content checksum matched (only with `--crc`)."
+     "meaning": "1 when the content checksum matched; empty with `--size-only`."
     }
    ]
   },
@@ -740,6 +740,24 @@
      "type": "text",
      "units": "",
      "meaning": "Channels whose values look like a shallower sensor than declared."
+    },
+    {
+     "name": "deep_subblocks",
+     "type": "int",
+     "units": "",
+     "meaning": "Subblocks (tiles) decoded by `--deep`; empty without it."
+    },
+    {
+     "name": "deep_bad_subblocks",
+     "type": "int",
+     "units": "",
+     "meaning": "Tiles that failed to decode (`--deep`). Any is the gated violation `damaged_tiles`."
+    },
+    {
+     "name": "deep_detail",
+     "type": "text",
+     "units": "",
+     "meaning": "The first damaged tiles: subblock, channel, rectangle and the decoder's error."
     }
    ]
   },
@@ -3639,6 +3657,28 @@
      "type": "text",
      "units": "",
      "meaning": "Which library decoded the pixels (always `pylibCZIrw`)."
+    }
+   ]
+  },
+  {
+   "path": "reformatted/<composite folder>_not_built.csv",
+   "names": [
+    "_not_built.csv"
+   ],
+   "writer": "04o_section_rgb.py",
+   "what": "The sections the last run could not build, with the reason for each (a read error, or a reader crash that was retried and then given up). Removed by a run that builds them all.",
+   "columns": [
+    {
+     "name": "uid",
+     "type": "text",
+     "units": "",
+     "meaning": "The section."
+    },
+    {
+     "name": "why",
+     "type": "text",
+     "units": "",
+     "meaning": "Why it was not built."
     }
    ]
   },

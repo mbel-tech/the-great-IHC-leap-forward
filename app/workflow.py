@@ -598,6 +598,11 @@ OPTIONS = {
             "Besides the header checks, read this many files spread across the dataset "
             "and compare their real brightest pixel with the sensor's limit. 0 reads none.",
             default=0, cli_default=0, minimum=0, zero="none"),
+        Opt("--deep", "bool", "Decode every tile",
+            "Also decode every tile of every file, to find files damaged in copying or "
+            "unzipping before a later step crashes on them. Slow: minutes per file. Each "
+            "file's result is remembered, so a stopped run resumes and only new or "
+            "changed files are decoded again. A file with damaged tiles fails the step."),
         _limit("files"),
     ],
     "overviews": [_force("sections"), _limit()],

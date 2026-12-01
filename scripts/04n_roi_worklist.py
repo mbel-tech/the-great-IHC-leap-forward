@@ -83,6 +83,7 @@ from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_steps as ST  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 REFORMAT_DIR = os.path.join(OUT_ROOT, "reformatted")
@@ -120,15 +121,22 @@ def multiplex_rows():
     left in the analysis set. No partner, so every row is `paired` and the
     partner columns stay blank.
     """
-    for path, made_by in ((index_csv(), "04a (reformat, final)"),
-                          (NAMES.read("analysis_set", MARKER), "04j (censor clipped)"),
-                          (MANIFEST_CSV, "00 (manifest)")):
+    # Censoring switched off (ls_steps): 04j is not part of the study, nothing
+    # is set aside, and a set left by an earlier run is not consulted.
+    censoring = ST.enabled(CONFIG, "censor_clipped", OUT_ROOT)
+    needed = [(index_csv(), "04a (reformat, final)"), (MANIFEST_CSV, "00 (manifest)")]
+    if censoring:
+        needed.insert(1, (NAMES.read("analysis_set", MARKER), "04j (censor clipped)"))
+    for path, made_by in needed:
         if not os.path.exists(path):
             raise SystemExit(f"{path} not found - run {made_by} first")
     with open(index_csv(), newline="", encoding="utf-8") as fh:
         kept = {r["id"] for r in csv.DictReader(fh) if r["kind"] == "section"}
-    with open(NAMES.read("analysis_set", MARKER), newline="", encoding="utf-8") as fh:
-        keep = {r["scene_uid"] for r in csv.DictReader(fh) if r["in_analysis_set"] == "1"}
+    keep = kept
+    if censoring:
+        with open(NAMES.read("analysis_set", MARKER), newline="", encoding="utf-8") as fh:
+            keep = {r["scene_uid"] for r in csv.DictReader(fh)
+                    if r["in_analysis_set"] == "1"}
     with open(MANIFEST_CSV, newline="", encoding="utf-8") as fh:
         scenes = [r for r in csv.DictReader(fh) if r["scene_uid"] in kept & keep]
     return [{"scene_uid": r["scene_uid"], "animal": r["animal"],

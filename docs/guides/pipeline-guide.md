@@ -832,6 +832,14 @@ not treated symmetrically, and why the reformatting step appears three times rat
 
 Two of the pipeline's three operator steps are in this part.
 
+> **Optional, and off unless switched on.** Masking artifacts (04g), censoring clipped pixels (04j) and
+> proposed exclusions (04f) are switches in **Set up > Optional steps** (`steps.*` in the study file).
+> Off, the step shows as *Off* in the stage list, Run all remaining leaves it out, and the stages after
+> it work without it: the final reformat runs unmasked and excludes nothing by itself, every reformatted
+> section enters the ROI queue, and 05c counts every nucleus with `artifact` and `censored` at 0. A study
+> that ran one of them before the switches existed keeps it on, and is asked once when it is opened.
+> Switching one puts the stages made from it out of date.
+
 ## 04g  Mask artifacts — PCNA {#stage-artifact_pcna}
 
 *`scripts/04g_artifact_mask.py --include-excluded` → `artifacts/artifact_summary.csv`*

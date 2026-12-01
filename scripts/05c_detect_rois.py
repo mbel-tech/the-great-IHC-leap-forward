@@ -146,6 +146,7 @@ import ls_coloc as CO  # noqa: E402
 import ls_jsonio  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+import ls_steps as ST  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
 # behaves as it did before it existed): a section whose reads fail because the
@@ -2031,8 +2032,36 @@ def section_dirs():
     return out
 
 
+#: Whether a nucleus holding a clipped pixel is flagged `censored`. With the
+#: step off the column is 0 throughout, so 06a uses every nucleus's intensity.
+#: Asked once per run, when the first nucleus is written (not at import: unset,
+#: the answer is read from the output folder).
+_CENSOR_ON = []
+
+
+def censor_on():
+    if not _CENSOR_ON:
+        _CENSOR_ON.append(step_on("censor_clipped"))
+    return _CENSOR_ON[0]
+
+
+#: The optional step each 256-frame mask belongs to; the tissue mask to none.
+_MASK_STEP = {"artifact": "mask_artifacts", "censor": "censor_clipped"}
+
+
+def step_on(name):
+    """Whether the study has optional step `name` on; True for no step at all."""
+    return name is None or ST.enabled(CONFIG, name, OUT_ROOT)
+
+
 def mask_at(uid, kind):
-    """The 256-frame artifact or censor mask, or None."""
+    """The 256-frame artifact or censor mask, or None.
+
+    None too when the step that makes it is switched off for this study
+    (ls_steps): a mask left by a run before the switch is passed by, not read.
+    """
+    if not step_on(_MASK_STEP.get(kind)):
+        return None
     for d in section_dirs():
         p = os.path.join(d, f"{uid}_{kind}.npy")
         if present(p, uid):
@@ -2042,7 +2071,7 @@ def mask_at(uid, kind):
 
 def has_mask(uid, kind):
     """Whether mask_at(uid, kind) would find a file, without loading it."""
-    return any(present(os.path.join(d, f"{uid}_{kind}.npy"), uid)
+    return step_on(_MASK_STEP.get(kind)) and any(present(os.path.join(d, f"{uid}_{kind}.npy"), uid)
                for d in section_dirs())
 
 
@@ -2470,7 +2499,14 @@ def main():
     # actually be measured: one with no tissue mask is skipped below anyway.
     no_artifact = [u for u in todo
                    if has_mask(u, "mask") and not has_mask(u, "artifact")]
-    warn_no_artifact(no_artifact, "will be measured")
+    if step_on("mask_artifacts"):
+        warn_no_artifact(no_artifact, "will be measured")
+    else:
+        print("Artifact masking is switched off for this study (Set up > Optional "
+              "steps): every nucleus is counted, none is dropped as on an artifact.")
+    if not step_on("censor_clipped"):
+        print("Censoring of clipped pixels is switched off for this study: no "
+              "nucleus is flagged censored.")
 
     # The model is loaded only if something in this run needs it. A study whose
     # markers are all `segment: own` with the threshold backend has no use for
@@ -2815,7 +2851,7 @@ def main():
                                 round(float(vals.mean()), 1),
                                 round(float(np.median(vals)), 1),
                                 round(float(np.percentile(vals, 90)), 1),
-                                int(clipped(vals, ceiling)), int(is_art), off_tis,
+                                int(censor_on() and clipped(vals, ceiling)), int(is_art), off_tis,
                                 seg_on, seg_backend, seg_shaped])
 
                         # CO-LOCALISATION, while both label images exist for this ROI.
@@ -3010,7 +3046,8 @@ def main():
               f"matching the scene in 05a's geometry: {tis_on_grid[:5]}")
         print("   Rerun 04a_reformat.py (and 05a_roi_geometry.py if its rows "
               "predate the scene rectangle), then this.")
-    warn_no_artifact(no_artifact, "were measured")
+    if step_on("mask_artifacts"):
+        warn_no_artifact(no_artifact, "were measured")
     # A SKIPPED SECTION FAILS THE RUN. The app runs this stage in process and
     # shows it done on 0, so a run that left sections unmeasured - no tissue
     # mask, or no intensity range to share - used to look complete, with the

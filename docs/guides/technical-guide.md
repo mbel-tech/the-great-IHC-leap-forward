@@ -2635,9 +2635,9 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04o_section_rgb.py` | `--workers` | `1` | build with N worker processes, each taking whole CZI files (default 1: in this process). Capped by the cores and the free RAM. Not with --verify |
 | `04p_section_provenance.py` | `--tissue-masks` | off | build a tissue mask per section in the OVERVIEW frame (tissue/<uid>_tissue.png). Slow - it opens every DAPI overview - and only needed once. |
 | `04p_section_provenance.py` | `--force` | off | rebuild tissue masks that already exist |
-| `04q_import_curation.py` | `--plates` |  | roi_plates.csv |
-| `04q_import_curation.py` | `--landmarks` |  | roi_landmarks.csv |
-| `04q_import_curation.py` | `--regions` |  | roi_regions.csv |
+| `04q_import_curation.py` | `--plates` |  | roi_plates.csv (default: the newest export found) |
+| `04q_import_curation.py` | `--landmarks` |  | roi_landmarks.csv (default: the newest export found) |
+| `04q_import_curation.py` | `--regions` |  | roi_regions.csv (default: the newest export found) |
 | `04q_import_curation.py` | `--out` | `SEED_JSON` | "default " + SEED_JSON |
 | `04q_import_curation.py` | `--reformat-dir` | `REFORMAT_DIR` |  |
 | `04q_import_curation.py` | `--no-rgb` | off | the page was built without --rgb, so K is 1 everywhere |

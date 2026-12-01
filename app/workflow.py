@@ -977,9 +977,6 @@ BASIC = {
     # Beside the atlas, not under advanced: with Wullimann's one-sided outlines
     # it decides whether the curator numbers one hemisphere or both.
     "atlas_polygon_mirror",
-    # Asked for by name: the scale bar on the scene pictures is on by default
-    # and switched off here, so it is not hidden under advanced.
-    "scene_render.scale_bar",
 }
 
 

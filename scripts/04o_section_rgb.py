@@ -1162,10 +1162,24 @@ def main():
         img, _mask, _angle, _a, _c, comp = out
         save(img, comp, None)
 
+    def build_safe(uid):
+        """build_one, with any error the section's failure rather than the
+        pass's - on every route, and before the CZI render's own handler
+        (loading the artefact mask, say). A stop or a dropped drive passes
+        through."""
+        try:
+            build_one(uid)
+        except Exception as exc:  # noqa: BLE001
+            if DR is not None and isinstance(exc, DR.Stopped):
+                raise
+            why = f"{type(exc).__name__}: {exc}".strip()[:300]
+            print(f"  !! {uid}: {why}", flush=True)
+            journal.put(uid, {"why": why})
+
     if args.shard_file:
         # A worker started by the run below: build its share, then exit
         # without any of the summary, render log or thumbnail pass.
-        code = LPAR.worker_loop(LPAR.shard_uids(args.shard_file), build_one)
+        code = LPAR.worker_loop(LPAR.shard_uids(args.shard_file), build_safe)
         if czi is not None:
             czi.close()
         sys.exit(code)
@@ -1249,7 +1263,7 @@ def main():
                         stopped = True
                         break
                     PG.report(done_before + i, len(uids), "sections")
-                    build_one(uid)
+                    build_safe(uid)
         else:
             groups = {}
             for u in todo:
@@ -1266,6 +1280,16 @@ def main():
             LPAR.consume_stop(out_dir)
             print(LPAR.stopped_message(f"{args.marker} colour composites", out_dir))
             return 1
+        def drop_stale(uid):
+            # Under --force the composite of an earlier run is still there.
+            # Left, the next run without --force would count it as "already
+            # there" and the stage would pass on an out-of-date picture.
+            for p in (png(uid), os.path.join(out_dir + "_thumb", uid + ".png")):
+                try:
+                    os.remove(p)
+                except FileNotFoundError:
+                    pass
+
         entries = journal.entries()
         todo_set = set(todo)
         lost, rows = [], []
@@ -1274,6 +1298,9 @@ def main():
             if e is None:
                 if uid in todo_set:
                     lost.append(uid)
+                    drop_stale(uid)
+                    not_built(uid, "got no result: its worker failed (see above); "
+                                   "running again builds it")
                 else:
                     existing += 1
             elif e.get("made"):
@@ -1281,12 +1308,11 @@ def main():
                 if e.get("row"):
                     rows.append(e["row"])
             else:
+                drop_stale(uid)
                 not_built(uid, e.get("why", "?"))
         if lost:
             print(f"!! {len(lost)} {args.marker} section(s) got no result (a worker "
-                  f"failed - see above), e.g. {lost[0]}. What was built is kept; run "
-                  f"this again to build the rest.")
-            return 1
+                  f"failed - see above), e.g. {lost[0]}. What was built is kept.")
         if rows:
             append_render_rows(render_csv, rows, journal)
         journal.clear()

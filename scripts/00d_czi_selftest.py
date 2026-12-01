@@ -503,33 +503,44 @@ def _deep_in_child(path):
     if exe is None or os.environ.get("LS_IN_PROCESS") == "1":
         return None
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONFAULTHANDLER="1")
+    # Generous: ~100 s per GB was measured; a reader that hangs must not stall
+    # the run for ever.
+    timeout = DEEP_TIMEOUT_S + DEEP_S_PER_GB * os.path.getsize(path) / 1e9
     # Twice before a crash is called the file's: the reader has also crashed
-    # once at random on a healthy file.
+    # once at random on a healthy file. Once a child has started, this file is
+    # never decoded in this process: a crash here would end the whole run.
     for _attempt in range(2):
-        p = subprocess.run([exe, os.path.abspath(__file__), DEEP_ONE_FLAG, path],
-                           capture_output=True, env=env,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            p = subprocess.run([exe, os.path.abspath(__file__), DEEP_ONE_FLAG, path],
+                               capture_output=True, env=env, timeout=timeout,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:
+            what = f"the decoder did not finish within {timeout:.0f} s"
+            continue
         out = p.stdout.decode("utf-8", errors="replace").strip().splitlines()
+        err = p.stderr.decode("utf-8", errors="replace").strip().splitlines()
         if p.returncode == 0 and out:
             try:
                 return json.loads(out[-1])
             except ValueError:
-                return None
-        code = p.returncode
-        if 0 <= code <= 255:
-            # A Python error, not a native crash (the child could not start
-            # its work at all): decode in this process instead.
-            return None
-    shown = f"0x{code & 0xFFFFFFFF:08X}"
-    tail = p.stderr.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
-    return {"subblocks": "", "bad": [f"the decoder crashed reading this file "
-                                     f"(exit {shown}) {tail[0][:160]}".rstrip()]}
+                pass
+        if p.returncode == 1 and any(ln.startswith("Traceback") for ln in err):
+            # A Python exception: the file's finding, as in this process.
+            raise RuntimeError((err[-1:] or ["?"])[0][:160])
+        what = (f"the decoder crashed reading this file (exit "
+                f"{p.returncode if 0 <= p.returncode <= 255 else f'0x{p.returncode & 0xFFFFFFFF:08X}'})"
+                f" {(err[-1:] or [''])[0][:160]}").rstrip()
+    # Not remembered: a crash or a hang may not happen on the next run.
+    return {"subblocks": "", "bad": [what], "transient": True}
 
 
 # Bumped whenever deep_check's verdict can change for the same file, so an
 # entry made by an older check is done again. 2: each tile read in its own
 # scene (a scene-less read flagged the good tile under a damaged one).
 DEEP_VERSION = 2
+# Time allowed for one file's deep check in its child: this plus this per GB.
+DEEP_TIMEOUT_S = 600
+DEEP_S_PER_GB = 600
 
 
 class DeepCache:
@@ -546,16 +557,23 @@ class DeepCache:
             self.data = {}
 
     def get(self, path):
+        """The remembered result for a file unchanged since - only a clean one.
+
+        A failure is always checked again: copying or extracting a damaged
+        file anew often keeps its size and date, and it must not stay failed
+        from memory.
+        """
         st = os.stat(path)
         e = self.data.get(os.path.basename(path))
         if (isinstance(e, dict) and e.get("size") == st.st_size
                 and e.get("mtime_ns") == st.st_mtime_ns
-                and e.get("v") == DEEP_VERSION):
+                and e.get("v") == DEEP_VERSION and not e.get("bad")):
             return e
         return None
 
-    def put(self, path, result):
-        st = os.stat(path)
+    def put(self, path, result, st=None):
+        """Remember `result` under `st`, the file's stat taken before decoding."""
+        st = st or os.stat(path)
         self.data[os.path.basename(path)] = dict(result, size=st.st_size,
                                                  mtime_ns=st.st_mtime_ns,
                                                  v=DEEP_VERSION)
@@ -570,12 +588,13 @@ def deep_result(path, pyczi, cache):
     hit = cache.get(path) if cache is not None else None
     if hit is not None:
         return hit
+    st = os.stat(path)
     result = _deep_in_child(path)
     if result is None:
         with pyczi.open_czi(path) as d:
             result = deep_check(d)
-    if cache is not None:
-        cache.put(path, result)
+    if cache is not None and not result.get("transient"):
+        cache.put(path, result, st)
     return result
 
 

@@ -483,6 +483,11 @@ with _tf.TemporaryDirectory() as _tmp:
     _old = ST.DeepCache(cache.path)
     _old.data[os.path.basename(_f)]["v"] = ST.DEEP_VERSION - 1
     chk("DeepCache: an entry from an older check is a miss", _old.get(_f), None)
+    _old.data[os.path.basename(_f)].pop("v")
+    chk("DeepCache: an entry with no version is a miss", _old.get(_f), None)
+    _bad = ST.DeepCache(os.path.join(_tmp, "qc", "deep_bad.json"))
+    _bad.put(_f, {"subblocks": 3, "bad": ["subblock 1: COM-ERROR"]})
+    chk("DeepCache: a remembered failure is checked again", _bad.get(_f), None)
     _st = os.stat(_f)
     os.utime(_f, ns=(_st.st_atime_ns, _st.st_mtime_ns + 2_000_000_000))
     chk("DeepCache: a changed file is a miss", ST.DeepCache(cache.path).get(_f), None)
@@ -491,7 +496,7 @@ with _tf.TemporaryDirectory() as _tmp:
     chk("DeepCache: corrupt cache reads as empty", ST.DeepCache(cache.path).data, {})
     # deep_result uses the cache and never opens the file on a hit.
     cache = ST.DeepCache(os.path.join(_tmp, "qc", "deep2.json"))
-    cache.put(_f, {"subblocks": 7, "bad": ["x"]})
+    cache.put(_f, {"subblocks": 7, "bad": []})
 
     class _NoOpen:
         def open_czi(self, path):

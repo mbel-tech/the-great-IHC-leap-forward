@@ -28,8 +28,13 @@ WORKER = textwrap.dedent(f"""
     out = sys.argv[1]
     crash = set(filter(None, os.environ.get("CRASH_ON", "").split(",")))
     once = os.environ.get("CRASH_ONCE_DIR")
+    exit3 = set(filter(None, os.environ.get("EXIT3_ON", "").split(",")))
 
     def do_one(uid):
+        if uid in exit3:
+            # Exit 3 with no stop mark: a native abort() under faulthandler.
+            sys.stdout.flush()
+            os._exit(3)
         if uid in crash:
             flag = os.path.join(once, uid) if once else None
             if flag is None or not os.path.exists(flag):
@@ -56,9 +61,10 @@ def stage(tmp_path, monkeypatch):
     return script, out, journal
 
 
-def run(stage, shards, monkeypatch, crash_on="", once_dir=None):
+def run(stage, shards, monkeypatch, crash_on="", once_dir=None, exit3_on=""):
     script, out, journal = stage
     monkeypatch.setenv("CRASH_ON", crash_on)
+    monkeypatch.setenv("EXIT3_ON", exit3_on)
     if once_dir:
         monkeypatch.setenv("CRASH_ONCE_DIR", str(once_dir))
     else:
@@ -97,14 +103,30 @@ def test_two_bad_items_in_two_workers(stage, monkeypatch):
     assert sorted(given_up) == ["a", "d"]
 
 
-def test_a_worker_that_keeps_crashing_is_not_restarted_forever(stage, monkeypatch):
+def test_a_worker_that_keeps_crashing_is_not_restarted_forever(stage, monkeypatch, capsys):
     items = [f"i{n}" for n in range(10)]
     _, built, given_up = run(stage, [items], monkeypatch, ",".join(items))
-    # RESTARTS_PER_WORKER restarts after the first start; each item takes
-    # CRASHES_PER_ITEM of the starts, so few items are given up and none built.
+    # Each crasher goes to the back, so with no item ever finished the slot is
+    # left after RESTARTS_PER_WORKER restarts in a row, before any second try.
     assert built == []
-    starts = LPAR.RESTARTS_PER_WORKER + 1
-    assert len(given_up) == starts // LPAR.CRASHES_PER_ITEM
+    assert given_up == {}
+    assert f"crashed {LPAR.RESTARTS_PER_WORKER + 1} times in a row" in capsys.readouterr().out
+
+
+def test_crashers_at_the_front_do_not_starve_the_rest(stage, monkeypatch):
+    bad = ["a", "b", "c", "d"]
+    good = [f"g{n}" for n in range(6)]
+    _, built, given_up = run(stage, [bad + good], monkeypatch, ",".join(bad))
+    # Deferred, the good items are built first; each finished item resets the
+    # restart budget, so every crasher still gets its second try.
+    assert built == good
+    assert sorted(given_up) == bad
+
+
+def test_exit_3_without_the_stop_mark_is_a_crash(stage, monkeypatch):
+    _, built, given_up = run(stage, [["a", "b", "c"]], monkeypatch, exit3_on="b")
+    assert built == ["a", "c"]
+    assert list(given_up) == ["b"]
 
 
 def test_exit_text():

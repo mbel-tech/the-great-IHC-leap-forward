@@ -46,6 +46,10 @@ STOP_NAME = "STOP"
 SHARD_FLAG = "--shard-file"
 DONE_MARK = "@@done "
 PEAK_MARK = "@@peak "
+# Printed by a worker that stops early on request, just before it exits 3.
+# Exit 3 alone is not enough: with PYTHONFAULTHANDLER set, a native abort()
+# also exits 3 on Windows.
+STOPPED_MARK = "@@stopped"
 #: Free RAM left to everything else on the computer.
 RAM_HEADROOM = 1.0e9
 
@@ -380,6 +384,7 @@ def worker_loop(uids, do_one):
     for uid in uids:
         if stop.is_set():
             code = 3
+            print(STOPPED_MARK, flush=True)
             break
         do_one(uid)
         print(DONE_MARK + uid, flush=True)
@@ -404,8 +409,10 @@ def balance(groups, n):
 
 #: How often one item may take its worker down before it is given up on.
 CRASHES_PER_ITEM = 2
-#: How many times one worker slot is restarted in all, whatever crashed it -
-#: a stage that crashes on every item is broken, not unlucky.
+#: How many times in a row one worker slot is restarted without finishing an
+#: item in between - a stage that crashes on every item is broken, not
+#: unlucky. Any finished item resets the count, so a few bad files (or a few
+#: random crashes over a long run) never starve the rest of the shard.
 RESTARTS_PER_WORKER = 5
 
 
@@ -440,13 +447,15 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
     Worker output is relayed line by line; their `@@done` lines drive the
     progress bar.
 
-    A worker that dies (any exit but 0 and 3: a native crash, a kill) is
-    started again on the items of its shard it had not reported done. The
-    first of those is the one it died on: an item that takes its worker down
-    CRASHES_PER_ITEM times is given up on - `on_crash(uid, why)` records it as
-    the stage's failure for that item, and the rest of the shard carries on
-    without it. A slot restarted RESTARTS_PER_WORKER times is left, its
-    remaining items unbuilt; the stage reports them as missing.
+    A worker that dies (any exit but 0, or 3 after its stop mark: a native
+    crash, a kill) is started again on the items of its shard it had not
+    reported done. The first of those is the one it died on: it is moved to
+    the end of the shard, so the items after it are built first, and an item
+    that takes its worker down CRASHES_PER_ITEM times is given up on -
+    `on_crash(uid, why)` records it as the stage's failure for that item. A
+    slot restarted RESTARTS_PER_WORKER times in a row with no item finished in
+    between is left, its remaining items unbuilt; the stage reports them as
+    missing.
     """
     exe = python_exe()
     env = dict(os.environ)
@@ -463,6 +472,7 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
         s = slots.setdefault(k, {"done": set(), "crashes": {}, "restarts": -1, "gen": -1})
         s["restarts"] += 1
         s["gen"] += 1
+        s["stopped"] = False
         s["todo"] = list(uids)
         name = k if s["gen"] == 0 else f"{k}r{s['gen']}"
         f = journal.write_shard(name, uids)
@@ -508,7 +518,7 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
         nonlocal done
         s = slots[k]
         code = wait(s["proc"])
-        if code in (0, 3) or stopping:
+        if code == 0 or (code == 3 and s["stopped"]) or stopping:
             return False
         left = [u for u in s["todo"] if u not in s["done"]]
         if not left:
@@ -528,10 +538,14 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
             left = left[1:]
             done += 1
             PG.report(done, total, what)
+        else:
+            # Tried again last: the items after it are built first, whatever
+            # this one turns out to be.
+            left = left[1:] + [culprit]
         if not left:
             return False
         if s["restarts"] >= RESTARTS_PER_WORKER:
-            print(f"  !! worker {k} crashed {s['restarts'] + 1} times: not restarted; "
+            print(f"  !! worker {k} crashed {s['restarts'] + 1} times in a row: not restarted; "
                   f"its {len(left)} remaining {what} are left unbuilt")
             gave_up.append((k, code))
             return False
@@ -550,10 +564,13 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
                     live -= 1
             elif line.startswith(DONE_MARK):
                 slots[k]["done"].add(line[len(DONE_MARK):].strip())
+                slots[k]["restarts"] = 0    # progress: the crash budget starts over
                 done += 1
                 PG.report(done, total, what)
             elif line.startswith(PEAK_MARK):
                 peaks.append(int(line[len(PEAK_MARK):]))
+            elif line.startswith(STOPPED_MARK):
+                slots[k]["stopped"] = True
             elif line.startswith(PG.MARK):
                 pass
             elif k is not None:

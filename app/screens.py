@@ -13,7 +13,7 @@ import re
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QCheckBox, QFrame, QGridLayout, QMessageBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea,
+    QCheckBox, QDialog, QFrame, QGridLayout, QMessageBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea,
     QTabBar, QTabWidget, QVBoxLayout, QWidget)
 
 import progress as PR
@@ -88,6 +88,8 @@ def stage_status(st, study, running, held=None):
     not used, running, queued and done all come first).
     """
     state = W.state(st, study, running)
+    if state == "off":
+        return state, "Off (switched off in Set up)"
     if st.operator and state == "done" and not W.decided(st.sid, study):
         return "waiting", "Page built; waiting for your export"
     if st.operator and state == "done":
@@ -125,6 +127,9 @@ def row_action(st, state, held):
     if st.unblinds and state in ("todo", "failed"):
         # The dots say a question comes before anything runs.
         return "Run…", None
+    if state == "off":
+        # Switched off in Set up > Optional steps: the button goes to the switch.
+        return "Turn on…", "setup:steps"
     return None, None
 
 
@@ -911,6 +916,49 @@ def _same_folder(a, b):
     return norm(a) == norm(b)
 
 
+class StepsDialog(QDialog):
+    """The one-time question for a study that ran an optional step before it had a switch."""
+
+    def __init__(self, names, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Optional steps in this study")
+        lay = QVBoxLayout(self)
+        intro = QLabel(
+            "This study already ran the steps below. In new studies they are now "
+            "<b>off</b> unless switched on, so say what this study should do.<br><br>"
+            "<b>Keep on</b> changes nothing. <b>Unticked</b> switches the step off: the "
+            "stages made from it are marked out of date, and its results change when "
+            "they run again. You can change this later in Set up &gt; Optional steps.")
+        intro.setWordWrap(True)
+        intro.setTextFormat(Qt.RichText)
+        lay.addWidget(intro)
+        self.boxes = {}
+        for name in names:
+            box = QCheckBox("Keep on: " + W.ST.label(name))
+            box.setChecked(True)
+            box.setToolTip(W.ST.STEPS[name][3])
+            lay.addWidget(box)
+            hint = QLabel(W.ST.STEPS[name][3])
+            hint.setWordWrap(True)
+            hint.setStyleSheet(QUIET)
+            lay.addWidget(hint)
+            self.boxes[name] = box
+        row = QHBoxLayout()
+        later = QPushButton("Ask me later")
+        later.clicked.connect(self.reject)
+        row.addWidget(later)
+        row.addStretch(1)
+        save = QPushButton("Save")
+        T.mark(save, kind="primary")
+        save.setDefault(True)
+        save.clicked.connect(self.accept)
+        row.addWidget(save)
+        lay.addLayout(row)
+
+    def answer(self):
+        return {name: box.isChecked() for name, box in self.boxes.items()}
+
+
 class SetupScreen(QWidget):
     """Slides, then the study's settings as cards, each with Apply."""
 
@@ -1146,6 +1194,8 @@ class SetupScreen(QWidget):
             pl.addWidget(_scroll(form), 1)
             if sid == "atlas":
                 self._add_fiji_row(pl, project)
+            if sid == "steps":
+                self._add_auto_steps(pl)
             if sid == "detection":
                 self._add_cut_k_table(pl, project)
             foot = QHBoxLayout()
@@ -1727,6 +1777,85 @@ class SetupScreen(QWidget):
                                + sum(table.rowHeight(i) for i in range(len(rows))) + 4)
         layout.addWidget(table)
 
+    def show_tab(self, sid):
+        """Bring one settings card to the front ("steps": Optional steps)."""
+        for i, key in enumerate(self.forms, start=1):
+            if key == sid:
+                self.tabs.setCurrentIndex(i)
+                return True
+        return False
+
+    def _add_auto_steps(self, layout):
+        """Under the switches: the stages this study leaves out by its own shape."""
+        self.auto_steps = QLabel("")
+        self.auto_steps.setWordWrap(True)
+        self.auto_steps.setTextFormat(Qt.RichText)
+        self.auto_steps.setStyleSheet(QUIET)
+        layout.addWidget(self.auto_steps)
+        self._sync_auto_steps()
+
+    def _sync_auto_steps(self, study=None):
+        label = getattr(self, "auto_steps", None)
+        if label is None:
+            return
+        try:
+            label.objectName()
+        except RuntimeError:                # its card was rebuilt
+            self.auto_steps = None
+            return
+        study = study or getattr(self, "_study", None)
+        rows = W.auto_steps(study) if study is not None else []
+        if not rows:
+            label.setText("")
+            return
+        label.setText(
+            "<b>Left out by the study itself</b> (nothing to switch):<br>"
+            + "<br>".join(f"&bull; {esc(title)}: {esc(why)}" for title, why in rows))
+
+    def offer_steps(self, study):
+        """A study was opened: write the optional steps into a file that does not say.
+
+        A study made before the switches existed gets its `steps` block here
+        (W.steps_to_write): every step as the study stands, so nothing it does
+        changes. The steps it already RAN that are now off by default (masking
+        artifacts, censoring clipped pixels, proposed exclusions) are asked
+        about first, once: "keep on" changes nothing, "off" puts the stages
+        after out of date, "ask me later" leaves them on and unwritten.
+        Saved at once when nothing else was unsaved, so the file says what the
+        study does. Nothing is written to a read-only study. True when the
+        file's steps changed.
+        """
+        project = self.session.project
+        if project.read_only or study is None or not study.out_root:
+            return False
+        names = W.steps_to_ask(study)
+        answer = self._steps_answer(StepsDialog(names, self)) if names else None
+        edits = W.steps_to_write(study, answer)
+        if not edits:
+            return False
+        was_dirty = project.dirty
+        changed = False
+        for name, on in edits.items():
+            changed = project.set(W.ST.key(name), bool(on),
+                                  by="Optional steps: written on open") or changed
+        if not changed:
+            return False
+        off = [W.ST.label(n) for n in names if answer and answer.get(n) is False]
+        self.logged.emit("optional steps written to the study file" + (
+            "; switched off: %s (the stages after are out of date)" % ", ".join(off)
+            if off else "; nothing the study does has changed"))
+        if not was_dirty and project.path:
+            self.session.save(self)         # says so itself if it cannot
+        else:
+            self.session.touch()
+        self.applied.emit()
+        self.build()
+        return True
+
+    def _steps_answer(self, dlg):
+        """Show the window and wait for its answer (a seam: the tests answer it)."""
+        return dlg.answer() if dlg.exec() else None
+
     def _add_fiji_row(self, layout, project):
         """'Add atlas from Fiji…', when this copy of the pipeline has the importer."""
         import atlas_dialog as AD
@@ -1776,6 +1905,9 @@ class SetupScreen(QWidget):
         return False
 
     def update_marks(self, study=None):
+        if study is not None:
+            self._study = study
+        self._sync_auto_steps()
         for i, (sid, (form, _s, title)) in enumerate(self.forms.items(), start=1):
             self.tabs.setTabText(i, ("✓ " if form.complete() else "") + title)
         source = self.session.project.get("source_dir")

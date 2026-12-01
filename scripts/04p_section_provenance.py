@@ -58,6 +58,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_paths as LP  # noqa: E402
+import ls_steps as ST  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 REFORMAT_DIR = os.path.join(OUT_ROOT, "reformatted")
@@ -236,6 +237,10 @@ def load(path, required=False):
         return list(csv.DictReader(fh))
 
 
+def step_on(name):
+    return ST.enabled(CONFIG, name, OUT_ROOT)
+
+
 def rel(name):
     return load(os.path.join(REFORMAT_DIR, name))
 
@@ -373,10 +378,15 @@ def main():
         keep.update({r["id"]: r for r in load(NAMES.read("index", m))
                      if r["kind"] == "section"})
         excl.update({r["scene_uid"]: r for r in load(NAMES.read("excluded", m))})
-        for r in load(NAMES.read("artifact_summary", m)):
+        # A step switched off (ls_steps) is not asked for its table: one left
+        # by an earlier run describes masks and proposals nothing applies now,
+        # and one never written would be recorded as a missing input.
+        for r in (load(NAMES.read("artifact_summary", m))
+                  if step_on("mask_artifacts") else ()):
             art[r["scene_uid"]] = r
 
-    cand = {r["uid"]: r for r in rel("exclusion_candidates.csv")}
+    cand = ({r["uid"]: r for r in rel("exclusion_candidates.csv")}
+            if step_on("propose_exclusions") else {})
     # Keyed by (scene_uid, marker), and read back by the row's own marker.
     # Under `paired` that is the same lookup as before: ANALYSIS_MARKERS is the
     # measured pass alone and only its rows can match. Under `multiplex` every
@@ -384,7 +394,7 @@ def main():
     # whichever marker came last - so a row showed another marker's 04j
     # verdict under its own name, censored out where its own set kept it.
     aset = {}
-    for m in ANALYSIS_MARKERS:
+    for m in (ANALYSIS_MARKERS if step_on("censor_clipped") else ()):
         aset.update({(r["scene_uid"], m): r
                      for r in load(NAMES.read("analysis_set", m))})
 

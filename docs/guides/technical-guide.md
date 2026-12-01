@@ -2289,6 +2289,25 @@ Shared module. Which stages apply to which acquisition layout. Three stages appl
 `04i_propagate_to_perk.py` and `04m_sections_dataset.py`, whose table is a two-pass join. `applies(script, layout)` answers for `app/stages.py` and for `run_all.sh`, so the
 two cannot disagree.
 
+### `ls_steps.py`
+
+Shared module. The optional steps of a study and whether each is on: one `steps.<name>` bool per step,
+read by the stage scripts and by the app, so the stage lists, Run all remaining and the scripts cannot
+disagree. Three change what is measured and are off unless switched on: `mask_artifacts` (04g, the
+masks the final reformat and 05c apply), `censor_clipped` (04j, the analysis set and the per-nucleus
+`censored` flag) and `propose_exclusions` (04f, applied by the final reformat). Four are checks no count
+depends on and are on unless switched off: `contact_sheets` (01d), `marker_identity` (00c),
+`clipping_map` (01g) and `reagent_screen` (01m).
+
+A config that says nothing about one of the three is answered from the output folder: the step's own
+summary file being there means the study ran it, and it stays on, so a study made before the switches
+gives the same results until someone decides otherwise. Only an explicit `false` turns it off; the
+step's files are then left on the drive and every reader passes them by (`04a`, `04l`, `04m`, `04n`,
+`04p`, `05a`, `05c`). The app asks an older study once when it is opened and writes the `steps` block
+into its file; an older version of the app reading that file ignores the block and runs every step,
+as it always did. Every run record in `project.runs` carries the switches it ran under (`steps`), which
+is how a stage is shown out of date after a switch is flipped (`workflow.steps_reason`).
+
 ### `ls_naming.py`
 
 Shared module: reads a slide file name with the study's grammar (`slide_naming`) and builds the scene uid.
@@ -2742,6 +2761,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_segment.py` | (none) |  |  |
 | `ls_settings_io.py` | (none) |  |  |
 | `ls_sources.py` | (none) |  |  |
+| `ls_steps.py` | (none) |  |  |
 | `ls_tune.py` | (none) |  |  |
 | `make_demo_pack.py` | `--czi` |  |  |
 | `make_demo_pack.py` | `--scenes` |  | scene indices to keep, e.g. 3,4,6 |
@@ -3853,7 +3873,7 @@ The artifact mask of each section on the overview.
 One row per reformatted section: whether 04f proposes it for exclusion, and the measurements behind the call. `--survey` writes the same columns to `qc/exclusion/survey.csv` with no proposals.
 
 - **Written by:** 04f_exclusion_candidates.py
-- **Read by:** 04a_reformat.py, 04m_sections_dataset.py, 04p_section_provenance.py
+- **Read by:** 04a_reformat.py, 04m_sections_dataset.py, 04p_section_provenance.py, ls_steps.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|

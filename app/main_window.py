@@ -771,6 +771,8 @@ class MainWindow(QMainWindow):
         running, since an answer changes the study the stage was started on.
         """
         if self.tutorial is None and self._thread is None:
+            # First, and by itself: its answer can put stages out of date.
+            self.setup.offer_steps(self.study())
             self.setup.offer_shotgun()
 
     def _project_saved(self):
@@ -961,6 +963,8 @@ class MainWindow(QMainWindow):
             self.nav.setCurrentRow(row)
         self.nav.blockSignals(False)
         self._show(sid)
+        if sid == "setup" and then:
+            self.setup.show_tab(then)
         if then == "run" and sid in self.lists:
             self.refresh()
             plan, _held = W.run_plan(sid, self.study())

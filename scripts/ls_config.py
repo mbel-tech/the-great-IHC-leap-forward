@@ -394,6 +394,62 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "clipped pixels is stretched per scene in either mode.",
         consumers=["01l"]),
 
+    # ---- Optional steps (ls_steps) -----------------------------------------
+    # The three that change what is measured have NO default here: unset is
+    # answered by ls_steps from the output folder (a study that already ran the
+    # step keeps it on), and a default would be filled in over that answer.
+    Key("steps.mask_artifacts", "bool",
+        "Find bright objects inside the tissue (bubbles, aggregates, fibres), blank "
+        "them in the analysis pictures and leave the nuclei on them out of the counts.",
+        label="Mask artifacts", in_example=False,
+        note="Off unless switched on. With it off 04g is not part of the study, "
+             "the final reformat runs unmasked and 05c counts every nucleus "
+             "(artifact = 0 throughout). A study that ran 04g before this "
+             "switch existed keeps it on until this is set to false, so its "
+             "results do not change unasked. Changing it puts the final "
+             "reformat and everything made from it out of date.",
+        consumers=["04a", "04p", "05a", "05c", "app"]),
+
+    Key("steps.censor_clipped", "bool",
+        "Set aside sections with 1% or more of their tissue at the camera's ceiling, "
+        "and flag nuclei holding a clipped pixel so their intensity is not used.",
+        label="Censor clipped pixels", in_example=False,
+        note="Off unless switched on. With it off 04j is not part of the study: "
+             "no section is set aside, the ROI queue holds every reformatted "
+             "section and 05c writes censored = 0 for every nucleus. A clipped "
+             "pixel has lost its value, so with this off intensity statistics "
+             "include values that are lower bounds; counts and positivity are "
+             "not affected. A study that ran 04j before this switch existed "
+             "keeps it on until this is set to false.",
+        consumers=["04a", "04l", "04m", "04n", "04p", "05a", "05c", "app"]),
+
+    Key("steps.propose_exclusions", "bool",
+        "Exclude sections with no tissue worth the name or no nuclear detail, as "
+        "04f proposes them.",
+        label="Propose unmeasurable sections", in_example=False,
+        note="Off unless switched on. With it off 04f is not part of the study "
+             "and the final reformat excludes nothing by itself: a section "
+             "leaves only when it is excluded in the ROI curator's Review mode. "
+             "A study that ran 04f before this switch existed keeps it on until "
+             "this is set to false.",
+        consumers=["04a", "04m", "04p", "app"]),
+
+    Key("steps.contact_sheets", "bool",
+        "Draw the contact sheets and gallery of every section (01d).",
+        default=True, label="Contact sheets and gallery", consumers=["app"]),
+
+    Key("steps.marker_identity", "bool",
+        "Check from the pictures which dye is which marker (00c). Reports only.",
+        default=True, label="Marker identity check", consumers=["app"]),
+
+    Key("steps.clipping_map", "bool",
+        "Draw the figure of where clipped pixels fall across the slides (01g).",
+        default=True, label="Clipping map", consumers=["app"]),
+
+    Key("steps.reagent_screen", "bool",
+        "Look for sections stained without the primary antibody (01m).",
+        default=True, label="Screen for reagent controls", consumers=["app"]),
+
     Key("curation_coverage.sections_per_level", "int",
         "How many curated sections each animal should have at each brain level "
         "(atlas plate). The Curate screen marks the animals and levels below it.",

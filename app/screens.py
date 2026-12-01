@@ -924,7 +924,8 @@ class StepsDialog(QDialog):
         self.setWindowTitle("Optional steps in this study")
         lay = QVBoxLayout(self)
         intro = QLabel(
-            "This study already ran the steps below. In new studies they are now "
+            "This study was set up before the steps below had a switch, and has "
+            "already run some or all of them. In new studies they are now "
             "<b>off</b> unless switched on, so say what this study should do.<br><br>"
             "<b>Keep on</b> changes nothing. <b>Unticked</b> switches the step off: the "
             "stages made from it are marked out of date, and its results change when "
@@ -1826,7 +1827,7 @@ class SetupScreen(QWidget):
         file's steps changed.
         """
         project = self.session.project
-        if project.read_only or study is None or not study.out_root:
+        if project.read_only or study is None or not W.ST.reachable(study.out_root):
             return False
         names = W.steps_to_ask(study)
         answer = self._steps_answer(StepsDialog(names, self)) if names else None

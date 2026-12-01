@@ -1173,7 +1173,7 @@ def steps_to_ask(study):
     and the step is on only because the study already ran it (ls_steps). Empty
     once each has an answer written, so the question is put once.
     """
-    if study is None or not study.out_root:
+    if study is None or not ST.reachable(study.out_root):
         return []
     return [n for n in ST.MEASURED if ST.kept_from_before(study.cfg, n, study.out_root)]
 
@@ -1192,7 +1192,10 @@ def steps_to_write(study, answer=None):
     only the `steps` block is added: an older version of the app reads the
     file as before, ignores the block and runs every step.
     """
-    if study is None:
+    # An output folder that cannot be reached (an unplugged or network drive, a
+    # study file copied to another computer) says nothing about what the study
+    # ran: writing from it would switch off for good every step it did run.
+    if study is None or not ST.reachable(study.out_root):
         return {}
     ask = set(steps_to_ask(study))
     out = {}

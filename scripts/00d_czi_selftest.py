@@ -426,6 +426,17 @@ def inspect(path, pyczi, want_pixels):
 
 # ---------------------------------------------------------------- deep check
 
+def _scene_of(coordinate):
+    """The scene (S) a subblock belongs to, or None when the file has none."""
+    try:
+        v = coordinate.to_dict().get("S")
+    except Exception:  # noqa: BLE001 - an odd coordinate reads as no scene
+        return None
+    if isinstance(v, tuple):              # (valid, value) on some builds
+        v = v[1] if v and v[0] else None
+    return v if isinstance(v, int) else None
+
+
 def _plane_of(coordinate):
     """The C/Z/T plane a subblock sits in, as `read(plane=...)` takes it."""
     try:
@@ -458,16 +469,18 @@ def deep_check(d):
 
     def collect(idx, info):
         r, ps = info.logicalRect, info.physicalSize
-        blocks.append((idx, r.x, r.y, r.w, r.h, ps.w, _plane_of(info.coordinate)))
+        blocks.append((idx, r.x, r.y, r.w, r.h, ps.w, _plane_of(info.coordinate),
+                       _scene_of(info.coordinate)))
         return True
 
     d.enumerate_subblocks(collect)
     bad = []
-    for idx, x, y, w, h, pw, plane in blocks:
+    for idx, x, y, w, h, pw, plane, scene in blocks:
         zoom = pw / w if (w and pw) else 1.0
         step = max(1, round(w / pw)) if pw else 1
         try:
-            d.read(roi=(x + w // 2, y + h // 2, step, step), plane=plane, zoom=zoom)
+            d.read(roi=(x + w // 2, y + h // 2, step, step), plane=plane,
+                   zoom=zoom, scene=scene)
         except Exception as exc:  # noqa: BLE001 - a bad tile is the finding
             bad.append(f"subblock {idx} C{plane.get('C', 0)} "
                        f"rect=({x},{y},{w},{h}): {str(exc)[:160]}")

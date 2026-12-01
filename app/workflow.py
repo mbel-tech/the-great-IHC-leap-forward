@@ -1854,6 +1854,63 @@ def _scene_dir(cfg):
     return LC.scene_render_dir(cfg)
 
 
+def _rel(path, root):
+    """`path` relative to `root`, or None when it is outside (or on another drive)."""
+    try:
+        rel = os.path.relpath(path, root)
+    except ValueError:                                      # another drive (Windows)
+        return None
+    return None if rel == ".." or rel.startswith(".." + os.sep) or rel.startswith("../") else rel
+
+
+def output_folders(cfg, names=None):
+    """{name: absolute folder} for everywhere this study writes. {} without out_root.
+
+    The settings that name a folder, resolved (an unset export_dir is
+    out_root/exports), the curation folder, and the top folder of every output a
+    stage declares - so a new stage's folder is listed without being added here.
+    """
+    out_root = (cfg or {}).get("out_root")
+    if not out_root:
+        return {}
+    import ls_config as LC
+    out = {"out_root": out_root,
+           "export_dir": LC.export_dir(cfg),
+           "scene_render.out_dir": LC.scene_render_dir(cfg),
+           "curation": os.path.join(out_root, "curation")}
+    backup = LC.backup_dir(cfg)
+    if backup:
+        out["curator_backup_dir"] = backup
+    if names is None:
+        try:
+            names = S.LP.for_config(cfg)
+        except Exception:                                   # noqa: BLE001
+            names = None
+    for stage in S.STAGES:
+        for entry in stage.outputs:
+            try:
+                _shown, paths = stage._alternatives(entry, out_root, names)
+            except Exception:                               # noqa: BLE001
+                continue
+            for p in paths:
+                rel = _rel(p, out_root)
+                if rel is None:
+                    continue
+                top = rel.replace("\\", "/").split("/")[0]
+                if top and top != rel and "{" not in top:
+                    out.setdefault(top, os.path.join(out_root, top))
+    for sid, (_label, where) in FOLDERS.items():
+        try:
+            folder = where(cfg)
+        except Exception:                                   # noqa: BLE001
+            continue
+        if folder and _rel(folder, out_root) is None:
+            out.setdefault(sid, folder)
+    # A template placeholder ("<ABSOLUTE PATH ...>") or an unset value is not a folder.
+    return dict(sorted((k, v) for k, v in out.items()
+                       if isinstance(v, str) and os.path.isabs(v)))
+
+
 def output_folder(sid, cfg):
     """(button label, folder) for a stage in FOLDERS, else None."""
     entry = FOLDERS.get(sid)

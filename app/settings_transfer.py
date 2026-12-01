@@ -51,10 +51,38 @@ class ExportSettingsDialog(QDialog):
                 "include_app": self.app.isChecked()}
 
 
+#: The two answers to "settings only, or the paths too?".
+SETTINGS_ONLY, WITH_PATHS = "settings", "paths"
+
+
+def ask_paths(parent, diffs):
+    """Ask whether the file's folder and file paths come in too. None to cancel.
+
+    Asked before the preview, and only when the file carries paths that differ
+    from this study's - the case of the same settings from another computer or
+    drive, where taking the paths would point the study at folders that are not
+    here. "Study settings only" is the default.
+    """
+    rows = "\n".join("  %s: %s  ->  %s" % (k, _short(old, 50), _short(new, 50))
+                     for k, old, new in diffs[:8])
+    more = "\n  ...and %d more" % (len(diffs) - 8) if len(diffs) > 8 else ""
+    box = BTN(BTN.Question, "Import the file paths too?",
+              "The file's folder and file paths differ from this study's:\n\n%s%s\n\n"
+              "Import only the study settings and keep this study's paths, or take the "
+              "file's paths as well?" % (rows, more), BTN.NoButton, parent)
+    only = box.addButton("Study settings only", BTN.AcceptRole)
+    both = box.addButton("Settings and file paths", BTN.AcceptRole)
+    box.addButton(BTN.Cancel)
+    box.setDefaultButton(only)
+    box.exec()
+    clicked = box.clickedButton()
+    return SETTINGS_ONLY if clicked is only else WITH_PATHS if clicked is both else None
+
+
 class ImportPreviewDialog(QDialog):
     """Shows what an import would change; `plan` is the one to apply after OK."""
 
-    def __init__(self, project, data, path, parent=None):
+    def __init__(self, project, data, path, parent=None, use_paths=False):
         super().__init__(parent)
         self.project, self.data = project, data
         self.setWindowTitle("Import settings")
@@ -65,6 +93,7 @@ class ImportPreviewDialog(QDialog):
         inc = data.get("includes") or {}
         self.paths = QCheckBox("Use the file's folder paths instead of this study's")
         self.paths.setEnabled(bool(inc.get("paths")))
+        self.paths.setChecked(bool(use_paths and inc.get("paths")))
         self.groups = QCheckBox("Use the file's treatment groups instead of this study's")
         self.groups.setEnabled(bool(inc.get("groups")))
         self.app = QCheckBox("Also apply the file's app preferences")
@@ -167,7 +196,14 @@ def import_settings(session, parent=None):
     except SI.SettingsError as exc:
         BTN.warning(parent, "Not imported", str(exc))
         return False
-    dlg = ImportPreviewDialog(project, data, path, parent)
+    diffs = SI.path_differences(project, data)
+    use_paths = False
+    if diffs:
+        answer = ask_paths(parent, diffs)
+        if answer is None:
+            return False
+        use_paths = answer == WITH_PATHS
+    dlg = ImportPreviewDialog(project, data, path, parent, use_paths=use_paths)
     if not dlg.exec():
         return False
     try:

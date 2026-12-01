@@ -60,6 +60,15 @@ with tempfile.TemporaryDirectory() as tmp:
         # the file was not read again)...
         cache.data["a.czi"]["crc"] = 123
         chk("cache reused while file unchanged", cache.crc(f, "a.czi"), 123)
+        # A remembered CRC that fails the archive is read again first: the
+        # file is never called damaged from memory.
+        row = V.check_one("a.czi", meta, True, cache)
+        chk("wrong remembered CRC: read again, ok", (row["status"], row["crc_ok"]), ("ok", 1))
+        chk("wrong remembered CRC: corrected", cache.data["a.czi"]["crc"], good)
+        # An entry for a file of that name in another folder is not used.
+        cache.data["a.czi"]["crc"] = 123
+        cache.data["a.czi"]["dir"] = os.path.join(tmp, "elsewhere")
+        chk("other folder: read again", cache.crc(f, "a.czi"), good)
 
         # ...and recomputed once the file is rewritten.
         with open(f, "wb") as fh:

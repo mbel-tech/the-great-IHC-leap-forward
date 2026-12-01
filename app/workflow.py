@@ -599,8 +599,8 @@ OPTIONS = {
             "The slides folder may hold .czi files, zips of them, or both. Every later step "
             "reads unzipped .czi files, so this unzips each slide that is only inside a zip "
             "into the slides folder, checking every byte against the zip. It needs as much "
-            "free space as the zipped slides take, and checks for it before writing "
-            "anything. Slides already unzipped are never overwritten. Without it the step "
+            "free space as those slides take once unzipped (more than the zips, when "
+            "they are compressed), and checks for it before writing anything. Slides already unzipped are never overwritten. Without it the step "
             "says how many slides are still zipped and how much room there is."),
     ],
     "czi_selftest": [

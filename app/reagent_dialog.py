@@ -41,6 +41,7 @@ import ls_channels as CH
 import ls_naming as NM
 import ls_reagent_controls as RC
 import theme as T
+import window_fit  # noqa: E402
 
 BY = "reagent controls"
 
@@ -411,7 +412,7 @@ class ReagentControlsDialog(QDialog):
     def __init__(self, project, slides_dir, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Reagent controls")
-        self.resize(820, 680)
+        window_fit.fit(self, 820, 680)
         self.project, self.slides_dir = project, slides_dir
         self.changed = False
         # After Save: which stages to run again (rerun_text) and everything the

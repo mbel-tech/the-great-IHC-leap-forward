@@ -146,6 +146,7 @@ import ls_config as LC  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_io as IO  # noqa: E402
 import czi_read as CR  # noqa: E402
+import ls_scalebar as SB  # noqa: E402
 import ls_progress as PG  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
@@ -212,6 +213,10 @@ FAILURE_KEYS = ["scene_uid", "file", "animal", "marker_channel", "scene_index", 
 DEFAULT_UM_PX = float(_SR.get("um_per_px", 2.6))
 DEFAULT_RANGE = _SR.get("range", "dataset")
 DEFAULT_SOURCE = _SR.get("source") or "scan"
+#: A white scale bar on a black strip below each picture, its length from the
+#: pixel size the CZI states (see ls_scalebar). On unless the study says no;
+#: a study from before the setting existed gets it too.
+DEFAULT_SCALE_BAR = bool(_SR.get("scale_bar", True))
 SOURCES = ("scan", "zeiss_preview")
 #: CZIs drawn at once. Each uses two threads (one per channel), so half the
 #: cores, and no more than four: past that the disk, not the CPU, is the limit.
@@ -248,7 +253,11 @@ INDEX_KEYS = ["scene_uid", "file", "animal", "slide", "variant",
               "marker_lo", "marker_hi", "marker_range_from",
               "clipped_fraction_marker", "tilefield_applied",
               "stain_counterstain_png", "stain_only_png", "reader", "source",
-              "background"]
+              "background",
+              # The scale bar: the CZI's own pixel size, the bar's length (blank
+              # = no bar) and the height of the strip it sits on below the
+              # picture, so the strip can be taken off again exactly.
+              "czi_px_um", "scale_bar_um", "scale_bar_px"]
 
 
 def _load(script, name):
@@ -483,6 +492,98 @@ def load_ceilings():
                 except (KeyError, TypeError, ValueError):
                     continue
     return out
+
+
+def load_pixel_sizes():
+    """file name -> um per native pixel as the CZI header states it, from 00's
+    manifest (`px_um`, read from Scaling/Items/Distance)."""
+    path = os.path.join(OUT_ROOT, "manifest", "manifest_files.csv")
+    out = {}
+    if os.path.exists(path):
+        with open(path, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                try:
+                    px = float(r.get("px_um") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if px > 0:
+                    out[r["file"]] = px
+    return out
+
+
+def czi_pixel_um(path):
+    """um per native pixel from the CZI's own header, or None when it says none
+    (or cannot be read: the bar is then left off, never guessed)."""
+    try:
+        import czi_meta
+        with open(path, "rb") as fh:
+            px = czi_meta.summarise(czi_meta.read_metadata(fh)).get("px_um_x")
+        return float(px) if px and px > 0 else None
+    except Exception:  # noqa: BLE001 - no header, no bar
+        return None
+
+
+def bar_state(row):
+    """(bar length um or None, strip height px) recorded for a picture."""
+    try:
+        um = float(row.get("scale_bar_um") or 0) or None
+    except (TypeError, ValueError):
+        um = None
+    try:
+        px = int(float(row.get("scale_bar_px") or 0))
+    except (TypeError, ValueError):
+        px = 0
+    return um, px
+
+
+def with_bar(img, want, czi_px, b):
+    """(picture, row facts) with the scale bar strip below when `want` and the
+    CZI states its pixel size; the picture itself is never touched."""
+    facts = {"czi_px_um": "%.4f" % czi_px if czi_px else "",
+             "scale_bar_um": "", "scale_bar_px": 0}
+    if want and czi_px:
+        img, um, h = SB.add(img, b * czi_px)
+        if um:
+            facts.update(scale_bar_um=um, scale_bar_px=h)
+    return img, facts
+
+
+def restyle(row, paths, want, czi_px, b):
+    """Put on, take off or redraw the scale bar of pictures already drawn,
+    from the PNGs on disk - no scan is read. Returns the updated row, or None
+    when nothing had to change."""
+    had_um, had_px = bar_state(row)
+    if not czi_px:
+        # The size cannot be had now (no manifest, scans offline): the size
+        # this picture's bar was drawn from, else leave it exactly as it is.
+        # A bar is never taken off only because the size is unknown today.
+        try:
+            czi_px = float(row.get("czi_px_um") or 0) or None
+        except (TypeError, ValueError):
+            czi_px = None
+        if not czi_px and want:
+            return None
+    target = SB.length_for(b * czi_px if czi_px else 0, int(row.get("width") or 0))
+    want_um = target[0] if (want and czi_px and target) else None
+    if (had_um or None) == (want_um or None) and (not want_um or had_px):
+        return None
+    facts = None
+    for p in paths:
+        img = np.asarray(Image.open(p))
+        # The strip is whatever the file holds below the picture's own height,
+        # read from the FILE rather than the index: a run stopped between
+        # saving a picture and writing the index must not stack a second one.
+        try:
+            strip_px = img.shape[0] - int(row.get("height") or 0)
+        except (TypeError, ValueError):
+            strip_px = had_px
+        if not row.get("height") or strip_px < 0:
+            strip_px = had_px
+        img, facts = with_bar(SB.remove(img, strip_px), want, czi_px, b)
+        save_png(img, p)
+    new = dict(row)
+    new.update(facts or {})
+    return new
 
 
 def load_index():
@@ -790,6 +891,13 @@ def main():
                     help="draw the whole scene rectangle, glass and pen ring "
                          "included (default blanks everything outside the "
                          "section, as the curator does)")
+    ap.add_argument("--scale-bar", action=argparse.BooleanOptionalAction,
+                    default=DEFAULT_SCALE_BAR,
+                    help="a white scale bar on a black strip below each picture, "
+                         "its length from the pixel size the CZI states (default "
+                         f"from config scene_render.scale_bar: {DEFAULT_SCALE_BAR}). "
+                         "Switching it adds or removes the bar on pictures already "
+                         "drawn without reading the scans again")
     ap.add_argument("--force", action="store_true",
                     help="redraw pictures that already exist (default skips them)")
     ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS, metavar="N",
@@ -836,6 +944,17 @@ def main():
               f"its own tissue instead")
         range_mode = "section"
     ceilings = load_ceilings()
+    pixel_sizes = load_pixel_sizes()
+    restyled = restyled_saved = 0
+    no_px = set()
+
+    def czi_px_for(fname):
+        if fname not in pixel_sizes:
+            pixel_sizes[fname] = czi_pixel_um(os.path.join(SOURCE_DIR, fname))
+        px = pixel_sizes[fname]
+        if args.scale_bar and not px:
+            no_px.add(fname)
+        return px
     if range_mode == "dataset":
         for name, rng in sorted(ranges.items()):
             if pinned(rng):
@@ -881,6 +1000,19 @@ def main():
                                      both[1], source,
                                      background_for(r, args.keep_background))):
                 existing += 1
+                row = index.get(index_key(both[1]))
+                if row is not None:
+                    try:
+                        new = restyle(row, both, args.scale_bar, czi_px_for(fname), b)
+                    except Exception as exc:  # noqa: BLE001 - a bar is not worth a run
+                        print(f"  {uid}: scale bar not changed ({type(exc).__name__}: {exc})")
+                        new = None
+                    if new is not None:
+                        index[index_key(both[1])] = new
+                        restyled += 1
+                        if restyled % 50 == 0:
+                            print(f"\r  scale bar changed on {restyled} pictures already "
+                                  "drawn", end="")
                 continue
             todo.append(r)
         # --limit counts the scenes tried, not the ones drawn: a run where every
@@ -889,13 +1021,19 @@ def main():
             todo = todo[:max(0, args.limit - tried)]
         tried += len(todo)
         jobs.append((fname, len(rows), todo,
-                     (marker, colour, n_idx, m_idx, fields_cache[(n_idx, m_idx)], mdir)))
+                     (marker, colour, n_idx, m_idx, fields_cache[(n_idx, m_idx)], mdir,
+                      czi_px_for(fname) if todo else None)))
+        # Checkpoint per file, as the drawing does: a run stopped here keeps
+        # the index in step with the pictures already changed.
+        if restyled > restyled_saved:
+            IO.atomic_write_csv(INDEX_CSV, list(index.values()), INDEX_KEYS)
+            restyled_saved = restyled
 
     gate = MemoryGate()
 
     def draw_file(fname, todo, info):
         """(index rows by key, failures, uids drawn) for one CZI's scenes."""
-        marker, colour, n_idx, m_idx, fields_nm, mdir = info
+        marker, colour, n_idx, m_idx, fields_nm, mdir, czi_px = info
         path = os.path.join(SOURCE_DIR, fname)
         # A CZI on a drive that has just dropped is waited for, not recorded
         # as not found.
@@ -953,6 +1091,7 @@ def main():
                             bad.append((uid, "empty scene rectangle"))
                             continue
                         rgb, only, facts = got
+                        got = None      # the scale bar strip copies these; one copy at a time
                         bg = background_for(r, args.keep_background)
                         if bg == "blanked":
                             sil = scene_silhouette(overview_png(r), rects[si])
@@ -961,6 +1100,9 @@ def main():
                             else:
                                 blank_outside((rgb, only), sil, rects[si], b)
                         facts["background"] = bg
+                        rgb, bar = with_bar(rgb, args.scale_bar, czi_px, b)
+                        only, _ = with_bar(only, args.scale_bar, czi_px, b)
+                        facts.update(bar)
                         p_rgb = os.path.join(mdir, nuc_dir, uid + ".png")
                         p_only = os.path.join(mdir, ONLY_DIR, uid + ".png")
                         save_png(rgb, p_rgb)
@@ -1047,6 +1189,12 @@ def main():
           f"{', Zeiss preview' if source == 'zeiss_preview' else ''}) to {out_dir}")
     if existing:
         print(f"  {existing} already there, left alone (--force redraws them)")
+    if restyled:
+        print(f"  {restyled} of them had their scale bar "
+              f"{'put on or redrawn' if args.scale_bar else 'taken off'}")
+    if args.scale_bar and no_px:
+        print(f"  no scale bar on the pictures of {len(no_px)} CZI(s): the file "
+              f"states no pixel size ({', '.join(sorted(no_px)[:5])})")
     by_uid = {r["scene_uid"]: r for r in scenes}
     os.makedirs(QC_DIR, exist_ok=True)
     IO.atomic_write_csv(FAILURES_CSV, [

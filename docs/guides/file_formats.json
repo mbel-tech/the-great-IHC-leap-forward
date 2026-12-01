@@ -1685,6 +1685,24 @@
      "type": "text",
      "units": "",
      "meaning": "`blanked` outside the tissue outline, `kept`, or `no silhouette` when the overview had none."
+    },
+    {
+     "name": "czi_px_um",
+     "type": "number",
+     "units": "µm",
+     "meaning": "Pixel size the CZI header states (00's `px_um`), which the scale bar is measured from; blank when the file states none."
+    },
+    {
+     "name": "scale_bar_um",
+     "type": "number",
+     "units": "µm",
+     "meaning": "Length of the white scale bar on the strip below the picture; blank when there is no bar (`scene_render.scale_bar` off, or no pixel size in the CZI)."
+    },
+    {
+     "name": "scale_bar_px",
+     "type": "integer",
+     "units": "px",
+     "meaning": "Height of the black strip the bar sits on, added below the picture (0 = none). `height` is the picture's own height without it."
     }
    ]
   },
@@ -4345,6 +4363,18 @@
      "type": "int",
      "units": "",
      "meaning": "Landmark pairs when the outline was closed; blank for discs."
+    },
+    {
+     "name": "side",
+     "type": "text",
+     "units": "",
+     "meaning": "`left` or `right` for one outline of a region the atlas draws on both sides of the plate (as the plate is shown in the curator); blank otherwise."
+    },
+    {
+     "name": "split_sides",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when *Keep left and right separate* was ticked at export: 05a then measures the region as `<region>_left` / `<region>_right`."
     }
    ]
   },

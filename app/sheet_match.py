@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 import ls_sampling as SAMPLING
 from widgets import COLOUR, QUIET
+import window_fit  # noqa: E402
 
 ROLES = ("Keep", "Animal ID", "Treatment", "Ignore")
 MATCH_WORDS = (("auto", "Automatically: by name, else by number"),
@@ -133,7 +134,7 @@ class SheetMatchDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Match the sheet")
         self.setAccessibleName("Match the sheet")
-        self.resize(1000, 680)
+        window_fit.fit(self, 1000, 680)
         self.path = path
         self.animals = sorted(animals, key=lambda a: (int(SAMPLING._number(a) or 0), a))
         self.where = where
@@ -386,8 +387,9 @@ class SheetMatchDialog(QDialog):
             lines.append("<span style='color:%s'>Choose the Treatment column, or "
                          "several.</span>" % red)
         if s["groups"]:
-            lines.append("Groups: " + html.escape(" · ".join(
-                "%s %d" % (g, n) for g, n in sorted(s["groups"].items()))) + ".")
+            # How many, never which: this is read while the study is blind.
+            lines.append("%d treatment group%s found." % (
+                len(s["groups"]), "" if len(s["groups"]) == 1 else "s"))
         if s["unresolved"]:
             lines.append("<span style='color:%s'>Blank treatment, no rule fills it: %s. "
                          "Add a rule below, or fill the sheet.</span>"

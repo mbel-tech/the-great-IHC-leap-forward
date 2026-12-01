@@ -1236,10 +1236,13 @@ def main():
                                       threads_per_worker=2)
         done_before = len(uids) - len(todo)
         stopped = False
-        # Even one worker runs in a child process when it can: a native crash
-        # in the CZI reader then costs the section it hit (retried, then given
-        # up and listed), not the whole pass. See ls_parallel.isolate_single.
-        if n_workers == 1 and not (todo and LPAR.isolate_single()):
+        # Even one worker runs in a child process when it reads CZIs and can:
+        # a native crash in the CZI reader then costs the section it hit
+        # (retried, then given up and listed), not the whole pass. The
+        # overview route reads PNGs only and stays in this process. See
+        # ls_parallel.isolate_single.
+        isolate = bool(todo) and czi is not None and LPAR.isolate_single()
+        if n_workers == 1 and not isolate:
             with LPAR.StopWatch(out_dir) as sw:
                 for i, uid in enumerate(todo):
                     if sw.requested():

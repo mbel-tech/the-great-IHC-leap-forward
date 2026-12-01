@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 import progress as PR
 import theme as T
+import window_fit  # noqa: E402
 
 SHORT = 70
 
@@ -92,8 +93,7 @@ class ProjectHistory(QDialog):
         p = session.project
         block = p.block
         self.setWindowTitle("Project history - %s" % p.name)
-        self.resize(900, 520)
-
+        window_fit.fit(self, 900, 520)
         head = QLabel("%s\nid %s    created %s    last saved %s    app %s" % (
             p.path or "not saved yet", block.get("id", "?"), _when(block.get("created")) or "?",
             _when(block.get("modified")) or "never", block.get("app_version") or "?"))

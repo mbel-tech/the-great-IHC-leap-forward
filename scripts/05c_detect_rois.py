@@ -1981,7 +1981,11 @@ def balanced_order(uids, done=()):
         if g in cum:
             cum[g] += 1
     if any(cum.values()):
-        print(f"  already measured: " + ", ".join(f"{g} {cum[g]}" for g in order))
+        # Counts only, largest first: the group names are the treatment, and
+        # this log is read while the study is still blind.
+        print(f"  already measured: {sum(cum.values())} sections across "
+              f"{len(order)} groups ("
+              + ", ".join(str(n) for n in sorted(cum.values(), reverse=True)) + ")")
 
     out = []
     cursor = {g: 0 for g in order}

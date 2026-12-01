@@ -104,7 +104,8 @@ def _blank_project(cfg, blinded):
         # the decision; the column and the labels do not.
         shotgun = cfg.get("shotgun")
         if isinstance(shotgun, dict):
-            for key, empty in (("column", None), ("order", []), ("by_animal", {})):
+            for key, empty in (("column", None), ("order", []), ("by_animal", {}),
+                               ("labels", {})):
                 if key in shotgun:
                     shotgun[key] = empty
     # A bundle carries decisions, not who ran what on which machine.

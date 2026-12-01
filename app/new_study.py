@@ -42,6 +42,7 @@ import reagent_dialog as RDLG
 import slide_read as SRD
 import theme as T
 from widgets import SHEET_FILTER, FileField
+import window_fit  # noqa: E402
 
 ATLASES = (
     (AR.SALMON, "Salmon (Vindas), ready-made plates ship with the app"),
@@ -85,8 +86,7 @@ class NewStudyDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("New study")
-        self.resize(700, 600)
-        self.setMinimumHeight(560)
+        window_fit.fit(self, 700, 600)
         self.path = None
         self.project = None
         self.opened = False
@@ -221,6 +221,8 @@ class NewStudyDialog(QDialog):
         lay.addStretch(1)
         lay.addWidget(self.status)
         lay.addWidget(self.buttons)
+        # The form scrolls on a small screen; the verdict and the buttons stay.
+        window_fit.scroll_body(self, keep_last=2)
         self._check()
 
     # ------------------------------------------------------------------

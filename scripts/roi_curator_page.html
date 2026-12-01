@@ -1254,6 +1254,11 @@ function save(){
 // leaving it to be assumed.
 const BACKUP_KEY = KEY + "_backup";
 const AUTOSAVE_MS = 60000;
+// What the last snapshot held. An idle tab re-wrote the same snapshot every
+// minute under a new time, and each one went to disk and to the app's log
+// ("saved ls_roi_curator_v1_backup" once a minute for as long as the page sat
+// open). A snapshot is a recovery point; the same state twice adds nothing.
+let LAST_BACKUP = null;
 function autosave(){
   // "saved HH:MM:SS" is a claim; it is made only when the save did happen.
   if(!save()) return;
@@ -1261,7 +1266,12 @@ function autosave(){
   // snapshot. A snapshot from before filing is left where it is (not claimed):
   // it is the one copy roiRestoreBackup can still fall back to.
   try {
-    saveStudy(BACKUP_KEY, {at: new Date().toISOString(), marker: el("marker").value, S});
+    const marker = el("marker").value;
+    const snap = JSON.stringify({marker, S});
+    if(snap !== LAST_BACKUP){
+      saveStudy(BACKUP_KEY, {at: new Date().toISOString(), marker, S});
+      LAST_BACKUP = snap;
+    }
   } catch(e) {
     // Quota is the only realistic failure and it must not take the session with
     // it: the live save above has already happened, which is the copy that matters.

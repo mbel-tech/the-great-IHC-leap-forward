@@ -1098,6 +1098,15 @@ def display_title(stage, study=None, technical=False):
     return name
 
 
+def log_title(stage, study=None):
+    """The stage's heading in the run log: its script number and its technical
+    name, in this study's marker names. The stage table spells the LS markers
+    out, so a pERK-only study's log said "04a  Reformat PCNA sections"."""
+    code, _name = split_title(stage.title)
+    name = display_title(stage, study, technical=True)
+    return f"{code}  {name}" if code else name
+
+
 #: Second-marker stages that, in a one-marker study, write exactly what their
 #: first-marker twin writes: there is one pass, so both are unsuffixed. Run,
 #: they only repeat the twin's work (and the twin then overwrites theirs).

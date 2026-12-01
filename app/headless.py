@@ -151,19 +151,19 @@ def run_screen(path, screen, runner=None, out=None):
         saved = LP.Project.open(path).stage_options(sid)
         values = W.run_values(sid, saved, now)
         inputs = W.run_inputs(sid, values, now)
-        say(f"=== [{n}/{len(plan)}] {base.title}" + (f"  options: {values}" if values else ""))
+        say(f"=== [{n}/{len(plan)}] {W.log_title(base, now)}" + (f"  options: {values}" if values else ""))
         started = now_iso()
         res = runner.run(W.with_options(base, values), on_line=shown)
         _record(path, shown, say, sid, res.ok, started, now_iso(), options=values,
                 inputs=inputs, pauses=res.pauses, error=res.record_error())
         results.append((sid, bool(res.ok), res.seconds, res.error))
         if getattr(res, "interrupted", False):
-            say(f"--- {base.title}: stopped by Ctrl+C")
+            say(f"--- {W.log_title(base, now)}: stopped by Ctrl+C")
             raise KeyboardInterrupt
         if not res.ok:
-            say(f"--- {base.title}: FAILED after {res.seconds:.0f}s\n{res.error}")
+            say(f"--- {W.log_title(base, now)}: FAILED after {res.seconds:.0f}s\n{res.error}")
             break
-        say(f"--- {base.title}: done in {res.seconds:.0f}s")
+        say(f"--- {W.log_title(base, now)}: done in {res.seconds:.0f}s")
         hold = W.run_hold(sid, plan[n:], study(path, runner))
         if hold:
             say(f"--- {hold[0]}\n{hold[1]}")
@@ -279,7 +279,7 @@ def run_stage(path, sid, runner=None, out=None, force=False, unblind=False, opts
     saved = LP.Project.open(path).stage_options(sid)
     values = W.run_values(sid, {**saved, **given}, now)
     inputs = W.run_inputs(sid, values, now)
-    say(f"=== {base.title}" + (f"  options: {values}" if values else ""))
+    say(f"=== {W.log_title(base, now)}" + (f"  options: {values}" if values else ""))
     started = now_iso()
     shown = for_terminal(say)
     res = runner.run(W.with_options(base, values), on_line=shown)
@@ -287,9 +287,9 @@ def run_stage(path, sid, runner=None, out=None, force=False, unblind=False, opts
     _record(path, shown, say, sid, res.ok, started, now_iso(), options=values,
             inputs=inputs, pauses=res.pauses, error=error)
     if res.ok:
-        say(f"--- {base.title}: done in {res.seconds:.0f}s")
+        say(f"--- {W.log_title(base, now)}: done in {res.seconds:.0f}s")
     else:
-        say(f"--- {base.title}: FAILED after {res.seconds:.0f}s\n"
+        say(f"--- {W.log_title(base, now)}: FAILED after {res.seconds:.0f}s\n"
             f"{STOPPED_IN_PAUSE if error == STOPPED_IN_PAUSE else res.error}")
     return bool(res.ok), rc
 

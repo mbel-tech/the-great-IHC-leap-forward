@@ -656,9 +656,13 @@ class CziUnavailable(Exception):
 
 
 def load_artifact_native(uid):
-    """04g's mask at its own size - the overview frame - or None."""
+    """04g's mask at its own size - the overview frame - or None.
+
+    None too when the study has masking switched off (ls_steps): a mask left
+    on the drive from before the switch must not reach the curator picture,
+    as RF.load_artifact passes it by for the analysis pictures."""
     p = os.path.join(OUT_ROOT, "artifacts", uid + "_artifact.png")
-    if not os.path.exists(p):
+    if not RF.step_on("mask_artifacts") or not os.path.exists(p):
         return None
     return np.asarray(Image.open(p).convert("L")) > 0
 
@@ -1075,6 +1079,10 @@ def main():
 
     journal = LPAR.Journal(out_dir + "_resume")
 
+    # Switching masking or censoring on or off changes which masks a composite
+    # reads without touching any file, so the switches are part of every key.
+    steps_now = {n: RF.step_on(n) for n in ("mask_artifacts", "censor_clipped")}
+
     def key_of(uid):
         """What one composite depends on: its focus row, rotation override and
         masking, the render settings and colour, and the size and time of every
@@ -1099,7 +1107,8 @@ def main():
             "row": r, "manifest": man, "override": list(overrides.get(uid, (0.0, False))),
             "excluded": uid not in in_index, "colour": list(colour),
             "source": "czi" if czi is not None else "overview",
-            "um_px": args.um_px, "scale": args.scale, "inputs": LPAR.fingerprint(files)})
+            "um_px": args.um_px, "scale": args.scale, "inputs": LPAR.fingerprint(files),
+            "steps": steps_now})
 
     def build_one(uid, route=None):
         """Build one composite (and its thumbnail) and journal the outcome.

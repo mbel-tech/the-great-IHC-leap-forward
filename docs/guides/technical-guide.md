@@ -2318,6 +2318,10 @@ per-section cut (`section_cut`, at the marker's `cut_k`), the leave-one-disc-out
 caption (`crop_lines`). One home, so 06a's counts and 05c's and 06i's pictures cannot disagree. Native
 pixels only; nothing is resampled. Reads no study file.
 
+### `ls_scalebar.py`
+
+Shared module: the white scale bar 01l puts on the scene pictures (`scene_render.scale_bar`, on by default). The bar sits on a black strip ADDED below the picture, so no pixel is covered, and `remove` takes the strip off again exactly (its height is in `qc/scene_renders.csv` `scale_bar_px`, and 01l reads it from the file's own height too). Its length is the longest of 5 mm down to 1 µm that takes at most a fifth of the picture's width, from the picture's µm per pixel: the pixel size the CZI header states (00's `px_um`, else the header itself) times the block 01l averages. A CZI that states no pixel size gets no bar. Not used on the curation pictures (04o) or the Shotgun deck: those are in the reformatted frame, which is not the same scale in every direction. Reads no study file.
+
 ### `ls_parallel.py`
 
 Shared module, standard library only: `--workers N` and stop/resume for 01g, 04g and 04o. `worker_count` caps the request by the cores, the free RAM (each stage's per-worker budget plus 1 GB headroom) and the work left; 1 runs in the stage's own process. `run_shards` starts each worker as the same script with a hidden `--shard-file`; a worker stops when its stdin closes, so killing the parent or closing the app never leaves workers writing on their own. The journal (a `_resume` folder beside each stage's output) holds one atomic JSON file per finished item, keyed on its inputs' size and mtime (`key_of`), so a stopped run resumes where it stopped and an item whose inputs changed is redone. The app's Stop (`LS_STOP_FILE`), a `STOP` file in the output folder, or Ctrl+C finish the current item and fail the stage with `stopped_message`. A worker that crashes (a native access violation, 0xC0000005, in the CZI reader) is restarted on the items it had left, with the one it died on moved last and named in `LS_CRASHED_ITEMS` (`crashed_items`); 04o reads such a section again on one thread, through handles of its own with no tile cache, and if it crashes a second time draws it from the 01 overviews (render log `source` = `overview`) so curation is not held up. Redo the colour pictures to try the CZI again.
@@ -2540,6 +2544,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `01l_scene_renders.py` | `--source` | `DEFAULT_SOURCE` | scan: average the scan's own pixels (exact, the default). zeiss_preview: Zeiss's stored smaller copy, much faster, values differ slightly. Pictures only; nothing measured reads them (default from config scene_render.source: <DEFAULT_SOURCE>) Choices: ('scan', 'zeiss_preview'). |
 | `01l_scene_renders.py` | `--marker` | `None` | only the scans of this marker (default: every marker) Choices: MARKERS or None. |
 | `01l_scene_renders.py` | `--keep-background` | off | draw the whole scene rectangle, glass and pen ring included (default blanks everything outside the section, as the curator does) |
+| `01l_scene_renders.py` | `--scale-bar` | `DEFAULT_SCALE_BAR` | a white scale bar on a black strip below each picture, its length from the pixel size the CZI states (default from config scene_render.scale_bar: <DEFAULT_SCALE_BAR>). Switching it adds or removes the bar on pictures already drawn without reading the scans again |
 | `01l_scene_renders.py` | `--force` | off | redraw pictures that already exist (default skips them) |
 | `01l_scene_renders.py` | `--workers` | `DEFAULT_WORKERS` | CZIs drawn at once, while free RAM allows (default half the cores, at most 4: <DEFAULT_WORKERS> here) |
 | `01l_scene_renders.py` | `--limit` | `0` | stop after trying N scenes, drawn or not (0 = all) |
@@ -2739,6 +2744,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_reagent_report.py` | (none) |  |  |
 | `ls_reagent_screen.py` | (none) |  |  |
 | `ls_sampling.py` | (none) |  |  |
+| `ls_scalebar.py` | (none) |  |  |
 | `ls_segment.py` | (none) |  |  |
 | `ls_settings_io.py` | (none) |  |  |
 | `ls_sources.py` | (none) |  |  |
@@ -3477,6 +3483,9 @@ One row per scene picture drawn, with the settings it was drawn under so a rerun
 | `reader` | text |  | Which library decoded the pixels (always `pylibCZIrw`). |
 | `source` | text |  | `scan` (averaged from full resolution) or `zeiss_preview` (the stored pyramid copy). |
 | `background` | text |  | `blanked` outside the tissue outline, `kept`, or `no silhouette` when the overview had none. |
+| `czi_px_um` | number | µm | Pixel size the CZI header states (00's `px_um`), which the scale bar is measured from; blank when the file states none. |
+| `scale_bar_um` | number | µm | Length of the white scale bar on the strip below the picture; blank when there is no bar (`scene_render.scale_bar` off, or no pixel size in the CZI). |
+| `scale_bar_px` | integer | px | Height of the black strip the bar sits on, added below the picture (0 = none). `height` is the picture's own height without it. |
 
 #### `qc/scene_render_failures.csv`
 
@@ -4235,6 +4244,8 @@ One row per region outline or background disc, in the section's 256 frame. 05a c
 | `sec_poly` | text | px (256 frame) | An outline's vertices, `x y` pairs joined with `;`. |
 | `roi_n` | int |  | The region's number on the section. |
 | `landmarks_at_draw` | int |  | Landmark pairs when the outline was closed; blank for discs. |
+| `side` | text |  | `left` or `right` for one outline of a region the atlas draws on both sides of the plate (as the plate is shown in the curator); blank otherwise. |
+| `split_sides` | 0/1 |  | 1 when *Keep left and right separate* was ticked at export: 05a then measures the region as `<region>_left` / `<region>_right`. |
 
 #### `reformatted/roi_geometry_<marker>.csv`
 

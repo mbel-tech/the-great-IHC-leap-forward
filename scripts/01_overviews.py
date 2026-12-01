@@ -639,7 +639,8 @@ def export(scenes, fields, ranges, ceilings, zoom, limit, force):
         if not present(path, fname):
             failed += len(rows)
             record_failures(failures, fname, rows,
-                            f"CZI missing from {SOURCE_DIR} (drive unplugged, or still zipped?)")
+                            f"CZI missing from {SOURCE_DIR} (drive unplugged, or still "
+                            f"zipped? 00b --unpack extracts zipped slides)")
             continue
 
         marker = rows[0]["marker_channel"]

@@ -193,7 +193,7 @@ one row per file, one row per scanned section.
 This step can read the headers of CZI files still inside their transfer zips. **No step after it
 can:** every step that reads pixels, from the overviews (01) on, reads extracted CZI files in the
 source folder. A study whose slides arrived as zips must have them extracted before stage 01, and
-00b checks that extraction.
+00b checks that extraction (its `--unpack` option does the extracting).
 
 In a multiplex study the table of channels can rename a marker (the scan's AF568 called pERK). The
 manifest records each scene's marker under the study's name, not the scan's, because every later
@@ -264,6 +264,16 @@ directory, so a file that was truncated or half-written is caught here rather th
 later. It verifies the contents, not just the size, and remembers each file's checksum so a re-run is
 quick (`--size-only` checks sizes alone). A study with no archives has nothing to check here; the
 CZI self-test's `--deep` option checks those files instead.
+
+The source folder can hold extracted CZI files, zips of them, or a mix of both; a zip may be
+compressed or not, and its slides may sit inside a folder. With `--unpack` ("Unpack zipped slides" in
+the app) this step extracts every slide that exists only inside a zip into the source folder, checking
+each byte against the archive as it goes. It first checks that the drive has room for all of them, and
+writes nothing if it does not. A slide is written under a temporary name and renamed only once
+complete, so a stopped run never leaves a half-written file behind. A file that is already in the folder
+is never overwritten, even if it fails the check; it is reported instead. Unpacking is off by default
+because it can write hundreds of gigabytes; without it, the step says how many slides are still zipped
+and how much room there is.
 
 ## 00d  CZI self-test {#stage-czi_selftest}
 

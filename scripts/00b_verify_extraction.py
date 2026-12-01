@@ -14,7 +14,18 @@ modification time: a file is read once, and again only when it changes.
 A study of loose CZIs (no zips in source_dir) has nothing to check against:
 the run says so plainly. 00d --deep checks such files by decoding every tile.
 
+source_dir may hold loose CZIs, zips of CZIs (members may sit in a folder
+inside the zip, STORED or compressed), or both. Every pixel stage reads loose
+files only, so a slide still inside a zip shows here as missing. --unpack
+extracts each such slide into source_dir under its own name: written under a
+temporary name, its CRC checked as it is read, then renamed into place, and
+only after checking there is room for all of them. A loose file already there
+is never overwritten, whatever it holds - it is reported instead. Unpacking is
+never implicit: it writes as many GB as the zips hold, and the run without it
+says how many and how much room there is.
+
 Run:  python 00b_verify_extraction.py              # size + cached CRC
+      python 00b_verify_extraction.py --unpack     # extract zipped slides first
       python 00b_verify_extraction.py --size-only  # quick, size alone
       python 00b_verify_extraction.py --watch      # poll until extraction ends
 """
@@ -24,6 +35,7 @@ import glob
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import time
 import zipfile
@@ -147,6 +159,7 @@ def zip_inventory(problems=None):
                     "size": info.file_size,
                     "crc": info.CRC,
                     "zip": os.path.basename(zpath),
+                    "member": info.filename,
                     "compress_type": info.compress_type,
                 },
             )
@@ -172,6 +185,12 @@ def file_crc(path):
 
 
 CRC_CACHE_NAME = "extraction_crc_cache.json"
+
+# A slide being unpacked is written under this suffix, which the *.czi globs
+# every stage lists source_dir with do not match, and renamed only once whole.
+UNPACK_SUFFIX = ".unpacking"
+# Room left on the drive after unpacking, so the drive is never filled to 0.
+UNPACK_HEADROOM = 2 * 1024 ** 3
 
 
 class CrcCache:
@@ -211,6 +230,118 @@ class CrcCache:
         with IO.atomic_save(self.path) as tmp:
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(self.data, fh, sort_keys=True)
+
+
+def still_zipped(inventory):
+    """{name: meta} for every slide in the archives with no loose file yet."""
+    return {n: m for n, m in inventory.items()
+            if not os.path.exists(os.path.join(SOURCE_DIR, n))}
+
+
+def unpack_one(name, meta, cache=None):
+    """Extract one zipped slide to SOURCE_DIR/<name>. Returns its CRC.
+
+    Written to <name>.unpacking and renamed only when every byte is in and the
+    CRC matches the archive's, so a stopped or failed unpack never leaves a
+    file a stage would read. Self-contained, so a redo after a dropped drive
+    starts the file over. A loose file already there is left alone (None).
+    """
+    path = os.path.join(SOURCE_DIR, name)
+    if os.path.exists(path):
+        return None
+    tmp = path + UNPACK_SUFFIX
+    crc = size = 0
+    try:
+        with zipfile.ZipFile(os.path.join(SOURCE_DIR, meta["zip"])) as zf, \
+                zf.open(meta["member"]) as src, open(tmp, "wb") as dst:
+            while True:
+                chunk = src.read(CRC_CHUNK)
+                if not chunk:
+                    break
+                crc = zlib.crc32(chunk, crc)
+                size += len(chunk)
+                dst.write(chunk)
+            dst.flush()
+            os.fsync(dst.fileno())
+        crc &= 0xFFFFFFFF
+        # zipfile already raises on a CRC mismatch at the end of the member;
+        # checked again here against the inventory, which is what 00b reports.
+        if size != meta["size"] or crc != meta["crc"]:
+            raise OSError(f"unpacked {size} bytes with CRC {crc:08x}, the archive "
+                          f"lists {meta['size']} bytes with CRC {meta['crc']:08x}")
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    if cache is not None:
+        # The bytes were just read and checked: the content check need not
+        # read them again.
+        st = os.stat(path)
+        cache.data[name] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "crc": crc}
+        cache.save()
+    return crc
+
+
+def unpack(inventory, cache, problems):
+    """Extract every zipped slide that has no loose file yet. Returns the count.
+
+    Nothing is written unless there is room for all of them plus
+    UNPACK_HEADROOM on the drive. A member that fails (damaged in the archive,
+    drive full) is a problem of this run, and the others still unpack.
+    """
+    for stale in glob.glob(os.path.join(SOURCE_DIR, "*" + UNPACK_SUFFIX)):
+        try:
+            os.remove(stale)
+            print(f"  removed an unfinished unpack: {os.path.basename(stale)}")
+        except OSError as exc:
+            problems.append(f"cannot remove unfinished unpack {stale}: {exc}")
+    todo = still_zipped(inventory)
+    if not todo:
+        print("  every zipped slide is already unpacked")
+        return 0
+    need = sum(m["size"] for m in todo.values())
+    free = shutil.disk_usage(SOURCE_DIR).free
+    if need + UNPACK_HEADROOM > free:
+        problems.append(
+            f"not unpacked: {len(todo)} slide(s) need {need / 1e9:.1f} GB plus "
+            f"{UNPACK_HEADROOM / 1e9:.0f} GB headroom, and {SOURCE_DIR} has "
+            f"{free / 1e9:.1f} GB free. Nothing was written.")
+        return 0
+    print(f"  unpacking {len(todo)} slide(s), {need / 1e9:.1f} GB, "
+          f"into {SOURCE_DIR} ({free / 1e9:.1f} GB free)")
+    done = 0
+    for i, (name, meta) in enumerate(sorted(todo.items()), 1):
+        t0 = time.time()
+        try:
+            per_file(lambda name=name, meta=meta: unpack_one(name, meta, cache),
+                     label=name)
+        except (zipfile.BadZipFile, OSError, KeyError) as exc:
+            print(f"  !! {name}: not unpacked: {exc}")
+            problems.append(f"{name} from {meta['zip']} not unpacked: {exc}")
+            continue
+        done += 1
+        print(f"  [{i}/{len(todo)}] {name}  {meta['size'] / 1e9:.1f} GB  "
+              f"{time.time() - t0:.0f}s", flush=True)
+    return done
+
+
+def zipped_hint(inventory):
+    """One line saying how many slides are still zipped and how to unpack them."""
+    todo = still_zipped(inventory)
+    if not todo:
+        return None
+    need = sum(m["size"] for m in todo.values())
+    try:
+        free = f"{shutil.disk_usage(SOURCE_DIR).free / 1e9:.1f} GB free"
+    except OSError:
+        free = "free space unknown"
+    return (f"{len(todo)} slide(s), {need / 1e9:.1f} GB, are still inside zips "
+            f"({free} in {SOURCE_DIR}). Every later step reads unpacked CZIs: "
+            f"run this step with --unpack (in the app: 'Unpack zipped slides') "
+            f"to extract them.")
 
 
 def check_one(name, meta, do_crc=False, cache=None):
@@ -321,6 +452,12 @@ def verdict(counts, problems):
 def main():
     do_crc = "--size-only" not in sys.argv
     watch = "--watch" in sys.argv
+    do_unpack = "--unpack" in sys.argv
+    if do_unpack and watch:
+        # --watch is for an extraction running elsewhere; writing the same
+        # files from here would race it.
+        print("  !! --unpack is ignored with --watch: an extraction is running elsewhere")
+        do_unpack = False
     cache = CrcCache(os.path.join(QC_DIR, CRC_CACHE_NAME)) if do_crc else None
 
     print(f"Reading zip central directories in {SOURCE_DIR} ...")
@@ -339,6 +476,8 @@ def main():
         cached = sum(1 for n in inventory if n in cache.data)
         print(f"  content check on: each file is read once and remembered "
               f"({cached} already in {CRC_CACHE_NAME})")
+    if inventory and do_unpack:
+        unpack(inventory, cache, problems)
 
     while True:
         rows = check(inventory, do_crc, cache)
@@ -356,6 +495,9 @@ def main():
 
     for line in problems:
         print(f"  !! {line}")
+    hint = zipped_hint(inventory) if not watch else None
+    if hint:
+        print(f"  {hint}")
     # No archives is not a failure: a study of loose CZIs has nothing to check
     # against, and the empty table says exactly that.
     reason = verdict(counts, problems)

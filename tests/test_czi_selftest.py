@@ -480,6 +480,9 @@ with _tf.TemporaryDirectory() as _tmp:
     chk("DeepCache: miss before put", cache.get(_f), None)
     cache.put(_f, {"subblocks": 3, "bad": []})
     chk("DeepCache: reloaded hit", ST.DeepCache(cache.path).get(_f)["subblocks"], 3)
+    _old = ST.DeepCache(cache.path)
+    _old.data[os.path.basename(_f)]["v"] = ST.DEEP_VERSION - 1
+    chk("DeepCache: an entry from an older check is a miss", _old.get(_f), None)
     _st = os.stat(_f)
     os.utime(_f, ns=(_st.st_atime_ns, _st.st_mtime_ns + 2_000_000_000))
     chk("DeepCache: a changed file is a miss", ST.DeepCache(cache.path).get(_f), None)

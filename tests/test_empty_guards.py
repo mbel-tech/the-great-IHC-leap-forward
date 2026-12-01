@@ -163,11 +163,13 @@ def call_main(mod, argv):
 tmp = tempfile.mkdtemp(prefix="guards2_")
 try:
     # 00b: a corrupt, a missing and an unreadable archive each fail the run.
+    # --no-unpack: these check what verify reports; unpacking (on by
+    # default) would extract the missing members. test_verify_unpack covers it.
     V = load("v2", "00b_verify_extraction.py")
     src = os.path.join(tmp, "slides")
     os.makedirs(src)
     V.SOURCE_DIR, V.QC_DIR = src, os.path.join(tmp, "qc")
-    rc, out = call_main(V, ["00b"])
+    rc, out = call_main(V, ["00b", "--no-unpack"])
     chk("00b with no archives has nothing to verify: 0", rc, 0)
     with zipfile.ZipFile(os.path.join(src, "batch.zip"), "w") as z:
         z.writestr("A_1a.czi", b"12345")
@@ -176,7 +178,7 @@ try:
         fh.write(b"1234567")                       # larger than recorded: corrupt
     with open(os.path.join(src, "broken.zip"), "wb") as fh:
         fh.write(b"not a zip")
-    rc, out = call_main(V, ["00b"])
+    rc, out = call_main(V, ["00b", "--no-unpack"])
     chk("00b with a corrupt, a missing and a bad archive returns 1", rc, 1)
     chk("...counting each in its last line",
         all(w in last_line(out) for w in ("1 size mismatch", "1 missing",
@@ -186,7 +188,7 @@ try:
     with open(os.path.join(src, "A_1b.czi"), "wb") as fh:
         fh.write(b"12345")
     os.remove(os.path.join(src, "broken.zip"))
-    rc, out = call_main(V, ["00b"])
+    rc, out = call_main(V, ["00b", "--no-unpack"])
     chk("00b with every CZI matching returns 0", rc, 0)
 
     # A source_files subset: the rest of the folder is not this study's, so a
@@ -196,24 +198,24 @@ try:
         z.writestr("B_2a.czi", b"never extracted")
     with open(os.path.join(src, "broken.zip"), "wb") as fh:
         fh.write(b"not a zip")
-    rc, out = call_main(V, ["00b"])
+    rc, out = call_main(V, ["00b", "--no-unpack"])
     chk("00b over the whole folder fails on them", rc, 1)
     saved_only = V.CONFIG.get("source_files")
     try:
         V.CONFIG["source_files"] = ["A_1a.czi", "A_1b.czi"]
-        rc, out = call_main(V, ["00b"])
+        rc, out = call_main(V, ["00b", "--no-unpack"])
         chk("00b with source_files naming members checks only those: 0", rc, 0)
         V.CONFIG["source_files"] = ["batch.zip"]
-        rc, out = call_main(V, ["00b"])
+        rc, out = call_main(V, ["00b", "--no-unpack"])
         chk("...naming the zip takes all of it: 0", rc, 0)
         V.CONFIG["source_files"] = ["other.zip"]
-        rc, out = call_main(V, ["00b"])
+        rc, out = call_main(V, ["00b", "--no-unpack"])
         chk("...and a named zip's unextracted member still fails", rc, 1)
         # A named CZI whose only zip will not open used to be skipped
         # silently: the broken archive was nobody's by name, so the CZI was
         # never looked for and the run passed. 00 fails on it; so must 00b.
         V.CONFIG["source_files"] = ["A_1a.czi", "C_3a.czi"]
-        rc, out = call_main(V, ["00b"])
+        rc, out = call_main(V, ["00b", "--no-unpack"])
         chk("...a named CZI found nowhere, its zip unreadable, fails",
             (rc, "C_3a.czi" in out, "broken.zip" in out), (1, True, True))
     finally:

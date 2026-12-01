@@ -37,7 +37,7 @@ GUIDE = os.path.join(HERE, "guides", "technical-guide.md")
 REGISTRY = os.path.join(HERE, "guides", "file_formats.json")
 
 KEYS = ("stages", "options", "files")
-SYS_ARGV_FLAG = re.compile(r"""["'](--[a-z0-9-]+)["']\s+in\s+sys\.argv""")
+SYS_ARGV_FLAG = re.compile(r"""["'](--[a-z0-9-]+)["']\s+(?:not\s+)?in\s+sys\.argv""")
 
 
 def cell(text):

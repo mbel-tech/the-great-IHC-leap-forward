@@ -402,6 +402,99 @@ else:
     print("note  pylibCZIrw absent, in-process gate check skipped")
 
 
+# --- deep check: every tile is decoded; a tile that raises is the finding ----
+
+class _Coord:
+    def __init__(self, dims):
+        self._d = dims
+
+    def to_dict(self):
+        return self._d
+
+
+class _DeepInfo:
+    def __init__(self, x, y, w, h, pw, dims):
+        self.logicalRect = _Rect(x, y, w, h)
+        self.physicalSize = _Size(pw)
+        self.coordinate = _Coord(dims)
+
+
+class _DeepCzi:
+    def __init__(self, infos, bad_rois=()):
+        self._infos, self._bad, self.reads = infos, set(bad_rois), []
+
+    def enumerate_subblocks(self, cb):
+        for idx, info in enumerate(self._infos):
+            if not cb(idx, info):
+                break
+
+    def read(self, roi, plane, zoom):
+        self.reads.append((roi, dict(plane), zoom))
+        if roi in self._bad:
+            raise RuntimeError("COM-ERROR 0x88982F48")
+
+
+chk("plane: C/Z/T kept", ST._plane_of(_Coord({"C": 1, "Z": 0, "M": 3})), {"C": 1, "Z": 0})
+chk("plane: (valid, value) tuples unpacked", ST._plane_of(_Coord({"C": (True, 1)})), {"C": 1})
+chk("plane: invalid tuple dropped, C defaults to 0",
+    ST._plane_of(_Coord({"C": (False, 5)})), {"C": 0})
+chk("plane: odd coordinate reads as C0", ST._plane_of(object()), {"C": 0})
+
+dc = _DeepCzi([_DeepInfo(0, 0, 100, 100, 100, {"C": 0}),
+               _DeepInfo(100, 0, 100, 100, 100, {"C": 1}),
+               _DeepInfo(0, 0, 400, 400, 100, {"C": 1})],      # a 4x pyramid tile
+              bad_rois={(150, 50, 1, 1)})
+res = ST.deep_check(dc)
+chk("deep: every subblock is read", len(dc.reads), 3)
+chk("deep: subblock count", res["subblocks"], 3)
+chk("deep: one damaged tile found", len(res["bad"]), 1)
+chk("deep: the finding names subblock and channel", res["bad"][0].startswith("subblock 1 C1"), True)
+chk("deep: pyramid tile read at its own zoom", dc.reads[2][2], 0.25)
+chk("deep: pyramid tile read in its own channel", dc.reads[2][1], {"C": 1})
+chk("deep: a clean file has no findings",
+    ST.deep_check(_DeepCzi([_DeepInfo(0, 0, 10, 10, 10, {"C": 0})]))["bad"], [])
+
+r = ST.apply_deep(_row(file="a.czi"), res)
+chk("apply_deep: damaged tiles are a violation", r["violations"], "damaged_tiles")
+chk("apply_deep: count recorded", r["deep_bad_subblocks"], 1)
+_, code = ST.summarise([r])
+chk("damaged tiles -> exit 2", code, 2)
+r = ST.apply_deep(_row(file="a.czi", violations="origin_drift"),
+                  {"subblocks": 30, "bad": [f"subblock {i}" for i in range(15)]})
+chk("apply_deep: appended to existing violations", r["violations"], "origin_drift;damaged_tiles")
+chk("apply_deep: detail capped", r["deep_detail"].endswith("... and 5 more"), True)
+r = ST.apply_deep(_row(file="a.czi"), {"subblocks": 3, "bad": []})
+chk("apply_deep: clean file not a violation", r["violations"], "")
+_, code = ST.summarise([r])
+chk("clean deep check -> exit 0", code, 0)
+
+import tempfile as _tf
+import time as _time
+with _tf.TemporaryDirectory() as _tmp:
+    _f = os.path.join(_tmp, "x.czi")
+    with open(_f, "wb") as _fh:
+        _fh.write(b"abc")
+    cache = ST.DeepCache(os.path.join(_tmp, "qc", "deep.json"))
+    chk("DeepCache: miss before put", cache.get(_f), None)
+    cache.put(_f, {"subblocks": 3, "bad": []})
+    chk("DeepCache: reloaded hit", ST.DeepCache(cache.path).get(_f)["subblocks"], 3)
+    _st = os.stat(_f)
+    os.utime(_f, ns=(_st.st_atime_ns, _st.st_mtime_ns + 2_000_000_000))
+    chk("DeepCache: a changed file is a miss", ST.DeepCache(cache.path).get(_f), None)
+    with open(cache.path, "w", encoding="utf-8") as _fh:
+        _fh.write("not json")
+    chk("DeepCache: corrupt cache reads as empty", ST.DeepCache(cache.path).data, {})
+    # deep_result uses the cache and never opens the file on a hit.
+    cache = ST.DeepCache(os.path.join(_tmp, "qc", "deep2.json"))
+    cache.put(_f, {"subblocks": 7, "bad": ["x"]})
+
+    class _NoOpen:
+        def open_czi(self, path):
+            raise AssertionError("opened on a cache hit")
+    chk("deep_result: cache hit skips decoding",
+        ST.deep_result(_f, _NoOpen(), cache)["subblocks"], 7)
+
+
 # --- dataset checks skip when the images are not present --------------------
 if not os.path.isdir(ST.SOURCE_DIR):
     print(f"note  source dir absent, dataset checks skipped ({ST.SOURCE_DIR})")

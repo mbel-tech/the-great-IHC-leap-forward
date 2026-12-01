@@ -327,8 +327,10 @@ STAGES = [
           script="00b_verify_extraction.py",
           outputs=["qc/extraction_status.csv"],
           needs=["manifest"],
-          blurb="Checks extracted CZIs against the zip central directories. "
-                "--crc checks content rather than size alone."),
+          blurb="Checks extracted CZIs against the zip central directories: size "
+                "and content (CRC, each file read once and remembered). "
+                "--size-only skips the content check. With no zips there is "
+                "nothing to check against; 00d --deep checks loose CZIs."),
 
     Stage("czi_selftest", "00d  CZI self-test", "Ingest and QC",
           script="00d_czi_selftest.py", reader="pylibCZIrw",

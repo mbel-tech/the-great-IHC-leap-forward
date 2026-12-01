@@ -1,7 +1,9 @@
 """Run a stage's per-section work in several worker processes, and resume it.
 
-Used by 04o, 01g and 04g behind `--workers N`. N = 1 runs exactly as before,
-in this process.
+Used by 04o, 01g and 04g behind `--workers N`. N = 1 runs in one child
+process where a separate interpreter exists (`isolate_single`), so a native
+crash in a compiled reader costs one item, not the stage; in this process
+otherwise, exactly as before.
 
 Why processes launched by hand rather than `multiprocessing`: the app runs
 every stage in-process, loaded by file path on a worker thread (app/runner.py).
@@ -400,13 +402,51 @@ def balance(groups, n):
     return [s for s in shards if s]
 
 
+#: How often one item may take its worker down before it is given up on.
+CRASHES_PER_ITEM = 2
+#: How many times one worker slot is restarted in all, whatever crashed it -
+#: a stage that crashes on every item is broken, not unlucky.
+RESTARTS_PER_WORKER = 5
+
+
+def isolate_single():
+    """True when a 1-worker run can still go to a child process.
+
+    A native crash (an access violation inside a compiled reader, say) kills
+    the process it happens in. In a child, the parent sees it, restarts the
+    work after the item that crashed and carries on; in this process, the
+    whole stage dies. False in a frozen build (no separate interpreter) or with
+    env LS_IN_PROCESS=1, and then 1 worker runs in this process as before.
+    """
+    if os.environ.get("LS_IN_PROCESS") == "1":
+        return False
+    return python_exe() is not None
+
+
+def exit_text(code):
+    """A worker's exit code as people meet it: Windows crash codes in hex."""
+    if code is None:
+        return "?"
+    if code < 0 or code > 255:
+        return f"0x{code & 0xFFFFFFFF:08X}"
+    return str(code)
+
+
 def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None,
-               what="sections"):
+               what="sections", on_crash=None):
     """Run `script argv --shard-file <k>` for each shard and wait for them all.
 
     Returns True if a stop was requested (STOP file or Ctrl+C), else False.
     Worker output is relayed line by line; their `@@done` lines drive the
     progress bar.
+
+    A worker that dies (any exit but 0 and 3: a native crash, a kill) is
+    started again on the items of its shard it had not reported done. The
+    first of those is the one it died on: an item that takes its worker down
+    CRASHES_PER_ITEM times is given up on - `on_crash(uid, why)` records it as
+    the stage's failure for that item, and the rest of the shard carries on
+    without it. A slot restarted RESTARTS_PER_WORKER times is left, its
+    remaining items unbuilt; the stage reports them as missing.
     """
     exe = python_exe()
     env = dict(os.environ)
@@ -417,41 +457,99 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     total = total if total is not None else done_before + sum(len(s) for s in shards)
     lines = queue.Queue()
-    procs = []
-    for k, uids in enumerate(shards):
-        f = journal.write_shard(k, uids)
+    slots = {}
+
+    def start(k, uids):
+        s = slots.setdefault(k, {"done": set(), "crashes": {}, "restarts": -1, "gen": -1})
+        s["restarts"] += 1
+        s["gen"] += 1
+        s["todo"] = list(uids)
+        name = k if s["gen"] == 0 else f"{k}r{s['gen']}"
+        f = journal.write_shard(name, uids)
         p = subprocess.Popen([exe, script, *argv, SHARD_FLAG, f],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=env, creationflags=flags,
                              cwd=os.path.dirname(os.path.abspath(script)))
-        procs.append(p)
+        s["proc"] = p
 
-        def pump(p=p, k=k):
+        def pump(p=p, k=k, gen=s["gen"]):
             for raw in iter(p.stdout.readline, b""):
-                lines.put((k, raw.decode("utf-8", errors="replace").rstrip("\r\n")))
-            lines.put((k, None))
+                lines.put((k, gen, raw.decode("utf-8", errors="replace").rstrip("\r\n")))
+            lines.put((k, gen, None))
 
         threading.Thread(target=pump, daemon=True).start()
-    print(f"  {len(procs)} workers on {sum(len(s) for s in shards)} {what}")
 
-    done, open_pipes, stopping, peaks = done_before, len(procs), False, []
+    for k, uids in enumerate(shards):
+        start(k, uids)
+    n = len(slots)
+    print(f"  {n} worker process{'es' if n != 1 else ''} on "
+          f"{sum(len(s) for s in shards)} {what}")
+
+    done, live, stopping, peaks, gave_up = done_before, len(slots), False, [], []
 
     def ask_stop():
-        for p in procs:
+        for s in slots.values():
             try:
-                p.stdin.close()
+                s["proc"].stdin.close()
             except OSError:
                 pass
 
-    while open_pipes:
+    def wait(p):
+        while True:
+            try:
+                return p.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                continue
+            except KeyboardInterrupt:
+                continue
+
+    def ended(k):
+        """Slot k's process has closed its output: done, or restarted."""
+        nonlocal done
+        s = slots[k]
+        code = wait(s["proc"])
+        if code in (0, 3) or stopping:
+            return False
+        left = [u for u in s["todo"] if u not in s["done"]]
+        if not left:
+            # Everything reported done; it died on the way out. Nothing lost.
+            print(f"  [w{k}] exited with {exit_text(code)} after finishing its items")
+            return False
+        culprit = left[0]
+        n_hit = s["crashes"][culprit] = s["crashes"].get(culprit, 0) + 1
+        print(f"  !! worker {k} crashed (exit {exit_text(code)}) on {culprit}"
+              f" - crash {n_hit} of {CRASHES_PER_ITEM} allowed for it")
+        if n_hit >= CRASHES_PER_ITEM:
+            why = (f"its worker crashed {n_hit} times on it (exit {exit_text(code)}); "
+                   f"given up so the rest could be built")
+            print(f"  !! giving up on {culprit}: {why}")
+            if on_crash is not None:
+                on_crash(culprit, why)
+            left = left[1:]
+            done += 1
+            PG.report(done, total, what)
+        if not left:
+            return False
+        if s["restarts"] >= RESTARTS_PER_WORKER:
+            print(f"  !! worker {k} crashed {s['restarts'] + 1} times: not restarted; "
+                  f"its {len(left)} remaining {what} are left unbuilt")
+            gave_up.append((k, code))
+            return False
+        print(f"  restarting worker {k} on its {len(left)} remaining {what}")
+        start(k, left)
+        return True
+
+    while live:
         try:
             try:
-                k, line = lines.get(timeout=0.5)
+                k, gen, line = lines.get(timeout=0.5)
             except queue.Empty:
-                k, line = None, ""
+                k, gen, line = None, None, ""
             if k is not None and line is None:
-                open_pipes -= 1
+                if gen == slots[k]["gen"] and not ended(k):
+                    live -= 1
             elif line.startswith(DONE_MARK):
+                slots[k]["done"].add(line[len(DONE_MARK):].strip())
                 done += 1
                 PG.report(done, total, what)
             elif line.startswith(PEAK_MARK):
@@ -469,20 +567,11 @@ def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None
                 print("\n  stopping: workers finish their current item and stop")
                 stopping = True
                 ask_stop()
-    for p in procs:
-        while True:
-            try:
-                p.wait(timeout=1.0)
-                break
-            except subprocess.TimeoutExpired:
-                continue
-            except KeyboardInterrupt:
-                continue
     if not stopping:
         ask_stop()
     if peaks:
         print(f"  worker peak memory {max(peaks) / 1e9:.2f} GB")
-    bad = [p.returncode for p in procs if p.returncode not in (0, 3)]
-    if bad:
-        print(f"  !! {len(bad)} worker(s) failed (exit {bad})")
+    if gave_up:
+        print(f"  !! {len(gave_up)} worker(s) failed "
+              f"(exit {[exit_text(c) for _, c in gave_up]})")
     return stopping

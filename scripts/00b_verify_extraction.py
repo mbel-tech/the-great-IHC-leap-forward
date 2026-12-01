@@ -4,12 +4,30 @@ The transfer zips are STORED, so every member's uncompressed size and CRC are
 already recorded in the central directory and can be checked without reading a
 single byte of the archives.
 
-Size checking is the default and is nearly free. --crc additionally verifies
-content, which means reading every extracted file end to end (~420 GB), so it
-is opt-in.
+Content (CRC) checking is the default. A size check alone passed a CZI whose
+bytes were damaged in extraction, and a pixel stage then crashed reading it.
+Reading every extracted file end to end is slow (~420 GB), so each file's CRC
+is remembered in qc/extraction_crc_cache.json against its size and
+modification time: a file is read once, and again only when it changes.
+--size-only skips the content check; --crc is still accepted (the default).
 
-Run:  python 00b_verify_extraction.py
-      python 00b_verify_extraction.py --crc        # slow, full content check
+A study of loose CZIs (no zips in source_dir) has nothing to check against:
+the run says so plainly. 00d --deep checks such files by decoding every tile.
+
+source_dir may hold loose CZIs, zips of CZIs (members may sit in a folder
+inside the zip, STORED or compressed), or both. Every pixel stage reads loose
+files only, so each slide that is only inside a zip is extracted into
+source_dir under its own name: written under a temporary name, its CRC
+checked as it is read, then renamed into place, and only after checking there
+is room for all of them. A loose file already there is never overwritten,
+whatever it holds - it is reported instead. --no-unpack leaves the zips as
+they are and only says how many slides are still zipped and how much room
+there is; --watch never unpacks (an extraction is running elsewhere).
+--unpack is still accepted and changes nothing.
+
+Run:  python 00b_verify_extraction.py              # unpack zipped slides, size + cached CRC
+      python 00b_verify_extraction.py --no-unpack  # leave zipped slides zipped
+      python 00b_verify_extraction.py --size-only  # quick, size alone
       python 00b_verify_extraction.py --watch      # poll until extraction ends
 """
 
@@ -18,6 +36,7 @@ import glob
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import time
 import zipfile
@@ -94,6 +113,7 @@ def zip_inventory(problems=None):
     problems = problems if problems is not None else []
     only = SRC.named(CONFIG.get("source_files"))
     inventory = {}
+    folded = {}         # casefolded name -> the name first seen
     # A named CZI extracted loose is found; 00b only checks zip members, and a
     # loose file with no archive has nothing to be checked against.
     # The folder listed as one unit: a drive that has dropped lists as empty,
@@ -130,10 +150,18 @@ def zip_inventory(problems=None):
             if not SRC.takes_member(info.filename, whole, only):
                 continue
             found.add(name)
-            if name in inventory and inventory[name]["size"] != info.file_size:
+            if name in inventory and (inventory[name]["size"] != info.file_size
+                                      or inventory[name]["crc"] != info.CRC):
                 print(f"  !! {name} differs between archives - keeping first")
                 problems.append(f"{name} differs between {inventory[name]['zip']} "
                                 f"and {os.path.basename(zpath)}")
+                continue
+            twin = folded.setdefault(name.casefold(), name)
+            if twin != name:
+                # One file on Windows: unpacked, one would be written and the
+                # other reported damaged for ever.
+                problems.append(f"{name} ({os.path.basename(zpath)}) and {twin} "
+                                f"differ only in case: rename one")
                 continue
             inventory.setdefault(
                 name,
@@ -141,6 +169,7 @@ def zip_inventory(problems=None):
                     "size": info.file_size,
                     "crc": info.CRC,
                     "zip": os.path.basename(zpath),
+                    "member": info.filename,
                     "compress_type": info.compress_type,
                 },
             )
@@ -165,9 +194,188 @@ def file_crc(path):
     return crc & 0xFFFFFFFF
 
 
-def check_one(name, meta, do_crc=False):
+CRC_CACHE_NAME = "extraction_crc_cache.json"
+
+# A slide being unpacked is written under this suffix, which the *.czi globs
+# every stage lists source_dir with do not match, and renamed only once whole.
+UNPACK_SUFFIX = ".unpacking"
+# Room left on the drive after unpacking, so the drive is never filled to 0.
+UNPACK_HEADROOM = 2 * 1024 ** 3
+# What reading a damaged or unsupported zip member raises. Not Exception: a
+# stop (ls_drive.Stopped) must pass through.
+UNPACK_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError,
+                 RuntimeError, OSError, KeyError)
+
+
+class CrcCache:
+    """name -> {size, mtime_ns, crc}: each file's own CRC as last computed.
+
+    The file's CRC is kept, not the verdict, so a file is compared afresh with
+    whatever archive lists it. An entry counts only while the file's size and
+    modification time are unchanged, in the same folder; a file rewritten
+    (re-extracted) is read again. A remembered CRC that fails its archive is
+    read again too before the file is called damaged (`fresh`): extracting
+    or copying anew often keeps the size and date. Saved after every file
+    read, so a stopped run keeps what it did.
+    """
+
+    def __init__(self, path):
+        self.path = path
+        try:
+            with open(path, encoding="utf-8") as fh:
+                self.data = json.load(fh)
+            if not isinstance(self.data, dict):
+                self.data = {}
+        except (OSError, ValueError):
+            self.data = {}
+
+    def crc(self, path, name, fresh=False):
+        st = os.stat(path)
+        folder = os.path.dirname(os.path.abspath(path))
+        e = self.data.get(name)
+        # Entries from before "dir" was kept count for any folder.
+        if (not fresh and isinstance(e, dict) and e.get("size") == st.st_size
+                and e.get("mtime_ns") == st.st_mtime_ns and "crc" in e
+                and e.get("dir", folder) == folder):
+            return e["crc"]
+        value = file_crc(path)
+        self.data[name] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns,
+                           "crc": value, "dir": folder}
+        self.save()
+        return value
+
+    def save(self):
+        if not self.path:
+            return
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with IO.atomic_save(self.path) as tmp:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.data, fh, sort_keys=True)
+
+
+def still_zipped(inventory):
+    """{name: meta} for every slide in the archives with no loose file yet."""
+    return {n: m for n, m in inventory.items()
+            if not os.path.exists(os.path.join(SOURCE_DIR, n))}
+
+
+def unpack_one(name, meta):
+    """Extract one zipped slide to SOURCE_DIR/<name>. Returns its CRC.
+
+    Written to <name>.unpacking and renamed only when every byte is in and the
+    CRC matches the archive's, so a stopped or failed unpack never leaves a
+    file a stage would read. A loose file already there is left alone (None),
+    so a redo after a drop that came after the rename does nothing - and the
+    content check that follows reads the file written, from disk.
+    """
+    path = os.path.join(SOURCE_DIR, name)
+    if os.path.exists(path):
+        return None
+    tmp = path + UNPACK_SUFFIX
+    crc = size = 0
+    try:
+        with zipfile.ZipFile(os.path.join(SOURCE_DIR, meta["zip"])) as zf, \
+                zf.open(meta["member"]) as src, open(tmp, "wb") as dst:
+            while True:
+                chunk = src.read(CRC_CHUNK)
+                if not chunk:
+                    break
+                crc = zlib.crc32(chunk, crc)
+                size += len(chunk)
+                dst.write(chunk)
+            dst.flush()
+            os.fsync(dst.fileno())
+        crc &= 0xFFFFFFFF
+        # zipfile already raises on a CRC mismatch at the end of the member;
+        # checked again here against the inventory, which is what 00b reports.
+        if size != meta["size"] or crc != meta["crc"]:
+            raise OSError(f"unpacked {size} bytes with CRC {crc:08x}, the archive "
+                          f"lists {meta['size']} bytes with CRC {meta['crc']:08x}")
+        def swap():
+            if os.path.exists(path):
+                raise FileExistsError(f"{path} appeared while unpacking; left as it is")
+            os.replace(tmp, path)
+        # Retried: an antivirus scan of the fresh file can hold it a moment.
+        IO.retry(swap, path, 5, what="rename into")
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    return crc
+
+
+def unpack(inventory, problems):
+    """Extract every zipped slide that has no loose file yet. Returns the count.
+
+    Nothing is written unless there is room for all of them plus
+    UNPACK_HEADROOM on the drive. A member that fails (damaged in the archive,
+    drive full) is a problem of this run, and the others still unpack.
+    """
+    for stale in glob.glob(os.path.join(SOURCE_DIR, "*" + UNPACK_SUFFIX)):
+        try:
+            os.remove(stale)
+            print(f"  removed an unfinished unpack: {os.path.basename(stale)}")
+        except OSError as exc:
+            problems.append(f"cannot remove unfinished unpack {stale}: {exc}")
+    todo = still_zipped(inventory)
+    if not todo:
+        print("  every zipped slide is already unpacked")
+        return 0
+    need = sum(m["size"] for m in todo.values())
+    try:
+        free = shutil.disk_usage(SOURCE_DIR).free
+    except OSError as exc:
+        problems.append(f"not unpacked: cannot read the free space of {SOURCE_DIR} "
+                        f"({exc}). Nothing was written.")
+        return 0
+    if need + UNPACK_HEADROOM > free:
+        problems.append(
+            f"not unpacked: {len(todo)} slide(s) need {need / 1e9:.1f} GB plus "
+            f"{UNPACK_HEADROOM / 1e9:.0f} GB headroom, and {SOURCE_DIR} has "
+            f"{free / 1e9:.1f} GB free. Nothing was written.")
+        return 0
+    print(f"  unpacking {len(todo)} slide(s), {need / 1e9:.1f} GB, "
+          f"into {SOURCE_DIR} ({free / 1e9:.1f} GB free)")
+    done = 0
+    for i, (name, meta) in enumerate(sorted(todo.items()), 1):
+        t0 = time.time()
+        try:
+            got = per_file(lambda name=name, meta=meta: unpack_one(name, meta),
+                           label=name)
+        except UNPACK_ERRORS as exc:
+            print(f"  !! {name}: not unpacked: {exc}")
+            problems.append(f"{name} from {meta['zip']} not unpacked: {exc}")
+            continue
+        if got is None:
+            continue        # a loose file appeared meanwhile: checked as it is
+        done += 1
+        print(f"  [{i}/{len(todo)}] {name}  {meta['size'] / 1e9:.1f} GB  "
+              f"{time.time() - t0:.0f}s", flush=True)
+    return done
+
+
+def zipped_hint(inventory):
+    """One line saying how many slides are still zipped and how to unpack them."""
+    todo = still_zipped(inventory)
+    if not todo:
+        return None
+    need = sum(m["size"] for m in todo.values())
+    try:
+        free = f"{shutil.disk_usage(SOURCE_DIR).free / 1e9:.1f} GB free"
+    except OSError:
+        free = "free space unknown"
+    return (f"{len(todo)} slide(s), {need / 1e9:.1f} GB, are still inside zips "
+            f"({free} in {SOURCE_DIR}). Every later step reads unpacked CZIs: "
+            f"run this step without --no-unpack (in the app: untick 'Leave "
+            f"zipped slides zipped') to extract them.")
+
+
+def check_one(name, meta, do_crc=False, cache=None):
     """One extracted CZI's status row: missing, size, and with `do_crc` its
-    bytes. A file absent because the drive has dropped is waited for."""
+    bytes (through `cache`, a CrcCache, when given). A file absent because
+    the drive has dropped is waited for."""
     path = os.path.join(SOURCE_DIR, name)
     row = {
         "file": name,
@@ -188,16 +396,19 @@ def check_one(name, meta, do_crc=False):
         else:
             row["status"] = "ok"
             if do_crc:
-                row["crc_ok"] = int(file_crc(path) == meta["crc"])
+                got = cache.crc(path, name) if cache is not None else file_crc(path)
+                if got != meta["crc"] and cache is not None:
+                    got = cache.crc(path, name, fresh=True)    # never failed from memory
+                row["crc_ok"] = int(got == meta["crc"])
                 if not row["crc_ok"]:
                     row["status"] = "crc_mismatch"
     return row
 
 
-def check(inventory, do_crc=False):
+def check(inventory, do_crc=False, cache=None):
     # One file is the unit a dropped drive redoes: looked for, sized and
-    # (--crc) read again from its first byte, its row added once.
-    return [per_file(lambda name=name, meta=meta: check_one(name, meta, do_crc),
+    # (CRC) read again from its first byte, its row added once.
+    return [per_file(lambda name=name, meta=meta: check_one(name, meta, do_crc, cache),
                      label=name)
             for name, meta in sorted(inventory.items())]
 
@@ -242,8 +453,10 @@ def report(rows, inventory, do_crc):
             by_zip[r["zip"]] += 1
         for z, n in sorted(by_zip.items(), key=lambda kv: -kv[1]):
             print(f"    {n:>3} from {z}")
-    elif not bad:
-        print("\n  extraction complete and every size matches." + ("" if do_crc else "  (run --crc to verify content)"))
+    elif not bad and rows:
+        print("\n  extraction complete and every "
+              + ("file's content matches its archive." if do_crc else
+                 "size matches.  (content not checked: run without --size-only)"))
     print("=" * 72)
     return counts
 
@@ -267,17 +480,41 @@ def verdict(counts, problems):
 
 
 def main():
-    do_crc = "--crc" in sys.argv
+    do_crc = "--size-only" not in sys.argv
     watch = "--watch" in sys.argv
+    # On by default: every later step reads unpacked CZIs. --unpack, the
+    # old opt-in, is still accepted and changes nothing.
+    leave_zipped = "--no-unpack" in sys.argv
+    do_unpack = not leave_zipped
+    if do_unpack and watch:
+        # --watch is for an extraction running elsewhere; writing the same
+        # files from here would race it.
+        if "--unpack" in sys.argv:
+            print("  !! --unpack is ignored with --watch: an extraction is running elsewhere")
+        do_unpack = False
+    cache = CrcCache(os.path.join(QC_DIR, CRC_CACHE_NAME)) if do_crc else None
 
     print(f"Reading zip central directories in {SOURCE_DIR} ...")
     problems = []
     inventory = zip_inventory(problems)
     stored = sum(1 for m in inventory.values() if m["compress_type"] == 0)
     print(f"  {len(inventory)} CZI members ({stored} STORED)")
+    if not inventory:
+        # Not a failure: a study of loose CZIs has nothing to check against.
+        # But "0 checked" must not read as "verified": say it, and where the
+        # files can be checked instead.
+        print("  !! no zip archives in source_dir: 0 files were checked against an "
+              "archive. Loose CZIs are not verified here - run 00d with --deep to "
+              "decode every tile of every file.")
+    elif do_crc:
+        cached = sum(1 for n in inventory if n in cache.data)
+        print(f"  content check on: each file is read once and remembered "
+              f"({cached} already in {CRC_CACHE_NAME})")
+    if inventory and do_unpack:
+        unpack(inventory, problems)
 
     while True:
-        rows = check(inventory, do_crc)
+        rows = check(inventory, do_crc, cache)
         counts = report(rows, inventory, do_crc)
 
         os.makedirs(QC_DIR, exist_ok=True)
@@ -292,6 +529,9 @@ def main():
 
     for line in problems:
         print(f"  !! {line}")
+    hint = zipped_hint(inventory) if not watch else None
+    if hint:
+        print(f"  {hint}")
     # No archives is not a failure: a study of loose CZIs has nothing to check
     # against, and the empty table says exactly that.
     reason = verdict(counts, problems)

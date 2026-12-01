@@ -231,7 +231,7 @@ folder in Set up, and run again, which skips what is done.
 | Stage | Script | What it does |
 |---|---|---|
 | 0 | `00_manifest.py` | Parses all CZI headers **without extracting**, reconstructs the slide layout, renders slide maps under five candidate mounting conventions |
-| 0b | `00b_verify_extraction.py` | Verifies extracted CZIs against the zip central directories; `--crc` checks content, not just size |
+| 0b | `00b_verify_extraction.py` | Verifies extracted CZIs against the zip central directories; content (CRC, cached) by default, `--size-only` for sizes alone; slides found only inside a zip are extracted first (loose CZIs, zips, or both are accepted; `--no-unpack` leaves them zipped) |
 | 0c | `00c_channel_identity.py` | Infers which fluorophore carries which marker from spatial signature |
 | 1 | `01_overviews.py` | Exports every section at exactly 5.20 µm/px with a frozen display range, plus per-section QC and the raw clipping masks `04j` censors from |
 | 1b | `01e`, `01f`, `01c`, `01g`, `01h` | Tile geometry, illumination field, artifact measurement, saturation mapping |

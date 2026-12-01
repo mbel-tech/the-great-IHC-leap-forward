@@ -297,7 +297,8 @@ def screen_of(sid):
 PLAIN = {
     "manifest": "Reads the header of every slide file to list the sections on it, without "
                 "loading any image. Everything later starts from this list.",
-    "verify": "Checks that every slide file was copied or unzipped completely.",
+    "verify": "Checks that every slide file was copied or unzipped completely, and can "
+              "unzip the slides that are still inside zips.",
     "czi_selftest": "Checks the slide files for the few things that would make every later "
                     "measurement wrong, such as images shifted between zoom levels.",
     "overviews": "Saves a picture of every section at one fixed size and brightness, "
@@ -593,11 +594,27 @@ _RGB = [
 ]
 
 OPTIONS = {
+    "verify": [
+        Opt("--no-unpack", "bool", "Leave zipped slides zipped",
+            "The slides folder may hold .czi files, zips of them, or both. Every later step "
+            "reads unzipped .czi files, so by default this step unzips each slide that is "
+            "only inside a zip into the slides folder, checking every byte against the zip. "
+            "That needs as much free space as those slides take once unzipped (more than "
+            "the zips, when they are compressed); the step checks for it before writing "
+            "anything, and never overwrites a slide already unzipped. Tick this to leave "
+            "the zips alone: the step then only says how many slides are still zipped "
+            "and how much room there is."),
+    ],
     "czi_selftest": [
         Opt("--pixels", "int", "Also read N files' pixels",
             "Besides the header checks, read this many files spread across the dataset "
             "and compare their real brightest pixel with the sensor's limit. 0 reads none.",
             default=0, cli_default=0, minimum=0, zero="none"),
+        Opt("--deep", "bool", "Decode every tile",
+            "Also decode every tile of every file, to find files damaged in copying or "
+            "unzipping before a later step crashes on them. Slow: minutes per file. Each "
+            "file's result is remembered, so a stopped run resumes and only new or "
+            "changed files are decoded again. A file with damaged tiles fails the step."),
         _limit("files"),
     ],
     "overviews": [_force("sections"), _limit()],

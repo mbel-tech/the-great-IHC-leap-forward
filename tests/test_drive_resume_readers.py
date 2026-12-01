@@ -574,7 +574,8 @@ chk("...after waiting, not finding nothing", "@@drive back" in text)
 chk("...the same status table", got, base_v)
 
 os.remove(os.path.join(STUDY.source_dir, "LS07_3a.czi"))
-rc, text, got = v_run()
+# Left zipped on purpose: by default 00b would extract it again.
+rc, text, got = v_run("--no-unpack")
 chk("a CZI missing with the folder there: exits 1", rc, 1)
 chk("...listed missing", b"LS07_3a.czi,t2.zip,70,,missing," in got)
 chk("...without waiting for a drive that never left", "@@drive" in text, False)

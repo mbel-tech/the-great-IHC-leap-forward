@@ -193,7 +193,7 @@ one row per file, one row per scanned section.
 This step can read the headers of CZI files still inside their transfer zips. **No step after it
 can:** every step that reads pixels, from the overviews (01) on, reads extracted CZI files in the
 source folder. A study whose slides arrived as zips must have them extracted before stage 01, and
-00b checks that extraction.
+00b extracts any slide still zipped and checks the result.
 
 In a multiplex study the table of channels can rename a marker (the scan's AF568 called pERK). The
 manifest records each scene's marker under the study's name, not the scan's, because every later
@@ -261,7 +261,19 @@ many, which is why this step is where every file is checked.
 
 Part of the dataset arrived as archives. This checks every extracted file against the archive's own
 directory, so a file that was truncated or half-written is caught here rather than quietly measured
-later. With `--crc` it verifies the contents rather than just the size.
+later. It verifies the contents, not just the size, and remembers each file's checksum so a re-run is
+quick (`--size-only` checks sizes alone). A study with no archives has nothing to check here; the
+CZI self-test's `--deep` option checks those files instead.
+
+The source folder can hold extracted CZI files, zips of them, or a mix of both; a zip may be
+compressed or not, and its slides may sit inside a folder. This step extracts every slide that
+exists only inside a zip into the source folder, checking
+each byte against the archive as it goes. It first checks that the drive has room for all of them, and
+writes nothing if it does not. A slide is written under a temporary name and renamed only once
+complete, so a stopped run never leaves a half-written file behind. A file that is already in the folder
+is never overwritten, even if it fails the check; it is reported instead. To leave the zips alone,
+tick "Leave zipped slides zipped" (`--no-unpack`): the step then only says how many slides are still
+zipped and how much room there is.
 
 ## 00d  CZI self-test {#stage-czi_selftest}
 
@@ -280,6 +292,11 @@ somewhere else at full resolution, and the pictures still look entirely plausibl
 The other two — how the scan regions overlap, and how many downscaled levels are stored — are
 **reported but not enforced**, because they are properties of this dataset rather than requirements.
 Gating on them would let a cosmetic quirk block a run for no reason.
+
+With **Decode every tile** (`--deep`) the step also reads every stored tile of every file through the
+decoder. A damaged tile is invisible to the metadata checks, and a file with one can crash the later
+steps that reach it; here it is named instead, with the advice to copy that file again. It takes
+minutes per file, but each answer is remembered, so it is paid once per file and a stopped run resumes.
 
 ## 01  Export section overviews {#stage-overviews}
 

@@ -797,6 +797,8 @@ RENDER_KEYS = ["scene_uid", "source", "um_per_px", "side_px", "czi_file", "reade
 #: RAM one worker process of this stage needs at most (`--workers`), from the
 #: measured peak of a CZI render, with headroom.
 WORKER_RAM = 2.0e9
+#: Failures printed one per line at the end; the rest go to <out>_not_built.csv.
+MAX_LISTED = 25
 
 
 def append_render_rows(path, rows, journal):
@@ -1134,6 +1136,21 @@ def main():
                 ok = per_slide(unit, label=f"{uid} ({czi.file_of(uid) or 'no CZI'})")
             except CziUnavailable as exc:
                 return fail(str(exc))
+            except Exception as exc:  # noqa: BLE001 - see below
+                # One section that cannot be read or drawn - a damaged tile in
+                # its CZI, say (COM-ERROR from the JPEG-XR decoder) - is that
+                # section's failure, not the pass's: it is recorded with its
+                # file and the error, every other section is still built, and
+                # the run fails at the end with the list. It used to end the
+                # pass at the first one, and finding which section it was meant
+                # comparing the section list with the PNGs by hand. A stop or a
+                # dropped drive is not a failure: those pass through.
+                if DR is not None and isinstance(exc, DR.Stopped):
+                    raise
+                why = (f"{type(exc).__name__}: {exc}".strip()[:300]
+                       + f" (reading {czi.file_of(uid) or 'no CZI'})")
+                print(f"  !! {uid}: {why}", flush=True)
+                return fail(why)
             if not ok:
                 return fail("no tissue mask could be formed")
             return
@@ -1145,10 +1162,24 @@ def main():
         img, _mask, _angle, _a, _c, comp = out
         save(img, comp, None)
 
+    def build_safe(uid):
+        """build_one, with any error the section's failure rather than the
+        pass's - on every route, and before the CZI render's own handler
+        (loading the artefact mask, say). A stop or a dropped drive passes
+        through."""
+        try:
+            build_one(uid)
+        except Exception as exc:  # noqa: BLE001
+            if DR is not None and isinstance(exc, DR.Stopped):
+                raise
+            why = f"{type(exc).__name__}: {exc}".strip()[:300]
+            print(f"  !! {uid}: {why}", flush=True)
+            journal.put(uid, {"why": why})
+
     if args.shard_file:
         # A worker started by the run below: build its share, then exit
         # without any of the summary, render log or thumbnail pass.
-        code = LPAR.worker_loop(LPAR.shard_uids(args.shard_file), build_one)
+        code = LPAR.worker_loop(LPAR.shard_uids(args.shard_file), build_safe)
         if czi is not None:
             czi.close()
         sys.exit(code)
@@ -1219,14 +1250,20 @@ def main():
                                       threads_per_worker=2)
         done_before = len(uids) - len(todo)
         stopped = False
-        if n_workers == 1:
+        # Even one worker runs in a child process when it reads CZIs and can:
+        # a native crash in the CZI reader then costs the section it hit
+        # (retried, then given up and listed), not the whole pass. The
+        # overview route reads PNGs only and stays in this process. See
+        # ls_parallel.isolate_single.
+        isolate = bool(todo) and czi is not None and LPAR.isolate_single()
+        if n_workers == 1 and not isolate:
             with LPAR.StopWatch(out_dir) as sw:
                 for i, uid in enumerate(todo):
                     if sw.requested():
                         stopped = True
                         break
                     PG.report(done_before + i, len(uids), "sections")
-                    build_one(uid)
+                    build_safe(uid)
         else:
             groups = {}
             for u in todo:
@@ -1235,13 +1272,24 @@ def main():
             shards = LPAR.balance(list(groups.values()), n_workers)
             stopped = LPAR.run_shards(os.path.abspath(__file__),
                                       LPAR.strip_workers(sys.argv[1:]), shards,
-                                      journal, out_dir, done_before, len(uids))
+                                      journal, out_dir, done_before, len(uids),
+                                      on_crash=lambda u, why: journal.put(u, {"why": why}))
         if czi is not None:
             czi.close()
         if stopped:
             LPAR.consume_stop(out_dir)
             print(LPAR.stopped_message(f"{args.marker} colour composites", out_dir))
             return 1
+        def drop_stale(uid):
+            # Under --force the composite of an earlier run is still there.
+            # Left, the next run without --force would count it as "already
+            # there" and the stage would pass on an out-of-date picture.
+            for p in (png(uid), os.path.join(out_dir + "_thumb", uid + ".png")):
+                try:
+                    os.remove(p)
+                except FileNotFoundError:
+                    pass
+
         entries = journal.entries()
         todo_set = set(todo)
         lost, rows = [], []
@@ -1250,6 +1298,9 @@ def main():
             if e is None:
                 if uid in todo_set:
                     lost.append(uid)
+                    drop_stale(uid)
+                    not_built(uid, "got no result: its worker failed (see above); "
+                                   "running again builds it")
                 else:
                     existing += 1
             elif e.get("made"):
@@ -1257,12 +1308,11 @@ def main():
                 if e.get("row"):
                     rows.append(e["row"])
             else:
+                drop_stale(uid)
                 not_built(uid, e.get("why", "?"))
         if lost:
             print(f"!! {len(lost)} {args.marker} section(s) got no result (a worker "
-                  f"failed - see above), e.g. {lost[0]}. What was built is kept; run "
-                  f"this again to build the rest.")
-            return 1
+                  f"failed - see above), e.g. {lost[0]}. What was built is kept.")
         if rows:
             append_render_rows(render_csv, rows, journal)
         journal.clear()
@@ -1274,8 +1324,18 @@ def main():
             print(f"  {existing} already there, left alone (--force rebuilds them)")
     if missing:
         print(f"  {len(missing)} not {'verified' if args.verify else 'built'}:")
-        for uid, why in missing[:10]:
+        for uid, why in missing[:MAX_LISTED]:
             print(f"    {uid}  {why}")
+        if len(missing) > MAX_LISTED:
+            print(f"    ... and {len(missing) - MAX_LISTED} more")
+        # The whole list, with the reason for each, where it can be opened.
+        if not args.verify:
+            IO.atomic_write_csv(out_dir + "_not_built.csv",
+                                [{"uid": u, "why": w} for u, w in missing],
+                                ["uid", "why"])
+            print(f"  full list: {out_dir}_not_built.csv")
+    elif not args.verify and os.path.exists(out_dir + "_not_built.csv"):
+        os.remove(out_dir + "_not_built.csv")       # from a run since fixed
     if excl_failed:
         # Not "N not built:" - that line is the failure's list, and these are
         # not a failure (see excl_failed above).

@@ -35,6 +35,11 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from _fixture import use_temp_study, load_stage  # noqa: E402
 
+# The CZI reader here is a fake set on the module in this process. A 1-worker
+# CZI run otherwise goes to a child process (crash isolation, see
+# ls_parallel.isolate_single), which would open the real reader instead.
+os.environ["LS_IN_PROCESS"] = "1"
+
 STUDY = use_temp_study(acquisition={"layout": "paired",
                                     "markers": ["AF568", "AF488"]})
 O = load_stage("04o_section_rgb.py")
@@ -570,15 +575,21 @@ chk("...byte for byte", [k for k in base_o if got.get(k) != base_o[k]] == [],
     [k for k in base_o if got.get(k) != base_o[k]])
 
 print()
-print("--- a read that fails with the folder there: as before ---")
+print("--- a read that fails with the folder there: not a drop ---")
+# Not waited for as a drop. It costs that section only: the section is not
+# built and its error is named, and the pass is not aborted (one damaged CZI
+# used to end a whole run here).
 BREAK["at"] = (1, 1)
-raised = None
+raised, rc, text = None, None, ""
 try:
-    run_o(DROP_ARGV)
-except RuntimeError as exc:
+    rc, text = run_o(DROP_ARGV)
+except Exception as exc:                            # noqa: BLE001
     raised = exc
 BREAK["at"] = None
-chk("the error stops the stage, as it always has", isinstance(raised, RuntimeError), raised)
+chk("the error does not abort the pass", raised is None, raised)
+chk("...it is named against the section", "corrupt subblock" in text and UID in text,
+    text[-300:])
+chk("...and not taken for a drive drop", "@@drive lost" not in text, text[-300:])
 czi_path = os.path.join(STUDY.source_dir, "LS1_1a.czi")
 os.rename(czi_path, czi_path + ".away")
 rc, text = run_o(DROP_ARGV)

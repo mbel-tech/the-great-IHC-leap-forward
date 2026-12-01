@@ -22,7 +22,7 @@ COLOUR = T.STATUS
 
 WORD = {"done": "Done", "todo": "Not run yet", "manual": "Run outside the app",
         "running": "Running…", "queued": "Queued", "failed": "Failed last time",
-        "notused": "Not used in this study", "waiting": "Waiting for you",
+        "notused": "Not used in this study", "off": "Off", "waiting": "Waiting for you",
         "outdated": "Out of date"}
 
 QUIET = T.QUIET
@@ -462,7 +462,7 @@ class StageRow(QFrame):
                 action = "Redo" if state == "done" else "Run"
         self._goto = goto
         self.run_btn.setText(action)
-        primary = goto is not None or (state not in ("done", "notused", "manual")
+        primary = goto is not None or (state not in ("done", "notused", "off", "manual")
                                        and action != "Redo")
         T.mark(self.run_btn, kind="primary" if primary else "")
         self.run_btn.setEnabled(True if goto else can_run)
@@ -473,7 +473,7 @@ class StageRow(QFrame):
             self.options.set_values(option_values)
             self.opt_btn.setText(f"Options ({changed_count} changed)" if changed_count
                                  else "Options")
-        self.name.setStyleSheet(f"color:{T.NOTUSED}" if state == "notused" else "")
+        self.name.setStyleSheet(f"color:{T.NOTUSED}" if state in ("notused", "off") else "")
 
 
 class StepDelegate(QStyledItemDelegate):

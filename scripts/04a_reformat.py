@@ -62,6 +62,7 @@ import ls_config as LC  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_atlas as AT  # noqa: E402
+import ls_steps as ST  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -294,10 +295,21 @@ def resolve_180(mask):
     return mask[: h // 2].sum() < mask[h // 2:].sum()
 
 
+def step_on(name):
+    """Whether this study has the optional step switched on (ls_steps).
+
+    Asked here, by the functions that read a step's files, rather than only by
+    whoever passes --mask-artifacts or --censor: a step switched off after it
+    ran leaves its masks and its proposals on the drive, and every reader of
+    them - this stage, 05a through it - has to pass them by.
+    """
+    return ST.enabled(CONFIG, name, OUT_ROOT)
+
+
 def load_censor(uid, shape):
     """04j's right-censored mask. Carried through the geometry, never blanked."""
     p = os.path.join(OUT_ROOT, "censor", uid + "_censor.png")
-    if not os.path.exists(p):
+    if not step_on("censor_clipped") or not os.path.exists(p):
         return None
     return np.asarray(Image.open(p).resize(shape, Image.NEAREST)) > 127
 
@@ -305,7 +317,7 @@ def load_censor(uid, shape):
 def load_artifact(uid, shape):
     """04g's artifact mask, resized to the analysis grid. None when absent."""
     p = os.path.join(OUT_ROOT, "artifacts", uid + "_artifact.png")
-    if not os.path.exists(p):
+    if not step_on("mask_artifacts") or not os.path.exists(p):
         return None
     a = Image.open(p).resize(shape, Image.NEAREST)
     return np.asarray(a) > 0
@@ -773,6 +785,10 @@ def proposed_exclusions(paths):
     """
     if paths["uid_col"] != "scene_uid" or not os.path.exists(CANDIDATES_CSV):
         return {}
+    if not step_on("propose_exclusions"):
+        # Switched off: the file may still be there from a run before the
+        # switch, and applying it would exclude sections the study now keeps.
+        return {}
     with open(CANDIDATES_CSV, newline="", encoding="utf-8") as fh:
         return {r["uid"]: ("auto", r.get("reason") or "proposed by 04f")
                 for r in csv.DictReader(fh) if r.get("proposed") == "1"}
@@ -951,6 +967,14 @@ def main():
                          "an image that no longer matches its row. Repairs the "
                          "look-at-only PNGs, nothing else")
     args = ap.parse_args()
+    # The flags ask; the study's switches decide (Set up > Optional steps).
+    mask_artifacts = args.mask_artifacts and step_on("mask_artifacts")
+    censor = args.censor and step_on("censor_clipped")
+    for asked, used, what in ((args.mask_artifacts, mask_artifacts, "artifact masking"),
+                              (args.censor, censor, "censoring of clipped pixels")):
+        if asked and not used:
+            print(f"{what} is switched off for this study (Set up > Optional steps): "
+                  f"sections are reformatted without it")
     paths = marker_paths(args.marker)
     overrides, excluded = load_overrides(paths) if args.apply_overrides else ({}, {})
     mask_rejected = set()
@@ -1060,14 +1084,14 @@ def main():
         # A rejected mask means this section reformats UNMASKED even with
         # --mask-artifacts on. The mask file is left alone, so the decision is
         # reversible by deleting one row of section_review.csv.
-        use_art, use_cen = wants_masks(is_excl, args.mask_artifacts, args.censor,
+        use_art, use_cen = wants_masks(is_excl, mask_artifacts, censor,
                                        mask_rejected, r["scene_uid"])
         art = load_artifact(r["scene_uid"], (WORK_SIZE, WORK_SIZE)) if use_art else None
         cen = load_censor(r["scene_uid"], (WORK_SIZE, WORK_SIZE)) if use_cen else None
         # "no mask was built for this section" and "its mask was rejected on
         # review" are different facts, and reporting the second as the first
         # would read as a gap in 04g rather than as a decision someone made.
-        if (args.mask_artifacts and art is None and not is_excl
+        if (mask_artifacts and art is None and not is_excl
                 and r["scene_uid"] not in mask_rejected):
             no_mask.append(r["scene_uid"])
         out = reformat(src, light_background=False, extra_angle=extra, flip=flip,
@@ -1096,6 +1120,15 @@ def main():
             np.save(os.path.join(sec_dir, r["scene_uid"] + "_artifact.npy"), amask)
         if use_cen:
             np.save(os.path.join(sec_dir, r["scene_uid"] + "_censor.npy"), cmask)
+        # A step switched off since the last run: 05c reads these files as
+        # "this section is masked", so one left behind would keep masking it.
+        # Only for a step that is OFF, never merely for a flag not passed -
+        # the first reformat pass runs without the flags over the same folder.
+        for flag, step, kind in ((args.mask_artifacts, "mask_artifacts", "artifact"),
+                                 (args.censor, "censor_clipped", "censor")):
+            stale = os.path.join(sec_dir, f"{r['scene_uid']}_{kind}.npy")
+            if flag and not step_on(step) and os.path.exists(stale):
+                os.remove(stale)
         # THE INDEX IS WHAT PUTS A SECTION INTO THE ANALYSIS, and an excluded
         # one must never enter it - however good its picture looks.
         if is_excl:

@@ -24,6 +24,9 @@ import re
 
 import stages as S
 
+#: The optional steps and whether a study has each on (scripts/ls_steps.py).
+ST = S._sibling("ls_steps.py", "_app_ls_steps")
+
 
 # ---------------------------------------------------------------------------
 # Screens
@@ -910,6 +913,14 @@ SETTING_SECTIONS = [
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",
       "atlas_plate_set.dir", "atlas_figure_sections.two_sections"]),
+    ("steps", "Optional steps",
+     "Steps a study can do without. A step that is off is left out of Run all "
+     "remaining and shows as Off in the stage lists. The first three change what is "
+     "measured, so switching one puts the stages after it out of date; the others "
+     "are checks that no count depends on.",
+     ["steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
+      "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
+      "steps.reagent_screen"]),
     ("curation", "Curation",
      "What the Curate screen counts your curation against.",
      ["curation_coverage.sections_per_level"]),
@@ -977,6 +988,10 @@ BASIC = {
     # Beside the atlas, not under advanced: with Wullimann's one-sided outlines
     # it decides whether the curator numbers one hemisphere or both.
     "atlas_polygon_mirror",
+    # Every optional step: a switch nobody can see is not a switch.
+    "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
+    "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
+    "steps.reagent_screen",
 }
 
 
@@ -1143,8 +1158,79 @@ def plain(stage, study=None):
     return study.words(text) if study is not None else text
 
 
+def step_off(stage, study):
+    """The optional step that switches this stage off in this study, or None."""
+    name = ST.BY_STAGE.get(stage.sid)
+    if name is None or study is None:
+        return None
+    return None if ST.enabled(study.cfg, name, study.out_root) else name
+
+
+def steps_to_ask(study):
+    """The optional steps an older study must be asked about, as [name].
+
+    The three that change what is measured, where the study's file is silent
+    and the step is on only because the study already ran it (ls_steps). Empty
+    once each has an answer written, so the question is put once.
+    """
+    if study is None or not study.out_root:
+        return []
+    return [n for n in ST.MEASURED if ST.kept_from_before(study.cfg, n, study.out_root)]
+
+
+def steps_to_write(study, answer=None):
+    """{step: on} to write into a study whose file does not say - the older-study rewrite.
+
+    Every optional step the file is silent about is written as the study stands
+    (ls_steps): a check it never switched, on; one of the measured three it
+    never ran, off. The ones it DID run (steps_to_ask) take the person's
+    `answer` ({step: keep on}), and are left unwritten while there is none -
+    "ask me later" - so they stay on, from their files, and are asked again.
+
+    Nothing here changes what an untouched study does: each value written is
+    the one ls_steps already answered. Only an answer of "off" changes it. And
+    only the `steps` block is added: an older version of the app reads the
+    file as before, ignores the block and runs every step.
+    """
+    if study is None:
+        return {}
+    ask = set(steps_to_ask(study))
+    out = {}
+    for name in ST.STEPS:
+        if ST.explicit(study.cfg, name) is not None:
+            continue
+        if name in ask:
+            if answer and name in answer:
+                out[name] = bool(answer[name])
+        else:
+            out[name] = ST.enabled(study.cfg, name, study.out_root)
+    return out
+
+
+def auto_steps(study):
+    """[(stage title, why)] for the stages this study leaves out by its own shape.
+
+    Its layout, its markers, its atlas, its sampling sheet: nothing to switch,
+    but Set up > Optional steps lists them so every stage that is not running
+    has its reason in one place. Not the switched-off ones (they have a switch)
+    nor the hidden or by-hand stages.
+    """
+    out = []
+    for st in S.STAGES:
+        if st.sid in HIDDEN or st.sid in BY_HAND or st.sid in ST.BY_STAGE:
+            continue
+        ok, why = applies(st, study)
+        if not ok:
+            out.append((display_title(st, study), why))
+    return out
+
+
 def applies(stage, study):
     """(True, "") or (False, why) - whether this study uses the stage at all."""
+    off = step_off(stage, study)
+    if off:
+        return False, ("Switched off for this study. Turn on \"%s\" in Set up > "
+                       "Optional steps to use it." % ST.label(off))
     if study is not None and study.layout and not stage.applies(study.layout):
         return False, f"Not part of this study: it is for {' and '.join(stage.layouts)} " \
                       f"acquisition, and this study is {study.layout}."
@@ -1492,7 +1578,9 @@ def state(stage, study, running=None):
         return running[stage.sid]
     ok, _why = applies(stage, study)
     if not ok:
-        return "notused"
+        # "off" is a choice somebody can change in Set up; "notused" is a fact
+        # about the study (its layout, its markers, its atlas).
+        return "off" if step_off(stage, study) else "notused"
     if stage.cli_reason():
         return "manual"
     if not stage.done(study.out_root, study.names):
@@ -1563,6 +1651,14 @@ def waits_for(st, study, planned=(), held=None):
             return held[need]
         n_ok, _ = applies(n, study)
         if not n_ok:
+            # A step switched off still stands in the run order: what it waited
+            # for, the stage behind it waits for (04f off, the final reformat
+            # still follows the first one). A stage the study's shape leaves
+            # out holds nothing, as before.
+            if step_off(n, study):
+                through = waits_for(n, study, planned, held)
+                if through:
+                    return through
             continue
         if n.operator and not decided(need, study):
             return need
@@ -1855,6 +1951,15 @@ FIXED_AT = {
 #: tests/test_workflow.py holds every other setting ls_config says a tracked stage
 #: reads to that stage's `settings`, so a new one cannot be missed by omission.
 NOT_TRACKED = {
+    "steps.mask_artifacts": "tracked by steps_reason against the switches each run records, not as a "
+                            "setting: unset and an explicit value can mean the same study, and the "
+                            "older-study rewrite must not put a finished stage out of date",
+    "steps.censor_clipped": "tracked by steps_reason against the switches each run records, not as a "
+                            "setting: unset and an explicit value can mean the same study, and the "
+                            "older-study rewrite must not put a finished stage out of date",
+    "steps.propose_exclusions": "tracked by steps_reason against the switches each run records, not as a "
+                                "setting: unset and an explicit value can mean the same study, and the "
+                                "older-study rewrite must not put a finished stage out of date",
     "source_dir": "where the slides are, not what is measured from them; moving "
                   "them to another drive changes no result",
     "export_dir": "where the curator's exports are; the export itself is what is "
@@ -2257,6 +2362,47 @@ def _unjoined_animals(out_root):
     return sorted(measured - joined)
 
 
+#: The stages whose results depend on an optional step's switch (ls_steps), and
+#: which. A run records the switches it ran under (ls_project.record_run), and a
+#: switch that differs now puts the stage out of date. The stages a switch turns
+#: off are not here: off, they are not part of the study at all.
+STEP_READERS = {
+    "reformat_pcna_final": ("mask_artifacts", "censor_clipped", "propose_exclusions"),
+    "reformat_perk_final": ("mask_artifacts", "censor_clipped", "propose_exclusions"),
+    "sections_dataset": ("censor_clipped", "propose_exclusions"),
+    "worklist": ("censor_clipped",),
+    "provenance": ("mask_artifacts", "censor_clipped", "propose_exclusions"),
+    "roi_geometry": ("mask_artifacts", "censor_clipped"),
+    "detect": ("mask_artifacts", "censor_clipped"),
+}
+
+
+def steps_reason(stage, study):
+    """Why `stage` is out of date because an optional step was switched, or None.
+
+    Against the switches its last full run recorded. A run from before runs
+    recorded them was made when every step always ran, so the only change
+    there can be is a step switched OFF since - and only where the step's own
+    files show it was really used (ls_steps.ran): a stage finished outside the
+    app in a study that never ran the step has nothing to redo.
+    """
+    names = STEP_READERS.get(stage.sid)
+    if not names:
+        return None
+    rec = _last_ok(study, stage.sid)
+    was = rec.get("steps") if rec else None
+    for name in names:
+        now = ST.enabled(study.cfg, name, study.out_root)
+        if isinstance(was, dict) and name in was:
+            changed = bool(was[name]) != now
+        else:
+            changed = not now and ST.ran(name, study.out_root)
+        if changed:
+            return "\"%s\" was switched %s since it ran" % (
+                ST.label(name), "on" if now else "off")
+    return None
+
+
 def outdated(stage, study, _seen=None):
     """Why a finished stage's results no longer match what they were made from, or None.
 
@@ -2266,7 +2412,13 @@ def outdated(stage, study, _seen=None):
     runs them again in order. Only the status and the plan change: nothing is
     deleted, and the outputs stay where they are until the stage runs.
     """
-    if stage.made_from is None or not study.out_root:
+    if not study.out_root:
+        return None
+    if stage.made_from is None:
+        # Not tracked by what it reads, but a switch flipped since it ran
+        # still makes its results the wrong ones.
+        if stage.sid in STEP_READERS and stage.done(study.out_root, study.names):
+            return steps_reason(stage, study)
         return None
     seen = {} if _seen is None else _seen
     if stage.sid in seen:
@@ -2274,7 +2426,7 @@ def outdated(stage, study, _seen=None):
     seen[stage.sid] = None
     why = None
     if stage.done(study.out_root, study.names):
-        why = _own_reason(stage, study)
+        why = _own_reason(stage, study) or steps_reason(stage, study)
         for need in stage.made_from if why is None else ():
             n = S.BY_ID[need]
             if applies(n, study)[0] and outdated(n, study, seen):

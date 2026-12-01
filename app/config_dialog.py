@@ -339,6 +339,18 @@ class SettingsForm(QWidget):
                 widget, getter = _widget_for(key, value if found else key.default,
                                              self._atlas_names(cfg))
                 self.atlas_combo = widget
+            elif key.path.startswith("steps."):
+                # A switch shows what the study DOES, not what its file says: a
+                # study that ran the step before the switch existed has it on
+                # though the key is absent (ls_steps), and Apply writes it out.
+                import ls_steps as STEPS
+                name = key.path.split(".", 1)[1]
+                on = (STEPS.enabled(cfg, name, cfg.get("out_root") or "")
+                      if name in STEPS.STEPS else bool(value))
+                widget, getter = _widget_for(key, on)
+                widget.setText("On" if on else "Off")
+                widget.toggled.connect(
+                    lambda checked, w=widget: w.setText("On" if checked else "Off"))
             else:
                 widget, getter = _widget_for(key, value if found else key.default)
             self.rows[key.path] = (key, getter)

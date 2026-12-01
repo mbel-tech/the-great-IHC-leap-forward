@@ -30,6 +30,7 @@ import czi_meta
 import czi_report
 import ls_channel_guess as G
 import ls_channels as CH
+import ls_steps as STEPS
 import naming_build as B
 
 #: Slide file extensions the manifest reads.
@@ -802,6 +803,10 @@ def new_project(source_dir, out_root, thickness_um, atlas="salmon", name=None,
     if detection.report:
         p.note_slides(detection.report, detection.notes, detection.problems, REPORT_FILE,
                       source_dir)
+    # Every optional step written out as this study starts with it (ls_steps):
+    # the file then says what the study does, rather than leaving it to a default.
+    for step, on in STEPS.resolved({}, "").items():
+        p.set(STEPS.key(step), on, by="new study", record=False)
     layout = detection.values.get("acquisition.layout")
     # The template's example of the other layout's table is not this study's.
     if layout == CH.LAYOUT_PAIRED:

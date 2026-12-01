@@ -65,6 +65,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_paths as LP  # noqa: E402
+import ls_steps as ST  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 REFORMAT_DIR = os.path.join(OUT_ROOT, "reformatted")
@@ -200,10 +201,21 @@ def classify(reason):
     return "unparsed", None
 
 
+#: Optional steps (ls_steps). With censoring off no section is set aside and
+#: none is "unmeasured" for want of a 04j row; with the proposals off 04f's
+#: table, if an earlier run left one, describes nothing this study applies.
+#: Asked when used, not at import: unset, the answer is read from the output
+#: folder (a study that already ran the step keeps it on).
+def step_on(name):
+    return ST.enabled(CONFIG, name, OUT_ROOT)
+
+
 def fate(a):
     """(status, reason) for a section that is NOT excluded, from its analysis-set
     row. No row, or a blank in_analysis_set, is UNMEASURED - 04j has not seen a
     raw mask for it - and must not be reported as censored."""
+    if not step_on("censor_clipped"):
+        return "analysis_set", ""
     if a is None:
         return "unmeasured", "no analysis-set row - 04j has not measured this section"
     if a["in_analysis_set"] == "":
@@ -233,8 +245,10 @@ def main():
     link_header, link_rows = load_header(overrides_csv())
     uid_col, src_col = override_columns(link_header)
     link = {r[uid_col]: r for r in link_rows}
-    aset = {r["scene_uid"]: r for r in load(analysis_set_csv())}
-    cand = {r["uid"]: r for r in rel("exclusion_candidates.csv")}
+    aset = ({r["scene_uid"]: r for r in load(analysis_set_csv())}
+            if step_on("censor_clipped") else {})
+    cand = ({r["uid"]: r for r in rel("exclusion_candidates.csv")}
+            if step_on("propose_exclusions") else {})
 
     universe = sorted(set(kept) | set(pexc))
     overlap = set(kept) & set(pexc)

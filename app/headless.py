@@ -323,7 +323,9 @@ def list_stages(path, out=None):
     rows = []
     for st in S.STAGES:
         state = W.state(st, now)
-        if state == "notused":
+        if state == "off":
+            word = "switched off"
+        elif state == "notused":
             word = "not for this study"
         elif state == "manual":
             word = f"cli only: {st.cli_reason()}"

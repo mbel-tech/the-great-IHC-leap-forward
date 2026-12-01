@@ -11,7 +11,11 @@ import os
 import sys
 import textwrap
 
-import pytest
+try:
+    import pytest
+    fixture = pytest.fixture
+except ImportError:  # tests/run.sh runs this file with plain python
+    fixture = lambda f: f
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
@@ -50,8 +54,12 @@ WORKER = textwrap.dedent(f"""
 """)
 
 
-@pytest.fixture
+@fixture
 def stage(tmp_path, monkeypatch):
+    return _make_stage(tmp_path, monkeypatch)
+
+
+def _make_stage(tmp_path, monkeypatch):
     script = tmp_path / "stage.py"
     script.write_text(WORKER, encoding="utf-8")
     out = tmp_path / "out"
@@ -138,3 +146,104 @@ def test_exit_text():
 def test_isolate_single_can_be_turned_off(monkeypatch):
     monkeypatch.setenv("LS_IN_PROCESS", "1")
     assert LPAR.isolate_single() is False
+
+
+# --- Plain-python runner (CI runs each file directly; pytest is optional) ---
+
+class _MonkeyPatch:
+    def __init__(self):
+        self._undo = []
+
+    def setattr(self, obj, name, value):
+        old = getattr(obj, name)
+        self._undo.append(lambda: setattr(obj, name, old))
+        setattr(obj, name, value)
+
+    def setenv(self, key, value):
+        old = os.environ.get(key)
+        self._undo.append(lambda: self._restore(key, old))
+        os.environ[key] = value
+
+    def delenv(self, key, raising=True):
+        if key not in os.environ:
+            if raising:
+                raise KeyError(key)
+            return
+        self.setenv(key, os.environ[key])
+        del os.environ[key]
+
+    @staticmethod
+    def _restore(key, old):
+        if old is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = old
+
+    def undo(self):
+        while self._undo:
+            self._undo.pop()()
+
+
+class _CapSys:
+    def __init__(self):
+        import io
+        self._buf = io.StringIO()
+        self._old = sys.stdout
+        sys.stdout = self._buf
+
+    def readouterr(self):
+        from types import SimpleNamespace
+        out = self._buf.getvalue()
+        self._buf.seek(0)
+        self._buf.truncate()
+        return SimpleNamespace(out=out, err="")
+
+    def close(self):
+        sys.stdout = self._old
+
+
+def _main():
+    import inspect
+    import pathlib
+    import shutil
+    import tempfile
+    import traceback
+    failed = 0
+    tests = [(n, f) for n, f in sorted(globals().items())
+             if n.startswith("test_") and callable(f)]
+    for name, fn in tests:
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="lspar_"))
+        mp = _MonkeyPatch()
+        cap = None
+        try:
+            args = {}
+            for p in inspect.signature(fn).parameters:
+                if p == "tmp_path":
+                    args[p] = tmp
+                elif p == "monkeypatch":
+                    args[p] = mp
+                elif p == "capsys":
+                    cap = args[p] = _CapSys()
+                elif p == "stage":
+                    args[p] = _make_stage(tmp, mp)
+            fn(**args)
+            ok = True
+        except Exception:
+            ok = False
+            err = traceback.format_exc()
+        finally:
+            if cap:
+                cap.close()
+            mp.undo()
+            shutil.rmtree(tmp, ignore_errors=True)
+        if ok:
+            print(f"ok   {name}")
+        else:
+            failed += 1
+            print(f"FAIL {name}\n{err}")
+    print("\nALL PASS" if not failed else f"\n{failed} FAILED")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main())

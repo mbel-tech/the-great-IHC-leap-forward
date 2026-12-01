@@ -7,7 +7,7 @@ Everything here is about the app's window; the command line is not covered.
 
 | File | What it is | For |
 | --- | --- | --- |
-| `workshop-slides.pptx` | The deck: 27 slides with speaker notes. Slides 4-6 are an optional primer on fluorescence, stain and counterstain. | Projector |
+| `workshop-slides.pptx` | The deck: 28 slides with speaker notes. Slides 4-7 are an optional primer on fluorescence, stain and counterstain. | Projector |
 | `pre-workshop-email.md` | Install steps, the demo pack link and a two-minute check, plus a reminder | Send a week before |
 | `cheat-sheet.pdf` | One page: the six screens, three habits, where help is | One per participant |
 | `first-study-checklist.pdf` | One page: does your study fit, what to gather, the first hour | Take-home |
@@ -21,10 +21,10 @@ Everything written `[in square brackets]` is yours to fill in.
 | Where | Placeholder |
 | --- | --- |
 | Deck, slide 1 | Presenter name, date, room |
-| Deck, slide 23 | Disk space |
-| Deck, slide 25 | Hours for Prepare and Measure, minutes per section for Curate, disk space, and which study and computer the figures come from |
-| Deck, slide 26 | Contact name and email |
-| Deck, slide 27 | Where the feedback form is |
+| Deck, slide 24 | Disk space |
+| Deck, slide 26 | Hours for Prepare and Measure, minutes per section for Curate, disk space, and which study and computer the figures come from |
+| Deck, slide 27 | Contact name and email |
+| Deck, slide 28 | Where the feedback form is |
 | Email | Date, time, room, the private link to the demo pack, your email and name |
 | Cheat sheet | Contact name and email |
 | Checklist | Contact name and email, disk space, the three time figures |

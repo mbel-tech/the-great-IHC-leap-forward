@@ -91,7 +91,7 @@ SLIDES = [
                ("Camera", "A filter passes only that colour.")],
         dyes=[("DAPI", "violet in, blue out", "3B6FE0"),
               ("AF488", "blue in, green out", "2E9E4F"),
-              ("AF568", "yellow-green in, orange-red out", "E8590C")],
+              ("AF568", "yellow-green in, red out", "D62839")],
         line="One dye, one picture: a **channel**.",
         notes="Optional: skip this and the next two slides if the room knows "
               "immunofluorescence. Fluorescence in one breath: light of one "
@@ -107,7 +107,7 @@ SLIDES = [
         sides=[dict(tag="The stain (your marker)", fill="FDEEE5",
                     chain=[("Protein", "EEF0FB", "1E2255"),
                            ("AB I", "4F58C8", "FFFFFF"),
-                           ("AB II + dye", "E8590C", "FFFFFF")],
+                           ("AB II + dye", "D62839", "FFFFFF")],
                     points=["**AB I** finds the protein.",
                             "**AB II** finds AB I and carries the dye.",
                             "Only cells with the protein light up."],
@@ -126,6 +126,24 @@ SLIDES = [
               "counterstain, DAPI, needs no antibody: it binds DNA, so every "
               "nucleus lights up. That is why the app can count all the cells on "
               "DAPI and then ask, for each one, whether the marker is there.",
+    ),
+    dict(
+        kind="signal", section="Optional primer · skip if not needed",
+        title="Primer: where the signal comes from",
+        panels=[("Counterstain channel (DAPI)", "Every nucleus: where the "
+                                                "cells are."),
+                ("Stain channel", "Only cells with the protein: the signal."),
+                ("What the app counts", "3 of 8 nuclei are positive.")],
+        positive=(1, 4, 6),
+        line="Nuclei come from the counterstain. Signal comes from the stain.",
+        notes="Optional. The same patch of tissue, photographed twice. In the "
+              "DAPI channel every nucleus shows, so the app can find and outline "
+              "each cell. In the stain channel only the cells that have the "
+              "protein are bright. The app lays the outlines from the first "
+              "picture over the second and asks, nucleus by nucleus, whether "
+              "the stain inside is clearly above background. Here three of "
+              "eight are positive, and that fraction per region is what ends up "
+              "in the spreadsheet.",
     ),
     dict(
         kind="shot", section="Optional primer · skip if not needed",
@@ -825,6 +843,53 @@ def k_stain(prs, s, n, total):
     callout(slide, MX, 5.75, W - 2 * MX, 0.8, "**" + s["line"] + "**", size=17)
 
 
+# Eight nuclei on a patch of tissue: (centre x, centre y, width, height, turn),
+# as shares of the panel, the same in every panel of the signal slide.
+NUCLEI = [(0.18, 0.24, 0.20, 0.15, -20), (0.47, 0.19, 0.17, 0.20, 10),
+          (0.78, 0.27, 0.21, 0.15, 25), (0.26, 0.55, 0.18, 0.19, 35),
+          (0.57, 0.52, 0.21, 0.16, -15), (0.84, 0.60, 0.16, 0.20, 5),
+          (0.38, 0.83, 0.20, 0.15, 15), (0.70, 0.84, 0.19, 0.16, -30)]
+DARK = "0B0E1A"
+DAPI_BLUE = "3B6FE0"
+STAIN_RED = "D62839"
+
+
+def k_signal(prs, s, n, total):
+    slide = frame(prs, s, n, total)
+    k = len(s["panels"])
+    gap = 0.75
+    pw = (W - 2 * MX - gap * (k - 1)) / k
+    ph, y = 2.75, TOP + 0.45
+    for i, (head, body) in enumerate(s["panels"]):
+        x = MX + i * (pw + gap)
+        text(slide, x, TOP, pw, 0.35, head, size=17, color=NAVY, bold=True)
+        box(slide, x, y, pw, ph, fill=DARK, radius=0.1)
+        for j, (cx, cy, nw, nh, turn) in enumerate(NUCLEI):
+            hot = j in s["positive"]
+            w_, h_ = nw * pw * 0.78, nh * ph * 1.05
+            nuc = slide.shapes.add_shape(
+                MSO_SHAPE.OVAL, Inches(x + cx * pw - w_ / 2),
+                Inches(y + cy * ph - h_ / 2), Inches(w_), Inches(h_))
+            nuc.rotation = turn
+            nuc.shadow.inherit = False
+            nuc.fill.solid()
+            if i == 0:
+                nuc.fill.fore_color.rgb = rgb(DAPI_BLUE)
+                nuc.line.fill.background()
+            elif i == 1:
+                nuc.fill.fore_color.rgb = rgb(STAIN_RED if hot else "22141A")
+                nuc.line.fill.background()
+            else:
+                nuc.fill.fore_color.rgb = rgb(STAIN_RED if hot else DAPI_BLUE)
+                nuc.line.color.rgb = rgb(WHITE)
+                nuc.line.width = Pt(2)
+        text(slide, x, y + ph + 0.15, pw, 0.4, body, size=16)
+        if i < k - 1:
+            text(slide, x + pw, y, gap, ph, "+" if i == 0 else "=", size=40,
+                 color=ORANGE, bold=True, align="c", anchor="m")
+    callout(slide, MX, 5.75, W - 2 * MX, 0.8, "**" + s["line"] + "**", size=20)
+
+
 def k_cards3(prs, s, n, total):
     slide = frame(prs, s, n, total)
     cw, gap, ch = 3.84, 0.3, 3.6
@@ -1045,7 +1110,7 @@ def k_help(prs, s, n, total):
 
 
 KINDS = dict(title=k_title, end=k_title, goals=k_goals, shot=k_shot,
-             fluor=k_fluor, stain=k_stain, sentence=k_sentence, journey=k_journey,
+             fluor=k_fluor, stain=k_stain, signal=k_signal, sentence=k_sentence, journey=k_journey,
              cards3=k_cards3, cards4=k_cards4, screens=k_screens,
              handson=k_handson, flow=k_flow, buttons=k_buttons,
              unblind=k_unblind, files=k_files, fit=k_fit, costs=k_costs,

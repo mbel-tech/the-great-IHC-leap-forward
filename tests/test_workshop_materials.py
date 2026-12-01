@@ -37,7 +37,7 @@ spec.loader.exec_module(deck)
 slides = deck.SLIDES
 
 print("--- the deck ---")
-chk("27 slides", len(slides), 27)
+chk("28 slides", len(slides), 28)
 chk("every slide has a title", [i for i, s in enumerate(slides, 1) if not s["title"].strip()], [])
 chk("no title ends with a period", [s["title"] for s in slides if s["title"].endswith(".")], [])
 chk("every slide has speaker notes",

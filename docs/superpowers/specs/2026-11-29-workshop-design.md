@@ -117,7 +117,7 @@ cut.
 **Changed after approval.** The owner asked for an optional primer, so three slides were
 added after slide 3 and every later slide moved down by three: 4 *Primer: what fluorescence
 is*, 5 *Primer: stain and counterstain* (the marker through AB I and AB II against DAPI; study figures and antibody examples were cut at the owner's request),
-6 *Primer: from dye to channel to count*. They are labelled optional and can be hidden. Used,
+6 *Primer: from dye to channel to count*. A fourth, *Primer: where the signal comes from* (a drawing of the same nuclei in the DAPI channel, the stain channel in red, and counted), was added later before it, making 28 slides. They are labelled optional and can be hidden. Used,
 they take about five minutes, won back from "The picture" (12 minutes) and questions (6).
 The numbers in the list below and in the timetable above are the original ones; the run
 sheet in `docs/workshop/` carries the final numbering. The five-part journey is drawn in the

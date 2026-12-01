@@ -498,14 +498,30 @@ def stretch(values, tissue, art=None):
 STRIP_ROWS = 512
 
 
+class _Now:
+    """A read already done, in the shape of a Future (careful renders)."""
+
+    def __init__(self, fn, *a):
+        self._value = fn(*a)
+
+    def result(self):
+        return self._value
+
+    def cancel(self):
+        return False
+
+
 def render_from_czi(read_dapi, read_mark, rep, scene_rect, overview_um_px,
                     native_um_px, out_um_px, wmask, artifact=None,
-                    dapi_field=None, mark_field=None):
+                    dapi_field=None, mark_field=None, parallel=True):
     """(dapi8, mark8) for one section on the canonical frame at `out_um_px`.
 
     One plane at a time, read in bands of native rows and sampled in strips of
     output rows, so the peak is one band plus one float32 picture at the
     output resolution - never the whole native section at once.
+
+    `parallel=False` reads the two planes one after the other on this thread:
+    the same pixels, for a section whose fast render took its worker down.
     """
     M = czi_frame(rep, scene_rect, overview_um_px, native_um_px)
     side = render_side(M, native_um_px, out_um_px)
@@ -530,6 +546,10 @@ def render_from_czi(read_dapi, read_mark, rep, scene_rect, overview_um_px,
     # counterstain's are read and sampled here - libCZI decodes without the
     # GIL, so the two use two cores. Each plane is still read and sampled
     # exactly as before; only when its read happens has changed.
+    if not parallel:
+        return _sample_planes(read_dapi, _Now(read_region, read_mark, bounds, scene_rect, b),
+                              bounds, scene_rect, b, M, t, side, tissue, art,
+                              dapi_field, mark_field)
     with ThreadPoolExecutor(1) as ex:
         pending = ex.submit(read_region, read_mark, bounds, scene_rect, b)
         try:
@@ -743,7 +763,16 @@ class CziSource:
         except Exception:  # noqa: BLE001 - a dead handle; it is forgotten either way
             pass
 
-    def render(self, uid, focus_row, dapi_png, extra, flip, art, cen, art_native, um_px):
+    def render(self, uid, focus_row, dapi_png, extra, flip, art, cen, art_native, um_px,
+               careful=False):
+        """(img, comp) for one section, or None when no tissue mask forms.
+
+        `careful` is for a section that already took a worker down (a native
+        crash in pylibCZIrw, 0xC0000005): its planes are read one after the
+        other on this thread, each through a handle of its own opened for this
+        section with no tile cache - the plainest read pylibCZIrw has. Slower,
+        the same pixels; the threads and the cache are what it rules out.
+        """
         m = self.man.get(uid)
         if m is None:
             raise CziUnavailable("not in manifest_scenes.csv")
@@ -771,15 +800,22 @@ class CziSource:
         if wmask is None:
             return None
 
-        docs = self._plane_docs
+        with contextlib.ExitStack() as stack:
+            if careful:
+                path = os.path.join(CONFIG["source_dir"], m["file"])
+                docs = {idx: stack.enter_context(CR.open_czi(path, pyczi=self._pyczi))
+                        for idx in {self.n_idx, self.m_idx}}
+            else:
+                docs = self._plane_docs
 
-        def reader(idx):
-            return lambda x, y, w, h: CR.read_plane(docs[idx], GEO._Rect(x, y, w, h), idx,
-                                                    scene=si)
+            def reader(idx):
+                return lambda x, y, w, h: CR.read_plane(docs[idx], GEO._Rect(x, y, w, h),
+                                                        idx, scene=si)
 
-        return render_from_czi(reader(self.n_idx), reader(self.m_idx), rep, rect,
-                               ov_um, self.native, um_px, wmask, art_native,
-                               self.fields.get(self.n_idx), self.fields.get(self.m_idx))
+            return render_from_czi(reader(self.n_idx), reader(self.m_idx), rep, rect,
+                                   ov_um, self.native, um_px, wmask, art_native,
+                                   self.fields.get(self.n_idx), self.fields.get(self.m_idx),
+                                   parallel=not careful)
 
     def log_row(self, uid, side, um_px):
         """This render's line in `<out_dir>_render.csv`: which picture is which."""
@@ -1058,8 +1094,11 @@ def main():
             "source": "czi" if czi is not None else "overview",
             "um_px": args.um_px, "scale": args.scale, "inputs": LPAR.fingerprint(files)})
 
-    def build_one(uid):
+    def build_one(uid, route=None):
         """Build one composite (and its thumbnail) and journal the outcome.
+
+        `route="overview"` builds it from the 01 overviews even on the CZI
+        route - for a section the CZI reader crashed on every time (below).
 
         Order matters for a kill at any point: the thumbnail first, then the
         journal entry, then the composite - each swapped in whole. A composite
@@ -1071,7 +1110,8 @@ def main():
 
         # Before anything is looked for - the overviews, the CZI: a drive that
         # has dropped is waited for here, not reported as a file missing.
-        if czi is not None:
+        use_czi = czi is not None and route != "overview"
+        if use_czi:
             wait_if_gone(czi.file_of(uid) or uid)
         out_path = os.path.join(out_dir, uid + ".png")
         r = secs.get(uid)
@@ -1110,9 +1150,13 @@ def main():
             journal.put(uid, {"made": True, "row": row, "key": key_of(uid)})
             IO.save_image(pic, out_path)
 
-        if czi is not None:
+        if use_czi:
             art_native = None if excluded_here else load_artifact_native(uid)
             tries = [0]
+            careful = uid in crashed_before
+            if careful:
+                print(f"  {uid}: its last render crashed the reader - reading it "
+                      f"again on one thread, without the tile cache", flush=True)
 
             # One section render is the unit a dropped drive redoes: read,
             # drawn and written whole each attempt, and a redo first forgets
@@ -1125,7 +1169,7 @@ def main():
                     czi.reset()
                 tries[0] += 1
                 got = czi.render(uid, r, dapi, extra, flip, art, cen, art_native,
-                                 args.um_px)
+                                 args.um_px, careful=careful)
                 if got is None:
                     return False
                 img, comp = got
@@ -1160,7 +1204,35 @@ def main():
         if out is None:
             return fail("no tissue mask could be formed")
         img, _mask, _angle, _a, _c, comp = out
-        save(img, comp, None)
+        save(img, comp, None if czi is None else {
+            "scene_uid": uid, "source": "overview", "um_per_px": "",
+            "side_px": img.shape[0], "czi_file": czi.file_of(uid) or "",
+            "reader": "crashed; drawn from the 01 overview"})
+
+    #: Sections that took a worker of this run down once already
+    #: (ls_parallel.crashed_items); empty outside a restarted worker.
+    crashed_before = LPAR.crashed_items()
+
+    def crashed_out(uid, why):
+        """A section the CZI reader crashed on every time: drawn from the 01
+        overviews instead, so curation is not held up by one picture. Only
+        the curator picture is affected - 05c measures from the CZI itself.
+        This runs in this (parent) process and reads PNGs only."""
+        print(f"  !! {uid}: {why} - drawing it from the 01 overview instead "
+              f"(a softer picture; measuring is not affected)", flush=True)
+        try:
+            build_one(uid, route="overview")
+        except Exception as exc:  # noqa: BLE001 - recorded as the section's failure
+            journal.put(uid, {"why": f"{why}; the overview fallback failed too: "
+                                     f"{type(exc).__name__}: {exc}"[:300]})
+            return
+        e = journal.entries().get(uid) or {}
+        if e.get("made"):
+            fell_back.append(uid)
+        else:
+            journal.put(uid, {"why": f"{why}; the overview fallback: {e.get('why', '?')}"})
+
+    fell_back = []
 
     def build_safe(uid):
         """build_one, with any error the section's failure rather than the
@@ -1273,7 +1345,7 @@ def main():
             stopped = LPAR.run_shards(os.path.abspath(__file__),
                                       LPAR.strip_workers(sys.argv[1:]), shards,
                                       journal, out_dir, done_before, len(uids),
-                                      on_crash=lambda u, why: journal.put(u, {"why": why}))
+                                      on_crash=crashed_out)
         if czi is not None:
             czi.close()
         if stopped:
@@ -1313,6 +1385,11 @@ def main():
         if lost:
             print(f"!! {len(lost)} {args.marker} section(s) got no result (a worker "
                   f"failed - see above), e.g. {lost[0]}. What was built is kept.")
+        if fell_back:
+            print(f"!! {len(fell_back)} {args.marker} section(s) crashed the CZI reader "
+                  f"every time and were drawn from the 01 overview instead, e.g. "
+                  f"{fell_back[0]} (listed in {os.path.basename(render_csv)}). Redo the "
+                  f"colour pictures to try the CZI again; 00d --deep checks the file.")
         if rows:
             append_render_rows(render_csv, rows, journal)
         journal.clear()

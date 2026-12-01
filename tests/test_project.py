@@ -408,7 +408,8 @@ for bad in ({"source_dir": "/abs/slides"}, {"source_dir": "../up"}, {"source_dir
 legacy = P.Project.open(write_study(os.path.join(TMP, "mv_legacy")))
 chk("a legacy file with no record opens untouched", (legacy.reanchored, legacy.dirty), ([], False))
 chk("the keys come from the spec", P.path_keys(),
-    ["source_dir", "out_root", "atlas_pdf", "export_dir", "scene_render.out_dir"])
+    ["source_dir", "out_root", "atlas_pdf", "export_dir", "curator_backup_dir",
+     "scene_render.out_dir"])
 
 print("--- curation inside the project file ---")
 cpath, cdir = fresh("cur")

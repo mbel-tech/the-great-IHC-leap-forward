@@ -82,6 +82,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import shutil
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -92,6 +93,7 @@ if _HERE not in sys.path:
 # the whole process. Imported, not re-implemented: this block used to be four
 # lines copy-pasted into every stage.
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
+import ls_config as LC  # noqa: E402
 import ls_paths as LP  # noqa: E402
 # The plate a row names is resolved by ONE rule, shared with
 # app/import_exports.py. The two are mirrors, and the last time one of
@@ -415,12 +417,120 @@ def counts(state):
     }
 
 
+# ---------------------------------------------------------------------------
+# WHICH EXPORT
+#
+# The stage used to be handed reformatted/roi_{plates,landmarks,regions}.csv and
+# nothing else. The app has not written there since exports went into their own
+# DD.MM.YYYY_HH.MM folders under export_dir, so the Import button read either
+# nothing or a leftover copy of an older curation. It finds the export itself
+# now, the way 05a finds its regions file: every COMPLETE set (all three files,
+# one folder, one stamp - never plates from one export and regions from
+# another) in the reformat folder, export_dir and the backup folder the app
+# records when the output folder cannot be written (`LC.backup_dir`), flat and
+# one level deep. The newest set wins, and where it came from is said.
+
+EXPORT_RE = re.compile(r"^roi_(plates|landmarks|regions)"
+                       r"(?:_(\d{2}\.\d{2}\.\d{4}_\d{2}\.\d{2}))?\.csv$")
+PARTS = ("plates", "landmarks", "regions")
+
+
+def export_sets(root):
+    """{(folder, stamp): {"plates": path, ...}} for every export file under root."""
+    sets = {}
+    if not root or not os.path.isdir(root):
+        return sets
+    folders = [root] + sorted(os.path.join(root, d) for d in os.listdir(root)
+                              if os.path.isdir(os.path.join(root, d)))
+    for folder in folders:
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            continue
+        for name in names:
+            m = EXPORT_RE.match(name)
+            if m:
+                sets.setdefault((folder, m.group(2) or ""), {})[m.group(1)] = \
+                    os.path.join(folder, name)
+    return sets
+
+
+def find_export(places):
+    """The newest complete export among `places` [(label, root)], or None.
+
+    Returns (label, folder, stamp, {"plates": path, "landmarks": ..., "regions": ...}).
+    A set's age is its newest file's.
+    """
+    best, best_t = None, None
+    seen = set()
+    for label, root in places:
+        if not root:
+            continue
+        key = os.path.normcase(os.path.abspath(root))
+        if key in seen:
+            continue
+        seen.add(key)
+        for (folder, stamp), files in export_sets(root).items():
+            if not all(p in files for p in PARTS):
+                continue
+            t = max(os.path.getmtime(files[p]) for p in PARTS)
+            if best_t is None or t > best_t:
+                best, best_t = (label, folder, stamp, files), t
+    return best
+
+
+def export_places(cfg=None, reformat_dir=REFORMAT_DIR):
+    """Where an export may be, as [(label, folder)], the usual places first."""
+    cfg = cfg if cfg is not None else CONFIG
+    return [("the output folder", reformat_dir),
+            ("the exports folder", LC.export_dir(cfg)),
+            ("the backup folder on this computer", LC.backup_dir(cfg))]
+
+
+def resolve_inputs(args, cfg=None):
+    """The three files to import, saying where they came from. Exits when there are none."""
+    given = [args.plates, args.landmarks, args.regions]
+    if any(given):
+        # Named files are what is imported, or nothing: never another export
+        # in their place, and never one of them mixed with files found elsewhere.
+        if not all(given):
+            print("Name all three files (--plates, --landmarks, --regions), or none "
+                  "to import the newest export.")
+            raise SystemExit(2)
+        missing = [p for p in given if not os.path.isfile(p)]
+        if missing:
+            for p in missing:
+                print("not found: %s" % p)
+            raise SystemExit(1)
+        return dict(zip(PARTS, given))
+    places = export_places(cfg, args.reformat_dir)
+    hit = find_export(places)
+    if hit is None:
+        print("No complete ROI curator export (roi_plates, roi_landmarks and "
+              "roi_regions from one export) in:")
+        for label, root in places:
+            print("  %s: %s" % (label, root or "(none recorded)"))
+        print("Export from the ROI curator first. If the output folder could not be "
+              "written, use \"Save exports on this computer\" beside the red warning "
+              "above the curator, then import again.")
+        raise SystemExit(1)
+    label, folder, stamp, files = hit
+    if label == places[2][0]:
+        print("The output folder holds no newer export: importing from %s, %s"
+              % (label, folder))
+    else:
+        print("importing from %s, %s" % (label, folder))
+    print("  export %s: %s" % (stamp or "(unstamped)",
+                              ", ".join(os.path.basename(files[p]) for p in PARTS)))
+    return files
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--plates", required=True, help="roi_plates.csv")
-    ap.add_argument("--landmarks", required=True, help="roi_landmarks.csv")
-    ap.add_argument("--regions", required=True, help="roi_regions.csv")
+    ap.add_argument("--plates", help="roi_plates.csv (default: the newest export found)")
+    ap.add_argument("--landmarks", help="roi_landmarks.csv (default: the newest export found)")
+    ap.add_argument("--regions", help="roi_regions.csv (default: the newest export found)")
     ap.add_argument("--out", default=SEED_JSON, help="default " + SEED_JSON)
     ap.add_argument("--reformat-dir", default=REFORMAT_DIR)
     ap.add_argument("--no-rgb", action="store_true",
@@ -434,8 +544,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     k_of = k_from_disk(args.reformat_dir, not args.no_rgb)
-    state, skipped = build(load(args.plates), load(args.landmarks),
-                           load(args.regions), k_of)
+    files = resolve_inputs(args)
+    state, skipped = build(load(files["plates"]), load(files["landmarks"]),
+                           load(files["regions"]), k_of)
     c = counts(state)
     print("rebuilt {sections} sections: {excluded} excluded, {favourites} "
           "favourite, {assigned} with a plate".format(**c))

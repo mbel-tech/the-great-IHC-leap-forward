@@ -131,6 +131,8 @@ REFORMAT_DIR = RF.REFORMAT_DIR
 # Where the curator files its exports, one DD.MM.YYYY_HH.MM folder per export.
 # Same key 04l and the app read, so all three look in one place.
 EXPORT_DIR = LC.export_dir(CONFIG)
+# Where the app saved exports when the output folder could not be written.
+BACKUP_DIR = LC.backup_dir(CONFIG)
 OVERVIEW_DIR = RF.OVERVIEW_DIR
 FOCUS_CSV = os.path.join(OUT_ROOT, "qc", "focus.csv")
 MANIFEST_CSV = os.path.join(OUT_ROOT, "manifest", "manifest_scenes.csv")
@@ -569,8 +571,10 @@ def find_regions_csv(explicit):
     """Where the ROIs come from. The newest export wins.
 
     The curator runs in a browser and cannot be handed a path, so an export
-    turns up in one of three places: the folder the operator picked for it, the
-    reformat directory when the app filed it, or the download folder. Since
+    turns up in one of four places: the folder the operator picked for it, the
+    reformat directory when the app filed it, the backup folder on this
+    computer the app records when the output folder cannot be written
+    (`curator_backup_dir`), or the download folder. Since
     2026-09-06 each export goes into its own `DD.MM.YYYY_HH.MM` folder and every
     file in it carries that stamp, so the search runs one level deep as well as
     flat - `roi_regions*.csv` still matches the stamped name, but not through a
@@ -586,7 +590,7 @@ def find_regions_csv(explicit):
         return explicit
     downloads = os.path.join(os.path.expanduser("~"), "Downloads")
     cand = []
-    for root in (REFORMAT_DIR, EXPORT_DIR, downloads):
+    for root in (REFORMAT_DIR, EXPORT_DIR, BACKUP_DIR, downloads):
         if not root:
             continue
         found = (glob.glob(os.path.join(root, "roi_regions*.csv"))

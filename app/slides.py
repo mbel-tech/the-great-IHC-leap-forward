@@ -42,7 +42,7 @@ def _natural_key(text):
 
 # 00_manifest reads the HEADERS of CZIs inside zips; every pixel stage (01 on)
 # reads extracted CZI files only, so a zip must be extracted before stage 01 -
-# 00b with --unpack ("Unpack zipped slides") does it into the slides folder.
+# 00b does it into the slides folder (unless run with --no-unpack).
 SLIDE_EXTS = (".czi", ".zip")
 
 

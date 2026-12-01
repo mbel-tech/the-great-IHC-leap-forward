@@ -259,11 +259,11 @@ def main():
         # The absent count is often the whole reason: a study that keeps its
         # CZIs inside zips has none on disk for czifile to read - 00 read their
         # headers from the zips, but the slides must be extracted before 01
-        # (00b --unpack does it).
+        # (00b does it).
         why = []
         if absent:
             why.append(f"{len(absent)} of {len(rows)} manifest file(s) are not in "
-                       f"{SOURCE_DIR} (czifile reads loose CZIs only; 00b --unpack "
+                       f"{SOURCE_DIR} (czifile reads loose CZIs only; 00b "
                        f"extracts zipped slides)")
         if failed:
             why.append(f"{len(failed)} file(s) could not be read")

@@ -2501,6 +2501,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `00_manifest.py` | `--accept-suggestions` | off | read straight off the command line |
 | `00b_verify_extraction.py` | `--size-only` | off | read straight off the command line |
 | `00b_verify_extraction.py` | `--watch` | off | read straight off the command line |
+| `00b_verify_extraction.py` | `--no-unpack` | off | read straight off the command line |
 | `00b_verify_extraction.py` | `--unpack` | off | read straight off the command line |
 | `00c_channel_identity.py` | `--accept` | off |  |
 | `00d_czi_selftest.py` | `--limit` | `0` |  |

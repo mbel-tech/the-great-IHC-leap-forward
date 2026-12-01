@@ -16,16 +16,17 @@ the run says so plainly. 00d --deep checks such files by decoding every tile.
 
 source_dir may hold loose CZIs, zips of CZIs (members may sit in a folder
 inside the zip, STORED or compressed), or both. Every pixel stage reads loose
-files only, so a slide still inside a zip shows here as missing. --unpack
-extracts each such slide into source_dir under its own name: written under a
-temporary name, its CRC checked as it is read, then renamed into place, and
-only after checking there is room for all of them. A loose file already there
-is never overwritten, whatever it holds - it is reported instead. Unpacking is
-never implicit: it writes as many GB as the zips hold, and the run without it
-says how many and how much room there is.
+files only, so each slide that is only inside a zip is extracted into
+source_dir under its own name: written under a temporary name, its CRC
+checked as it is read, then renamed into place, and only after checking there
+is room for all of them. A loose file already there is never overwritten,
+whatever it holds - it is reported instead. --no-unpack leaves the zips as
+they are and only says how many slides are still zipped and how much room
+there is; --watch never unpacks (an extraction is running elsewhere).
+--unpack is still accepted and changes nothing.
 
-Run:  python 00b_verify_extraction.py              # size + cached CRC
-      python 00b_verify_extraction.py --unpack     # extract zipped slides first
+Run:  python 00b_verify_extraction.py              # unpack zipped slides, size + cached CRC
+      python 00b_verify_extraction.py --no-unpack  # leave zipped slides zipped
       python 00b_verify_extraction.py --size-only  # quick, size alone
       python 00b_verify_extraction.py --watch      # poll until extraction ends
 """
@@ -367,8 +368,8 @@ def zipped_hint(inventory):
         free = "free space unknown"
     return (f"{len(todo)} slide(s), {need / 1e9:.1f} GB, are still inside zips "
             f"({free} in {SOURCE_DIR}). Every later step reads unpacked CZIs: "
-            f"run this step with --unpack (in the app: 'Unpack zipped slides') "
-            f"to extract them.")
+            f"run this step without --no-unpack (in the app: untick 'Leave "
+            f"zipped slides zipped') to extract them.")
 
 
 def check_one(name, meta, do_crc=False, cache=None):
@@ -481,11 +482,15 @@ def verdict(counts, problems):
 def main():
     do_crc = "--size-only" not in sys.argv
     watch = "--watch" in sys.argv
-    do_unpack = "--unpack" in sys.argv
+    # On by default: every later step reads unpacked CZIs. --unpack, the
+    # old opt-in, is still accepted and changes nothing.
+    leave_zipped = "--no-unpack" in sys.argv
+    do_unpack = not leave_zipped
     if do_unpack and watch:
         # --watch is for an extraction running elsewhere; writing the same
         # files from here would race it.
-        print("  !! --unpack is ignored with --watch: an extraction is running elsewhere")
+        if "--unpack" in sys.argv:
+            print("  !! --unpack is ignored with --watch: an extraction is running elsewhere")
         do_unpack = False
     cache = CrcCache(os.path.join(QC_DIR, CRC_CACHE_NAME)) if do_crc else None
 

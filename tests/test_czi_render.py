@@ -601,5 +601,79 @@ os.environ.pop("LS_WATCH")
 os.environ.pop("LS_PROGRESS")
 
 print()
+print("--- a section that crashed the reader once: read again the careful way ---")
+# A restarted worker finds the section it died on in LS_CRASHED_ITEMS
+# (ls_parallel.crashed_items). It is read again on this thread only, through
+# handles of its own with no tile cache - and gives the same picture.
+import threading  # noqa: E402
+SEEN = {"threads": set(), "opened": 0}
+real_read, real_open = _Doc.read, fake.czi.open_czi
+
+
+def watched_read(self, *a, **k):
+    SEEN["threads"].add(threading.current_thread().name)
+    return real_read(self, *a, **k)
+
+
+@contextlib.contextmanager
+def counted_open(path, **kw):
+    SEEN["opened"] += 1
+    assert "cache_options" not in kw or SEEN.get("allow_cache"), kw
+    with real_open(path) as d:
+        yield d
+
+
+_Doc.read = watched_read
+fake.czi.open_czi = counted_open
+os.environ["LS_CRASHED_ITEMS"] = UID
+try:
+    rc, text = run_o(DROP_ARGV)
+finally:
+    os.environ.pop("LS_CRASHED_ITEMS")
+    _Doc.read = real_read
+    fake.czi.open_czi = real_open
+chk("finishes", rc is None, (rc, text[-300:]))
+chk("...says it reads the section the careful way", "one thread" in text, text[-300:])
+chk("...every read on the stage's own thread",
+    SEEN["threads"] == {threading.main_thread().name}, SEEN["threads"])
+got = o_snapshot()
+chk("...the same picture, byte for byte",
+    [k for k in base_o if got.get(k) != base_o[k]] == [],
+    [k for k in base_o if got.get(k) != base_o[k]])
+
+print()
+print("--- a section that crashed the reader every time: drawn from the overview ---")
+# What the parent does when a worker crashed twice on one section: the run
+# gives it up, and 04o draws it from the 01 overviews so curation is not held
+# up. Stood in for here by a run_shards whose workers all crash.
+real_isolate, real_shards = O.LPAR.isolate_single, O.LPAR.run_shards
+
+
+def all_crash(script, argv, shards, journal, out_dir, done_before=0, total=None,
+              what="sections", on_crash=None):
+    for shard in shards:
+        for u in shard:
+            on_crash(u, "its worker crashed 2 times on it (exit 0xC0000005)")
+    return False
+
+
+O.LPAR.isolate_single = lambda: True
+O.LPAR.run_shards = all_crash
+try:
+    rc, text = run_o(DROP_ARGV)
+finally:
+    O.LPAR.isolate_single, O.LPAR.run_shards = real_isolate, real_shards
+chk("finishes", rc is None, (rc, text[-300:]))
+chk("...the section got a composite, from the overview",
+    os.path.exists(out) and Image.open(out).size == (768, 768),
+    Image.open(out).size if os.path.exists(out) else None)
+rows = list(csv.DictReader(open(log, encoding="utf-8"))) if os.path.exists(log) else []
+chk("...the render log says it was drawn from the overview",
+    len(rows) == 1 and rows[0]["source"] == "overview"
+    and "crashed" in rows[0]["reader"], rows)
+chk("...and the run says so, with what to do", "drawn from the 01 overview" in text
+    and "Redo" in text, text[-400:])
+
+print()
 print("FAILED: %d" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

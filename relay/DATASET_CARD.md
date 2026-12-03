@@ -169,7 +169,12 @@ No paper yet. When the atlas plates matter to your use, cite the atlas:
 
 ### Who may use it
 
-[THE LAB'S TERMS: who may access the data, for what purposes, whether derived models may be shared, and how contributors are credited.]
+- **Access:** by invitation of the curator only. Contributing labs are invited; anyone else asks the contact below.
+- **Purpose:** non-commercial research only.
+- **Images and annotations:** may not be passed on, re-published or put in another dataset without the curator's written permission. Each contributing lab keeps the rights to its own images.
+- **Trained models:** models trained on the data may be shared and published, crediting this dataset and the contributing labs, provided the images cannot be recovered from them.
+- **Credit:** publications using the data or a model trained on it cite this dataset, list the contributing labs in the acknowledgements, and cite the atlas used (see Citation).
+- These terms may be updated by the curator; the version in force is the one in this card.
 
 ### Contributing labs
 

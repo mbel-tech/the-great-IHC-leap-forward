@@ -42,10 +42,17 @@ STRONG = {
     "AN33_isotype.czi": "isotype", "AN33_rbIgG.czi": "isotype",
     "AN33_preadsorbed.czi": "preadsorbed",
     "AN33_unstained.czi": "unstained", "AN33_noAb.czi": "unstained",
+    "AN33_ABII-only.czi": "no_primary", "AN33_AB II only.czi": "no_primary",
+    "AN33_primary-only.czi": "primary_only", "AN33_ABI_only.czi": "primary_only",
+    "AN33_AB I only.czi": "primary_only", "AN33_1stOnly.czi": "primary_only",
+    "AN33_noSecondary.czi": "primary_only", "AN33_no-2nd_A568.czi": "primary_only",
+    "AN33_w-o-secondary.czi": "primary_only",
 }
 for name, kind in STRONG.items():
     m = R.scan([name], MARKERS)
     chk(f"strong {name}", [(x.kind, x.tier) for x in m], [(kind, "strong")])
+
+chk("primary_only is a kind the config accepts", "primary_only" in C.REAGENT_KINDS)
 
 print("--- marker specific, folder, weak ---")
 m = R.scan(["AN33_no-pERK.czi"], MARKERS)

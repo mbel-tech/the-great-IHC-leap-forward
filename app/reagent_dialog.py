@@ -47,11 +47,33 @@ BY = "negative reagent controls"
 
 #: The kinds, in plain words, in ls_reagent_controls.KINDS order.
 KIND_WORDS = {
-    "no_primary": "No primary antibody (or secondary only)",
+    "no_primary": "Secondary only (no primary antibody)",
+    "primary_only": "Primary only (no secondary antibody)",
     "unstained": "Unstained (no antibodies at all)",
     "isotype": "Isotype / non-immune IgG instead of the primary",
     "preadsorbed": "Primary pre-adsorbed with its peptide",
     "other": "Other (say what in the note)",
+}
+
+#: What each kind tests and what the app uses it for, shown under the Kind choice.
+KIND_HELP = {
+    "no_primary": "Tests the secondary antibody: anything above background is the secondary "
+                  "binding on its own, plus autofluorescence. Used to check the positivity "
+                  "cut (the reagent k check) and for the corrected rate.",
+    "primary_only": "Tests autofluorescence: with an unconjugated primary and no secondary, "
+                    "nothing that fluoresces for the marker was applied, so what shows is the "
+                    "tissue's own glow. Used, with unstained sections, as the baseline the "
+                    "autofluorescence flag (06k) learns from; never for the k check. If your "
+                    "primary is directly conjugated to a fluorophore, this is not a control: "
+                    "it is a stained section.",
+    "unstained": "Tests autofluorescence only: no antibody was applied. Used as the baseline "
+                 "the autofluorescence flag (06k) learns from; never for the k check.",
+    "isotype": "Tests the primary antibody's specificity: a non-immune antibody of the same "
+               "class shows binding that is not to the target. Reported on its own; not used "
+               "for any check.",
+    "preadsorbed": "Tests the primary antibody's specificity: with its target blocked, any "
+                   "signal left is not the target. Reported on its own; not used for any check.",
+    "other": "Reported on its own; not used for any check. Say what it is in the note.",
 }
 
 #: How each default pairing (ls_reagent_report.pairing_for) is said on a row.
@@ -65,14 +87,16 @@ PAIRING_WORDS = {
 
 #: One sentence on what a negative reagent control is, for notes and tooltips.
 WHAT = ("A negative reagent control is a section put through the same staining run but "
-        "stained without the primary antibody (secondary only), with an isotype / "
+        "stained without the primary antibody (secondary only), without the secondary "
+        "(primary only), with an isotype / "
         "non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or "
         "with no antibodies at all (unstained). Any signal on it cannot be your marker.")
 
 #: What the app does with a confirmed one, and what it is not.
 USE = ("The app keeps confirmed ones out of every group result, measures them on their own "
-       "sheet, and uses the no-primary ones to check how many nuclei the positivity cut "
-       "wrongly calls positive. They do not set the cut: the background discs do. They are "
+       "sheet, and uses the secondary-only ones to check how many nuclei the positivity cut "
+       "wrongly calls positive, and the primary-only and unstained ones as the "
+       "autofluorescence baseline. They do not set the cut: the background discs do. They are "
        "not negative tissue (tissue without the marker, stained normally) and not your "
        "Control treatment group.")
 
@@ -284,6 +308,14 @@ class _Row(QFrame):
         top.addWidget(QLabel("Kind"))
         top.addWidget(self.kind, 1)
         lay.addLayout(top)
+        self.kind_help = QLabel()
+        self.kind_help.setWordWrap(True)
+        self.kind_help.setStyleSheet(T.HINT)
+        lay.addWidget(self.kind_help)
+        for i in range(self.kind.count()):
+            self.kind.setItemData(i, KIND_HELP[self.kind.itemData(i)], Qt.ToolTipRole)
+        self.kind.currentIndexChanged.connect(self._show_kind_help)
+        self._show_kind_help()
 
         mrow = QHBoxLayout()
         mrow.addWidget(QLabel("Negative reagent control for markers"))
@@ -371,6 +403,9 @@ class _Row(QFrame):
             return False, None
         # Decide later: a stored entry is kept untouched; a new one stays out.
         return None if self.stored else (False, None)
+
+    def _show_kind_help(self, *_):
+        self.kind_help.setText(KIND_HELP.get(self.kind.currentData(), ""))
 
     def chosen_markers(self):
         """[] when every marker is ticked (the config's "all")."""

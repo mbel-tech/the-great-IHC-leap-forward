@@ -367,8 +367,8 @@ AF_LINES = (
     "precision of at least 0.8 at a score of 0.5 on its random flagged row). A flag only: no count is changed, and "
     "frac_positive is by_roi's raw rate.",
     "06k scores each above-cut nucleus of a stained section by how much it looks like the "
-    "above-cut nuclei of the study's negative reagent controls (unstained ones when there are at "
-    "least 200 per marker, flag af_suspect; else no-primary ones, flag control_like; never "
+    "above-cut nuclei of the study's negative reagent controls (unstained and primary-only ones, "
+    "the autofluorescence baseline, when there are at least 200 per marker, flag af_suspect; else no-primary ones, flag control_like; never "
     "both) and flags it at a score of 0.5. frac_positive_without_flagged = (n_positive - "
     "n_flagged) / (n_nuclei - n_flagged): the flagged nuclei leave the count and the "
     "denominator alike.",
@@ -501,8 +501,9 @@ def _af_sheet(meas, by_roi, sec_by):
             lines.append(f"{g['marker']} not scored: no stained nucleus above the cut "
                          f"with features, so it has no row here.")
         else:
-            lines.append(f"{g['marker']} not scored: {g['n_unstained']} unstained / "
-                         f"{g['n_no_primary']} no_primary < 200 above-cut negative reagent control "
+            po = g.get("n_primary_only") or "0"
+            lines.append(f"{g['marker']} not scored: {g['n_unstained']} unstained + {po} "
+                         f"primary_only / {g['n_no_primary']} no_primary < 200 above-cut negative reagent control "
                          f"nuclei (06k's training gate), so it has no row here.")
     return (AF_SHEET, rows, lines)
 

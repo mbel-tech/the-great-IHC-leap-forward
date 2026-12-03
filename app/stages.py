@@ -832,7 +832,8 @@ STAGES = [
           settings=["reagent_controls.files", "reagent_controls.scenes"],
           blurb="A flag only, provisional: scores each above-cut nucleus of a stained "
                 "section by how much it looks like the above-cut nuclei of the "
-                "unstained negative reagent controls (else the no-primary ones, never both; at "
+                "unstained and primary-only negative reagent controls (the autofluorescence "
+                "baseline; else the no-primary ones, never both; at "
                 "least 200 per marker), by a logistic regression on section-relative "
                 "size, shape, DAPI, marker level and texture. No count changes; 06c "
                 "shows the positive rate without the flagged nuclei beside the raw one. "

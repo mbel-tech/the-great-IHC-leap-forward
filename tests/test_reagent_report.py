@@ -293,7 +293,7 @@ chk("a no_primary row not measured yet (no A) does not switch it",
     RR.limitation_text([{"kind": "no_primary", "marker": "pERK", "pct_positive": "",
                          "note": RR.NOT_MEASURED}]), RR.limitation_text([]))
 chk("sheet_header: unstained is said to test autofluorescence only",
-    any("unstained rows test autofluorescence only" in ln for ln in RR.sheet_header([])), True)
+    any("unstained rows show autofluorescence" in ln for ln in RR.sheet_header([])), True)
 chk("...no line says unstained rows test the secondary",
     any("unstained" in ln and "test the secondary" in ln.split("unstained")[1].split(";")[0]
         for ln in RR.sheet_header([])), False)

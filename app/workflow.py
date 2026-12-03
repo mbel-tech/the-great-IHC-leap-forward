@@ -150,7 +150,7 @@ CURATE = Screen(
     "what happened to it, including the ones the pipeline excluded.</p>",
     parts=[
         ("Decisions", "", ["atlas_reframe", "roi_curator", "tissue_outlines",
-                           "import_curation", "export_outlines"]),
+                           "import_curation", "export_outlines", "share_training"]),
     ],
     # 04a turns every section upright, so rotating is no longer a step of its
     # own; the curator's Rotate is there for the odd section it got wrong.
@@ -270,8 +270,15 @@ VIEW_ONLY = {"scene_renders", "detection_overlays"}
 #: study may not have.
 ON_REQUEST = {"nucleus_features", "af_score"}
 
+#: Sends this study's training examples outside the computer: only ever when a
+#: person presses it, after its own confirmation.
+SENDS = {"share_training"}
+
 #: Never planned by Run all remaining.
-BY_HAND = REPAIRS | VIEW_ONLY | ON_REQUEST
+BY_HAND = REPAIRS | VIEW_ONLY | ON_REQUEST | SENDS
+
+#: Stages that exist only when training.save_examples is on.
+TRAINING_ONLY = {"share_training"}
 
 #: Run all remaining uses the one-pass Build results stage instead of the
 #: spreadsheet stages it already runs. They keep their own Run buttons.
@@ -392,6 +399,8 @@ PLAIN = {
     "tissue_outlines": "Draws an outline of the tissue on each section in the ROI curator, "
                        "for you to check and correct there.",
     "import_curation": "Brings ROI curation exported from a web browser into the app.",
+    "share_training": "Sends the training examples you saved to the shared dataset, "
+                      "after asking. Its owner reviews them before they are added.",
     "export_outlines": "Saves the checked tissue outlines as files Fiji and map viewers "
                        "open, and as training examples when you have switched that on.",
     "level_curator": "An older way of matching sections to plates. Superseded by the ROI "
@@ -1258,6 +1267,10 @@ def applies(stage, study):
     if study is not None and study.layout and not stage.applies(study.layout):
         return False, f"Not part of this study: it is for {' and '.join(stage.layouts)} " \
                       f"acquisition, and this study is {study.layout}."
+    if (stage.sid in TRAINING_ONLY and study is not None
+            and not ((study.cfg or {}).get("training") or {}).get("save_examples")):
+        return False, ("Off: training examples are not saved in this study. Turn on "
+                       "Set up > Training data > Save training examples to use it.")
     if study is not None:
         for source, ids in ATLAS_ONLY.items():
             if stage.sid in ids and study.atlas_source != source:

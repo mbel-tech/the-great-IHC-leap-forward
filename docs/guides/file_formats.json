@@ -7658,6 +7658,44 @@
      "meaning": "The fingerprint."
     }
    ]
+  },
+  {
+   "path": "training/shared.csv",
+   "names": [
+    "shared.csv"
+   ],
+   "writer": "04t_share_training.py",
+   "what": "One row per training example version the dataset's upload relay accepted, appended only after it said so: a failed upload writes nothing, so the next Share sends it again.",
+   "readers": [
+    "04t_share_training.py",
+    "app/screens.py"
+   ],
+   "columns": [
+    {
+     "name": "example",
+     "type": "text",
+     "units": "",
+     "meaning": "The example's folder: `<study token>_<uid>`."
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "units": "",
+     "meaning": "The version folder v<N> that was sent."
+    },
+    {
+     "name": "sent",
+     "type": "text",
+     "units": "",
+     "meaning": "When (local time, ISO 8601)."
+    },
+    {
+     "name": "pr",
+     "type": "text",
+     "units": "",
+     "meaning": "The pull request on the dataset that holds it, as the relay returned it."
+    }
+   ]
   }
  ],
  "not_files": {

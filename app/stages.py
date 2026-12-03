@@ -739,6 +739,21 @@ STAGES = [
                 "outline as a versioned training example. Runs by itself after "
                 "Done: export and go to Measure."),
 
+    Stage("share_training", "04t  Share with the training dataset",
+          "Normalisation and curation",
+          script="04t_share_training.py",
+          # The app asks first, in its own dialog; --yes only skips the
+          # script's own y/n prompt, which a window cannot answer.
+          argv=["--yes"],
+          outputs=["training/shared.csv"],
+          needs=["export_outlines"],
+          blurb="Sends the training examples saved since the last share to the "
+                "shared dataset, through its upload relay, with this study's "
+                "contributor code. Only the slide file's name leaves the computer. "
+                "The relay can only propose additions, which the dataset's owner "
+                "reviews; it cannot change or delete anything. Never part of Run "
+                "all remaining."),
+
     Stage("level_curator", "04k  Level curator (superseded)", "Normalisation and curation",
           script="04k_level_curator.py",
           outputs=[REF + "level_curator.html"],

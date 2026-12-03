@@ -145,8 +145,9 @@ def test_exit_3_without_the_stop_mark_is_a_crash(stage, monkeypatch):
 
 def test_exit_text():
     assert LPAR.exit_text(0) == "0"
-    assert LPAR.exit_text(3221225477) == "0xC0000005"
-    assert LPAR.exit_text(-1073741819) == "0xC0000005"
+    assert LPAR.exit_text(3221225477) == "0xC0000005, crashed: memory access violation"
+    assert LPAR.exit_text(-1073741819) == LPAR.exit_text(3221225477)
+    assert LPAR.exit_text(0xC0001234) == "0xC0001234, crashed"
 
 
 def test_isolate_single_can_be_turned_off(monkeypatch):

@@ -675,6 +675,83 @@ def analysis_set(regions, plates):
     return keep, dropped, roi, bg
 
 
+def section_frame(uid, focus, man, index, rect_cache):
+    """The grid -> CZI map of one section, rebuilt exactly as 04a built it.
+
+    Returns (frame, None), frame = {"f", "m", "rep", "extra", "um_px", "czi",
+    "si", "rect": (rx, ry, rw, rh), "M"} with M the 2x3 canonical grid (u, v)
+    -> absolute CZI pixel map, or (None, reason) when the section cannot be
+    placed. `rect_cache` is {czi file: scene rectangles} shared across calls.
+    Shared by build() and 04s (the tissue outlines), so the outlines and the
+    ROIs are carried to the slide by one geometry.
+    """
+    wait_if_gone(uid)
+    f, m, ix = focus.get(uid), man.get(uid), index.get(uid)
+    if not (f and m and ix):
+        return None, "not in focus.csv / manifest / reformat_index"
+    src = os.path.join(OVERVIEW_DIR, f["animal"], f["marker_channel"],
+                       uid + "_DAPI.png")
+    if not present(src, uid):
+        return None, "overview PNG missing"
+
+    extra = float(ix.get("manual_rotation") or 0)
+    flip = (ix.get("manual_flip") or "0") == "1"
+    art = RF.load_artifact(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
+    cen = RF.load_censor(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
+    rep = {}
+    out = RF.reformat(src, light_background=False, extra_angle=extra, flip=flip,
+                      artifact=art, censor=cen, report=rep)
+    if out is None:
+        return None, "reformat produced no tissue mask"
+
+    # The one check that says the geometry reproduced is the RECORDED one.
+    # 04a rounded it to 1 dp on the way into the index.
+    recorded = float(ix["angle"])
+    if abs(((rep["angle"] - recorded + 180) % 360) - 180) > 0.06:
+        return None, f"angle {rep['angle']:.2f} != recorded {recorded:.2f}"
+
+    # overview pixel -> CZI pixel. The overview was read with
+    # zoom = pixel_size_um / um_px over the scene's bounding rectangle, so
+    # undoing it is a scale and an origin shift.
+    um_px = float(f["um_px"])
+    scale = um_px / BASE_PX_UM
+    czi = m["file"]
+    if czi not in rect_cache:
+        path = os.path.join(CONFIG["source_dir"], czi)
+        # A CZI that cannot be opened because the drive dropped is waited
+        # for and read again, not cached as an error: that would skip
+        # every section on it. One that fails with the folder there is.
+        wait_if_gone(czi)
+        try:
+            rect_cache[czi] = per_slide(lambda path=path: scene_rects(path),
+                                        label=f"{czi} (scene rectangles)")
+        except Exception as exc:                      # noqa: BLE001
+            if is_stop(exc):
+                raise
+            rect_cache[czi] = {"_error": str(exc)}
+    rects = rect_cache[czi]
+    si = int(m["scene_index"])
+    if "_error" in rects or si not in rects:
+        return None, ("no scene rectangle: "
+                       + rects.get("_error", f"scene {si} absent"))
+    rx, ry, rw, rh = rects[si]
+
+    # A cheap consistency check on the whole chain: the overview PNG should
+    # be the scene rectangle at the recorded scale. If these disagree the
+    # section was exported against a different rectangle than the one being
+    # read now, and every coordinate below would be silently offset.
+    exp_w, exp_h = round(rw / scale), round(rh / scale)
+    if abs(exp_w - rep["src_w"]) > 2 or abs(exp_h - rep["src_h"]) > 2:
+        return None, (f"overview {rep['src_w']}x{rep['src_h']} does not "
+                       f"match scene rect {exp_w}x{exp_h} at {um_px} um/px")
+
+    g2o = grid_to_overview(rep)
+    M = affine_from(lambda u, v: (lambda p: (rx + p[0] * scale,
+                                             ry + p[1] * scale))(g2o(u, v)))
+    return {"f": f, "m": m, "rep": rep, "extra": extra, "um_px": um_px,
+            "czi": czi, "si": si, "rect": (rx, ry, rw, rh), "M": M}, None
+
+
 def build(regions_csv, limit=None, plates_csv=None, require_background=True,
           marker=None, refused=None, no_shape=None):
     regions = load_csv(regions_csv)
@@ -753,71 +830,13 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
     for n, uid in enumerate(uids, 1):
         # Before anything is looked for - the overview, the CZI: a drive that
         # has dropped is waited for here, not reported as a file missing.
-        wait_if_gone(uid)
-        f, m, ix = focus.get(uid), man.get(uid), index.get(uid)
-        if not (f and m and ix):
-            skipped.append((uid, "not in focus.csv / manifest / reformat_index"))
+        fr, why = section_frame(uid, focus, man, index, rect_cache)
+        if fr is None:
+            skipped.append((uid, why))
             continue
-        src = os.path.join(OVERVIEW_DIR, f["animal"], f["marker_channel"],
-                           uid + "_DAPI.png")
-        if not present(src, uid):
-            skipped.append((uid, "overview PNG missing"))
-            continue
-
-        extra = float(ix.get("manual_rotation") or 0)
-        flip = (ix.get("manual_flip") or "0") == "1"
-        art = RF.load_artifact(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
-        cen = RF.load_censor(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
-        rep = {}
-        out = RF.reformat(src, light_background=False, extra_angle=extra, flip=flip,
-                          artifact=art, censor=cen, report=rep)
-        if out is None:
-            skipped.append((uid, "reformat produced no tissue mask"))
-            continue
-
-        # The one check that says the geometry reproduced is the RECORDED one.
-        # 04a rounded it to 1 dp on the way into the index.
-        recorded = float(ix["angle"])
-        if abs(((rep["angle"] - recorded + 180) % 360) - 180) > 0.06:
-            skipped.append((uid, f"angle {rep['angle']:.2f} != recorded {recorded:.2f}"))
-            continue
-
-        # overview pixel -> CZI pixel. The overview was read with
-        # zoom = pixel_size_um / um_px over the scene's bounding rectangle, so
-        # undoing it is a scale and an origin shift.
-        um_px = float(f["um_px"])
-        scale = um_px / BASE_PX_UM
-        czi = m["file"]
-        if czi not in rect_cache:
-            path = os.path.join(CONFIG["source_dir"], czi)
-            # A CZI that cannot be opened because the drive dropped is waited
-            # for and read again, not cached as an error: that would skip
-            # every section on it. One that fails with the folder there is.
-            wait_if_gone(czi)
-            try:
-                rect_cache[czi] = per_slide(lambda path=path: scene_rects(path),
-                                            label=f"{czi} (scene rectangles)")
-            except Exception as exc:                      # noqa: BLE001
-                if is_stop(exc):
-                    raise
-                rect_cache[czi] = {"_error": str(exc)}
-        rects = rect_cache[czi]
-        si = int(m["scene_index"])
-        if "_error" in rects or si not in rects:
-            skipped.append((uid, "no scene rectangle: "
-                            + rects.get("_error", f"scene {si} absent")))
-            continue
-        rx, ry, rw, rh = rects[si]
-
-        # A cheap consistency check on the whole chain: the overview PNG should
-        # be the scene rectangle at the recorded scale. If these disagree the
-        # section was exported against a different rectangle than the one being
-        # read now, and every coordinate below would be silently offset.
-        exp_w, exp_h = round(rw / scale), round(rh / scale)
-        if abs(exp_w - rep["src_w"]) > 2 or abs(exp_h - rep["src_h"]) > 2:
-            skipped.append((uid, f"overview {rep['src_w']}x{rep['src_h']} does not "
-                                 f"match scene rect {exp_w}x{exp_h} at {um_px} um/px"))
-            continue
+        f, rep, extra, um_px = fr["f"], fr["rep"], fr["extra"], fr["um_px"]
+        czi, si, M = fr["czi"], fr["si"], fr["M"]
+        rx, ry, rw, rh = fr["rect"]
 
         # The `marker` column every row below carries, and 06a's join key.
         # Under `paired` a section belongs to one marker and focus.csv says
@@ -831,10 +850,6 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
         # run's.
         stamp = (f["marker_channel"] if LAYOUT == CH.LAYOUT_PAIRED
                  else placing)
-
-        g2o = grid_to_overview(rep)
-        M = affine_from(lambda u, v: (lambda p: (rx + p[0] * scale,
-                                                 ry + p[1] * scale))(g2o(u, v)))
 
         geom_rows.append({
             "scene_uid": uid, "animal": f["animal"], "marker": stamp,

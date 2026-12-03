@@ -39,6 +39,11 @@ FILL_COLOURS = {"positive": (255, 0, 255), "censored": (255, 0, 255)}
 FILL_ALPHA = 0.4
 #: Outline of the ROI shape / disc itself.
 SHAPE_COLOUR = (255, 255, 255)
+#: The tissue edge: 2 px of green, drawn under the nuclei and the ROI line.
+TISSUE_COLOUR = (0, 255, 0)
+#: Bumped when what a picture draws changes, so every picture drawn before is
+#: out of date at once (both fingerprints hash it). 2: the tissue edge.
+DRAW_VERSION = 2
 
 
 def is_positive(median, censored, cut):
@@ -275,12 +280,14 @@ def counts_line(rec):
             f"{rec['n_censored']} censored")
 
 
-def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide):
+def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide,
+                     tissue_path=None):
     """sha1 of what a section's crops are drawn from, as 05c knows it.
 
     Its roi_nuclei.csv rows (lists of the cells as the file holds them, in
     file order), its exact cut (None for none), its box rows, its geometry
-    row, the bytes of its outline file, its fish and slide. 05c stamps the
+    row, the bytes of its outline file, its fish and slide, DRAW_VERSION and
+    the bytes of the tissue mask its edge is drawn from. 05c stamps the
     crops it draws with it; 06i computes it again from the files and keeps a
     05c crop only when the two agree. No word of 06a's tables is in it - 05c
     has none - so 06i checks those itself.
@@ -295,11 +302,20 @@ def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide):
              .encode("utf-8"))
     h.update(b"\x1eid\x1e" + json.dumps([animal, slide]).encode("utf-8"))
     h.update(b"\x1enpz\x1e")
-    if os.path.exists(npz_path):
-        with open(npz_path, "rb") as fh:
+    hash_file(h, npz_path)
+    h.update(b"\x1edraw\x1e" + str(DRAW_VERSION).encode("utf-8"))
+    h.update(b"\x1etissue\x1e")
+    hash_file(h, tissue_path)
+    return h.hexdigest()
+
+
+def hash_file(h, path):
+    """Feed the bytes of `path` to hashlib object `h`; nothing when there is
+    no such file (or no path)."""
+    if path and os.path.exists(path):
+        with open(path, "rb") as fh:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 h.update(chunk)
-    return h.hexdigest()
 
 
 def stretch(sample):
@@ -408,6 +424,45 @@ def shape_mask_outline(h, w, inside):
     return _edge(mask) & mask
 
 
+
+def tissue_edge(inside, x0, y0, h, w):
+    """The tissue edge over an h x w picture whose top-left pixel is CZI
+    (x0, y0), as a bool (h, w) array, or None when `inside` is None.
+
+    `inside(xs, ys)` answers, for CZI pixel coordinates (broadcasting arrays),
+    whether the point is on the tissue: it is the one thing that says where
+    the tissue is (05c.tissue_inside). The mask is made one pixel wider on
+    every side and its boundary taken on both sides (2 px), then cut back, so
+    a picture's own border is never drawn as an edge and a crop and the scene
+    picture draw the same pixels wherever they overlap."""
+    if inside is None:
+        return None
+    mask = np.zeros((h + 2, w + 2), bool)
+    xs = np.arange(x0 - 1, x0 + w + 1, dtype=float)[None, :]
+    for r0 in range(0, h + 2, MASK_BLOCK_ROWS):
+        r1 = min(r0 + MASK_BLOCK_ROWS, h + 2)
+        ys = np.arange(y0 - 1 + r0, y0 - 1 + r1, dtype=float)[:, None]
+        mask[r0:r1] = np.broadcast_to(np.asarray(inside(xs, ys), bool), (r1 - r0, w + 2))
+    return _edge(mask)[1:-1, 1:-1]
+
+
+def mask_inside(mask, rx, ry, k):
+    """`inside` for tissue_edge from a mask in the overview frame: CZI (x, y)
+    is looked up at the mask cell round((x - rx) / k), round((y - ry) / k),
+    the lookup 05c.overview_hit flags `off_tissue` by, so the edge drawn is
+    the edge nuclei were judged against. Off the mask is off the tissue."""
+    m = np.asarray(mask, bool)
+
+    def inside(xs, ys):
+        ix = np.rint((np.asarray(xs, float) - rx) / k).astype(np.int64)
+        iy = np.rint((np.asarray(ys, float) - ry) / k).astype(np.int64)
+        ix, iy = np.broadcast_arrays(ix, iy)
+        ok = (ix >= 0) & (ix < m.shape[1]) & (iy >= 0) & (iy < m.shape[0])
+        out = np.zeros(ix.shape, bool)
+        out[ok] = m[iy[ok], ix[ok]]
+        return out
+    return inside
+
 LEGEND_LABELS = {
     "positive": "positive",
     "censored": "censored (clipped)",
@@ -416,6 +471,8 @@ LEGEND_LABELS = {
     "artifact": "artifact",
     "off_tissue": "off tissue",
 }
+#: Lines in the legend after the nucleus kinds: (label, colour).
+LINE_LEGEND = (("ROI", SHAPE_COLOUR), ("tissue edge", TISSUE_COLOUR))
 
 
 def overlay_dir(out_root, marker, animal):
@@ -497,8 +554,9 @@ def fit_bar(bar_um, um_px, room, label_width, gap=0):
     return None
 
 
-def strip(width, lines, legend, um_px, bar_um):
+def strip(width, lines, legend, um_px, bar_um, tissue=False):
     """Black strip with white text: `lines`, then optionally the colour legend,
+    with the ROI line and, when `tissue`, the tissue edge,
     then a scale bar of bar_um micrometres - or, when that does not fit the
     width, the longest of BAR_STEPS that does, labelled with its own length;
     no bar when none fits (fit_bar). Returns uint8 RGB (h, width, 3).
@@ -520,8 +578,10 @@ def strip(width, lines, legend, um_px, bar_um):
     legend_rows = 0
     if legend:
         x, legend_rows = 0, 1
-        for kind in KINDS:
-            w = sw + pad // 2 + font.getlength(LEGEND_LABELS[kind]) + size
+        entries = list(KINDS) + [label for label, _ in LINE_LEGEND
+                                 if tissue or label != "tissue edge"]
+        for kind in entries:
+            w = sw + pad // 2 + font.getlength(LEGEND_LABELS.get(kind, kind)) + size
             if x and x + w > room:
                 x, legend_rows = 0, legend_rows + 1
             items.append((x, legend_rows - 1, kind))
@@ -538,10 +598,14 @@ def strip(width, lines, legend, um_px, bar_um):
     for x, r, kind in items:
         top = y + r * row_h + (row_h - sw) // 2
         x0 = pad + x
-        fill = FILL_COLOURS.get(kind)
-        d.rectangle([x0, top, x0 + sw - 1, top + sw - 1],
-                    fill=fill, outline=COLOURS[kind])
-        d.text((x0 + sw + pad // 2, y + r * row_h), LEGEND_LABELS[kind],
+        if kind in COLOURS:
+            d.rectangle([x0, top, x0 + sw - 1, top + sw - 1],
+                        fill=FILL_COLOURS.get(kind), outline=COLOURS[kind])
+        else:                               # a line: the ROI, the tissue edge
+            colour = dict(LINE_LEGEND)[kind]
+            mid = top + sw // 2
+            d.rectangle([x0, mid - 1, x0 + sw - 1, mid], fill=colour)
+        d.text((x0 + sw + pad // 2, y + r * row_h), LEGEND_LABELS.get(kind, kind),
                font=font, fill=(255, 255, 255))
     y += legend_rows * row_h
     if bar:
@@ -553,16 +617,21 @@ def strip(width, lines, legend, um_px, bar_um):
     return np.asarray(img, np.uint8).copy()
 
 
-def crop_image(plane, labels, kinds, outline, lo, hi, lines, um_px, bar_um):
+def crop_image(plane, labels, kinds, outline, lo, hi, lines, um_px, bar_um,
+               tissue=None):
     """One crop as uint8 RGB: the marker in grey (lo..hi), the nuclei painted
     by kind, the shape `outline` in white, and the strip of `lines`, the
     legend and a bar_um bar stacked above - never over - the image. The image
     area is `plane`'s own shape: nothing resampled. 05c and 06i both draw
-    every crop through here."""
+    every crop through here. `tissue` is the tissue edge (tissue_edge) or
+    None: drawn first, so the nuclei and the ROI line lie on top of it."""
     rgb = np.repeat(grey(plane, lo, hi)[:, :, None], 3, axis=2)
+    if tissue is not None:
+        rgb[tissue] = TISSUE_COLOUR
     paint(rgb, labels, kinds)
     rgb[outline] = SHAPE_COLOUR
-    return np.vstack([strip(rgb.shape[1], lines, True, um_px, bar_um), rgb])
+    return np.vstack([strip(rgb.shape[1], lines, True, um_px, bar_um,
+                            tissue=tissue is not None), rgb])
 
 
 def save_png(path, image):

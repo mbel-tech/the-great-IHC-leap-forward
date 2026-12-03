@@ -1162,14 +1162,15 @@ def crop_record(uid, marker, bi, b, ident, counts, how, fp, now):
             for k in LO.INDEX_KEYS}
 
 
-def draw_crop(rec, b, labels, x0, y0, Minv, plane, kinds, lo, hi):
+def draw_crop(rec, b, labels, x0, y0, Minv, plane, kinds, lo, hi, tissue=None):
     """Draw and write the crop `rec` names: `plane` in grey (lo..hi), the
-    nuclei by `kinds`, the shape, and the strip of its index row."""
+    tissue edge (`tissue`: tissue_inside's, or None), the nuclei by `kinds`,
+    the shape, and the strip of its index row."""
     h, w = labels.shape
     LO.save_png(overlay_abs(rec["path"]),
                 LO.crop_image(plane, labels, kinds, shape_outline(b, Minv, x0, y0, h, w),
                               lo, hi, LO.crop_lines(rec), float(BASE_PX_UM),
-                              CROP_BAR_UM))
+                              CROP_BAR_UM, tissue=LO.tissue_edge(tissue, x0, y0, h, w)))
 
 
 def read_crop_index():
@@ -1285,7 +1286,8 @@ class CropDrawer:
                 rows_by_roi.setdefault(int(r["roi_index"]), {})[int(r["nucleus_id"])] = r
             kinds_by_roi, counts_by_roi = section_kinds(outlines, rows_by_roi, cut)
             fp = LO.data_fingerprint(text, cut, boxes, g, outline_path(marker, uid),
-                                     animal, ident["slide"])
+                                     animal, ident["slide"], tissue_source(uid))
+            tissue = tissue_inside(uid, g)
             lo, hi = LO.stretch(np.concatenate([p.ravel() for p in marks.values()]))
         except Exception as exc:  # noqa: BLE001 - every crop gets the reason
             why = f"{type(exc).__name__}: {exc}"
@@ -1306,7 +1308,7 @@ class CropDrawer:
                 rec.update(data_fingerprint=fp, error="")
                 try:
                     draw_crop(rec, b, labels, x0, y0, Minv, marks[bi],
-                              kinds_by_roi[bi], lo, hi)
+                              kinds_by_roi[bi], lo, hi, tissue)
                 except Exception as exc:  # noqa: BLE001 - noted, not raised
                     rec["error"] = f"{type(exc).__name__}: {exc}"
             if rec["error"]:
@@ -2114,6 +2116,34 @@ def overview_tissue(uid, g):
             return overview_mask(os.path.join(d, f"{uid}_tissue_overview.png"), g)
     return None
 
+
+
+def tissue_source(uid):
+    """The file the tissue edge on a section's overlay pictures is drawn from,
+    or None: today 04a's `<uid>_tissue_overview.png`, the mask `off_tissue`
+    is judged by (overview_tissue). Hashed into the pictures' fingerprints."""
+    for d in section_dirs():
+        if present(os.path.join(d, f"{uid}_mask.npy"), uid):
+            p = os.path.join(d, f"{uid}_tissue_overview.png")
+            return p if present(p, os.path.basename(p)) else None
+    return None
+
+
+def tissue_inside(uid, g):
+    """Where the tissue is, for the overlay pictures: `inside(xs, ys)` in CZI
+    pixels (ls_overlay.tissue_edge draws its edge), or None for no edge.
+
+    THE ONE PLACE to change when sharper tissue outlines exist (traced from
+    the counterstain, stored in slide um): return an `inside` that tests those
+    polygons instead, and point tissue_source at their file so every picture
+    is redrawn. Until then it is the overview silhouette nuclei are flagged
+    `off_tissue` by, looked up the same way (ls_overlay.mask_inside), so the
+    edge drawn is the one they were judged against - in steps of the mask's
+    own cells (overview_um_px, about 5 um)."""
+    ov = overview_tissue(uid, g) if g is not None else None
+    if ov is None:
+        return None
+    return LO.mask_inside(*ov)
 
 def overview_mask(p, g):
     """A PNG mask in the overview frame, and the CZI -> mask-pixel map, or

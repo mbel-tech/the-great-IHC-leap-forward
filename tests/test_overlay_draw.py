@@ -366,10 +366,53 @@ with tempfile.TemporaryDirectory() as td:
     with open(npz, "wb") as fh:
         fh.write(b"abd")
     changed.append(LO.data_fingerprint(**base_args) != fp0)
-    chk("data_fingerprint: every input changes it", changed, [True] * 8)
+    tis = os.path.join(os.path.dirname(npz), "tissue.png")
+    with open(tis, "wb") as fh:
+        fh.write(b"t1")
+    fp_t = LO.data_fingerprint(**dict(base_args, tissue_path=tis))
+    changed.append(fp_t != LO.data_fingerprint(**base_args))
+    with open(tis, "wb") as fh:
+        fh.write(b"t2")
+    changed.append(LO.data_fingerprint(**dict(base_args, tissue_path=tis)) != fp_t)
+    os.remove(tis)
+    chk("data_fingerprint: every input changes it", changed, [True] * 10)
     os.remove(npz)
     chk("data_fingerprint: no npz is not an error",
         isinstance(LO.data_fingerprint(**base_args), str), True)
+
+
+# ---- the tissue edge ------------------------------------------------------
+# A 4x4 overview mask, cells 10 CZI px apart starting at CZI (100, 200): the
+# left two columns are tissue. mask_inside looks a CZI pixel up at the cell
+# 05c.overview_hit would, so the edge falls where off_tissue changes.
+_m = np.zeros((4, 4), bool)
+_m[:, :2] = True
+_in = LO.mask_inside(_m, 100.0, 200.0, 10.0)
+chk("mask_inside: on a tissue cell", bool(_in(np.array([110.0]), np.array([210.0]))[0]), True)
+chk("mask_inside: off it", bool(_in(np.array([130.0]), np.array([210.0]))[0]), False)
+chk("mask_inside: off the mask is off tissue",
+    bool(_in(np.array([50.0]), np.array([210.0]))[0]), False)
+# Cell 1 covers x in [105, 115), cell 2 from 115 (np.rint: 11.5 -> 12, 12.5 -> 12).
+_e = LO.tissue_edge(_in, 100, 200, 20, 40)
+chk("tissue_edge: shape", _e.shape, (20, 40))
+chk("tissue_edge: 2 px wide, on both sides of the boundary",
+    sorted(set(np.nonzero(_e)[1].tolist())), [14, 15])
+chk("tissue_edge: the picture's own border is not an edge",
+    bool(_e[:, 0].any() or _e[0, :13].any()), False)
+_full = LO.tissue_edge(_in, 100, 200, 20, 40)
+_part = LO.tissue_edge(_in, 110, 205, 10, 20)
+chk("tissue_edge: a sub-crop draws the same pixels", np.array_equal(_full[5:15, 10:30], _part), True)
+chk("tissue_edge: None draws nothing", LO.tissue_edge(None, 0, 0, 5, 5), None)
+_plane = np.full((20, 40), 100, np.uint16)
+_lab = np.zeros((20, 40), np.int32)
+_img = LO.crop_image(_plane, _lab, {}, np.zeros((20, 40), bool), 0, 200, ["x"], 0.65, 50,
+                     tissue=_e)
+_body = _img[-20:]
+chk("crop_image: the edge is drawn in TISSUE_COLOUR",
+    tuple(_body[3, 14].tolist()), LO.TISSUE_COLOUR)
+_plain = LO.crop_image(_plane, _lab, {}, np.zeros((20, 40), bool), 0, 200, ["x"], 0.65, 50)
+chk("crop_image: the legend line adds to the strip only with an edge",
+    _img.shape[0] >= _plain.shape[0], True)
 
 print("\n" + ("ALL PASS" if not fails else f"{fails} FAILED"))
 raise SystemExit(1 if fails else 0)

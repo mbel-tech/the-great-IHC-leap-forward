@@ -634,7 +634,7 @@ Pressing **Run** on *Join the experiment (06b, marked ⚠ unblinds; its button r
 | 06c Spreadsheet per sample | One row per region per animal, plus per-disc, per-section and coverage sheets. **The figures and statistics read this one**, because the animal is the unit of comparison. | `results/roi_dataset.xlsx` |
 | 06d Spreadsheet per slide | The same, one level finer, to show spread within an animal. Slides are not independent replicates; do not test on this sheet. | `results/roi_dataset_by_slide.xlsx` |
 | 06e Refresh hourly | Rebuilds the spreadsheets every hour while detection is still running, and stops when it finishes or stalls. Run it from `refresh_loop.bat`, not the app. | `results/ROI_plots/` |
-| 06i Detection overlays: pictures of counted cells (*Check detection*) | Draws every nucleus the detector found over its marker picture, for every marker: positives filled magenta, negatives outlined cyan, outside the region yellow, artifact orange, off the tissue blue, and a white outline on a positive nucleus with clipped pixels; the region is a thin white line, and a strip above gives the counts, the colour key and a scale bar. One picture of each whole scene and one of each region, lossless at full resolution, good enough for publication figures (see below). Made on request only: Run all remaining skips it. | `detection_overlays/<marker>/<animal>/`, opened with **Open pictures** |
+| 06i Detection overlays: pictures of counted cells (*Check detection*) | Draws every nucleus the detector found over its marker picture, for every marker: positives filled magenta, negatives outlined cyan, outside the region yellow, artifact orange, off the tissue blue, and a white outline on a positive nucleus with clipped pixels; the region is a thin white line, the tissue edge a green line, and a strip above gives the counts, the colour key and a scale bar. One picture of each whole scene and one of each region, lossless at full resolution, good enough for publication figures (see below). Made on request only: Run all remaining skips it. | `detection_overlays/<marker>/<animal>/`, opened with **Open pictures** |
 
 ### Checking detection by eye
 
@@ -644,15 +644,16 @@ Pressing **Run** on *Join the experiment (06b, marked ⚠ unblinds; its button r
 
 | On the picture | Means |
 |---|---|
-| Magenta fill and outline | Positive: counted, and its marker signal is above the section's cut |
-| Magenta fill, white outline | Positive, with clipped (saturated) pixels: still counted positive |
-| Cyan outline | Negative: counted, not above the cut |
+| Magenta fill and outline | Positive: a counted nucleus whose median marker signal is above the section's positivity cut |
+| Magenta fill, white outline | Positive because it has clipped (saturated) marker pixels, whatever its signal |
+| Cyan outline | Negative: a counted nucleus whose median marker signal is at or below the cut |
 | Yellow outline | In the picture but outside the region: not counted in it |
 | Orange outline | On an artifact: not counted |
 | Blue outline | Off the tissue: not counted |
 | Thin white line | The region (or background disc) you placed |
+| Green line | The edge of the tissue: the outline nuclei were judged on or off the tissue against |
 
-The tissue edge itself is not drawn. A black strip above each picture repeats this key and gives the animal, slide, scene and region, the counts (the same numbers as in the spreadsheets) and a scale bar.
+*Counted* means the nucleus's centre is inside the region and it is neither on an artifact nor off the tissue. The *positivity cut* is set per section from the nuclei in its background discs: their median signal plus k times their spread (1.4826 × the median absolute deviation), with k = 3 unless Set up says otherwise. The green edge follows the tissue mask, made at about 5 µm per pixel, so it moves in small steps. A black strip above each picture repeats this key and gives the animal, slide, scene and region, the counts (the same numbers as in the spreadsheets) and a scale bar.
 
 **Where they are saved.** Running the step saves every picture; there is nothing else to choose. They go in the study's output folder, under `detection_overlays/<marker>/<animal>/`: `<marker>_<scene>_roi<NN>_<region>.png` for each region, `<marker>_<scene>_bg<NN>.png` for each background disc and `<marker>_<scene>_scene.png` for the whole scene, with every region numbered. `detection_overlays/index.csv` lists every picture with its counts and pixel size. **Open pictures** opens the folder.
 

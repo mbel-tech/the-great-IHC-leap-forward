@@ -30,7 +30,7 @@ The spreadsheets can be rebuilt any time, including while detection is still run
 
 ## Check detection
 
-*Detection overlays: pictures of counted cells* (06i), the last group on Results, draws every nucleus the detector found over its marker picture, for every marker: positives filled magenta, negatives outlined cyan, outside the region yellow, artifact orange, off the tissue blue, and a white outline on a positive nucleus with clipped pixels. Detection has already drawn the region pictures (see [Measure](Measure)), so this mostly draws one picture of each whole scene, several at once, and fills any gaps. **Open pictures** opens `detection_overlays/`. It is made on request only, and it does not read the treatment groups.
+*Detection overlays: pictures of counted cells* (06i), the last group on Results, draws every nucleus the detector found over its marker picture, for every marker: positives filled magenta, negatives outlined cyan, outside the region yellow, artifact orange, off the tissue blue, and a white outline on a positive nucleus with clipped pixels; the tissue edge is a green line. Detection has already drawn the region pictures (see [Measure](Measure)), so this mostly draws one picture of each whole scene, several at once, and fills any gaps. **Open pictures** opens `detection_overlays/`. It is made on request only, and it does not read the treatment groups.
 
 - The counts drawn are 06a's. A section whose picture would disagree is not drawn; the run ends with *N not drawn* and `detection_overlays/failures.csv` says why.
 - Each whole-scene picture is roughly 100 to 500 MB. **Skip the whole-scene pictures** draws only the region pictures; **Only the first N scenes of each marker** makes a trial. Open scene pictures in Fiji.
@@ -40,15 +40,16 @@ The spreadsheets can be rebuilt any time, including while detection is still run
 
 | On the picture | Means |
 |---|---|
-| Magenta fill and outline | Positive: counted, and its marker signal is above the section's cut |
-| Magenta fill, white outline | Positive, with clipped (saturated) pixels: still counted positive |
-| Cyan outline | Negative: counted, not above the cut |
+| Magenta fill and outline | Positive: a counted nucleus whose median marker signal is above the section's positivity cut |
+| Magenta fill, white outline | Positive because it has clipped (saturated) marker pixels, whatever its signal |
+| Cyan outline | Negative: a counted nucleus whose median marker signal is at or below the cut |
 | Yellow outline | In the picture but outside the region: not counted in it |
 | Orange outline | On an artifact: not counted |
 | Blue outline | Off the tissue: not counted |
 | Thin white line | The region (or background disc) you placed |
+| Green line | The edge of the tissue: the outline nuclei were judged on or off the tissue against |
 
-The tissue edge itself is not drawn. A black strip above each picture repeats this key and gives the animal, slide, scene and region, the counts (the same numbers as in the spreadsheets) and a scale bar.
+*Counted* means the nucleus's centre is inside the region and it is neither on an artifact nor off the tissue. The *positivity cut* is set per section from the nuclei in its background discs: their median signal plus k times their spread (1.4826 × the median absolute deviation), with k = 3 unless Set up says otherwise. The green edge follows the tissue mask, made at about 5 µm per pixel, so it moves in small steps. A black strip above each picture repeats this key and gives the animal, slide, scene and region, the counts (the same numbers as in the spreadsheets) and a scale bar.
 
 **Where they are saved.** Running the step saves every picture; there is nothing else to choose. They go in the study's output folder, under `detection_overlays/<marker>/<animal>/`: `<marker>_<scene>_roi<NN>_<region>.png` for each region, `<marker>_<scene>_bg<NN>.png` for each background disc and `<marker>_<scene>_scene.png` for the whole scene, with every region numbered. `detection_overlays/index.csv` lists every picture with its counts and pixel size. **Open pictures** opens the folder.
 

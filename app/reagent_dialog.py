@@ -67,12 +67,14 @@ PAIRING_WORDS = {
 WHAT = ("A negative reagent control is a section put through the same staining run but "
         "stained without the primary antibody (secondary only), with an isotype / "
         "non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or "
-        "with no antibodies at all (unstained). Any signal on it cannot be your marker.")
+        "with no antibodies at all (unstained). Signal in that marker's channel is not "
+        "expected to be specific staining.")
 
 #: What the app does with a confirmed one, and what it is not.
 USE = ("The app keeps confirmed ones out of every group result, measures them on their own "
        "sheet, and uses the no-primary ones to check how many nuclei the positivity cut "
-       "wrongly calls positive. They do not set the cut: the background discs do. They are "
+       "wrongly calls positive. The cut itself comes from the background discs: the "
+       "controls can suggest a multiplier for it, never set it by themselves. They are "
        "not negative tissue (tissue without the marker, stained normally) and not your "
        "Control treatment group.")
 

@@ -1,6 +1,6 @@
 # Negative reagent controls
 
-A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Whatever shows on it cannot be your marker: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
+A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Signal in that marker's channel is not expected to be specific staining: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
 
 The app keeps confirmed controls out of every group result, measures them on their own sheet, and uses the no-primary ones to check how many nuclei the positivity cut wrongly calls positive.
 

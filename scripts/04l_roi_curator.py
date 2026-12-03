@@ -1040,6 +1040,25 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
     return out
 
 
+#: The sections the page carries, for 04r: it outlines exactly these, so the
+#: two can never disagree about which sections are being curated.
+CURATOR_SECTIONS_JSON = os.path.join(OUT_ROOT, "curation", "curator_sections.json")
+
+
+def write_curator_sections(data, page_path):
+    """Record which sections this page carries (uid, marker, picture). Only for
+    the study's own page: a page built elsewhere with --out (a test, a copy to
+    hand someone) is not the one being curated."""
+    if os.path.abspath(page_path) != os.path.abspath(CURATOR_HTML):
+        return
+    import ls_jsonio as JIO
+    os.makedirs(os.path.dirname(CURATOR_SECTIONS_JSON), exist_ok=True)
+    JIO.write_json_atomic(CURATOR_SECTIONS_JSON, {
+        "version": 1,
+        "sections": [{"uid": d["uid"], "marker": d["m"], "img": d["img"],
+                      "rgb": d["rgb"]} for d in data]})
+
+
 def main():
     args = build_parser().parse_args()
     if args.worklist and not os.path.exists(args.worklist):
@@ -1134,6 +1153,7 @@ def main():
                         "n": len(got), "sub": subset,
                         "colour": MARKER_COLOUR_NAMES.get(mk)})
     data = [row for mk in MARKERS for row in per_marker[mk][0]]
+    write_curator_sections(data, args.out)
 
     pl = plate_rows(polygon_statuses=("reviewed", "auto") if args.use_auto_polygons else ("reviewed",))
     gaps = [p for p in pl if p["missing"]]

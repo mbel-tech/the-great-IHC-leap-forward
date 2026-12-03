@@ -146,6 +146,16 @@ d8, m8 = O.render_from_czi(reader(0), reader(1), rep, RECT, OV_UM, NATIVE, 1.3, 
 chk("the render is square at the computed side", d8.shape == (side13, side13) == m8.shape,
     d8.shape)
 
+got3 = O.render_from_czi(reader(0), reader(1), rep, RECT, OV_UM, NATIVE, 1.3, wmask,
+                         keep_raw=True)
+chk("keep_raw adds the counterstain as sampled, same size",
+    len(got3) == 3 and got3[2].shape == d8.shape and got3[2].dtype == np.float32,
+    getattr(got3[2], "shape", None))
+chk("...and leaves the two display planes as they were",
+    np.array_equal(got3[0], d8) and np.array_equal(got3[1], m8))
+chk("...not display-stretched (it is not the 8-bit plane)",
+    not np.array_equal(np.clip(np.rint(got3[2]), 0, 255).astype(np.uint8), d8))
+
 print()
 print("--- the frame is 05a's frame ---")
 # The brightest marker pixel is the isolated dot. Map that output pixel back
@@ -387,6 +397,11 @@ if os.path.exists(out):
     th = os.path.join(paths["sections"] + "_rgb_thumb", UID + ".png")
     chk("...and the existing thumbnail set got its shrunk copy",
         os.path.exists(th) and Image.open(th).size == (256, 256))
+    nuc = os.path.join(paths["sections"] + "_rgb_nuc", UID + ".png")
+    chk("...and the 16-bit counterstain beside it, same size",
+        os.path.exists(nuc) and Image.open(nuc).size == (side13, side13)
+        and np.asarray(Image.open(nuc)).dtype.itemsize >= 2,
+        Image.open(nuc).mode if os.path.exists(nuc) else None)
 log = paths["sections"] + "_rgb_render.csv"
 rows = list(csv.DictReader(open(log, encoding="utf-8"))) if os.path.exists(log) else []
 chk("the render log says which picture this is",

@@ -121,7 +121,7 @@ rcSec.reagent_control = "no_primary";
 plainSec.reagent_control = "";
 X.select(rcSec.uid);
 chk("a reagent control's header shows the badge",
-    /rcbadge[^>]*>reagent control</.test(els["secInfo"].innerHTML), true);
+    /rcbadge[^>]*>negative reagent control</.test(els["secInfo"].innerHTML), true);
 X.select(plainSec.uid);
 chk("...a stained section's does not", /reagent control/.test(els["secInfo"].innerHTML), false);
 rcSec.reagent_control = rcWas;

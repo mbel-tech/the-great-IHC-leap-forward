@@ -137,7 +137,7 @@ rcList[0].reagent_control = "isotype";
 rcList[1].reagent_control = "";
 X.select(rcList[0].uid);
 chk("a reagent control's header shows the badge",
-    /rcbadge[^>]*>reagent control</.test(els["secInfo"].innerHTML), true);
+    /rcbadge[^>]*>negative reagent control</.test(els["secInfo"].innerHTML), true);
 chk("...its kind in the tooltip", /title="isotype"/.test(els["secInfo"].innerHTML), true);
 X.select(rcList[1].uid);
 chk("...a stained section's does not", /reagent control/.test(els["secInfo"].innerHTML), false);
@@ -170,7 +170,7 @@ chk("series_own: the donor's rows leave the control out",
     R.rows().map(d => d.uid), donor.map(d => d.uid));
 chk("...the control series is listed, after its animal", R.seriesList().indexOf(RCS),
     R.seriesList().indexOf(A) + 1);
-chk("...shown as the animal, marked reagent control", R.seriesLabel(RCS), A + " (reagent control)");
+chk("...shown as the animal, marked reagent control", R.seriesLabel(RCS), A + " (negative reagent control)");
 els["animal"].value = RCS;
 chk("...and selecting it lists only the control", R.rows().map(d => d.uid), [ctl.uid]);
 chk("an unanchored control gets no level from the donor's anchors",

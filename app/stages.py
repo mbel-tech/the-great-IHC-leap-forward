@@ -922,7 +922,10 @@ STAGES = [
           made_from=["detect", "roi_dataset"],
           # Its colours are 06a's cuts. A new multiplier puts it out of date at
           # once, not only after 06a has run again with it.
-          settings=["positivity.cut_k"],
+          settings=["positivity.cut_k"] + [
+              f"detection_overlays.style.{n}" for n in
+              ("positive", "censored", "negative", "outside", "artifact",
+               "off_tissue", "roi", "tissue")],
           blurb="Pictures of every nucleus 05c found, over the marker channel in "
                 "grey: positives filled magenta, negatives outlined cyan, nuclei "
                 "outside the ROI yellow, artifact orange, off tissue blue, censored "

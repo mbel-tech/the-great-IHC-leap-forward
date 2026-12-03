@@ -414,5 +414,41 @@ _plain = LO.crop_image(_plane, _lab, {}, np.zeros((20, 40), bool), 0, 200, ["x"]
 chk("crop_image: the legend line adds to the strip only with an edge",
     _img.shape[0] >= _plain.shape[0], True)
 
+
+# ---- a study's own colours (detection_overlays.style) ----------------------
+chk("style_of: no setting is the defaults", LO.style_of({}), LO.DEFAULT_STYLE)
+try:
+    LO.style_of({"detection_overlays": {"style": {"negative": "pink"}}})
+    chk("style_of: a word that is not a colour is refused", False, True)
+except ValueError as exc:
+    chk("style_of: a word that is not a colour is refused", "negative" in str(exc), True)
+_fp_default = LO.style_signature()
+_st = LO.apply_style({"detection_overlays": {"style": {
+    "positive": "#FF0000", "negative": "off", "roi": "#0000ff", "tissue": "off"}}})
+chk("apply_style: colours are read, case-blind", LO.COLOURS["positive"], (255, 0, 0))
+chk("...the positive fill follows", LO.FILL_COLOURS["censored"], (255, 0, 0))
+chk("...hidden ones are listed", sorted(LO.HIDDEN), ["negative", "tissue"])
+chk("...and change the fingerprint's style", LO.style_signature() != _fp_default, True)
+_lab2 = np.zeros((6, 6), np.int32)
+_lab2[1:3, 1:3] = 1
+_lab2[3:5, 3:5] = 2
+_rgb2 = np.zeros((6, 6, 3), np.uint8)
+LO.paint(_rgb2, _lab2, {1: "positive", 2: "negative"})
+chk("a hidden kind is not drawn", int(_rgb2[3:5, 3:5].sum()), 0)
+chk("a shown kind is drawn in its colour", tuple(_rgb2[1, 1].tolist()), (255, 0, 0))
+_out2 = np.zeros((6, 6), bool)
+_out2[0, :] = True
+_img2 = LO.crop_image(np.zeros((6, 6), np.uint16), _lab2, {}, _out2, 0, 1, ["x"], 0.65, 50,
+                      tissue=np.ones((6, 6), bool))
+chk("the ROI line in its colour", tuple(_img2[-6, 0].tolist()), (0, 0, 255))
+chk("a hidden tissue edge is not drawn", tuple(_img2[-3, 0].tolist()), (0, 0, 0))
+_shown = LO.strip(800, ["x"], True, 0.65, 50)
+LO.apply_style({})
+chk("apply_style({}) brings every default back",
+    (LO.COLOURS["positive"], LO.SHAPE_COLOUR, sorted(LO.HIDDEN)),
+    ((255, 0, 255), (255, 255, 255), []))
+chk("...the key is shorter or the same with things hidden",
+    _shown.shape[0] <= LO.strip(800, ["x"], True, 0.65, 50, tissue=True).shape[0], True)
+
 print("\n" + ("ALL PASS" if not fails else f"{fails} FAILED"))
 raise SystemExit(1 if fails else 0)

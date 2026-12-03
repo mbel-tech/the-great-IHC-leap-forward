@@ -50,7 +50,7 @@ from PIL import Image
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
-from ls_config import CONFIG  # noqa: E402
+from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_curation as CU  # noqa: E402
 import ls_imagej_roi as IJ  # noqa: E402
 import ls_jsonio as JIO  # noqa: E402
@@ -229,10 +229,17 @@ def write_section(uid, fr, o, software):
         X, Y = to_czi(fr["M"], *flat_pts(r))
         rois.append(("%s_tissue_%d" % (uid, i), list(X - rx), list(Y - ry)))
     ij = os.path.join(OUTLINES, "imagej", uid + ".zip")
-    IJ.write_roi_zip(ij, rois)
+    ij_rel = "imagej/%s.zip" % uid
+    try:
+        IJ.write_roi_zip(ij, rois)
+    except ValueError as e:
+        # A scene wider than ImageJ's 16-bit ROI bounds: the GeoJSON still
+        # carries the outline; this one section goes without a Fiji file.
+        print("  %s: no Fiji ROI file (%s)" % (uid, e))
+        ij_rel = ""
     return rum, {"scene_uid": uid, "slide": fr["czi"], "scene": fr["si"],
                  "status": o["status"], "rings": len(rum), "area_mm2": area_mm2(rum),
-                 "geojson": "geojson/%s.geojson" % uid, "imagej": "imagej/%s.zip" % uid}
+                 "geojson": "geojson/%s.geojson" % uid, "imagej": ij_rel}
 
 
 # ---------------------------------------------------------------- training examples
@@ -447,7 +454,8 @@ def main(argv=None):
     train = training_on()
     software = LO.software_version()
     stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    token = CU.study_token(OUT_ROOT) or "study"
+    # Made if the study has none yet, so two studies never share an example name.
+    token = CU.study_token(OUT_ROOT, create=train) or "study"
     entries = curator_sections()
     digests = load_digests() if train else {}
     n_new = n_same = 0

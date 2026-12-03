@@ -532,9 +532,15 @@ def outlines(rows):
     frame (`frame: 256`) and the page lifts it to whatever picture it shows,
     exactly as it lifts a section's polygons.
     """
-    out = {}
+    out, seen = {}, set()
     for r in rows:
         uid = cell(r, "scene_uid")
+        # One row per (section, ring): an export from a page that wrote a
+        # section once per marker must not double its rings.
+        key = (uid, cell(r, "ring"))
+        if key in seen:
+            continue
+        seen.add(key)
         v = []
         for vtx in cell(r, "poly").split(";"):
             xy = vtx.split()

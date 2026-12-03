@@ -6,6 +6,23 @@ Reads no config at import and imports nothing of the pipeline, so the app and
 
 import csv
 import os
+import re
+
+#: The files an example folder may send: the same names the relay accepts
+#: (relay/contrib.py). Anything else - a Finder .DS_Store, a Thumbs.db - is
+#: left behind, not sent and refused.
+FIXED_FILES = ("example.json", "image.png", "counterstain.png", "mask.png", "outline.geojson")
+MARKER_IMAGE = re.compile(r"^image_[A-Za-z0-9._-]{1,64}\.png$")
+
+
+def shareable(name):
+    return name in FIXED_FILES or bool(MARKER_IMAGE.match(name))
+
+
+def files_of(folder):
+    """The names in an example folder that are sent, sorted."""
+    return sorted(n for n in os.listdir(folder)
+                  if shareable(n) and os.path.isfile(os.path.join(folder, n)))
 
 SWITCHED_OFF = "Training data is switched off in Set up (Training data > Save training examples)."
 
@@ -52,4 +69,4 @@ def pending(out_root):
 
 def size_of(items):
     return sum(os.path.getsize(os.path.join(f, n)) for _e, _v, f in items
-               for n in os.listdir(f))
+               for n in files_of(f))

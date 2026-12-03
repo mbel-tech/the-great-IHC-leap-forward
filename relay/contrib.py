@@ -46,7 +46,8 @@ def _strings(obj):
 
 
 def check(zip_bytes, codes, code, existing, max_bytes):
-    """[(path in the dataset, bytes)] for an acceptable contribution, or Refused."""
+    """[(path in the dataset, bytes)] to add for an acceptable contribution, or
+    Refused. Paths already in `existing` are left out: nothing is overwritten."""
     if not code or code not in codes:
         raise Refused("unknown contributor code")
     if len(zip_bytes) > max_bytes:
@@ -71,13 +72,18 @@ def check(zip_bytes, codes, code, existing, max_bytes):
         if not allowed_name(m.group(3)):
             raise Refused("file type not accepted: %s" % info.filename)
         if info.filename in existing:
-            raise Refused("already in the dataset, never overwritten: %s" % info.filename)
+            # Already there (an upload sent twice, a restored study): never
+            # overwritten, and left out of the pull request rather than
+            # refusing the files that are new.
+            continue
         data = zf.read(info)
         if m.group(3).endswith(".png") and not data.startswith(PNG_MAGIC):
             raise Refused("not a PNG picture: %s" % info.filename)
         folders.setdefault(info.filename.rsplit("/", 1)[0], {})[m.group(3)] = data
         files.append((info.filename, data))
     for folder, got in folders.items():
+        if "example.json" not in got and folder + "/example.json" in existing:
+            continue                    # the rest of a version already in the dataset
         if "example.json" not in got:
             raise Refused("%s has no example.json" % folder)
         try:

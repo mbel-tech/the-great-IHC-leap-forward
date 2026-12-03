@@ -57,7 +57,10 @@ the token is not in the app.
 Each upload is a pull request on the dataset titled with the study's token
 and the number of files. Open it, look at a few `image.png` / `mask.png`
 pairs, and merge. A contribution can never replace an existing file: a
-corrected outline arrives as a new version folder `v<N+1>`.
+corrected outline arrives as a new version folder `v<N+1>`, and a file that is
+already in the dataset is left out of the pull request. Two pull requests that
+are still open can carry the same file (the same upload sent twice before
+either was merged): merge one and close the other.
 
 ## Running the tests
 

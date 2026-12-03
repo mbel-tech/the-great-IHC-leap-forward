@@ -1,12 +1,22 @@
-# Reagent controls
+# Negative reagent controls
 
-A reagent control is a slide or section stained without the primary antibody (or with the secondary only), with an isotype IgG instead, with a pre-adsorbed antibody, or not stained at all. A background disc is not one. This page says how to tell the app which sections are controls and what it does with them. The full detail is in the user guide's [Slides tab](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/user-guide.md#slides-tab) and [Choosing the multiplier from the reagent controls](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/user-guide.md#choosing-the-multiplier-from-the-reagent-controls).
+A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Whatever shows on it cannot be your marker: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
+
+The app keeps confirmed controls out of every group result, measures them on their own sheet, and uses the no-primary ones to check how many nuclei the positivity cut wrongly calls positive.
+
+## What a negative reagent control is not
+
+- **Not a background disc.** The positivity cut comes from each section's own background discs, which are drawn on stained sections. The controls only check that cut and can suggest a multiplier; they never set it by themselves.
+- **Not negative tissue.** Tissue that does not express the marker, stained normally, is a negative *tissue* control. The app treats it as an ordinary section.
+- **Not your Control group.** "Control" in the sampling workbook is a treatment group. A negative reagent control says how a section was stained, not which animal or treatment it is.
+
+This page says how to tell the app which sections are controls and what it does with them. The full detail is in the user guide's [Slides tab](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/user-guide.md#slides-tab) and [Choosing the multiplier from the negative reagent controls](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/user-guide.md#choosing-the-multiplier-from-the-negative-reagent-controls).
 
 ## How does the app know which sections are controls?
 
-You tell it. **New study** asks **Reagent controls in this folder?** (**No**, the default, **Yes**, or **Not sure, check for me**); the answer is kept as *Reagent controls in this study* on the Study and folders card. Whatever the answer, the slide file names are scanned for words such as "no primary", "secondary only", "isotype", "pre-adsorbed", "unstained" and "negative control". With **Yes** or **Not sure**, or when a name clearly marks a control that is not yet answered, the list opens as the study is made. Later, open it from **Set up > Slides > Reagent controls…**.
+You tell it. **New study** asks **Negative reagent controls in this folder?** (**No**, the default, **Yes**, or **Not sure, check for me**); the answer is kept as *Negative reagent controls in this study* on the Study and folders card. Whatever the answer, the slide file names are scanned for words such as "no primary", "secondary only", "isotype", "pre-adsorbed", "unstained" and "negative control". With **Yes** or **Not sure**, or when a name clearly marks a control that is not yet answered, the list opens as the study is made. Later, open it from **Set up > Slides > Negative reagent controls…**.
 
-**Does your lab mark controls its own way?** New study also asks **How does your lab mark reagent controls in file names?**, and the list has the same choice at its top:
+**Does your lab mark controls its own way?** New study also asks **How does your lab mark negative reagent controls in file names?**, and the list has the same choice at its top:
 
 - **Nothing special** (the default): only the name scan above.
 - **A '-' at the end of the name**: `LS45_3a-.czi` or `LS53_2b-_A568.czi` is a clear no-primary match, ticked for you. It is off unless you choose it, because in the LS study a trailing `-` marks a re-scan, not a control.
@@ -18,7 +28,7 @@ One row per candidate: a file whose name matched (the matching part highlighted)
 
 ## What if I am not sure?
 
-With **Not sure**, or **Yes** with nothing confirmed, *Screen for reagent controls* (01m, on Prepare) looks at the pictures and ranks sections that look like controls. They appear in the list as *proposed by the signal screen*, with its strip of pictures (`qc/reagent_screen.png`) at the top. It proposes; you decide. It cannot see isotype or pre-adsorbed controls, cannot tell a no-primary section from a failed stain or a non-expressing animal, and its thresholds are provisional. While the study says **Not sure** and some candidates are unanswered, 05b and 05c print a warning naming them and carry on: answer them, then run those stages again.
+With **Not sure**, or **Yes** with nothing confirmed, *Screen for negative reagent controls* (01m, on Prepare) looks at the pictures and ranks sections that look like controls. They appear in the list as *proposed by the signal screen*, with its strip of pictures (`qc/reagent_screen.png`) at the top. It proposes; you decide. It cannot see isotype or pre-adsorbed controls, cannot tell a no-primary section from a failed stain or a non-expressing animal, and its thresholds are provisional. While the study says **Not sure** and some candidates are unanswered, 05b and 05c print a warning naming them and carry on: answer them, then run those stages again.
 
 ## Which stained sections is a control compared with?
 
@@ -30,7 +40,7 @@ When Save changes which sections are controls, it lists the stages to run again,
 
 ## What happens to a confirmed control?
 
-It is curated, detected and measured like any other section, but kept out of every group comparison and out of the samples that set brightness and tune detection. It goes first in the ROI queue and is measured first, so a stopped run still reports it. Results reports it on its own: see [Results](Results#what-do-the-reagent-controls-add-to-the-results).
+It is curated, detected and measured like any other section, but kept out of every group comparison and out of the samples that set brightness and tune detection. It goes first in the ROI queue and is measured first, so a stopped run still reports it. Results reports it on its own: see [Results](Results#what-do-the-negative-reagent-controls-add-to-the-results).
 
 ## Can the controls set the positivity cut?
 

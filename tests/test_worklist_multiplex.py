@@ -84,7 +84,7 @@ chk("...and the partner columns are blank",
 chk("each animal's first two picks are its ends",
     [r["section_order"] for r in rows if r["animal"] == "PO16"][:2], ["1", "12"])
 
-print("--- reagent controls: first, never held out ---")
+print("--- negative reagent controls: first, never held out ---")
 # A control file with a made-up animal ID (RC1) and three sections: under
 # --min-sections it was tiered animal_underpowered, at the end, and never
 # curated - so never measured, so missing from the report.
@@ -108,11 +108,11 @@ finally:
     M.CONFIG.pop("reagent_controls", None)
 with open(M.OUT_CSV, newline="", encoding="utf-8") as fh:
     rows = list(csv.DictReader(fh))
-chk("worklist_controls_first: the three reagent controls head the queue",
+chk("worklist_controls_first: the three negative reagent controls head the queue",
     [r["animal"] for r in rows[:3]], ["RC1"] * 3)
 chk("...in core, though RC1 has fewer than --min-sections",
     {r["tier"] for r in rows if r["animal"] == "RC1"}, {"core"})
-chk("...and the reason says why", all(r["tier_reason"].startswith("reagent control")
+chk("...and the reason says why", all(r["tier_reason"].startswith("negative reagent control")
                                       for r in rows if r["animal"] == "RC1"), True)
 chk("...the small stained animal is still held out",
     {r["tier"] for r in rows if r["animal"] == "AB1"}, {"animal_underpowered"})
@@ -131,9 +131,9 @@ with contextlib.redirect_stdout(io.StringIO()):
              {"LS1_s09nc_sc01"})
 with open(M.OUT_CSV, newline="", encoding="utf-8") as fh:
     got = list(csv.DictReader(fh))
-chk("paired: an unpaired reagent control is core and first, not unpaired_unchecked",
+chk("paired: an unpaired negative reagent control is core and first, not unpaired_unchecked",
     (got[0]["scene_uid"], got[0]["tier"]), ("LS1_s09nc_sc01", "core"))
-chk("...its reason gives both", ("reagent control" in got[0]["tier_reason"],
+chk("...its reason gives both", ("negative reagent control" in got[0]["tier_reason"],
                                  "no partner" in got[0]["tier_reason"]), (True, True))
 chk("...and it is not counted in its donor's series (12 stained, all core)",
     sorted({r["tier"] for r in got[1:]}), ["core"])

@@ -506,8 +506,8 @@ def main():
 
     e = RC.entries(CONFIG)
     if not RS.should_run(CONFIG, args.force):
-        why = ("the study says it has no reagent controls" if e["declared"] == "no" else
-               "the study's reagent controls are already confirmed in Set up")
+        why = ("the study says it has no negative reagent controls" if e["declared"] == "no" else
+               "the study's negative reagent controls are already confirmed in Set up")
         say(f"reagent screen skipped: {why} (reagent_controls.declared = "
             f"{e['declared']!r}). --force screens anyway.")
         if not os.path.exists(SCREEN_CSV):
@@ -698,7 +698,7 @@ def main():
                              if used else "no tissue tile could be read")
             confirmed = RC.is_control(lookup, uid, m)
             if confirmed:
-                notes.append("confirmed reagent control: not scored")
+                notes.append("confirmed negative reagent control: not scored")
             is_rej = uid in rejected or fname in rejected or _base(fname) in rejected
             if is_rej:
                 notes.append("rejected in Set up: not proposed again")

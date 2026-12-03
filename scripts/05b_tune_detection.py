@@ -272,11 +272,11 @@ def constrain_marker(marker, pairs, skipped, by_sec, geom, args, model, grid,
     ccrops = read_control_crops(marker, pairs, by_sec, geom, args.rois, args.window)
     cxs = [c[4] for c in ccrops if c[4] is not None]
     if not cxs:
-        CONSTRAINT_NOTES[marker] = ("not applied: no reagent-control window "
+        CONSTRAINT_NOTES[marker] = ("not applied: no negative reagent control window "
                                     "could be read at its stained pair's range")
         return chosen, None
     print(f"{marker}: counting at {len(grid)} probability cuts over {len(cxs)} "
-          f"reagent-control crops, at their stained pairs' ranges...")
+          f"negative reagent control crops, at their stained pairs' ranges...")
     ccurve = TU.count_curve(model, cxs, grid, nms_thresh=D5._STARDIST.get("nms_thresh"),
                             n_tiles_for=SG.tiles_for)
     area_s, area_c = _area_mm2(xs), _area_mm2(cxs)
@@ -388,7 +388,7 @@ def tune_marker(marker, args, model):
                     entry["constraint"] = rec
             else:
                 CONSTRAINT_NOTES[marker] = (
-                    "not applied: no no_primary reagent control pairable with a "
+                    "not applied: no no_primary negative reagent control pairable with a "
                     "stained section on its file or animal"
                     + ("" if not skipped else " (" + "; ".join(
                         f"{u}: {w}" for u, w in skipped) + ")"))
@@ -442,10 +442,10 @@ def report(entries):
             c = e.get("constraint") or {}
             held = ""
             if c.get("moved_from") is not None:
-                held = (f" Moved up from {c['moved_from']:g} by the reagent-control "
+                held = (f" Moved up from {c['moved_from']:g} by the negative reagent control "
                         f"constraint (below).")
             elif c and not c.get("admissible"):
-                held = (" **Flagged: no cut on the grid meets the reagent-control "
+                held = (" **Flagged: no cut on the grid meets the negative reagent control "
                         "constraint (below); kept.**")
             lines += [f"Probability cut: **{p if p is not None else e['model_default']['prob_thresh']}**"
                       f"{'' if p is not None else ' (the model default, kept)'}. "
@@ -467,8 +467,8 @@ def constraint_lines(marker, e):
     c = e.get("constraint")
     if c is None:
         note = CONSTRAINT_NOTES.get(marker)
-        return [f"Reagent-control constraint: {note}.", ""] if note else []
-    out = [f"Reagent-control constraint (provisional): {c['why']}. A cut is "
+        return [f"Negative reagent control constraint: {note}.", ""] if note else []
+    out = [f"Negative reagent control constraint (provisional): {c['why']}. A cut is "
            f"admissible when the false detections per mm2 on paired no-primary "
            f"controls are at most {c['fp_target']:g} x the detections per mm2 "
            f"on the stained sample. Each control is counted at its stained "
@@ -550,10 +550,10 @@ def main():
                       f" - {e['why']}")
             c = e.get("constraint")
             if c is not None:
-                print(f"{'!! ' if not c['admissible'] else ''}{m}: reagent-control "
+                print(f"{'!! ' if not c['admissible'] else ''}{m}: negative reagent control "
                       f"constraint (provisional) - {c['why']}")
             elif CONSTRAINT_NOTES.get(m):
-                print(f"{m}: reagent-control constraint {CONSTRAINT_NOTES[m]}")
+                print(f"{m}: negative reagent control constraint {CONSTRAINT_NOTES[m]}")
     if not entries:
         return 1
 

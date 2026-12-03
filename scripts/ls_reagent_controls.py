@@ -315,7 +315,7 @@ def series_animal(row, lookup):
 def series_label(series):
     """How a series key is printed: the animal, or "<animal> (reagent control)"."""
     if series.endswith(RC_SERIES):
-        return series[:-len(RC_SERIES)] + " (reagent control)"
+        return series[:-len(RC_SERIES)] + " (negative reagent control)"
     return series
 
 
@@ -343,7 +343,7 @@ def warn_unanswered(config):
     if not left:
         return None
     shown = ", ".join(left[:5]) + (" ..." if len(left) > 5 else "")
-    return (f"!! reagent controls: this study says 'unsure', and the signal screen "
+    return (f"!! negative reagent controls: this study says 'unsure', and the signal screen "
             f"({'/'.join(SCREEN_CSV)}) has {len(left)} candidate section(s) not yet "
-            f"confirmed as a reagent control or rejected: {shown}. Carrying on; answer "
+            f"confirmed as a negative reagent control or rejected: {shown}. Carrying on; answer "
             f"them in Set up, then re-run this stage.")

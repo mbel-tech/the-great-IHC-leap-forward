@@ -43,7 +43,7 @@ import ls_reagent_controls as RC
 import theme as T
 import window_fit  # noqa: E402
 
-BY = "reagent controls"
+BY = "negative reagent controls"
 
 #: The kinds, in plain words, in ls_reagent_controls.KINDS order.
 KIND_WORDS = {
@@ -63,13 +63,25 @@ PAIRING_WORDS = {
                   "batches, so the level comparison is left out)",
 }
 
-HELP = ("Reagent controls are slides or sections stained without the primary antibody "
-        "(or with the secondary only), with an isotype / non-immune IgG instead of it, "
-        "with an antibody pre-adsorbed with its peptide, or unstained. Confirmed ones are "
-        "kept out of every experimental result and reported on their own sheet. A strong "
-        "name match is ticked for you; a name that could also be a sample code, and "
-        "anything the signal screen proposes, waits for your answer. Nothing is decided "
-        "until you press Save.")
+#: One sentence on what a negative reagent control is, for notes and tooltips.
+WHAT = ("A negative reagent control is a section put through the same staining run but "
+        "stained without the primary antibody (secondary only), with an isotype / "
+        "non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or "
+        "with no antibodies at all (unstained). Any signal on it cannot be your marker.")
+
+#: What the app does with a confirmed one, and what it is not.
+USE = ("The app keeps confirmed ones out of every group result, measures them on their own "
+       "sheet, and uses the no-primary ones to check how many nuclei the positivity cut "
+       "wrongly calls positive. They do not set the cut: the background discs do. They are "
+       "not negative tissue (tissue without the marker, stained normally) and not your "
+       "Control treatment group.")
+
+HELP = ("<b>What is a negative reagent control?</b> " + html.escape(WHAT) +
+        " What shows on it is background from the secondary antibody, the detection system "
+        "or the tissue's own autofluorescence.<br><b>What does the app do with it?</b> " +
+        html.escape(USE) + "<br><b>This list.</b> A strong name match is ticked for you; a "
+        "name that could also be a sample code, and anything the signal screen proposes, "
+        "waits for your answer. Nothing is decided until you press Save.")
 
 
 def slide_paths(source_dir):
@@ -105,7 +117,7 @@ def scan_folder(cfg, source_dir, extra=None):
     return RC.scan(slide_paths(source_dir), CH.marker_names(cfg or {}), labels, extra)
 
 
-NAMING_QUESTION = "How does your lab mark reagent controls in file names?"
+NAMING_QUESTION = "How does your lab mark negative reagent controls in file names?"
 NAMING_NONE = "Nothing special"
 NAMING_OTHER = "Other text…"
 NAMING_HELP = ("Most names are found without this (noPrimary, 2ndOnly, isotype, NegCtrl...). "
@@ -187,13 +199,13 @@ def needs_confirming(cfg, source_dir):
 #: not mark these stages out of date by itself (most of them record no inputs),
 #: so Save says it in words. Titles as the app lists them.
 RERUN_STAGES = (
-    "00  Read slide headers - the manifest marks which sections are reagent controls "
+    "00  Read slide headers - the manifest marks which sections are negative reagent controls "
     "and numbers them in a series of their own",
     "02  Pair the two marker passes (paired studies only)",
     "01  Export section overviews - it samples the display ranges again when they "
     "were drawn from a section now confirmed; if it says the ranges are older than "
     "that record, run it with Force",
-    "04n  Order the ROI queue - reagent controls go first",
+    "04n  Order the ROI queue - negative reagent controls go first",
     "05b  Check signal quality and tune detection - only if you have tuned detection "
     "already",
     "05c  Detect and measure nuclei, then 06a Per-ROI dataset and the spreadsheets "
@@ -204,12 +216,12 @@ RERUN_STAGES = (
 def rerun_text(confirmed_changed, pairing_changed=False):
     """The plain-words list of stages to run again after Save, or ""."""
     if confirmed_changed:
-        return ("The reagent controls changed. Run these again, in this order, so every "
+        return ("The negative reagent controls changed. Run these again, in this order, so every "
                 "result leaves them out and reports them:\n"
                 + "\n".join("  - " + s for s in RERUN_STAGES))
     if pairing_changed:
         return ("The pairing changed. Run 06a Per-ROI dataset again (or 06e Build "
-                "results) to compare the reagent controls with the new choice.")
+                "results) to compare the negative reagent controls with the new choice.")
     return ""
 
 
@@ -274,7 +286,7 @@ class _Row(QFrame):
         lay.addLayout(top)
 
         mrow = QHBoxLayout()
-        mrow.addWidget(QLabel("Reagent control for markers"))
+        mrow.addWidget(QLabel("Negative reagent control for markers"))
         self.markers = {}
         stored = self.old.get("markers")
         on = (markers_on if markers_on is not None
@@ -327,7 +339,7 @@ class _Row(QFrame):
         if self.stored:
             self.later.setToolTip("Leave the confirmed entry as it is")
             self.unconfirm = QRadioButton("Un-confirm")
-            self.unconfirm.setToolTip("Remove this confirmed reagent control, without "
+            self.unconfirm.setToolTip("Remove this confirmed negative reagent control, without "
                                       "marking it as not a control")
             buttons.append(self.unconfirm)
         for b in buttons:
@@ -388,7 +400,7 @@ class _PairingPicker(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Change pairing")
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("The stained sections this reagent control is compared with. "
+        lay.addWidget(QLabel("The stained sections this negative reagent control is compared with. "
                              "Choose none to go back to the default."))
         self.list = QListWidget()
         self.list.setSelectionMode(QListWidget.MultiSelection)
@@ -411,7 +423,7 @@ class ReagentControlsDialog(QDialog):
 
     def __init__(self, project, slides_dir, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Reagent controls")
+        self.setWindowTitle("Negative reagent controls")
         window_fit.fit(self, 820, 680)
         self.project, self.slides_dir = project, slides_dir
         self.changed = False
@@ -467,7 +479,7 @@ class ReagentControlsDialog(QDialog):
 
         bar = QHBoxLayout()
         add = QPushButton("Add a file…")
-        add.setToolTip("A slide file that is a reagent control although its name does not say so")
+        add.setToolTip("A slide file that is a negative reagent control although its name does not say so")
         add.clicked.connect(self._add_file)
         bar.addWidget(add)
         bar.addStretch(1)
@@ -488,12 +500,12 @@ class ReagentControlsDialog(QDialog):
     def _empty_words(cfg):
         """What an empty list says: the screen proposed none, or has not run yet."""
         if os.path.isfile(os.path.join(cfg.get("out_root") or "", *RC.SCREEN_CSV)):
-            return ("Nothing in the slide names looks like a reagent control, and the "
+            return ("Nothing in the slide names looks like a negative reagent control, and the "
                     "signal screen has proposed none. Add a file by hand if one is.")
-        return ("Nothing in the slide names looks like a reagent control. The signal screen "
+        return ("Nothing in the slide names looks like a negative reagent control. The signal screen "
                 "has not run yet: it runs in Prepare, after the section overviews (01m "
-                "Screen for reagent controls). Come back here after it to see what it "
-                "proposes, or add a file by hand now if one is a reagent control.")
+                "Screen for negative reagent controls). Come back here after it to see what it "
+                "proposes, or add a file by hand now if one is a negative reagent control.")
 
     @staticmethod
     def _boxed_sections(cfg):
@@ -647,7 +659,7 @@ class ReagentControlsDialog(QDialog):
 
     def _add_file(self):
         start = self.slides_dir if self.slides_dir and os.path.isdir(self.slides_dir) else ""
-        path, _ = QFileDialog.getOpenFileName(self, "A slide file that is a reagent control",
+        path, _ = QFileDialog.getOpenFileName(self, "A slide file that is a negative reagent control",
                                               start, "Slide files (*.czi)")
         if path:
             self.add_manual(path).accept.setChecked(True)
@@ -768,7 +780,7 @@ class ReagentControlsDialog(QDialog):
             return False
         problems = self._problems()
         if problems:
-            QMessageBox.warning(self, "Reagent controls", "These need a look first:\n\n"
+            QMessageBox.warning(self, "Negative reagent controls", "These need a look first:\n\n"
                                 + "\n".join("• " + p for p in problems))
             return False
         e = self.e
@@ -812,7 +824,7 @@ class ReagentControlsDialog(QDialog):
                            if self._scene_rows else "")
         lines = []
         if unconfirmed:
-            lines.append("Un-confirmed (no longer reagent controls, and not marked as "
+            lines.append("Un-confirmed (no longer negative reagent controls, and not marked as "
                          "'not a control' either, so the name scan or the screen may "
                          "propose them again): " + ", ".join(unconfirmed) + ".")
         if self.rerun_text:
@@ -823,5 +835,5 @@ class ReagentControlsDialog(QDialog):
     def _save_and_close(self):
         if self.save():
             if self.result_text:
-                QMessageBox.information(self, "Reagent controls", self.result_text)
+                QMessageBox.information(self, "Negative reagent controls", self.result_text)
             self.accept()

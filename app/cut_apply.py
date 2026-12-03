@@ -144,7 +144,7 @@ def apply_suggested_k(project, out_root, marker, confirm_text=None, *, shown_k, 
     rows, sha = read_check(out_root)
     if rows is None:
         return False, (f"no {RR.CUT_CHECK_CSV} under {out_root or '(no output folder)'}: "
-                       "run the dataset step (06a) with a no-primary reagent control measured")
+                       "run the dataset step (06a) with a no-primary negative reagent control measured")
     if sha != shown_sha:
         return False, CHANGED
     k, why = suggestion(rows, marker)

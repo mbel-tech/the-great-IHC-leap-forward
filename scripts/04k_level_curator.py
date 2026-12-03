@@ -317,11 +317,11 @@ let active = null;
 const el = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
   c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-// A reagent control (stained without the primary, with an isotype IgG, or
+// A negative reagent control (stained without the primary, with an isotype IgG, or
 // unstained) is curated exactly like any other section; the badge only says so.
 // The record's reagent_control is the kind, set by the generator from config.
 const rcBadge = d => d && d.reagent_control
-  ? ` <span class="rcbadge" title="${esc(d.reagent_control)}">reagent control</span>` : "";
+  ? ` <span class="rcbadge" title="${esc(d.reagent_control)}">negative reagent control</span>` : "";
 el("strip").addEventListener("click", e => {
   const c = e.target.closest && e.target.closest(".cell"); if(c) select(c.dataset.uid);
 });
@@ -341,11 +341,11 @@ if(droppedAnchors.length){
 // section_order restarts at 1 and would interleave with its donor animal's, so
 // grouped by animal an unanchored control took a level interpolated from the
 // donor's anchors and anchoring it moved the donor's. The key is internal: the
-// select shows "<animal> (reagent control)" and the export writes the animal.
+// select shows "<animal> (negative reagent control)" and the export writes the animal.
 const RC_SERIES = "#rc";
 const seriesOf = d => d.series || d.animal;
 const seriesLabel = s => s.endsWith(RC_SERIES)
-  ? s.slice(0, -RC_SERIES.length) + " (reagent control)" : s;
+  ? s.slice(0, -RC_SERIES.length) + " (negative reagent control)" : s;
 const seriesBase = s => s.endsWith(RC_SERIES) ? s.slice(0, -RC_SERIES.length) : s;
 const seriesList = () => [...new Set(DATA.map(seriesOf))].sort((a,b) =>
   (+seriesBase(a).slice(2) - +seriesBase(b).slice(2))

@@ -59,7 +59,7 @@ O = load_stage("01_overviews.py", name="lsstage_01_rcx")
 scenes = [row(f"A_sc{i:02d}") for i in range(1, 6)] + [row("RC_sc01"), row("B_sc01")]
 lookup = RC.expand(CFG, scenes)
 sample = O.display_sample(scenes, lookup)
-chk("the display-range sample holds no reagent control",
+chk("the display-range sample holds no negative reagent control",
     [r["scene_uid"] for r in sample if RC.is_control(lookup, r["scene_uid"], r["marker_channel"])],
     [])
 chk("...and every stained scene is still drawn from", len(sample), 5)
@@ -71,7 +71,7 @@ try:
     chk("no stained scene left raises", False)
 except SystemExit as exc:
     chk("no stained scene left raises a clear error",
-        "reagent control" in str(exc) and "stained" in str(exc))
+        "negative reagent control" in str(exc) and "stained" in str(exc))
 # A multiplex scene that is a control for one marker only stays in for the other.
 mp = {"scenes": {"M_sc01": {"kind": "no_primary", "markers": ["AF568"]}}}
 mrows = [row("M_sc01", marker="AF568"), row("M_sc01", marker="AF488")]
@@ -119,7 +119,7 @@ try:
     chk("01_resamples: one drawn from a section now confirmed is sampled again",
         (len(drawn), [r["scene_uid"] for r in (drawn or [[]])[0] if r["scene_uid"] == "RC_sc01"]),
         (1, []))
-    chk("...and says so, naming it", "reagent control" in said and "RC_sc01" in said, True)
+    chk("...and says so, naming it", "negative reagent control" in said and "RC_sc01" in said, True)
     chk("...with no slide readable here it keeps the old ranges rather than an empty file",
         (got.get("DAPI"), "NOT" in said), (OLD["DAPI"], True))
     got, said = sample_with(dict(OLD, _sampled=[["RC_sc01", "AF568"]]), narrowed=True)
@@ -127,7 +127,7 @@ try:
         (got.get("DAPI"), "--limit" in said), (OLD["DAPI"], True))
     got, said = sample_with(OLD)
     chk("a range older than the record is kept, with a note to resample with --force",
-        (got.get("DAPI"), "--force" in said and "reagent control" in said), (OLD["DAPI"], True))
+        (got.get("DAPI"), "--force" in said and "negative reagent control" in said), (OLD["DAPI"], True))
 finally:
     O.RANGES_PATH = _rp
 L1 = load_stage("01l_scene_renders.py", name="lsstage_01l_rcx")
@@ -163,7 +163,7 @@ def quiet(fn, *a):
 
 
 order = quiet(D5.measure_order, ["A_sc01", "RC_sc01", "B_sc01"], set(), lk, "AF568", "balanced")
-chk("05c measures the reagent control first", order[0], "RC_sc01")
+chk("05c measures the negative reagent control first", order[0], "RC_sc01")
 chk("...then the balanced order of the rest",
     order[1:], quiet(D5.balanced_order, ["A_sc01", "B_sc01"], set()))
 chk("...which here is not plain uid order", order[1:], ["B_sc01", "A_sc01"])
@@ -211,7 +211,7 @@ def cfg(**rc):
 
 msg = RC.warn_unanswered(cfg())
 chk("unsure with an unanswered candidate warns", isinstance(msg, str) and "X_sc02" in msg)
-chk("...in the operator's words", "reagent control" in (msg or ""))
+chk("...in the operator's words", "negative reagent control" in (msg or ""))
 chk("...and names only the candidate", "X_sc03" in (msg or ""), False)
 chk("put in rejected, no warning", RC.warn_unanswered(cfg(rejected=["X_sc02"])), None)
 chk("confirmed by its file, no warning",
@@ -303,13 +303,13 @@ try:
         kept = sorted(r["scene_uid"] for r in D1.load_qc())
 finally:
     D1.QC_CSV, D1.OUT_ROOT = _keep
-chk("01d_keeps_control_scan: a superseded re-scan is dropped, a reagent control's scan is not",
+chk("01d_keeps_control_scan: a superseded re-scan is dropped, a negative reagent control's scan is not",
     kept, ["A_sc01", "A_sc02", "A_sc03"])
 chk("01d: with no control, plain section order",
     [r["scene_uid"] for r in sorted(sheet, key=D1.sheet_order({}))],
     ["A_sc01", "A_sc03", "A_sc02", "A_sc04"])
 
-print("--- blinding: no reagent-control code reads the group key ---")
+print("--- blinding: no negative reagent control code reads the group key ---")
 # A reagent control is not blinding information, and handling one must never
 # need the animal-to-group key: no code (docstrings and comments aside) in the
 # reagent-control modules reads `by_animal` as a string key or an attribute (a

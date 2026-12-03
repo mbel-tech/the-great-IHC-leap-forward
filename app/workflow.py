@@ -181,7 +181,7 @@ MEASURE = Screen(
          "found and how grainy its stain is. Reads the slides again, never redetects.",
          ["nucleus_features"]),
         ("Autofluorescence flag",
-         "On request, with reagent controls: flags positive nuclei that look like the "
+         "On request, with negative reagent controls: flags positive nuclei that look like the "
          "controls' false positives. A flag only, provisional; no count changes.",
          ["af_score"]),
         ("Repairs for older results",
@@ -307,7 +307,7 @@ PLAIN = {
     "overviews": "Saves a picture of every section at one fixed size and brightness, "
                  "scores each for focus and saturation, and marks where the camera hit "
                  "its maximum.",
-    "reagent_screen": "Looks for sections that may be reagent controls (stained without the "
+    "reagent_screen": "Looks for sections that may be negative reagent controls (stained without the "
                       "primary antibody, or not stained), by the pattern of the stain rather "
                       "than its brightness, and lists them for you to confirm or reject in "
                       "Set up. It never decides for you. It can be stopped and picks up where it was; answering in Set up only re-scores, without reading the slides again. It runs only when the study says it "
@@ -414,7 +414,7 @@ PLAIN = {
                         "its marker stain is, for the check that flags autofluorescence. "
                         "It does not look for nuclei again and does not change the "
                         "nucleus table; it can be stopped and picks up where it was.",
-    "af_score": "Learns, from the reagent controls, what a false-positive nucleus looks "
+    "af_score": "Learns, from the negative reagent controls, what a false-positive nucleus looks "
                 "like (unstained controls first, else no-primary ones) and flags the "
                 "positive nuclei of stained sections that look like one. Nothing is "
                 "counted differently: the spreadsheet shows the rate without them beside "
@@ -627,7 +627,7 @@ OPTIONS = {
     "reagent_screen": [
         Opt("--force", "bool", "Screen anyway",
             "Normally the screen runs only when the study says it is not sure whether it "
-            "has reagent controls, or says yes with none confirmed. Turn this on to screen "
+            "has negative reagent controls, or says yes with none confirmed. Turn this on to screen "
             "regardless. It still resumes: a section already read is not read again."),
         Opt("--reread", "bool", "Read every section again",
             "Throw away what earlier runs measured and read every section from the slides "
@@ -967,7 +967,7 @@ SECTION_HEADINGS = {
     "positivity.fp_target": (
         "Positivity cut",
         "The multiplier each marker's positivity cut is formed at is shown below; "
-        "the reagent-control check suggests one, and nothing changes it by itself."),
+        "the negative reagent control check suggests one, and nothing changes it by itself."),
     "scene_render.out_dir": (
         "Scene pictures",
         "Where the pictures of every scene go, how sharp they are, where their "
@@ -2054,7 +2054,7 @@ NOT_TRACKED = {
     "positivity.cut_k": "05c reads it only to colour its overlay crops; 06a's cuts "
                         "are what count, and 06i redraws every crop whose cut "
                         "differs from 06a's",
-    "positivity.cut_k_source": "06c reads it only to say on the Reagent controls "
+    "positivity.cut_k_source": "06c reads it only to say on the Negative reagent controls "
                                "sheet that a k was applied after unblinding; the "
                                "apply that writes it changes positivity.cut_k too, "
                                "which is tracked",

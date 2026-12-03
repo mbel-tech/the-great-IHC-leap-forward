@@ -415,7 +415,7 @@ def main():
 
             if series != animal:
                 for r in offset_rows[n_offsets:]:
-                    r["note"] = "reagent control scan" + ("; " + r["note"] if r["note"] else "")
+                    r["note"] = "negative reagent control scan" + ("; " + r["note"] if r["note"] else "")
             entries.sort(key=lambda e: (e["slide"], e["serial"], e["marker"]))
             ordered.extend(entries)
 

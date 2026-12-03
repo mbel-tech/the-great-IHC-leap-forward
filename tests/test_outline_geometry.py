@@ -5,7 +5,13 @@ import os
 import sys
 
 import numpy as np
-import pytest
+HERE_ = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
+__import__("sys").path.insert(0, HERE_)
+import _plainrun  # noqa: E402
+try:
+    import pytest  # noqa: E402
+except ImportError:
+    pytest = _plainrun
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
@@ -81,11 +87,14 @@ def test_empty():
 
 # ---- 04a's rule, scaled ----------------------------------------------------
 
-@pytest.fixture
-def RF():
+def _make_RF():
     from _fixture import temp_study, load_stage
     with temp_study():
         yield load_stage("04a_reformat.py")
+
+
+if pytest is not _plainrun:
+    RF = pytest.fixture(name="RF")(_make_RF)
 
 
 def tissue_picture(shape, seed=0):
@@ -110,3 +119,7 @@ def test_scaled_rule_outlines_tissue(RF):
     got = LO.rings_to_mask(rings, v.shape)
     iou = (got & tissue).sum() / (got | tissue).sum()
     assert iou > 0.97
+
+
+if __name__ == "__main__":
+    _plainrun.main(globals())

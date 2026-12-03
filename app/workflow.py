@@ -150,7 +150,7 @@ CURATE = Screen(
     "what happened to it, including the ones the pipeline excluded.</p>",
     parts=[
         ("Decisions", "", ["atlas_reframe", "roi_curator", "tissue_outlines",
-                           "import_curation"]),
+                           "import_curation", "export_outlines"]),
     ],
     # 04a turns every section upright, so rotating is no longer a step of its
     # own; the curator's Rotate is there for the odd section it got wrong.
@@ -392,6 +392,8 @@ PLAIN = {
     "tissue_outlines": "Draws an outline of the tissue on each section in the ROI curator, "
                        "for you to check and correct there.",
     "import_curation": "Brings ROI curation exported from a web browser into the app.",
+    "export_outlines": "Saves the checked tissue outlines as files Fiji and map viewers "
+                       "open, and as training examples when you have switched that on.",
     "level_curator": "An older way of matching sections to plates. Superseded by the ROI "
                      "curator.",
     "roi_geometry_verify": "Checks that regions map back onto the slides accurately before "
@@ -926,6 +928,11 @@ SETTING_SECTIONS = [
      ["steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
       "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
       "steps.reagent_screen", "steps.tissue_outlines"]),
+    ("training", "Training data",
+     "Checked tissue outlines saved as training examples for a model that finds, "
+     "turns and places brain sections. Off unless you switch it on; sharing sends "
+     "only what you choose, to a dataset nobody can delete from but its owner.",
+     ["training.save_examples", "training.share_url", "training.contributor_code"]),
     ("curation", "Curation",
      "What the Curate screen counts your curation against.",
      ["curation_coverage.sections_per_level"]),

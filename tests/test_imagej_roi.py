@@ -4,7 +4,13 @@ import os
 import sys
 import zipfile
 
-import pytest
+HERE_ = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
+__import__("sys").path.insert(0, HERE_)
+import _plainrun  # noqa: E402
+try:
+    import pytest  # noqa: E402
+except ImportError:
+    pytest = _plainrun
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
@@ -44,3 +50,7 @@ def test_zip_in_order(tmp_path):
 def test_refuses_too_few_corners():
     with pytest.raises(ValueError):
         R.polygon_roi_bytes([0, 1], [0, 1])
+
+
+if __name__ == "__main__":
+    _plainrun.main(globals())

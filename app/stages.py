@@ -727,6 +727,18 @@ STAGES = [
                 "folder on this computer when the output folder has none. Merges: sections the export does not hold are kept, "
                 "and the previous seed is kept beside it as a dated backup."),
 
+    Stage("export_outlines", "04s  Export tissue outlines",
+          "Normalisation and curation",
+          script="04s_export_outlines.py",
+          outputs=["outlines/outlines.csv"],
+          needs=["roi_curator"],
+          blurb="Carries the tissue outlines of the newest curator export to the "
+                "slide: a GeoJSON file in slide micrometres and a Fiji ROI zip in "
+                "the scene's own pixels for each section, plus outlines.csv. When "
+                "Set up > Training data is on, also saves each checked or corrected "
+                "outline as a versioned training example. Runs by itself after "
+                "Done: export and go to Measure."),
+
     Stage("level_curator", "04k  Level curator (superseded)", "Normalisation and curation",
           script="04k_level_curator.py",
           outputs=[REF + "level_curator.html"],

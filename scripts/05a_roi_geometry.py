@@ -675,6 +675,36 @@ def analysis_set(regions, plates):
     return keep, dropped, roi, bg
 
 
+def frame_tables():
+    """(focus, manifest, reformat index) by uid: what section_frame reads."""
+    focus = {r["scene_uid"]: r for r in load_csv(FOCUS_CSV)}
+    man = {r["scene_uid"]: r for r in load_csv(MANIFEST_CSV)}
+
+    # manual_rotation / manual_flip are what 04a passed as extra_angle / flip,
+    # and `angle` is what came out. Both are needed: the first to reproduce the
+    # geometry, the second to prove it was reproduced.
+    #
+    # EVERY marker's index, from the writer's own expression. This was the
+    # literal pair ("AF568", "AF488") with the filename chosen by a literal
+    # `if marker == "AF488"`, so for any other study only the UNSUFFIXED index
+    # was opened - and under `paired` that file belongs to the SECOND declared
+    # marker. Every uid of the first then fell into `skipped` as "not in
+    # focus.csv / manifest / reformat_index", and an EMPTY roi_boxes_<marker>.csv
+    # reached 05c. A CSV with a header and no rows raises nothing.
+    #
+    # Under `multiplex` marker_paths hands back the same unsuffixed file for
+    # every marker, so this reads it once per marker and overwrites each id
+    # with itself - harmless, and cheaper than a special case that could drift.
+    index = {}
+    for _m in MARKERS:
+        p = RF.marker_paths(_m)["index"]
+        if os.path.exists(p):
+            for r in load_csv(p):
+                if r["kind"] == "section":
+                    index[r["id"]] = r
+    return focus, man, index
+
+
 def section_frame(uid, focus, man, index, rect_cache):
     """The grid -> CZI map of one section, rebuilt exactly as 04a built it.
 
@@ -787,31 +817,7 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
         if n_gone:
             print(f"    dropped {n_gone:3d}: not carried by the pipeline")
             regions = [r for r in regions if r["scene_uid"] not in gone]
-    focus = {r["scene_uid"]: r for r in load_csv(FOCUS_CSV)}
-    man = {r["scene_uid"]: r for r in load_csv(MANIFEST_CSV)}
-
-    # manual_rotation / manual_flip are what 04a passed as extra_angle / flip,
-    # and `angle` is what came out. Both are needed: the first to reproduce the
-    # geometry, the second to prove it was reproduced.
-    #
-    # EVERY marker's index, from the writer's own expression. This was the
-    # literal pair ("AF568", "AF488") with the filename chosen by a literal
-    # `if marker == "AF488"`, so for any other study only the UNSUFFIXED index
-    # was opened - and under `paired` that file belongs to the SECOND declared
-    # marker. Every uid of the first then fell into `skipped` as "not in
-    # focus.csv / manifest / reformat_index", and an EMPTY roi_boxes_<marker>.csv
-    # reached 05c. A CSV with a header and no rows raises nothing.
-    #
-    # Under `multiplex` marker_paths hands back the same unsuffixed file for
-    # every marker, so this reads it once per marker and overwrites each id
-    # with itself - harmless, and cheaper than a special case that could drift.
-    index = {}
-    for _m in MARKERS:
-        p = RF.marker_paths(_m)["index"]
-        if os.path.exists(p):
-            for r in load_csv(p):
-                if r["kind"] == "section":
-                    index[r["id"]] = r
+    focus, man, index = frame_tables()
 
     uids = sorted({r["scene_uid"] for r in regions if r.get("scene_uid")})
     if limit:

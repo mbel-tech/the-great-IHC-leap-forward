@@ -1309,6 +1309,22 @@ the curator, this import and the app all recognise the study's older entry by th
 The curator's header says so. Curation found under another folder without the mark is reported, not
 taken, because it may belong to a different study.
 
+## 04s  Export tissue outlines {#stage-export_outlines}
+
+*`scripts/04s_export_outlines.py` → `outlines/outlines.csv`, `outlines/geojson/`, `outlines/imagej/`*
+
+Carries the tissue outlines of the newest curator export to the slide, with the same geometry 05a uses
+for the regions: one GeoJSON file per section in slide micrometres (for QuPath or any map viewer that
+reads the CZI's own coordinates) and one Fiji ROI zip in the scene's full-resolution pixels. A section
+nobody outlined by hand is exported from its automatic outline, marked `auto`. It runs by itself after
+**Done: export and go to Measure**.
+
+When **Set up > Training data > Save training examples** is on (it is off unless you switch it on), every
+outline you accepted or corrected is also saved under `training/examples/` as a training example: the
+curation picture exactly as you saw it, the counterstain, a mask, the outline, the plate and the regions.
+A changed outline, plate or region set adds a new version; nothing is overwritten. Only the slide file's
+name is written into an example, never a folder path.
+
 ## 04k  Level curator (superseded) {#stage-level_curator}
 
 *`scripts/04k_level_curator.py` → `reformatted/level_curator.html`* · **an operator decides here**

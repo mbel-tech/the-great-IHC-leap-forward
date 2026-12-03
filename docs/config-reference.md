@@ -32,6 +32,14 @@ A key marked *required* has to be present before any stage will run.
 | `scene_render.source` | str | `"scan"` | `01l` | Where the scene pictures take their pixels from: `scan` is exact; `zeiss_preview` is about ten times faster and changes the pictures slightly, never what is measured. |
 | `scene_render.range` | str | `"dataset"` | `01l` | How the scene pictures are brightened. |
 | `scene_render.scale_bar` | bool | `true` | `01l` | Draw a white scale bar below every scene picture. |
+| `cell_detection_renderings.style.positive` | overlay_colour | `"#ff00ff"` | `05c`, `06i` | Fill and outline of a counted nucleus whose median marker signal is above its section's positivity cut. |
+| `cell_detection_renderings.style.censored` | overlay_colour | `"#ffffff"` | `05c`, `06i` | Outline of a positive nucleus that has clipped (saturated) marker pixels; its fill is the positive colour. |
+| `cell_detection_renderings.style.negative` | overlay_colour | `"#00ffff"` | `05c`, `06i` | Outline of a counted nucleus whose median marker signal is at or below the cut. |
+| `cell_detection_renderings.style.outside` | overlay_colour | `"#ffff00"` | `05c`, `06i` | Outline of a nucleus in the picture whose centre is outside the ROI. |
+| `cell_detection_renderings.style.artifact` | overlay_colour | `"#ff8000"` | `05c`, `06i` | Outline of a nucleus on an artifact, not counted. |
+| `cell_detection_renderings.style.off_tissue` | overlay_colour | `"#4080ff"` | `05c`, `06i` | Outline of a nucleus off the tissue, not counted. |
+| `cell_detection_renderings.style.roi` | overlay_colour | `"#ffffff"` | `05c`, `06i` | The line around each ROI and background disc. |
+| `cell_detection_renderings.style.tissue` | overlay_colour | `"#00ff00"` | `05c`, `06i` | The line along the edge of the tissue. |
 | `steps.mask_artifacts` | bool |  | `04a`, `04p`, `05a`, `05c`, `app` | Find bright objects inside the tissue (bubbles, aggregates, fibres), blank them in the analysis pictures and leave the nuclei on them out of the counts. |
 | `steps.censor_clipped` | bool |  | `04a`, `04l`, `04m`, `04n`, `04p`, `05a`, `05c`, `app` | Set aside sections with 1% or more of their tissue at the camera's ceiling, and flag nuclei holding a clipped pixel so their intensity is not used. |
 | `steps.propose_exclusions` | bool |  | `04a`, `04m`, `04p`, `app` | Exclude sections with no tissue worth the name or no nuclear detail, as 04f proposes them. |

@@ -211,7 +211,8 @@ RESULTS = Screen(
          "The tables you analyse" + (" and the figures drawn from them."
                                      if S.R_FIGURES else "."),
          ["build_results", "excel_sample", "excel_slide", "refresh_loop"]),
-        ("Check detection", "Pictures of every nucleus found, positives filled in.",
+        ("Check detection", "Pictures of every nucleus found, positives filled in: for checking "
+         "the counts by eye, and to use in a paper or poster.",
          ["detection_overlays"]),
     ],
     role="Press Run on Join the experiment once you are sure the regions are "
@@ -328,21 +329,24 @@ PLAIN = {
                      "the stain alone in grey. Nothing is measured from them. For a much "
                      "faster run, Set up > Pictures can draw them from the preview copy "
                      "Zeiss stored in each scan file instead.",
-    "detection_overlays": "Draws every nucleus the detector found on top of its marker picture, "
-                          "for every marker, so you can check the counts by eye. Positive nuclei are filled "
-                          "magenta and negative ones outlined cyan. Yellow means outside the "
-                          "ROI, orange an artifact, blue off the tissue, and a white outline a "
-                          "positive nucleus with clipped pixels. You get one picture of each "
-                          "whole scene and one of each ROI, at full resolution. Detection "
-                          "already draws the ROI pictures as it goes, so this mostly draws the "
-                          "whole-scene pictures, several at once, and fills any gaps; an ROI "
-                          "picture is redrawn only if its numbers changed since. For sections "
-                          "measured before outlines were saved, the first run re-runs StarDist "
-                          "once, which takes about as long as detection did; after that, "
-                          "redraws are fast. Each whole-scene picture is large, roughly 100 to "
-                          "500 MB, so turn on Skip the whole-scene pictures (--no-scenes) to "
-                          "draw only the ROI crops. Needs the per-ROI dataset first. Nothing "
-                          "is measured from them.",
+    "detection_overlays": "Pictures of your tissue with every nucleus the detector found drawn "
+                          "on it, so you can see which cells were counted and which were "
+                          "positive. Magenta fill means positive: a counted nucleus whose "
+                          "marker signal is above that section's positivity cut (or that has "
+                          "clipped pixels). Cyan outline means negative: a counted nucleus "
+                          "below the cut. The ROI is a thin white line and the edge of the "
+                          "tissue a green line (colours and what is shown: Set up > "
+                          "Rendering colours). A strip above each picture gives the counts, "
+                          "a colour key and a scale bar. One picture per "
+                          "ROI and one per whole scene, lossless at full scan resolution, saved "
+                          "in cell_detection_renderings/<marker>/<animal>/ in the output folder (Open "
+                          "pictures opens it). They are good enough for a paper or poster "
+                          "figure: the (i) says what every colour means and what to write in "
+                          "the figure legend. The first run re-runs StarDist once for sections "
+                          "measured before outlines were saved, about as long as detection; "
+                          "after that, redraws are fast. Each whole-scene picture is roughly "
+                          "100 to 500 MB: Skip the whole-scene pictures (--no-scenes) draws "
+                          "only the ROI ones.",
     "pair": "Works out which {m0} scan and which {m1} scan show the same physical section.",
     "channel_identity": "Suggests which dye carries which marker from how the signal looks. "
                         "It only reports; it changes no setting.",
@@ -412,7 +416,7 @@ PLAIN = {
     "sections, then picks the nucleus-detection setting that suits it. One setting for "
     "the whole study; you can override it in Set up.",
     "detect": "Finds every nucleus inside your regions and measures the marker in each. "
-              "As each section is done it also draws that section's detection overlay "
+              "As each section is done it also draws that section's rendering of cell detection "
               "pictures, one per region, for checking the counts by eye. "
               "Takes hours; can be stopped and resumed.",
     "recensor": "Recomputes the saturation flag on an older results file.",
@@ -811,9 +815,9 @@ OPTIONS = {
         Opt("--qc", "bool", "Save check pictures",
             "One picture per region with the found nuclei outlined: green counted, red "
             "found but outside the region."),
-        Opt("--no-overlays", "bool", "Do not draw detection overlays",
-            "Normally each region's detection overlay (the picture Draw detection "
-            "overlays on Results makes) is drawn as soon as its section is measured, "
+        Opt("--no-overlays", "bool", "Do not draw renderings of cell detection",
+            "Normally each region's rendering of cell detection (the picture Renderings of cell "
+            "detection on Results makes) is drawn as soon as its section is measured, "
             "while the next section is being detected. Turn this on to skip them; the "
             "counts are the same either way."),
         _force("sections"),
@@ -925,6 +929,13 @@ SETTING_SECTIONS = [
      ["curation_render.source", "curation_render.um_per_px",
       "scene_render.out_dir", "scene_render.um_per_px", "scene_render.source",
       "scene_render.range", "scene_render.scale_bar"]),
+    ("overlays", "Rendering colours",
+     "The colour of each thing drawn on the renderings of cell detection (Results, Check "
+     "detection), and whether it is drawn at all. The colour key above each picture "
+     "follows. Nothing counted changes; the next run redraws the pictures.",
+     [f"cell_detection_renderings.style.{n}" for n in
+      ("positive", "censored", "negative", "outside", "artifact", "off_tissue",
+       "roi", "tissue")]),
     ("atlas", "Atlas",
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",
@@ -1013,6 +1024,11 @@ BASIC = {
     "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
     "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
     "steps.reagent_screen", "steps.tissue_outlines",
+    # The rendering colours: asked for as simple switches beside the pictures.
+    "cell_detection_renderings.style.positive", "cell_detection_renderings.style.censored",
+    "cell_detection_renderings.style.negative", "cell_detection_renderings.style.outside",
+    "cell_detection_renderings.style.artifact", "cell_detection_renderings.style.off_tissue",
+    "cell_detection_renderings.style.roi", "cell_detection_renderings.style.tissue",
 }
 
 
@@ -1185,7 +1201,28 @@ MARKERS_COMPARED = {"channel_identity": 2}
 
 def plain(stage, study=None):
     text = PLAIN.get(stage.sid) or stage.blurb
+    if stage.sid == "detection_overlays":
+        text = overlay_words(text, study.cfg if study is not None else None)
     return study.words(text) if study is not None else text
+
+
+def overlay_words(text, cfg):
+    """06i's plain words with the study's own rendering colours named: the
+    defaults are written into PLAIN; a study that changed one gets its own."""
+    st = overlay_style(cfg)
+    for k, phrase in (("positive", "Magenta fill"), ("negative", "Cyan outline"),
+                      ("roi", "a thin white line"), ("tissue", "a green line")):
+        if st[k] == OVERLAY_DEFAULTS[k]:
+            continue
+        word = "hidden" if st[k] == "off" else colour_word(st[k])
+        if phrase.startswith("a "):
+            new = "not drawn" if st[k] == "off" else f"a thin {word} line" if k == "roi" \
+                else f"a {word} line"
+        else:
+            shape = phrase.split(" ", 1)[1]
+            new = f"A {shape} (hidden here)" if st[k] == "off" else f"{word.capitalize()} {shape}"
+        text = text.replace(phrase, new)
+    return text
 
 
 def step_off(stage, study):
@@ -1859,12 +1896,120 @@ SHORTFALL = {
 }
 
 
+#: More for a stage's (i) card than its PLAIN words: a function of the study's
+#: config giving ready HTML, shown under them. For the stages whose output
+#: people look at closely, where the row's one or two sentences cannot say
+#: what they are looking at.
+_SW = "<span style='color:{c};font-weight:700'>&#9632;</span>&nbsp;"
+
+#: The rendering colours (ls_overlay.DEFAULT_STYLE; not imported, since that
+#: module brings numpy) and the names the help gives them.
+OVERLAY_DEFAULTS = {"positive": "#ff00ff", "censored": "#ffffff", "negative": "#00ffff",
+                    "outside": "#ffff00", "artifact": "#ff8000", "off_tissue": "#4080ff",
+                    "roi": "#ffffff", "tissue": "#00ff00"}
+_COLOUR_WORDS = {"#ff00ff": "magenta", "#ffffff": "white", "#00ffff": "cyan",
+                 "#ffff00": "yellow", "#ff8000": "orange", "#4080ff": "blue",
+                 "#00ff00": "green", "#ff0000": "red", "#0000ff": "blue",
+                 "#000000": "black"}
+
+
+def overlay_style(cfg):
+    """{element: "#rrggbb" or "off"} as this study draws its overlays."""
+    got = (((cfg or {}).get("cell_detection_renderings") or {}).get("style") or {})
+    out = {}
+    for k, d in OVERLAY_DEFAULTS.items():
+        v = str(got.get(k) or d).strip().lower()
+        out[k] = v if v == "off" or re.fullmatch(r"#[0-9a-f]{6}", v) else d
+    return out
+
+
+def colour_word(hexcode):
+    return _COLOUR_WORDS.get(hexcode, hexcode)
+
+
+def _overlay_more(cfg):
+    st = overlay_style(cfg)
+
+    def row(k, shape, meaning, swatch=None):
+        if st[k] == "off":
+            return (f"<tr><td style='color:#888'>(hidden)</td><td style='color:#888'>"
+                    f"{meaning}</td></tr>")
+        c = swatch or st[k]
+        return (f"<tr><td>{_SW.format(c=c)}{colour_word(st[k])} {shape}</td>"
+                f"<td>{meaning}</td></tr>")
+    pos = colour_word(st["positive"]) if st["positive"] != "off" else "positive-colour"
+    rows = "".join([
+        row("positive", "fill and outline",
+            "positive: a counted nucleus whose median marker signal is above the "
+            "section's positivity cut"),
+        row("censored", f"outline, {pos} fill",
+            "positive because it has clipped (saturated) marker pixels, whatever its "
+            "signal"),
+        row("negative", "outline",
+            "negative: a counted nucleus whose median marker signal is at or below the cut"),
+        row("outside", "outline", "in the picture but outside the ROI: not counted in it"),
+        row("artifact", "outline", "on an artifact: not counted"),
+        row("off_tissue", "outline", "off the tissue: not counted"),
+        row("roi", "thin line", "the ROI (or background disc) you placed"),
+        row("tissue", "line", "the edge of the tissue: the outline nuclei were judged on "
+            "or off the tissue against"),
+    ])
+    changed = any(st[k] != d for k, d in OVERLAY_DEFAULTS.items())
+    return (
+        "<p><b>What each colour means.</b> The image underneath is the marker channel "
+        "in grey." + (" These are this study's colours (Set up &gt; Rendering colours)."
+                      if changed else " You can change any colour, or hide any of these, "
+                      "in Set up &gt; Rendering colours.") +
+        "</p><table cellspacing='0' cellpadding='2'>" + rows + "</table>"
+        "<p><b>Counted</b> means the nucleus's centre is inside the ROI, and it is "
+        "neither on an artifact nor off the tissue. The <b>positivity cut</b> is set "
+        "per section from the nuclei in its background discs: their median signal "
+        "plus k times their spread (1.4826 x the median absolute deviation), with k "
+        "= 3 unless Set up says otherwise. The tissue edge follows the "
+        "tissue mask made at about 5 um per pixel, so it moves in small steps. "
+        "Hiding something changes the picture only, never a count. "
+        "The black strip above each picture repeats "
+        "this key and gives the animal, slide, scene and ROI, the counts (the same numbers "
+        "as in the spreadsheets) and a scale bar. A section with too few background nuclei "
+        "has no cut, so nothing in it is called positive and the strip says so.</p>"
+        "<p><b>Where they are saved.</b> In the study's output folder, under "
+        "<code>cell_detection_renderings/&lt;marker&gt;/&lt;animal&gt;/</code>:<br>"
+        "<code>&lt;marker&gt;_&lt;scene&gt;_roi&lt;NN&gt;_&lt;region&gt;.png</code>: one per ROI;<br>"
+        "<code>&lt;marker&gt;_&lt;scene&gt;_bg&lt;NN&gt;.png</code>: one per background disc;<br>"
+        "<code>&lt;marker&gt;_&lt;scene&gt;_scene.png</code>: the whole scene, every ROI numbered.<br>"
+        "<code>cell_detection_renderings/index.csv</code> lists every picture with its counts and "
+        "pixel size. Nothing asks you to save them: running this step writes them all. "
+        "Detection (05c) already writes the ROI pictures as each section is measured. "
+        "After a colour change, the next run redraws every picture.</p>"
+        "<p><b>Using them in a figure.</b> They are PNG, lossless, at the scan's own pixels: "
+        "nothing is resampled or smoothed, so you can crop and zoom in a figure without losing "
+        "detail. The ROI pictures are usually the right size for a figure panel; the "
+        "whole-scene pictures are very large (open them in Fiji and crop there). If you cut "
+        "the strip off, add your own scale bar: the pixel size is in the <code>um_per_px</code> "
+        "column of index.csv. The default magenta and cyan stay apart for most colour-blind "
+        "readers. For "
+        "the figure legend: grey is the marker channel, with brightness stretched linearly for "
+        "display (1st to 99.8th percentile of the section, the same for all of that section's "
+        "pictures); nuclei were found by StarDist; a nucleus is positive when its marker "
+        "signal is above that section's cut, set from the background discs, or when it has "
+        "clipped pixels. Many journals also ask for the image without drawings: the scene "
+        "pictures on Prepare show the same scans unmarked.</p>")
+
+
+MORE = {"detection_overlays": _overlay_more}
+
+
+def more(stage, study=None):
+    """The extra (i) HTML for `stage` in this study, or ""."""
+    fn = MORE.get(stage.sid)
+    return fn(study.cfg if study is not None else None) if fn else ""
+
 #: Stages whose real output is a folder of pictures to look through, and where
 #: that folder is. The scene pictures may sit outside the study (Set up says).
 FOLDERS = {
     "scene_renders": ("Open pictures", lambda cfg: _scene_dir(cfg)),
     "detection_overlays": ("Open pictures",
-                           lambda cfg: os.path.join(cfg["out_root"], "detection_overlays")),
+                           lambda cfg: os.path.join(cfg["out_root"], "cell_detection_renderings")),
     "overviews": ("Open pictures", lambda cfg: os.path.join(cfg["out_root"], "overviews")),
     "contactsheets": ("Open sheets", lambda cfg: os.path.join(cfg["out_root"], "contactsheets")),
     "build_results": ("Open results", lambda cfg: os.path.join(cfg["out_root"], "results")),
@@ -2049,6 +2194,22 @@ FIXED_AT = {
 #: tests/test_workflow.py holds every other setting ls_config says a tracked stage
 #: reads to that stage's `settings`, so a new one cannot be missed by omission.
 NOT_TRACKED = {
+    "cell_detection_renderings.style.positive": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.censored": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.negative": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.outside": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.artifact": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.off_tissue": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.roi": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "cell_detection_renderings.style.tissue": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
     "steps.mask_artifacts": "tracked by steps_reason against the switches each run records, not as a "
                             "setting: unset and an explicit value can mean the same study, and the "
                             "older-study rewrite must not put a finished stage out of date",
@@ -2327,11 +2488,22 @@ def _settings_changed(st, study):
     now = fingerprint(st.sid, study)
     was = then.get("settings") or {}
     return [k for k, h in now["settings"].items()
-            if (h != was[k] if k in was else h not in _UNSET_HASHES)]
+            if (_differs(h, was[k]) if k in was else h not in _UNSET_HASHES)]
 
 
 #: What an unset setting hashes to: absent (None), or an empty value.
 _UNSET_HASHES = {_hash(v) for v in (None, {}, [], "")}
+
+
+def _differs(now, was):
+    """Two setting hashes that say different things.
+
+    Absent and empty are the same nothing: the app writes some keys out empty
+    when it saves (reagent_controls.scenes as {}, .rejected as []), and a run
+    recorded before that read the same nothing. Counted as a change, 2.8 put
+    the reagent screen out of date and its Redo re-screened every section.
+    """
+    return now != was and not (now in _UNSET_HASHES and was in _UNSET_HASHES)
 
 
 def _files_changed(st, study, now, was, made):

@@ -42,6 +42,26 @@
     "_scale_bar_note": "The bar's length comes from the pixel size each CZI states in its own header (Scaling), times how many scan pixels each picture pixel averages, so it is right whatever resolution is chosen. It sits on a black strip added BELOW the picture: no pixel of the picture is covered or changed. A CZI that states no pixel size gets no bar. Switching this on or off changes pictures already drawn on the next run without reading the scans again.",
     "scale_bar": true
   },
+  "cell_detection_renderings": {
+    "style": {
+      "_positive_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "positive": "#ff00ff",
+      "_censored_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "censored": "#ffffff",
+      "_negative_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "negative": "#00ffff",
+      "_outside_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "outside": "#ffff00",
+      "_artifact_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "artifact": "#ff8000",
+      "_off_tissue_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "off_tissue": "#4080ff",
+      "_roi_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "roi": "#ffffff",
+      "_tissue_note": "Renderings of cell detection only. A colour as #rrggbb, or off to leave it out of the pictures and their colour key. Nothing counted changes. 05c draws its ROI pictures with it as it measures; 06i redraws every picture drawn in other colours.",
+      "tissue": "#00ff00"
+    }
+  },
   "steps": {
     "contact_sheets": true,
     "marker_identity": true,

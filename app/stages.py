@@ -949,21 +949,29 @@ STAGES = [
           blurb="Rebuilds both spreadsheets and re-draws the figures every hour "
                 "while detection runs, then stops when every section is measured."),
 
-    Stage("detection_overlays", "06i  Detection overlays, for checking", "Beyond blinding",
+    Stage("detection_overlays", "06i  Renderings of cell detection", "Beyond blinding",
           script="06i_detection_overlays.py", reader="pylibCZIrw",
           # No --marker: the script draws every marker that has measured
           # sections, so one button covers the whole study.
-          outputs=["detection_overlays/index.csv"],
+          outputs=["cell_detection_renderings/index.csv"],
           needs=["roi_dataset"],
           made_from=["detect", "roi_dataset"],
           # Its colours are 06a's cuts. A new multiplier puts it out of date at
           # once, not only after 06a has run again with it.
-          settings=["positivity.cut_k"],
+          settings=["positivity.cut_k"] + [
+              f"cell_detection_renderings.style.{n}" for n in
+              ("positive", "censored", "negative", "outside", "artifact",
+               "off_tissue", "roi", "tissue")],
           blurb="Pictures of every nucleus 05c found, over the marker channel in "
                 "grey: positives filled magenta, negatives outlined cyan, nuclei "
                 "outside the ROI yellow, artifact orange, off tissue blue, censored "
-                "positives outlined white. One whole-scene picture and one crop per "
-                "ROI and background disc, at full resolution, so they are large. "
+                "positives outlined white, the ROI a 1-px white line, the tissue "
+                "edge (05c.tissue_inside) a 2-px green line under them. Above each picture a black strip with identity, counts, "
+                "colour key and scale bar. Writes cell_detection_renderings/<marker>/"
+                "<animal>/<marker>_<uid>_scene.png, _roi<NN>_<region>.png and "
+                "_bg<NN>.png, plus index.csv (counts, um_per_px). Native pixels, "
+                "lossless PNG, linear 1st-99.8th percentile display stretch per "
+                "section: usable as publication figures. "
                 "Counts drawn are 06a's; a section that disagrees is not drawn. "
                 "The first run re-runs StarDist once for every section measured "
                 "before outlines were saved, about as long as detection; later "

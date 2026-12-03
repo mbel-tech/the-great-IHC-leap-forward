@@ -6,8 +6,8 @@ draws each crop there and then, on a background thread, with the very code 06i
 draws by. What is checked, end to end on a synthetic study (fake CZI, fake
 model, as tests/test_detection_overlays.py):
 
-  * after 05c the crops are under detection_overlays/<marker>/<animal>/ and
-    listed in detection_overlays/index_05c.csv - not index.csv, which is 06i's;
+  * after 05c the crops are under cell_detection_renderings/<marker>/<animal>/ and
+    listed in cell_detection_renderings/index_05c.csv - not index.csv, which is 06i's;
   * their counts and cut are what 06a then publishes for each ROI;
   * after 06a, 06i adopts them: not redrawn (mtime unchanged), listed in
     index.csv; and a crop 05c drew is pixel-identical to the one 06i draws
@@ -263,7 +263,7 @@ with temp_study(acquisition=PAIRED) as study:
     D5 = load_stage("05c_detect_rois.py")
     LO = D5.LO
     setup_inputs(D5, study.out_root)
-    ov_dir = os.path.join(study.out_root, "detection_overlays")
+    ov_dir = os.path.join(study.out_root, "cell_detection_renderings")
     folder = os.path.join(ov_dir, MARKER, "AB12")
     idx05 = os.path.join(ov_dir, "index_05c.csv")
     names = {(A, 1): LO.overlay_name(MARKER, A, "roi", 1, "Dm"),
@@ -282,13 +282,13 @@ with temp_study(acquisition=PAIRED) as study:
         pngs_in(folder), sorted(names.values()))
     chk("...no whole-scene picture (06i draws those)",
         [f for f in pngs_in(folder) if "_scene" in f], [])
-    chk("D5.INDEX_05C is detection_overlays/index_05c.csv", D5.INDEX_05C, idx05)
+    chk("D5.INDEX_05C is cell_detection_renderings/index_05c.csv", D5.INDEX_05C, idx05)
     rows05 = read_rows(idx05)
     chk("index_05c.csv: one row per crop", len(rows05), 5)
     chk("...columns: 06i's index columns + data_fingerprint, error",
         list(rows05[0]) if rows05 else None, LO.INDEX_KEYS + ["data_fingerprint", "error"])
     chk("...no errors", [r["error"] for r in rows05], [""] * 5)
-    chk("...paths are relative to detection_overlays/",
+    chk("...paths are relative to cell_detection_renderings/",
         sorted(r["path"] for r in rows05),
         sorted(f"{MARKER}/AB12/{n}" for n in names.values()))
     chk("05c writes neither index.csv nor failures.csv",

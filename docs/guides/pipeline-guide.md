@@ -1871,7 +1871,7 @@ detection has died or been stopped. It is a long-running loop rather than
 a one-shot step, which is why the desktop application does not run it — it would hold the app's
 runner open for hours.
 
-## 06i  Detection overlays, for checking {#stage-detection_overlays}
+## 06i  Detection overlays: pictures of counted cells {#stage-detection_overlays}
 
 *`scripts/06i_detection_overlays.py` → `detection_overlays/index.csv`*
 
@@ -1911,7 +1911,7 @@ and the same rule for the cut as here, so they are the pictures this step would 
 cannot be written is noted in that list and on screen; it never stops detection or changes a
 count. **Do not draw detection overlays** (`--no-overlays`) on 05c skips them.
 
-The **Draw detection overlays** button on Results then draws the whole-scene pictures, several at
+**Run** on this step (Results, under Check detection) then draws the whole-scene pictures, several at
 once (**Scene pictures drawn at once**, `--workers`; by default half the cores, at most 4, each
 started only when there is memory free for it), and fills any gaps. It keeps a crop 05c drew when
 nothing it was drawn from has changed and its counts and cut still equal the per-ROI dataset's, and
@@ -1935,6 +1935,19 @@ photo viewers refuse images this size.
 The desktop button draws every marker that has measured sections, in the study's order, and the
 run ends with one "N not drawn" line over all of them. To draw one marker, or chosen animals only, use the command line:
 `python scripts/06i_detection_overlays.py --marker AF488 --animal LS22 LS23`.
+
+### Using the pictures in a figure
+
+The pictures are good enough for publication. They are PNG, lossless, at native pixels: nothing
+resampled or smoothed. The ROI crops are usually the right size for a figure panel; crop a scene
+picture in Fiji. The strip carries a scale bar; cut it off and add your own from the `um_per_px`
+column of `index.csv`. Magenta and cyan stay distinct for most colour-blind readers. The tissue
+edge is not drawn. For the figure legend: grey is the marker channel, stretched linearly for
+display from the 1st to the 99.8th percentile of the section's boxes (the same for all of that
+section's pictures); nuclei were segmented with StarDist (on DAPI, or on the marker's own channel
+for a marker set up that way); a nucleus is positive when its median marker signal is above the
+section's cut from the background discs, or when it has clipped pixels. For an unannotated
+version of the same scan, use the scene pictures (01l) from Prepare.
 
 ## Repairing older outputs
 

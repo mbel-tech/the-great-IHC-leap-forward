@@ -211,7 +211,8 @@ RESULTS = Screen(
          "The tables you analyse" + (" and the figures drawn from them."
                                      if S.R_FIGURES else "."),
          ["build_results", "excel_sample", "excel_slide", "refresh_loop"]),
-        ("Check detection", "Pictures of every nucleus found, positives filled in.",
+        ("Check detection", "Pictures of every nucleus found, positives filled in: for checking "
+         "the counts by eye, and to use in a paper or poster.",
          ["detection_overlays"]),
     ],
     role="Press Run on Join the experiment once you are sure the regions are "
@@ -321,21 +322,20 @@ PLAIN = {
                      "the stain alone in grey. Nothing is measured from them. For a much "
                      "faster run, Set up > Pictures can draw them from the preview copy "
                      "Zeiss stored in each scan file instead.",
-    "detection_overlays": "Draws every nucleus the detector found on top of its marker picture, "
-                          "for every marker, so you can check the counts by eye. Positive nuclei are filled "
-                          "magenta and negative ones outlined cyan. Yellow means outside the "
-                          "ROI, orange an artifact, blue off the tissue, and a white outline a "
-                          "positive nucleus with clipped pixels. You get one picture of each "
-                          "whole scene and one of each ROI, at full resolution. Detection "
-                          "already draws the ROI pictures as it goes, so this mostly draws the "
-                          "whole-scene pictures, several at once, and fills any gaps; an ROI "
-                          "picture is redrawn only if its numbers changed since. For sections "
-                          "measured before outlines were saved, the first run re-runs StarDist "
-                          "once, which takes about as long as detection did; after that, "
-                          "redraws are fast. Each whole-scene picture is large, roughly 100 to "
-                          "500 MB, so turn on Skip the whole-scene pictures (--no-scenes) to "
-                          "draw only the ROI crops. Needs the per-ROI dataset first. Nothing "
-                          "is measured from them.",
+    "detection_overlays": "Pictures of your tissue with every nucleus the detector found drawn "
+                          "on it, so you can see which cells were counted and which were "
+                          "positive: positive nuclei filled magenta, the other counted nuclei "
+                          "outlined cyan, the ROI a thin white line, with the counts, a colour "
+                          "key and a scale bar in a strip above each picture. One picture per "
+                          "ROI and one per whole scene, lossless at full scan resolution, saved "
+                          "in detection_overlays/<marker>/<animal>/ in the output folder (Open "
+                          "pictures opens it). They are good enough for a paper or poster "
+                          "figure: the (i) says what every colour means and what to write in "
+                          "the figure legend. The first run re-runs StarDist once for sections "
+                          "measured before outlines were saved, about as long as detection; "
+                          "after that, redraws are fast. Each whole-scene picture is roughly "
+                          "100 to 500 MB: Skip the whole-scene pictures (--no-scenes) draws "
+                          "only the ROI ones.",
     "pair": "Works out which {m0} scan and which {m1} scan show the same physical section.",
     "channel_identity": "Suggests which dye carries which marker from how the signal looks. "
                         "It only reports; it changes no setting.",
@@ -1834,6 +1834,55 @@ SHORTFALL = {
     # run ("!! N ... NOT BUILT"), so its "N not built:" list never ends a
     # finished run; an excluded section with no composite is not a shortfall
     # (04a --render-excluded's rule, also not listed here).
+}
+
+
+#: More for a stage's (i) card than its PLAIN words, as ready HTML: shown under
+#: them. For the stages whose output people look at closely, where the row's
+#: one or two sentences cannot say what they are looking at.
+_SW = "<span style='color:{c};font-weight:700'>&#9632;</span>&nbsp;"
+MORE = {
+    "detection_overlays":
+        "<p><b>What each colour means.</b> The image underneath is the marker channel "
+        "in grey.</p><table cellspacing='0' cellpadding='2'>"
+        "<tr><td>" + _SW.format(c="#ff00ff") + "magenta fill and outline</td>"
+        "<td>positive: counted, and its marker signal is above the section's cut</td></tr>"
+        "<tr><td>" + _SW.format(c="#ff00ff") + "magenta fill, white outline</td>"
+        "<td>positive, with clipped (saturated) pixels: still counted positive</td></tr>"
+        "<tr><td>" + _SW.format(c="#00ffff") + "cyan outline</td>"
+        "<td>negative: counted, not above the cut</td></tr>"
+        "<tr><td>" + _SW.format(c="#ffff00") + "yellow outline</td>"
+        "<td>in the picture but outside the ROI: not counted in it</td></tr>"
+        "<tr><td>" + _SW.format(c="#ff8000") + "orange outline</td>"
+        "<td>on an artifact: not counted</td></tr>"
+        "<tr><td>" + _SW.format(c="#4080ff") + "blue outline</td>"
+        "<td>off the tissue: not counted</td></tr>"
+        "<tr><td>" + _SW.format(c="#ffffff") + "thin white line</td>"
+        "<td>the ROI (or background disc) you placed</td></tr></table>"
+        "<p>The tissue edge itself is not drawn. The black strip above each picture repeats "
+        "this key and gives the animal, slide, scene and ROI, the counts (the same numbers "
+        "as in the spreadsheets) and a scale bar. A section with too few background nuclei "
+        "has no cut, so nothing in it is called positive and the strip says so.</p>"
+        "<p><b>Where they are saved.</b> In the study's output folder, under "
+        "<code>detection_overlays/&lt;marker&gt;/&lt;animal&gt;/</code>:<br>"
+        "<code>&lt;marker&gt;_&lt;scene&gt;_roi&lt;NN&gt;_&lt;region&gt;.png</code>: one per ROI;<br>"
+        "<code>&lt;marker&gt;_&lt;scene&gt;_bg&lt;NN&gt;.png</code>: one per background disc;<br>"
+        "<code>&lt;marker&gt;_&lt;scene&gt;_scene.png</code>: the whole scene, every ROI numbered.<br>"
+        "<code>detection_overlays/index.csv</code> lists every picture with its counts and "
+        "pixel size. Nothing asks you to save them: running this step writes them all. "
+        "Detection (05c) already writes the ROI pictures as each section is measured.</p>"
+        "<p><b>Using them in a figure.</b> They are PNG, lossless, at the scan's own pixels: "
+        "nothing is resampled or smoothed, so you can crop and zoom in a figure without losing "
+        "detail. The ROI pictures are usually the right size for a figure panel; the "
+        "whole-scene pictures are very large (open them in Fiji and crop there). If you cut "
+        "the strip off, add your own scale bar: the pixel size is in the <code>um_per_px</code> "
+        "column of index.csv. Magenta and cyan stay apart for most colour-blind readers. For "
+        "the figure legend: grey is the marker channel, with brightness stretched linearly for "
+        "display (1st to 99.8th percentile of the section, the same for all of that section's "
+        "pictures); nuclei were found by StarDist; a nucleus is positive when its marker "
+        "signal is above that section's cut, set from the background discs, or when it has "
+        "clipped pixels. Many journals also ask for the image without drawings: the scene "
+        "pictures on Prepare show the same scans unmarked.</p>",
 }
 
 

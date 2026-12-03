@@ -913,7 +913,7 @@ STAGES = [
           blurb="Rebuilds both spreadsheets and re-draws the figures every hour "
                 "while detection runs, then stops when every section is measured."),
 
-    Stage("detection_overlays", "06i  Detection overlays, for checking", "Beyond blinding",
+    Stage("detection_overlays", "06i  Detection overlays: pictures of counted cells", "Beyond blinding",
           script="06i_detection_overlays.py", reader="pylibCZIrw",
           # No --marker: the script draws every marker that has measured
           # sections, so one button covers the whole study.
@@ -926,8 +926,13 @@ STAGES = [
           blurb="Pictures of every nucleus 05c found, over the marker channel in "
                 "grey: positives filled magenta, negatives outlined cyan, nuclei "
                 "outside the ROI yellow, artifact orange, off tissue blue, censored "
-                "positives outlined white. One whole-scene picture and one crop per "
-                "ROI and background disc, at full resolution, so they are large. "
+                "positives outlined white, the ROI a 1-px white line; no tissue "
+                "outline. Above each picture a black strip with identity, counts, "
+                "colour key and scale bar. Writes detection_overlays/<marker>/"
+                "<animal>/<marker>_<uid>_scene.png, _roi<NN>_<region>.png and "
+                "_bg<NN>.png, plus index.csv (counts, um_per_px). Native pixels, "
+                "lossless PNG, linear 1st-99.8th percentile display stretch per "
+                "section: usable as publication figures. "
                 "Counts drawn are 06a's; a section that disagrees is not drawn. "
                 "The first run re-runs StarDist once for every section measured "
                 "before outlines were saved, about as long as detection; later "

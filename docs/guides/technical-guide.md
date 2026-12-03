@@ -781,7 +781,7 @@ The full table, generated from the code:
 | `excel_slide` | 06d Spreadsheet - per slide | Beyond blinding | `06d_excel_by_slide.py` | roi_dataset | `results/roi_dataset_by_slide.xlsx` | none |  | yes |
 | `build_results` | 06e Build results: datasets, spreadsheets, figures | Beyond blinding | `06e_refresh_loop.py` | detect | `results/build_results_pass.json` | none |  | yes |
 | `refresh_loop` | 06e Refresh datasets and figures hourly | Beyond blinding | `06e_refresh_loop.py` | roi_dataset | `results/ROI_plots` | none |  | no: a long-running loop, not a one-shot stage - it would hold the app's runner open for hours. Run: refresh_loop.bat |
-| `detection_overlays` | 06i Detection overlays, for checking | Beyond blinding | `06i_detection_overlays.py` | roi_dataset | `detection_overlays/index.csv` | pylibCZIrw |  | yes |
+| `detection_overlays` | 06i Detection overlays: pictures of counted cells | Beyond blinding | `06i_detection_overlays.py` | roi_dataset | `detection_overlays/index.csv` | pylibCZIrw |  | yes |
 | `recensor` | 06f Recompute the censored flag | Repair older outputs | `06f_recensor_nuclei.py` | detect, saturation_raw | `results/_pre_06f_backup` | none |  | yes |
 | `off_tissue` | 06g Flag nuclei off the section | Repair older outputs | `06g_flag_off_tissue.py` | detect | `results/_pre_06g_backup` | none |  | yes |
 | `seg_provenance` | 06h Backfill segmentation provenance | Repair older outputs | `06h_backfill_provenance.py` | detect | `results/_pre_06h_backup` | none |  | yes |
@@ -2033,7 +2033,8 @@ is left blank on these rows. 06a then divides counts by the usable area. Run 06a
 ### `06i_detection_overlays.py`
 
 Stage `detection_overlays`. Pictures of every nucleus found, positives filled in, for checking the
-counts by eye.
+counts by eye and for publication figures (lossless PNG at native pixels; pixel size in
+`index.csv`, `um_per_px`).
 
 - **Reads:** the CZIs, the outlines 05c saved, `roi_nuclei.csv`, `roi_measurements.csv`,
   `positivity_cuts.csv` and, when there is one, `reagent_control_cuts.csv`: a negative reagent control has no

@@ -7454,6 +7454,65 @@
     "01m_reagent_screen.py"
    ],
    "columns": []
+  },
+  {
+   "path": "tissue_outlines.csv (curator export)",
+   "names": [
+    "tissue_outlines.csv"
+   ],
+   "writer": "04l_roi_curator.py (Export)",
+   "what": "One row per ring of every tissue outline a person accepted or edited in the curator's Outline mode, on the section's 256 grid. Automatic outlines nobody touched are not here; they are in outlines/auto/.",
+   "readers": [
+    "04q_import_curation.py",
+    "04s_export_outlines.py"
+   ],
+   "column_sources": [
+    "roi_curator_page.html"
+   ],
+   "columns": [
+    {
+     "name": "study",
+     "type": "text",
+     "units": "",
+     "meaning": "The study the page was built for."
+    },
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section: `<subject>_s<NN><replicate>_sc<NN>`."
+    },
+    {
+     "name": "ring",
+     "type": "int",
+     "units": "",
+     "meaning": "Which piece of the outline, from 0 (a torn section has several)."
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "units": "",
+     "meaning": "`auto` (not accepted yet), `checked` (accepted unchanged) or `corrected` (edited, then accepted)."
+    },
+    {
+     "name": "edited",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when a person changed the automatic outline."
+    },
+    {
+     "name": "src",
+     "type": "text",
+     "units": "",
+     "meaning": "`auto` when it started from 04r's outline, `drawn` when a person drew it from nothing."
+    },
+    {
+     "name": "poly",
+     "type": "text",
+     "units": "px (256 grid)",
+     "meaning": "The ring's corners as `x y;x y;...`, pixel i spanning [i, i+1], as sec_poly."
+    }
+   ]
   }
  ],
  "not_files": {

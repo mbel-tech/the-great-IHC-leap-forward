@@ -5187,6 +5187,23 @@ A `--reread` in progress. Every 01m run while it exists continues that reread (s
 - **Written by:** 01m_reagent_screen.py
 - **Read by:** 01m_reagent_screen.py
 - **Format:** JSON: `{"id": "<start time>-<pid>"}`, the id stamped in the checkpoint's `reread` column.
+
+#### `tissue_outlines.csv (curator export)`
+
+One row per ring of every tissue outline a person accepted or edited in the curator's Outline mode, on the section's 256 grid. Automatic outlines nobody touched are not here; they are in outlines/auto/.
+
+- **Written by:** 04l_roi_curator.py (Export)
+- **Read by:** 04q_import_curation.py, 04s_export_outlines.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `study` | text |  | The study the page was built for. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>`. |
+| `ring` | int |  | Which piece of the outline, from 0 (a torn section has several). |
+| `status` | text |  | `auto` (not accepted yet), `checked` (accepted unchanged) or `corrected` (edited, then accepted). |
+| `edited` | 0/1 |  | 1 when a person changed the automatic outline. |
+| `src` | text |  | `auto` when it started from 04r's outline, `drawn` when a person drew it from nothing. |
+| `poly` | text | px (256 grid) | The ring's corners as `x y;x y;...`, pixel i spanning [i, i+1], as sec_poly. |
 <!-- /tables:files -->
 
 ## 10. Tests

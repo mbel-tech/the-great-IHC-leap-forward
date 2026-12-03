@@ -154,6 +154,7 @@ class Key:
         "path_dir": "dir", "path_dir_opt": "dir", "path_dir_create": "outdir",
         "path_file": "file", "float": "number", "int": "int", "bool": "bool",
         "str": "text", "str_opt": "text", "regex": "text",
+        "overlay_colour": "colour_toggle",
     }
 
     @property
@@ -419,6 +420,79 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "gets no bar. Switching this on or off changes pictures already "
              "drawn on the next run without reading the scans again.",
         consumers=["01l"]),
+
+    # ---- Detection overlay pictures (ls_overlay.apply_style) ---------------
+    Key("detection_overlays.style.positive", "overlay_colour",
+        "Fill and outline of a counted nucleus whose median marker signal is above its section's positivity cut.",
+        default="#ff00ff", label="Positive nuclei",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.censored", "overlay_colour",
+        "Outline of a positive nucleus that has clipped (saturated) marker pixels; its fill is the positive colour.",
+        default="#ffffff", label="Positive with clipped pixels",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.negative", "overlay_colour",
+        "Outline of a counted nucleus whose median marker signal is at or below the cut.",
+        default="#00ffff", label="Negative nuclei",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.outside", "overlay_colour",
+        "Outline of a nucleus in the picture whose centre is outside the ROI.",
+        default="#ffff00", label="Nuclei outside the ROI",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.artifact", "overlay_colour",
+        "Outline of a nucleus on an artifact, not counted.",
+        default="#ff8000", label="Nuclei on an artifact",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.off_tissue", "overlay_colour",
+        "Outline of a nucleus off the tissue, not counted.",
+        default="#4080ff", label="Nuclei off the tissue",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.roi", "overlay_colour",
+        "The line around each ROI and background disc.",
+        default="#ffffff", label="ROI line",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
+
+    Key("detection_overlays.style.tissue", "overlay_colour",
+        "The line along the edge of the tissue.",
+        default="#00ff00", label="Tissue edge",
+        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+             "leave it out of the pictures and their colour key. Nothing counted "
+             "changes. 05c draws its ROI pictures with it as it measures; 06i "
+             "redraws every picture drawn in other colours.",
+        consumers=["05c", "06i"]),
 
     # ---- Optional steps (ls_steps) -----------------------------------------
     # The three that change what is measured have NO default here: unset is
@@ -1409,6 +1483,11 @@ def _check(key, value):
         # path_dir_create and path_dir_opt are made on demand by whoever
         # writes into them - out_root by the app, export_dir by the curator's
         # first export - so neither is required to exist yet.
+    elif t == "overlay_colour":
+        if not isinstance(value, str) or not (
+                value.strip().lower() == "off"
+                or re.fullmatch(r"#[0-9a-fA-F]{6}", value.strip())):
+            return "must be a colour as #rrggbb, or off to hide it"
     elif t == "raw":
         pass
     else:                                                   # pragma: no cover

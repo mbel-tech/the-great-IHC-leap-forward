@@ -1906,6 +1906,12 @@ Pictures go under `detection_overlays/<marker>/<animal>/`, one folder per animal
 Each has a black strip above the image with the counts, the colour key and a scale bar.
 Pictures drawn before the tissue edge was added are out of date: the next run redraws them.
 
+The colours above are the defaults. Each one, and whether it is drawn at all, is a study setting,
+`detection_overlays.style.<positive|censored|negative|outside|artifact|off_tissue|roi|tissue>`:
+`#rrggbb`, or `off` to leave it out of the picture and its key (Set up > **Overlay colours**).
+Both 05c and this stage draw with them, and both fingerprints hash them, so a change redraws every
+picture on the next run. Nothing counted changes.
+
 The ROI and background-disc crops now appear during detection: 05c draws each section's crops as
 soon as that section is measured, from the pixels it has just read, while StarDist moves on to the
 next section, and lists them in `detection_overlays/index_05c.csv`. They are drawn by the same code

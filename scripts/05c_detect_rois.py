@@ -146,6 +146,13 @@ import ls_coloc as CO  # noqa: E402
 import ls_jsonio  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+# The study's overlay colours, for the crops drawn as sections are measured.
+# ls_config has checked them; a picture never stops detection, so a value it
+# let through that ls_overlay cannot read draws in the default colours.
+try:
+    LO.apply_style(CONFIG)
+except ValueError as _exc:
+    print(f"!! overlay colours: {_exc} - drawing in the default colours")
 import ls_steps as ST  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage

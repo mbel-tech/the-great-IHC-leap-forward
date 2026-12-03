@@ -328,7 +328,8 @@ PLAIN = {
                           "marker signal is above that section's positivity cut (or that has "
                           "clipped pixels). Cyan outline means negative: a counted nucleus "
                           "below the cut. The ROI is a thin white line and the edge of the "
-                          "tissue a green line. A strip above each picture gives the counts, "
+                          "tissue a green line (colours and what is shown: Set up > "
+                          "Overlay colours). A strip above each picture gives the counts, "
                           "a colour key and a scale bar. One picture per "
                           "ROI and one per whole scene, lossless at full scan resolution, saved "
                           "in detection_overlays/<marker>/<animal>/ in the output folder (Open "
@@ -915,6 +916,13 @@ SETTING_SECTIONS = [
      ["curation_render.source", "curation_render.um_per_px",
       "scene_render.out_dir", "scene_render.um_per_px", "scene_render.source",
       "scene_render.range", "scene_render.scale_bar"]),
+    ("overlays", "Overlay colours",
+     "The colour of each thing drawn on the detection overlay pictures (Results, Check "
+     "detection), and whether it is drawn at all. The colour key above each picture "
+     "follows. Nothing counted changes; the next run redraws the pictures.",
+     [f"detection_overlays.style.{n}" for n in
+      ("positive", "censored", "negative", "outside", "artifact", "off_tissue",
+       "roi", "tissue")]),
     ("atlas", "Atlas",
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",
@@ -998,6 +1006,11 @@ BASIC = {
     "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
     "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
     "steps.reagent_screen",
+    # The overlay colours: asked for as simple switches beside the pictures.
+    "detection_overlays.style.positive", "detection_overlays.style.censored",
+    "detection_overlays.style.negative", "detection_overlays.style.outside",
+    "detection_overlays.style.artifact", "detection_overlays.style.off_tissue",
+    "detection_overlays.style.roi", "detection_overlays.style.tissue",
 }
 
 
@@ -1170,7 +1183,28 @@ MARKERS_COMPARED = {"channel_identity": 2}
 
 def plain(stage, study=None):
     text = PLAIN.get(stage.sid) or stage.blurb
+    if stage.sid == "detection_overlays":
+        text = overlay_words(text, study.cfg if study is not None else None)
     return study.words(text) if study is not None else text
+
+
+def overlay_words(text, cfg):
+    """06i's plain words with the study's own overlay colours named: the
+    defaults are written into PLAIN; a study that changed one gets its own."""
+    st = overlay_style(cfg)
+    for k, phrase in (("positive", "Magenta fill"), ("negative", "Cyan outline"),
+                      ("roi", "a thin white line"), ("tissue", "a green line")):
+        if st[k] == OVERLAY_DEFAULTS[k]:
+            continue
+        word = "hidden" if st[k] == "off" else colour_word(st[k])
+        if phrase.startswith("a "):
+            new = "not drawn" if st[k] == "off" else f"a thin {word} line" if k == "roi" \
+                else f"a {word} line"
+        else:
+            shape = phrase.split(" ", 1)[1]
+            new = f"A {shape} (hidden here)" if st[k] == "off" else f"{word.capitalize()} {shape}"
+        text = text.replace(phrase, new)
+    return text
 
 
 def step_off(stage, study):
@@ -1840,40 +1874,78 @@ SHORTFALL = {
 }
 
 
-#: More for a stage's (i) card than its PLAIN words, as ready HTML: shown under
-#: them. For the stages whose output people look at closely, where the row's
-#: one or two sentences cannot say what they are looking at.
+#: More for a stage's (i) card than its PLAIN words: a function of the study's
+#: config giving ready HTML, shown under them. For the stages whose output
+#: people look at closely, where the row's one or two sentences cannot say
+#: what they are looking at.
 _SW = "<span style='color:{c};font-weight:700'>&#9632;</span>&nbsp;"
-MORE = {
-    "detection_overlays":
+
+#: The overlay colours (ls_overlay.DEFAULT_STYLE; not imported, since that
+#: module brings numpy) and the names the help gives them.
+OVERLAY_DEFAULTS = {"positive": "#ff00ff", "censored": "#ffffff", "negative": "#00ffff",
+                    "outside": "#ffff00", "artifact": "#ff8000", "off_tissue": "#4080ff",
+                    "roi": "#ffffff", "tissue": "#00ff00"}
+_COLOUR_WORDS = {"#ff00ff": "magenta", "#ffffff": "white", "#00ffff": "cyan",
+                 "#ffff00": "yellow", "#ff8000": "orange", "#4080ff": "blue",
+                 "#00ff00": "green", "#ff0000": "red", "#0000ff": "blue",
+                 "#000000": "black"}
+
+
+def overlay_style(cfg):
+    """{element: "#rrggbb" or "off"} as this study draws its overlays."""
+    got = (((cfg or {}).get("detection_overlays") or {}).get("style") or {})
+    out = {}
+    for k, d in OVERLAY_DEFAULTS.items():
+        v = str(got.get(k) or d).strip().lower()
+        out[k] = v if v == "off" or re.fullmatch(r"#[0-9a-f]{6}", v) else d
+    return out
+
+
+def colour_word(hexcode):
+    return _COLOUR_WORDS.get(hexcode, hexcode)
+
+
+def _overlay_more(cfg):
+    st = overlay_style(cfg)
+
+    def row(k, shape, meaning, swatch=None):
+        if st[k] == "off":
+            return (f"<tr><td style='color:#888'>(hidden)</td><td style='color:#888'>"
+                    f"{meaning}</td></tr>")
+        c = swatch or st[k]
+        return (f"<tr><td>{_SW.format(c=c)}{colour_word(st[k])} {shape}</td>"
+                f"<td>{meaning}</td></tr>")
+    pos = colour_word(st["positive"]) if st["positive"] != "off" else "positive-colour"
+    rows = "".join([
+        row("positive", "fill and outline",
+            "positive: a counted nucleus whose median marker signal is above the "
+            "section's positivity cut"),
+        row("censored", f"outline, {pos} fill",
+            "positive because it has clipped (saturated) marker pixels, whatever its "
+            "signal"),
+        row("negative", "outline",
+            "negative: a counted nucleus whose median marker signal is at or below the cut"),
+        row("outside", "outline", "in the picture but outside the ROI: not counted in it"),
+        row("artifact", "outline", "on an artifact: not counted"),
+        row("off_tissue", "outline", "off the tissue: not counted"),
+        row("roi", "thin line", "the ROI (or background disc) you placed"),
+        row("tissue", "line", "the edge of the tissue: the outline nuclei were judged on "
+            "or off the tissue against"),
+    ])
+    changed = any(st[k] != d for k, d in OVERLAY_DEFAULTS.items())
+    return (
         "<p><b>What each colour means.</b> The image underneath is the marker channel "
-        "in grey.</p><table cellspacing='0' cellpadding='2'>"
-        "<tr><td>" + _SW.format(c="#ff00ff") + "magenta fill and outline</td>"
-        "<td>positive: a counted nucleus whose median marker signal is above the "
-        "section's positivity cut</td></tr>"
-        "<tr><td>" + _SW.format(c="#ff00ff") + "magenta fill, white outline</td>"
-        "<td>positive because it has clipped (saturated) marker pixels, whatever its "
-        "signal</td></tr>"
-        "<tr><td>" + _SW.format(c="#00ffff") + "cyan outline</td>"
-        "<td>negative: a counted nucleus whose median marker signal is at or below "
-        "the cut</td></tr>"
-        "<tr><td>" + _SW.format(c="#ffff00") + "yellow outline</td>"
-        "<td>in the picture but outside the ROI: not counted in it</td></tr>"
-        "<tr><td>" + _SW.format(c="#ff8000") + "orange outline</td>"
-        "<td>on an artifact: not counted</td></tr>"
-        "<tr><td>" + _SW.format(c="#4080ff") + "blue outline</td>"
-        "<td>off the tissue: not counted</td></tr>"
-        "<tr><td>" + _SW.format(c="#ffffff") + "thin white line</td>"
-        "<td>the ROI (or background disc) you placed</td></tr>"
-        "<tr><td>" + _SW.format(c="#00ff00") + "green line</td>"
-        "<td>the edge of the tissue: the outline nuclei were judged on or off "
-        "the tissue against</td></tr></table>"
+        "in grey." + (" These are this study's colours (Set up &gt; Overlay colours)."
+                      if changed else " You can change any colour, or hide any of these, "
+                      "in Set up &gt; Overlay colours.") +
+        "</p><table cellspacing='0' cellpadding='2'>" + rows + "</table>"
         "<p><b>Counted</b> means the nucleus's centre is inside the ROI, and it is "
         "neither on an artifact nor off the tissue. The <b>positivity cut</b> is set "
         "per section from the nuclei in its background discs: their median signal "
         "plus k times their spread (1.4826 x the median absolute deviation), with k "
-        "= 3 unless Set up says otherwise. The green tissue edge follows the "
+        "= 3 unless Set up says otherwise. The tissue edge follows the "
         "tissue mask made at about 5 um per pixel, so it moves in small steps. "
+        "Hiding something changes the picture only, never a count. "
         "The black strip above each picture repeats "
         "this key and gives the animal, slide, scene and ROI, the counts (the same numbers "
         "as in the spreadsheets) and a scale bar. A section with too few background nuclei "
@@ -1885,21 +1957,30 @@ MORE = {
         "<code>&lt;marker&gt;_&lt;scene&gt;_scene.png</code>: the whole scene, every ROI numbered.<br>"
         "<code>detection_overlays/index.csv</code> lists every picture with its counts and "
         "pixel size. Nothing asks you to save them: running this step writes them all. "
-        "Detection (05c) already writes the ROI pictures as each section is measured.</p>"
+        "Detection (05c) already writes the ROI pictures as each section is measured. "
+        "After a colour change, the next run redraws every picture.</p>"
         "<p><b>Using them in a figure.</b> They are PNG, lossless, at the scan's own pixels: "
         "nothing is resampled or smoothed, so you can crop and zoom in a figure without losing "
         "detail. The ROI pictures are usually the right size for a figure panel; the "
         "whole-scene pictures are very large (open them in Fiji and crop there). If you cut "
         "the strip off, add your own scale bar: the pixel size is in the <code>um_per_px</code> "
-        "column of index.csv. Magenta and cyan stay apart for most colour-blind readers. For "
+        "column of index.csv. The default magenta and cyan stay apart for most colour-blind "
+        "readers. For "
         "the figure legend: grey is the marker channel, with brightness stretched linearly for "
         "display (1st to 99.8th percentile of the section, the same for all of that section's "
         "pictures); nuclei were found by StarDist; a nucleus is positive when its marker "
         "signal is above that section's cut, set from the background discs, or when it has "
         "clipped pixels. Many journals also ask for the image without drawings: the scene "
-        "pictures on Prepare show the same scans unmarked.</p>",
-}
+        "pictures on Prepare show the same scans unmarked.</p>")
 
+
+MORE = {"detection_overlays": _overlay_more}
+
+
+def more(stage, study=None):
+    """The extra (i) HTML for `stage` in this study, or ""."""
+    fn = MORE.get(stage.sid)
+    return fn(study.cfg if study is not None else None) if fn else ""
 
 #: Stages whose real output is a folder of pictures to look through, and where
 #: that folder is. The scene pictures may sit outside the study (Set up says).
@@ -2091,6 +2172,22 @@ FIXED_AT = {
 #: tests/test_workflow.py holds every other setting ls_config says a tracked stage
 #: reads to that stage's `settings`, so a new one cannot be missed by omission.
 NOT_TRACKED = {
+    "detection_overlays.style.positive": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.censored": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.negative": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.outside": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.artifact": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.off_tissue": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.roi": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
+    "detection_overlays.style.tissue": "05c reads it only to colour its overlay crops; 06i "
+        "redraws every crop drawn in other colours",
     "steps.mask_artifacts": "tracked by steps_reason against the switches each run records, not as a "
                             "setting: unset and an explicit value can mean the same study, and the "
                             "older-study rewrite must not put a finished stage out of date",

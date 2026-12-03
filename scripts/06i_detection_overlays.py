@@ -138,6 +138,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+LO.apply_style(CONFIG)      # the study's colours (detection_overlays.style)
 import czi_read as CR  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
@@ -397,6 +398,7 @@ def fingerprint(uid, marker, rows=None, cut=None, boxes=None, context=None):
     h.update(b"\x1enpz\x1e")
     LO.hash_file(h, D5.outline_path(marker, uid))
     h.update(b"\x1edraw\x1e" + str(LO.DRAW_VERSION).encode("utf-8"))
+    h.update(b"\x1estyle\x1e" + LO.style_signature().encode("utf-8"))
     h.update(b"\x1etissue\x1e")
     LO.hash_file(h, D5.tissue_source(uid))
     return h.hexdigest()
@@ -594,6 +596,8 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
     scene = int(g["scene_index"])
     _, Minv = affine_of(g)
     channel = D5.plane_index_for(marker)
+    if "tissue" in LO.HIDDEN:
+        tissue = None
     top_strip = LO.strip(sw, lines, True, UM_PX, SCENE_BAR_UM,
                          tissue=tissue is not None)
     size = tag_px(sw)
@@ -661,7 +665,8 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
                 at = _meet(top, left, h, w, r0, n, sw)
                 if at is not None:
                     br, bc, ar, ac = at
-                    band[br, bc][shape[ar, ac]] = LO.SHAPE_COLOUR
+                    if "roi" not in LO.HIDDEN:
+                        band[br, bc][shape[ar, ac]] = LO.SHAPE_COLOUR
             for top, left, t in tags:
                 at = _meet(top, left, t.shape[0], t.shape[1], r0, n, sw)
                 if at is not None:

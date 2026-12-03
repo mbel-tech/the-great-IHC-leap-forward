@@ -1889,6 +1889,7 @@ bright ones. Nothing downstream reads these pictures.
 | Yellow outline | In the box, but its centre is outside the ROI shape |
 | Orange outline | Artifact: not counted |
 | Blue outline | Off the tissue: not counted |
+| Green line (2 px) | The tissue edge: the mask `off_tissue` is judged by |
 
 The ROI shape is a thin white line. Brightness is a viewing stretch only, the same for every
 picture of a section so they compare. A section with too few background nuclei has no cut, so
@@ -1903,6 +1904,7 @@ Pictures go under `detection_overlays/<marker>/<animal>/`, one folder per animal
 - `<marker>_<scene_uid>_bg<NN>.png`: one crop per background disc.
 
 Each has a black strip above the image with the counts, the colour key and a scale bar.
+Pictures drawn before the tissue edge was added are out of date: the next run redraws them.
 
 The ROI and background-disc crops now appear during detection: 05c draws each section's crops as
 soon as that section is measured, from the pixels it has just read, while StarDist moves on to the
@@ -1942,7 +1944,8 @@ The pictures are good enough for publication. They are PNG, lossless, at native 
 resampled or smoothed. The ROI crops are usually the right size for a figure panel; crop a scene
 picture in Fiji. The strip carries a scale bar; cut it off and add your own from the `um_per_px`
 column of `index.csv`. Magenta and cyan stay distinct for most colour-blind readers. The tissue
-edge is not drawn. For the figure legend: grey is the marker channel, stretched linearly for
+edge is the overview silhouette nuclei are flagged off tissue by, looked up the same way, so it
+steps with the mask's ~5 µm cells. For the figure legend: grey is the marker channel, stretched linearly for
 display from the 1st to the 99.8th percentile of the section's boxes (the same for all of that
 section's pictures); nuclei were segmented with StarDist (on DAPI, or on the marker's own channel
 for a marker set up that way); a nucleus is positive when its median marker signal is above the

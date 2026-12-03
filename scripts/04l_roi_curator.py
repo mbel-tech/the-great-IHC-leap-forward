@@ -1253,7 +1253,10 @@ def main():
         "__RGBDIRS__": rgb_dirs(),
         "__SECGRID__": SEC_GRID, "__GROUPS__": GROUPS,
         "__FILTERS__": review_filters(MARKERS, MARKER_COLOURS, NUCLEAR_COLOUR),
-        "__EXPORTDIR__": args.export_dir},
+        "__EXPORTDIR__": args.export_dir,
+        # Where 04r's automatic outlines are, relative to this page (fetched
+        # when a section is opened, so building outlines needs no page rebuild).
+        "__OUTLINEDIR__": "../outlines/auto"},
         # The counterstain's name is the one value here that lands in HTML TEXT
         # rather than in the script: it is the label on the two toggle buttons.
         # Through the data argument it would arrive JSON-encoded, quote marks

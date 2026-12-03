@@ -10,7 +10,7 @@
 //     crossed itself. 05a takes the shoelace (a bowtie's lobes cancel to ~0)
 //     and 05c counts nuclei by even-odd membership (both lobes count), so the
 //     density between them was inflated or infinite.
-// (5) The download fallback clicked three downloads back to back. Refusing the
+// (5) The download fallback clicked four downloads back to back. Refusing the
 //     browser's "download multiple files" prompt dropped two of the three, and
 //     nothing on the page said how many files there should have been.
 
@@ -265,14 +265,14 @@ note("\n(5) the download fallback spaces the files and says how many\n");
   blobs.length = 0; X.exportCsv();
   await X.expQueue;
   global.document.createElement = realCreate;
-  chk("three downloads", clicks.length, 3);
+  chk("four downloads", clicks.length, 4);
   const gaps = clicks.slice(1).map((c, i) => c.at - clicks[i].at);
   chk("...spaced, not back to back", gaps.every(g => g >= 700), true);
   const h = E("expStat").innerHTML;
-  chk("the status line says how many files to expect", /expect 3 files/.test(h), true);
-  chk("...counts the ones downloaded", /downloaded 3 of 3/.test(h), true);
+  chk("the status line says how many files to expect", /expect 4 files/.test(h), true);
+  chk("...counts the ones downloaded", /downloaded 4 of 4/.test(h), true);
   chk("...and links each one to download again",
-      ["roi_plates_", "roi_landmarks_", "roi_regions_"].every(n => h.includes(`download="${n}`)), true);
+      ["roi_plates_", "roi_landmarks_", "roi_regions_", "tissue_outlines_"].every(n => h.includes(`download="${n}`)), true);
 
   // A SECOND EXPORT PRESSED WHILE THE FIRST IS STILL DOWNLOADING. It is queued
   // behind the first, keeps its own date stamp (the app files by the stamp in
@@ -295,15 +295,15 @@ note("\n(5) the download fallback spaces the files and says how many\n");
   globalThis.expStampNow = realStamp;
   await X.expQueue;
   global.document.createElement = realCreate;
-  chk("both exports download, six files", clicks.length, 6);
+  chk("both exports download, eight files", clicks.length, 8);
   chk("...the first keeps its own stamp",
-      clicks.slice(0, 3).every(c => !c.name.includes("01.01.2030_00.00")), true);
-  chk("...the second has its own", clicks.slice(3).every(c => c.name.includes("01.01.2030_00.00")), true);
+      clicks.slice(0, 4).every(c => !c.name.includes("01.01.2030_00.00")), true);
+  chk("...the second has its own", clicks.slice(4).every(c => c.name.includes("01.01.2030_00.00")), true);
   chk("...still spaced across the two",
       clicks.slice(1).every((c, i) => c.at - clicks[i].at >= 700), true);
   const counts = seen.map(v => (v.match(/downloaded (\d+) of (\d+)/) || []).slice(1).map(Number))
                      .filter(x => x.length);
   chk("...and no count ever exceeds its export's total",
-      counts.length === 6 && counts.every(([a, b]) => a <= b && b === 3), true);
+      counts.length === 8 && counts.every(([a, b]) => a <= b && b === 4), true);
   done();
 })();

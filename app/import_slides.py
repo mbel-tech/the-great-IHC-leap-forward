@@ -125,6 +125,7 @@ class ImportScreen(QWidget):
         mode, target, note, names = self.plan
         self.note.setText(f"<b>{target}</b><br>{note}")
         self.apply_btn.setEnabled(bool(self.files))
+        self.apply_btn.setToolTip("")
         self.apply_btn.setText(
             "Copy these slides…" if mode == SL.COPY else "Use these slides")
 
@@ -174,6 +175,11 @@ class ImportScreen(QWidget):
         self.logged.emit(f"source_dir = {target}  ({which})"
                          + (f", {staged} staged" if staged else "")
                          + ("" if saved else " - not saved yet (File > Save)"))
+        # Nothing left to use until other slides are picked (_load brings it back).
+        self.apply_btn.setText("Slides in use")
+        self.apply_btn.setEnabled(False)
+        self.apply_btn.setToolTip("These slides are the study's now. Choose a folder "
+                                  "or files to use different ones.")
         self.imported.emit()
         QMessageBox.information(
             self, "Slides added",

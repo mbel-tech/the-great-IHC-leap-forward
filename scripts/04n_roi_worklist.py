@@ -314,7 +314,7 @@ def _write(rows, col_uid, col_focus, col_pieces, col_largest, args, min_sections
                               "rotation never checked against anything",
         "animal_underpowered": f"animal has <{min_sections} measurable sections",
     }
-    rc_reason = ("reagent control: queued first and never held out, so its report "
+    rc_reason = ("negative reagent control: queued first and never held out, so its report "
                  "can be measured")
 
     def why(tier, r):
@@ -379,7 +379,7 @@ def _write(rows, col_uid, col_focus, col_pieces, col_largest, args, min_sections
             print(f"  {tier:22} {counts[tier]:4}{note}")
     n_rc = sum(1 for _t, r in ordered if r["scene_uid"] in reagent)
     if n_rc:
-        print(f"  of core, {n_rc} reagent control section(s) first - never held out")
+        print(f"  of core, {n_rc} negative reagent control section(s) first - never held out")
     print(f"  {'total':22} {sum(counts.values()):4}")
 
 

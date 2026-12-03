@@ -525,7 +525,7 @@ WHY_NO_BOXES = ("05a has placed no ROIs on it for this marker - curate it in the
                 "curator (04l) and run 05a; a section excluded in stage 04, or held out "
                 "of the analysis set by 04j, gets none")
 WHY_NOT_DETECTED = ("it has ROIs but 05c has not measured it - run 05c, which measures "
-                    "reagent controls first")
+                    "negative reagent controls first")
 
 
 def reagent_report(lookup, rc_nuc, rc_bg, areas, by_idx, cuts, measured,
@@ -1253,11 +1253,11 @@ def main(argv=None):
     print(f"{len(spec)} sections -> {SPEC_CSV}")
     if rc_rows:
         late = [r for r in rc_rows if r["note"].startswith(RR.NOT_MEASURED)]
-        print(f"{len({(r['scene_uid'], r['marker']) for r in rc_rows})} reagent "
-              f"control section(s) x marker, {len(rc_rows)} rows -> {rc_csv} "
+        print(f"{len({(r['scene_uid'], r['marker']) for r in rc_rows})} negative "
+              f"reagent control section(s) x marker, {len(rc_rows)} rows -> {rc_csv} "
               f"(kept out of every file above)")
         if late:
-            print(f"  !! {len(late)} confirmed reagent control section(s) x marker not "
+            print(f"  !! {len(late)} confirmed negative reagent control section(s) x marker not "
                   f"measured yet, listed there with blank measures: "
                   + "; ".join(f"{r['scene_uid']} [{r['marker']}]: "
                               f"{r['note'][len(RR.NOT_MEASURED) + 2:] or 'reason unknown'}"
@@ -1273,7 +1273,7 @@ def main(argv=None):
               f"have a same-slide or same-animal no_primary control, {len(done)} "
               f"corrected")
     if kc_rows:
-        print(f"k check against no_primary reagent controls (provisional until "
+        print(f"k check against no_primary negative reagent controls (provisional until "
               f"validated; fp_target {FP_TARGET:g}) -> {kc_csv}")
         for line in cut_check_lines(kc_rows, st_discs, rc_lookup, rc_nuc, rc_bg):
             print("  " + line)

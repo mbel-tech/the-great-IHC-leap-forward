@@ -418,8 +418,8 @@ def display_sample(scenes, lookup):
             if not RC.is_control(lookup, r["scene_uid"], r["marker_channel"])]
     if scenes and not pool:
         raise SystemExit(
-            f"every one of the {len(scenes)} section(s) in the manifest is a reagent "
-            f"control, so there is no stained section to set the display range from. "
+            f"every one of the {len(scenes)} section(s) in the manifest is a negative "
+            f"reagent control, so there is no stained section to set the display range from. "
             f"Check reagent_controls in Set up.")
     rng = np.random.default_rng(SEED)
     rng.shuffle(pool)
@@ -467,7 +467,7 @@ def sample_display_ranges(scenes, fields, zoom, force, narrowed=False):
             if lookup:
                 print(f"  note: {os.path.basename(RANGES_PATH)} was sampled before 01 "
                       f"recorded which sections it drew from, so it cannot tell whether a "
-                      f"section now confirmed as a reagent control was among them. Run 01 "
+                      f"section now confirmed as a negative reagent control was among them. Run 01 "
                       f"with --force to sample it again from stained sections only.")
             return ranges
         if not bad:
@@ -475,11 +475,11 @@ def sample_display_ranges(scenes, fields, zoom, force, narrowed=False):
         shown = ", ".join(f"{u} [{m}]" for u, m in bad[:5]) + (" ..." if len(bad) > 5 else "")
         if narrowed:
             print(f"  !! the display ranges were sampled from {len(bad)} section(s) now "
-                  f"confirmed as reagent controls ({shown}); --limit keeps them as they "
+                  f"confirmed as negative reagent controls ({shown}); --limit keeps them as they "
                   f"are - run without --limit to sample them again")
             return ranges
         print(f"  !! the display ranges were sampled from {len(bad)} section(s) now "
-              f"confirmed as reagent controls ({shown}): sampling them again from "
+              f"confirmed as negative reagent controls ({shown}): sampling them again from "
               f"stained sections only, and drawing every section again with them")
         cached = ranges
 

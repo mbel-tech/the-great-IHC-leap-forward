@@ -193,7 +193,7 @@ chk("AF568 rows: blank", {(r["control_density"], r["stained_density"], r["admiss
 mdp = os.path.join(now, "usable__detection_tuning.md")
 md = open(mdp, encoding="utf-8").read() if os.path.exists(mdp) else ""
 chk("the report says the cut was moved, where the cut is given",
-    "Moved up from 0.55 by the reagent-control constraint" in md, True)
+    "Moved up from 0.55 by the negative reagent control constraint" in md, True)
 chk("...and gives the constraint's reason and pair",
     ("moved from 0.55: control false detections above target" in md,
      "AB1_1a_s03 at AB1_1a_s01 (same_file)" in md), (True, True))
@@ -203,7 +203,7 @@ for mode in ("none", "unusable"):
                        env={k: v for k, v in os.environ.items() if k != "LS_CONFIG"},
                        capture_output=True, text=True)
     chk(f"{mode}: 05b says the constraint was not applied",
-        "AF488: reagent-control constraint not applied" in p.stdout, True)
+        "AF488: negative reagent control constraint not applied" in p.stdout, True)
 
 print()
 print("--- control_uses_borrowed_range: 05c ---")

@@ -508,7 +508,7 @@ def main(argv=None):
                                      else "" if g["stained"] else "no_stained")})
         if kind is None:
             print(f"{mk}: not scored - {n['unstained']} above-cut nuclei on unstained "
-                  f"reagent controls and {n['no_primary']} on no_primary ones (featured "
+                  f"negative reagent controls and {n['no_primary']} on no_primary ones (featured "
                   f"sections only), fewer than the {GATE} needed of one kind. Nothing "
                   f"written for it.")
             continue
@@ -520,7 +520,7 @@ def main(argv=None):
         scored += got
         info[mk] = (flag, kind)
         n_flag = sum(1 for _k, s in got if s >= FLAG_AT)
-        print(f"{mk}: trained on {n[kind]} above-cut {kind} reagent-control nuclei "
+        print(f"{mk}: trained on {n[kind]} above-cut {kind} negative reagent control nuclei "
               f"against {len(g['stained'])} stained; flag {flag}: {n_flag} of "
               f"{len(got)} stained above-cut nuclei at score >= {FLAG_AT}"
               + (f" ({n['unstained']} unstained, under {GATE}, not used)"

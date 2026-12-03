@@ -55,7 +55,7 @@ STEPS = {
         True, ("saturation_map",), "Clipping map",
         "A figure of where clipped pixels fall across the slides."),
     "reagent_screen": (
-        True, ("reagent_screen",), "Screen for reagent controls",
+        True, ("reagent_screen",), "Screen for negative reagent controls",
         "Looks for sections that were stained without the primary antibody."),
 }
 

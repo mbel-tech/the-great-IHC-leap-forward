@@ -1082,7 +1082,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
 // unstained) is curated exactly like any other section; the badge only says so.
 // The record's reagent_control is the kind, set by the generator from config.
 const rcBadge = d => d && d.reagent_control
-  ? ` <span class="rcbadge" title="${esc(d.reagent_control)}">reagent control</span>` : "";
+  ? ` <span class="rcbadge" title="${esc(d.reagent_control)}">negative reagent control</span>` : "";
 if(STUDY_NOTE){
   console.log(STUDY_NOTE);
   const box = el("studyNote");

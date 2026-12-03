@@ -221,7 +221,7 @@ chk("...control_fp, its interval and meets_target blank, never 0",
      for r in g49}, {("", "", "", "")})
 chk("...n_control_nuclei still says 49", {r["n_control_nuclei"] for r in g49}, {49})
 chk("...the note names the count and the minimum",
-    all("49 reagent-control nuclei, fewer than the minimum 50: no rate and no suggested k"
+    all("49 negative reagent control nuclei, fewer than the minimum 50: no rate and no suggested k"
         in r["note"] for r in g49), True)
 chk("...and not NO_K_MEETS", any(RR.NO_K_MEETS in r["note"] for r in g49), False)
 zero50 = {("C1", "pERK"): {"bg": BG, "roi": [(100.0, False)] * 50, "kind": "no_primary"}}
@@ -438,7 +438,7 @@ chk("labels it provisional", "provisional" in out6a, True)
 few = G6A.cut_check_lines(
     RR.cut_check_rows(zero49, {}, 0.05), {}, {}, [], {})
 chk("too few control nuclei: the console says no suggested k, and why",
-    few[0].startswith("[pERK] no suggested k: 49 reagent-control nuclei"), True)
+    few[0].startswith("[pERK] no suggested k: 49 negative reagent control nuclei"), True)
 
 print("--- agreement ---")
 chk("inside the interval", RR.agreement({"disc_fp": 0.02, "control_fp_lo": 0.01,

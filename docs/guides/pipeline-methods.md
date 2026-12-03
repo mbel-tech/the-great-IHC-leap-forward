@@ -650,17 +650,17 @@ re-derive it. They used to, and the two implementations had drifted — the Aber
 computed per marker and region in one and per animal and region in the other, with nothing
 comparing them. A regression test now does.
 
-## 12.1 Reagent controls
+## 12.1 Negative reagent controls
 
-A reagent control is a section stained without the primary antibody (with or without the secondary),
+A negative reagent control is a section stained without the primary antibody (with or without the secondary),
 with a non-immune IgG of the primary's isotype, with an antibody pre-adsorbed against its peptide, or
 not stained at all. The kinds, and what each tests, follow Burry (2011), Hewitt et al. (2014) and
 Torlakovic et al. (2014): omitting the primary tests the secondary and the detection, while an isotype
 or pre-adsorbed control tests the specificity of the antibody itself. Knockout or non-expressing
-tissue is not a reagent control here; it is experimental tissue stained normally. The background
-reference discs are not reagent controls either.
+tissue is not a negative reagent control here; it is experimental tissue stained normally. The background
+reference discs are not negative reagent controls either.
 
-*Naming.* The operator says whether the slide folder holds reagent controls (no, yes, or not sure).
+*Naming.* The operator says whether the slide folder holds negative reagent controls (no, yes, or not sure).
 On every answer the slide file names (and, for a .zip, the archive and member names) are scanned
 against a fixed set of tokens
 (no primary, secondary only, a marker named after "no", isotype or IgG, pre-adsorbed, unstained,
@@ -710,7 +710,7 @@ the cut of each paired stained section, reported as the median and the minimum t
 sections, never as one pooled cut. Pairing is, in order, stained scenes on the same file, then of the
 same animal and marker, then all stained sections of the marker; the operator can override it. Under
 that last, study-wide pairing, Part B is left empty with a note, because across batches a level ratio
-measures the batch and not the reagent. The 06c workbook carries the table as a "Reagent controls"
+measures the batch and not the reagent. The 06c workbook carries the table as a "Negative reagent controls"
 sheet; with a no-primary control reported, its limitation text points there instead of saying that
 absolute rates are not defensible.
 
@@ -761,8 +761,8 @@ count (a good control has few objects). A control the operator pairs is used onl
 is paired with. The raw values are not changed. The 06c workbook
 shows it on a "corrected_rate" sheet.
 
-*Reagent controls in detection: the autofluorescence flag (provisional).* Stage 06k flags nuclei of
-stained sections that look like the nuclei a reagent control calls positive; it changes no count. Per
+*Negative reagent controls in detection: the autofluorescence flag (provisional).* Stage 06k flags nuclei of
+stained sections that look like the nuclei a negative reagent control calls positive; it changes no count. Per
 marker it fits a positive-unlabelled logistic regression: the labelled class is the nuclei above their own
 section's cut on the study's unstained controls, which can only be autofluorescence, when there are at
 least 200 of them; otherwise those on the no-primary controls (autofluorescence or non-specific secondary
@@ -826,7 +826,7 @@ optical zero from off-tissue glass, a tissue-negative floor from nuclei-poor fib
 the same section, and object-level annulus background — but none of them is a no-primary
 control.
 
-A study with confirmed reagent controls has a number in their place; see §12.1. The paragraph above is
+A study with confirmed negative reagent controls has a number in their place; see §12.1. The paragraph above is
 for a study without them, and a background disc is still not a negative control.
 
 **Tiles are JPEG-XR compressed**, typically lossy, and this was fixed at acquisition.

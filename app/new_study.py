@@ -168,12 +168,12 @@ class NewStudyDialog(QDialog):
             self.reagent_buttons[value] = rb
             rl.addWidget(rb)
         rl.addStretch(1)
-        reagent_note = QLabel("Reagent controls are slides or sections stained without the "
-                              "primary antibody (or with the secondary only), with an "
-                              "isotype/IgG instead, or unstained. They are kept out of the "
-                              "results and reported on their own. Yes or Not sure opens a "
+        reagent_note = QLabel(RDLG.WHAT + " They are kept out of the group results, "
+                              "reported on their own, and used to check the positivity cut. "
+                              "Not the same as your Control group. Yes or Not sure opens a "
                               "list to confirm them; Set up > Slides has it too.")
         reagent_note.setWordWrap(True)
+        reagent_box.setToolTip(RDLG.WHAT + " " + RDLG.USE)
         reagent_note.setStyleSheet(T.HINT)
         # The lab's own mark, when the built-in name scan would miss it (a
         # trailing "-" is never built in: in LS it marks a re-scan).
@@ -197,7 +197,7 @@ class NewStudyDialog(QDialog):
         form.addRow("Section thickness", self.thickness)
         form.addRow("", thick_note)
         form.addRow("Atlas", atlas_box)
-        form.addRow("Reagent controls in this folder?", reagent_box)
+        form.addRow("Negative reagent controls in this folder?", reagent_box)
         form.addRow("", reagent_note)
         form.addRow(RDLG.NAMING_QUESTION, self.naming)
         form.addRow("", naming_note)

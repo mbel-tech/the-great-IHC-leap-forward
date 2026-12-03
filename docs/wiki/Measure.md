@@ -16,7 +16,7 @@ Measure puts your regions back onto the original slides, finds every nucleus ins
 | 05c Detect and measure nuclei | Reads each region at full resolution, finds nuclei with StarDist, measures the marker in each, and flags nuclei on clipped pixels. Draws each region's detection overlay picture as it goes. | `results/roi_nuclei.csv`, `detection_overlays/` |
 | 06a Per-ROI dataset | Turns nuclei into per-region numbers: how many cells, how many positive, per mm² | `results/roi_measurements.csv`, `results/detector_specificity.csv` |
 | 06l Per-nucleus shape and texture | On request, for the autofluorescence flag only (below) | `results/nucleus_features.csv` |
-| 06k Autofluorescence flag | On request, with reagent controls: flags positive nuclei that look like the controls' false positives. No count changes. | `results/af_scores.csv`, `qc/af_review.png` |
+| 06k Autofluorescence flag | On request, with negative reagent controls: flags positive nuclei that look like the controls' false positives. No count changes. | `results/af_scores.csv`, `qc/af_review.png` |
 
 **Run all remaining** leaves out 06l and 06k (and the repairs for older results): press their own **Run** when you want them.
 
@@ -25,7 +25,7 @@ Measure puts your regions back onto the original slides, finds every nucleus ins
 - **Nuclei are found on DAPI, not on the marker** (PCNA is the exception, below). The marker is measured inside each nucleus afterwards, and "positive" is decided later still, so the positivity rule can change without re-reading any scans.
 - **StarDist** separates touching nuclei. It is used as published, without tuning.
 - **A poor signal stops the run first.** If the signal check calls a marker's signal *poor*, **Run all remaining** stops before detection. Read the report; to measure anyway, press **Run** on *Detect and measure nuclei*.
-- **Reagent controls** are kept out of the samples that tune detection, and are measured first. If the study says *Not sure* about controls and the signal screen has candidates you have not answered, 05b and 05c print a warning naming them and carry on; answer them ([Reagent controls](Reagent-Controls)) and run the stage again.
+- **Negative reagent controls** are kept out of the samples that tune detection, and are measured first. If the study says *Not sure* about controls and the signal screen has candidates you have not answered, 05b and 05c print a warning naming them and carry on; answer them ([Negative reagent controls](Reagent-Controls)) and run the stage again.
 - **It takes hours.** Stop with **Stop after this stage** or close the app, and run again later. Finished sections are not redone.
 - **Measurement order.** *balanced* (default) alternates treatment and control, so a part-finished run is already a fair comparison; it reads the group key only to choose the order. *uid* keeps the run fully blind. The finished file is identical either way.
 - **A skipped section fails the stage.** A section with no tissue outline from the reformat (04a), or whose marker has no brightness range to share between its regions, is skipped. The rest is measured and kept, but *Detect and measure nuclei* then shows as failed with *N section(s) NOT MEASURED … this stage is not complete*. Fix the cause and press **Run** again; it measures only what is left. Regions too small to segment do not fail it: they are listed in `results/roi_box_status.csv` and left out of the dataset.
@@ -42,7 +42,7 @@ You draw on a small standardised picture (about 25 µm per pixel), but nuclei (a
 
 Each section's own background discs set its cut: the background median plus three times its spread. It is worked out per section, because background brightness varies. The share of background nuclei above the cut is reported as a false-positive rate in `detector_specificity.csv`. That rate is in-sample, because the same discs set the cut; beside it, `loo_false_positive_rate` is the independent check, each disc counted against the cut set by the section's other discs.
 
-The *three* is the multiplier k, set per marker and shown read-only on Set up > Nucleus detection. With a no-primary reagent control measured, 06a also checks k against it; see [Results](Results#should-i-use-the-suggested-multiplier).
+The *three* is the multiplier k, set per marker and shown read-only on Set up > Nucleus detection. With a no-primary negative reagent control measured, 06a also checks k against it; see [Results](Results#should-i-use-the-suggested-multiplier).
 
 Two densities are reported: all nuclei and positive nuclei, each per mm² of region on the slide. Counts are also corrected for nuclei cut across two sections (the Abercrombie correction). Raw and corrected numbers are both kept.
 
@@ -58,11 +58,11 @@ In the LS PCNA scans the DAPI plane is noise at full resolution, so PCNA-stained
 
 ## The autofluorescence flag (06l, then 06k)
 
-Only for a study with reagent controls, and only when you want it. Press **Run** on *Per-nucleus shape and texture* (06l), then on *Autofluorescence flag* (06k). Both read the slides again, so they take a while. Nothing is counted differently: the flag only adds the **af_flag** sheet to `roi_dataset.xlsx` (see [Results](Results#what-do-the-reagent-controls-add-to-the-results)).
+Only for a study with negative reagent controls, and only when you want it. Press **Run** on *Per-nucleus shape and texture* (06l), then on *Autofluorescence flag* (06k). Both read the slides again, so they take a while. Nothing is counted differently: the flag only adds the **af_flag** sheet to `roi_dataset.xlsx` (see [Results](Results#what-do-the-negative-reagent-controls-add-to-the-results)).
 
 - **What does 06l do?** Measures how round and solid each nucleus detection found is, and how grainy its marker stain is, from the outlines detection saved. A section measured before detection saved its outlines is *not done* (*N sections not done, see log*): run *Detection overlays, for checking* (06i) on Results once, then 06l again.
 - **What does 06k learn from?** The nuclei above the cut on the unstained controls when a marker has at least 200 of them (flag `af_suspect`), otherwise the no-primary controls (`control_like`); never isotype or pre-adsorbed controls. It flags positive nuclei of the stained sections scoring 0.5 or more. A marker with fewer than 200 control nuclei is not scored; when none reaches 200, 06k shows as failed. That means too few control nuclei, not a fault.
-- **When do I run them again?** 06k shows *Out of date* when 06a or 06l has run since. If detection measured a section again, run 06l and then 06k. If the reagent controls or the multiplier changed, run 06a (or Build results) and then 06k. The af_flag sheet's notes say which.
+- **When do I run them again?** 06k shows *Out of date* when 06a or 06l has run since. If detection measured a section again, run 06l and then 06k. If the negative reagent controls or the multiplier changed, run 06a (or Build results) and then 06k. The af_flag sheet's notes say which.
 - **How do I check the flag?** `qc/af_review.png` shows, per marker, two rows of 24 nuclei: the top row is the 24 highest scores (what the flag looks for); the second is 24 flagged nuclei drawn at random, and that row judges it. Label it by eye in the `operator_label` column of `qc/af_review.csv`: the flag passes only if at least 8 in 10 are really false positives. Until it has been checked on a study with known controls it stays provisional. A grey picture could not be read (for example, the slides drive was not there).
 
 Full detail: the user guide's [autofluorescence flag](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/user-guide.md#the-autofluorescence-flag-06l-then-06k).

@@ -58,7 +58,7 @@ window shows it, and its **state**. The id is the short name you type to run a s
 ```text
 manifest          Ingest and QC   00  Read slide headers                    done
 overviews         Ingest and QC   01  Export section overviews              out of date
-reagent_screen    Ingest and QC   01m  Screen for reagent controls          blocked: overviews - Needs Export section overviews to finish first
+reagent_screen    Ingest and QC   01m  Screen for negative reagent controls          blocked: overviews - Needs Export section overviews to finish first
 pair              Ingest and QC   02  Pair the two marker passes            not for this study
 detect            Quantification  05c  Detect and measure nuclei            not run
 ```

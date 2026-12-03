@@ -289,7 +289,7 @@ try:
     call = dict(lookup={key: {"kind": "no_primary"}}, rc_nuc={}, rc_bg={key: BG}, areas={},
                 by_idx={}, cuts={}, measured={key})
     G6A.CONFIG["positivity"] = {"cut_k": {"*": 3.0}}
-    chk("a reagent control's own cut, default", G6A.reagent_report(**call)[1],
+    chk("a negative reagent control's own cut, default", G6A.reagent_report(**call)[1],
         {key: LO.section_cut(BG)})
     G6A.CONFIG["positivity"] = {"cut_k": {"AF568": 4.0, "*": 2.0}}
     chk("...at its marker's k", G6A.reagent_report(**call)[1],

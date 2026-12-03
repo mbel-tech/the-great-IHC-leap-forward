@@ -10,7 +10,7 @@ Prepare reads the slides, checks them, builds the atlas, and turns every section
 
 | Part | What it does | Stages |
 | --- | --- | --- |
-| 1. Read and check the slides | Lists every section from the file headers, checks every file is complete and readable, saves a small picture of each section, screens for reagent controls when the study asks for it, and pairs the two marker scans of the same section (paired studies) | 00, 00b, 00d, 01, 01m, 01d, 02, 00c, 01k, 01g |
+| 1. Read and check the slides | Lists every section from the file headers, checks every file is complete and readable, saves a small picture of each section, screens for negative reagent controls when the study asks for it, and pairs the two marker scans of the same section (paired studies) | 00, 00b, 00d, 01, 01m, 01d, 02, 00c, 01k, 01g |
 | 2. Build the atlas | Makes the atlas plates the curator shows. Only the stages for your atlas run. | 04a to 04a4 (salmon), 04w and 04x (Wullimann) |
 | 3. Make the section images | Masks bubbles, clumps and fibres; levels, centres and resizes each section to a 256-pixel square; proposes sections with no usable tissue | 04g, 04a, 04f |
 | 4. Final images | Sets aside sections with too much saturated tissue, flags saturated pixels in the rest, and carries everything onto the second marker | 04j, 04a, 04i, 04m |
@@ -18,9 +18,9 @@ Prepare reads the slides, checks them, builds the atlas, and turns every section
 
 Each stage's **(i)** says what it makes and where. `docs/guides/pipeline-guide.md` explains every stage in depth.
 
-### Screen for reagent controls (01m)
+### Screen for negative reagent controls (01m)
 
-Runs only when the study says *Not sure* about reagent controls, or *Yes* with none confirmed yet; otherwise it says why and skips (**Screen anyway** in its Options runs it regardless). It proposes sections that look like controls for you to confirm in Set up > Slides > **Reagent controls…**, and never decides for you. See [Reagent controls](Reagent-Controls#what-if-i-am-not-sure).
+Runs only when the study says *Not sure* about negative reagent controls, or *Yes* with none confirmed yet; otherwise it says why and skips (**Screen anyway** in its Options runs it regardless). It proposes sections that look like controls for you to confirm in Set up > Slides > **Negative reagent controls…**, and never decides for you. See [Negative reagent controls](Reagent-Controls#what-if-i-am-not-sure).
 
 ### Optional: pictures of every scene (01l)
 

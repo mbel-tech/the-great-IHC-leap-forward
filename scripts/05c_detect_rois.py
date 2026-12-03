@@ -1923,7 +1923,7 @@ def measure_order(todo, done, lookup, marker, order):
     if order == "balanced":
         rest = balanced_order(rest, done)
     if controls:
-        print(f"  {len(controls)} {marker} reagent control section(s) measured first")
+        print(f"  {len(controls)} {marker} negative reagent control section(s) measured first")
     return controls + rest
 
 
@@ -2414,7 +2414,7 @@ def main():
                 changed |= set(repaired)
                 print(f"  {len(repaired)} {args.marker} section(s) now take their "
                       f"intensity range from a different section, or their own "
-                      f"(a reagent control confirmed or de-confirmed, or "
+                      f"(a negative reagent control confirmed or de-confirmed, or "
                       f"re-paired) - measured again: " + ", ".join(repaired[:5])
                       + (" ..." if len(repaired) > 5 else ""))
     # SECTIONS TAKEN OUT OF THE CURATION lose their rows, so the dataset is

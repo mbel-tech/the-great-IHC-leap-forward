@@ -474,7 +474,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     Key("steps.reagent_screen", "bool",
         "Look for sections stained without the primary antibody (01m).",
-        default=True, label="Screen for reagent controls", consumers=["app"]),
+        default=True, label="Screen for negative reagent controls", consumers=["app"]),
 
     Key("curation_coverage.sections_per_level", "int",
         "How many curated sections each animal should have at each brain level "
@@ -997,12 +997,12 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     # ---- positivity: the per-section cut 06a counts by ----------------------
     Key("positivity.fp_target", "float",
-        "The false-positive rate on no-primary reagent controls the cut is "
+        "The false-positive rate on no-primary negative reagent controls the cut is "
         "checked against: 0.01 accepts 1 in 100 control nuclei called positive.",
         default=0.01, minimum=0.001, maximum=0.2,
-        label="Reagent-control false-positive target",
+        label="Negative reagent control false-positive target",
         note="Recorded with the study so the check can be repeated. 06a's "
-             "reagent-control check of the cut (results/reagent_cut_check.csv) "
+             "negative reagent control check of the cut (results/reagent_cut_check.csv) "
              "reads it, and it never changes the cut by itself: a suggested "
              "multiplier is applied only by the operator (positivity.cut_k). "
              "05b holds a marker segmented on its own channel (PCNA) to it: a "
@@ -1021,14 +1021,14 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "nuclei, so it stays relative to each section. A marker not listed "
              "takes \"*\", and with neither it is 3.0. 06a counts by it; 05c "
              "colours its crops by it; 06i redraws from 06a's cuts; 06c states "
-             "it on the Reagent controls sheet. Changing it "
+             "it on the Negative reagent controls sheet. Changing it "
              "puts 06a and the results out of date, never detection. Set it "
              "before unblinding.",
         consumers=["05c", "06a", "06c", "06i", "app"]),
 
     Key("positivity.cut_k_source", "raw",
         "Where positivity.cut_k came from: the default, the operator, or the "
-        "reagent-control check, and when.",
+        "negative reagent control check, and when.",
         default={"by": "default"}, ui=False, in_example=False,
         note="{by: default} until a multiplier is applied, then one record per "
              "marker: {<marker>: {by: operator | controls, at, check}}. `check` "
@@ -1037,32 +1037,34 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "through the typed confirmation once the study was unblinded "
              "(06b had run, or groups.by_animal was filled). A record the app "
              "writes; 06c states every marker applied after unblinding on the "
-             "Reagent controls sheet.",
+             "Negative reagent controls sheet.",
         consumers=["06c", "app"]),
 
     Key("positivity.fp_min_nuclei", "int",
-        "The fewest reagent-control nuclei a false-positive rate is given for; "
+        "The fewest negative reagent control nuclei a false-positive rate is given for; "
         "below it the rate is left blank with a note, never 0.",
-        default=50, minimum=1, label="Reagent-control minimum nuclei",
+        default=50, minimum=1, label="Negative reagent control minimum nuclei",
         note="A rate from a handful of nuclei is noise with a decimal point. "
              "Blank rather than 0, because 0 reads as `looked and found none`. "
-             "06a's reagent-control check of the cut gives no rate and no "
+             "06a's negative reagent control check of the cut gives no rate and no "
              "suggested k from fewer.",
         consumers=["06a", "app"]),
 
     # ---- reagent controls (slides stained without the primary, isotype, unstained...) ----
     Key("reagent_controls.declared", "str",
-        "Whether this study has reagent controls: no, yes, or unsure.",
-        default="no", choices=["no", "yes", "unsure"], label="Reagent controls in this study",
+        "Whether this study has negative reagent controls: no, yes, or unsure.",
+        default="no", choices=["no", "yes", "unsure"], label="Negative reagent controls in this study",
         note="Records the operator's answer and nothing else; behaviour depends on the "
-             "confirmed entries. A reagent control is a slide or section stained without the "
-             "primary antibody, with an isotype IgG, pre-adsorbed, or unstained. It says how "
+             "confirmed entries. A negative reagent control is a slide or section stained without the "
+             "primary antibody, with an isotype IgG, pre-adsorbed, or unstained: whatever "
+             "shows on it cannot be the marker. It is not the background disc that sets "
+             "the positivity cut, not negative tissue, and not the Control group. It says how "
              "a section was stained, not which animal or treatment it is, so it is not "
              "blinding information." + _RC_WARNS,
         consumers=["01m", "app"]),
 
     Key("reagent_controls.files", "raw",
-        "Slide files confirmed as reagent controls, by file name.",
+        "Slide files confirmed as negative reagent controls, by file name.",
         default={}, ui=False, in_example=False,
         note="{<file basename>: {kind, markers, source, subject, slide, replicate}}. kind is "
              "one of no_primary, unstained, isotype, preadsorbed, other. markers [] means "
@@ -1072,14 +1074,14 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         consumers=_RC_CONSUMERS),
 
     Key("reagent_controls.scenes", "raw",
-        "Scenes confirmed as reagent controls, by scene uid.",
+        "Scenes confirmed as negative reagent controls, by scene uid.",
         default={}, ui=False, in_example=False,
         note="{<scene_uid>: {kind, markers, source, pattern, note}}. Overrides the entry for "
              "the scene's file.",
         consumers=_RC_CONSUMERS),
 
     Key("reagent_controls.paired_with", "raw",
-        "Which stained scenes or files each reagent control is compared with.",
+        "Which stained scenes or files each negative reagent control is compared with.",
         default={}, ui=False, in_example=False,
         note="{<scene_uid or file>: [<stained scene_uid or file>, ...]}. For a "
              "marker segmented on its own channel, 05b and 05c also read it to "
@@ -1089,19 +1091,19 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         consumers=["05b", "05c", "06a", "app"]),
 
     Key("reagent_controls.rejected", "list_str",
-        "Scenes or files the operator said are NOT reagent controls.",
+        "Scenes or files the operator said are NOT negative reagent controls.",
         default=[], ui=False, in_example=False,
         note="Stops the name scan and the screen proposing the same item again." + _RC_WARNS,
         consumers=["00", "01m", "app"]),
 
     Key("reagent_controls.extra_patterns", "raw",
-        "Lab-specific file-name patterns that mark a reagent control.",
+        "Lab-specific file-name patterns that mark a negative reagent control.",
         default=[], ui=False, in_example=False,
         note="[{regex, kind}]. Each regex is searched case-insensitively in the path relative "
              "to the slides folder and must compile. At most one entry also carries `preset` "
              "(a named lab convention, e.g. trailing_dash: a '-' at the end of the name) or "
              "`token` (other text, matched as a whole token); the app writes that one from "
-             "'How does your lab mark reagent controls in file names?' and leaves the others "
+             "'How does your lab mark negative reagent controls in file names?' and leaves the others "
              "as they are.",
         consumers=["00", "app"]),
 ]

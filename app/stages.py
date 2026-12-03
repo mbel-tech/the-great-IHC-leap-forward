@@ -358,7 +358,7 @@ STAGES = [
                 "the same read, so 01k has nothing left to do. Applies the "
                 "tile field if one exists."),
 
-    Stage("reagent_screen", "01m  Screen for reagent controls", "Ingest and QC",
+    Stage("reagent_screen", "01m  Screen for negative reagent controls", "Ingest and QC",
           script="01m_reagent_screen.py", reader="pylibCZIrw",
           outputs=["qc/reagent_screen.csv"],
           needs=["overviews"],
@@ -367,7 +367,7 @@ STAGES = [
           # confirmed), and never proposes what is confirmed or rejected.
           settings=["reagent_controls.declared", "reagent_controls.files",
                     "reagent_controls.scenes", "reagent_controls.rejected"],
-          blurb="Proposes sections that look like reagent controls (no primary, "
+          blurb="Proposes sections that look like negative reagent controls (no primary, "
                 "unstained) from 12 native tiles each: nuclear spot enrichment, "
                 "similarity between markers and tail spread, all blind to brightness. "
                 "Never assigns: you confirm or reject in Set up. Runs only when the "
@@ -832,7 +832,7 @@ STAGES = [
           settings=["reagent_controls.files", "reagent_controls.scenes"],
           blurb="A flag only, provisional: scores each above-cut nucleus of a stained "
                 "section by how much it looks like the above-cut nuclei of the "
-                "unstained reagent controls (else the no-primary ones, never both; at "
+                "unstained negative reagent controls (else the no-primary ones, never both; at "
                 "least 200 per marker), by a logistic regression on section-relative "
                 "size, shape, DAPI, marker level and texture. No count changes; 06c "
                 "shows the positive rate without the flagged nuclei beside the raw one. "

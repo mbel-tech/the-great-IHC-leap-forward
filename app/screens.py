@@ -1044,10 +1044,11 @@ class SetupScreen(QWidget):
         read.addWidget(self.report_btn)
         # The confirm list New study opens: which slides or sections are
         # reagent controls (stained without the primary, isotype, unstained).
-        self.reagent_btn = QPushButton("Reagent controls…")
+        self.reagent_btn = QPushButton("Negative reagent controls…")
+        import reagent_dialog as RDLG
         self.reagent_btn.setToolTip(
-            "Confirm which slides or sections are reagent controls: stained without the "
-            "primary antibody, with an isotype/IgG instead, or unstained")
+            "Confirm which slides or sections are negative reagent controls. "
+            + RDLG.WHAT + " " + RDLG.USE)
         self.reagent_btn.clicked.connect(lambda _checked=False: self.show_reagent_controls())
         read.addWidget(self.reagent_btn)
         self.detect_line = QLabel("")
@@ -1466,7 +1467,7 @@ class SetupScreen(QWidget):
         dlg = RDLG.ReagentControlsDialog(project, project.get("source_dir") or "", self)
         if dlg.exec() and dlg.changed:
             self.session.touch()
-            self.logged.emit("reagent controls confirmed: %d file(s), %d section(s)"
+            self.logged.emit("negative reagent controls confirmed: %d file(s), %d section(s)"
                              % (len(project.get("reagent_controls.files") or {}),
                                 len(project.get("reagent_controls.scenes") or {})))
             # The stages to run again: the app does not mark them out of date

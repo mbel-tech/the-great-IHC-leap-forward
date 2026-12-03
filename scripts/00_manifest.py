@@ -333,9 +333,9 @@ def reagent_control_warnings(entries):
                       RC.entries(CONFIG)["extra_patterns"])
     lines = []
     for m in RC.unanswered(CONFIG, matches):
-        lines.append(f"  ?? {m.path} looks like a reagent control ({m.kind}, "
+        lines.append(f"  ?? {m.path} looks like a negative reagent control ({m.kind}, "
                      f"'{m.token}') but is neither confirmed nor rejected - "
-                     f"answer it in Set up > Slides > Reagent controls.")
+                     f"answer it in Set up > Slides > Negative reagent controls.")
     return lines
 
 
@@ -977,7 +977,7 @@ def main():
     rc_warnings = reagent_control_warnings(entries)
     if rc_warnings:
         print()
-        print(f"{len(rc_warnings)} file(s) may be reagent controls (warning only):")
+        print(f"{len(rc_warnings)} file(s) may be negative reagent controls (warning only):")
         for line in rc_warnings:
             print(line)
     n_rc = flag_reagent_controls(file_rows, scene_rows)
@@ -1034,7 +1034,7 @@ def main():
     print(f"  section_order written from {order_key} across {n_series} series"
           + (f"; {n_rescans} re-scanned slide(s) numbered inside their slide's "
              f"places" if n_rescans else "")
-          + (f"; {n_rc} reagent control scene x marker(s) numbered in their own series"
+          + (f"; {n_rc} negative reagent control scene x marker(s) numbered in their own series"
              if n_rc else ""))
 
     _write_csv(os.path.join(MANIFEST_DIR, "manifest_files.csv"), file_rows)

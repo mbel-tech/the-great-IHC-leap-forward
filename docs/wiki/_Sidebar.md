@@ -10,7 +10,7 @@
 - [Curate](Curate)
 - [Measure](Measure)
 - [Results](Results)
-- [Reagent controls](Reagent-Controls)
+- [Negative reagent controls](Reagent-Controls)
 
 **Atlases**
 - [Atlases](Atlases)

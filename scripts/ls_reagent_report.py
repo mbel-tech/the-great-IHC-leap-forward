@@ -60,8 +60,8 @@ NO_CONTROL_TEXT = (
 #: The text for a study with a measured no-primary reagent control; {markers} is
 #: the markers it covers (limitation_text).
 CONTROL_TEXT = (
-    "This study has a no-primary reagent control for {markers}. What the positivity rule "
-    "calls on it, beside the paired stained sections, is on the \"Reagent controls\" "
+    "This study has a no-primary negative reagent control for {markers}. What the positivity rule "
+    "calls on it, beside the paired stained sections, is on the \"Negative reagent controls\" "
     "sheet: read an absolute positivity rate of {markers} against that rate, not as zero "
     "background. `detector_specificity.csv` still carries the background discs' "
     "false-positive rate. For any marker not named here there is no such control, and an "
@@ -69,7 +69,7 @@ CONTROL_TEXT = (
     "matched levels is.")
 
 #: The note on a confirmed reagent control 06a has nothing measured for yet.
-NOT_MEASURED = "confirmed reagent control, not measured yet"
+NOT_MEASURED = "confirmed negative reagent control, not measured yet"
 #: The note on the one row of a measured control with no ROI region to report.
 NO_ROI_REGION = ("measured, but no ROI region to report: no nucleus and no usable area "
                  "in its ROIs (none placed, or none segmented)")
@@ -430,7 +430,7 @@ OWN_NOTE = ("segmented on the marker's own channel: there is no count of all cel
             "so no false-positive rate (06a withholds it too) and no suggestion")
 #: The fewest nuclei a rate is given from (positivity.fp_min_nuclei's default).
 FP_MIN_NUCLEI = 50
-FEW_CONTROL = ("{n} reagent-control nuclei, fewer than the minimum {min}: no rate and "
+FEW_CONTROL = ("{n} negative reagent control nuclei, fewer than the minimum {min}: no rate and "
                "no suggested k")
 FEW_DISC = ("{n} stained background-disc nuclei left out in turn, fewer than the "
             "minimum {min}: no disc rate")
@@ -598,12 +598,12 @@ def sheet_header(rows, ks=None):
     """The plain-language lines above the table on 06c's "Reagent controls" sheet.
     `ks`: {marker: the k in force} (ls_overlay.cut_k), stated in the text."""
     return [
-        "Reagent controls: sections stained without the primary antibody (no_primary), "
+        "Negative reagent controls: sections stained without the primary antibody (no_primary), "
         "unstained, with an isotype IgG, or with a pre-adsorbed antibody. Their rows are "
         "kept out of every other sheet and output; this is where they are reported.",
         limitation_text(rows),
-        "A: n_positive and pct_positive are what the positivity rule calls on the reagent "
-        "control under its own per-section cut (" + cut_rule_text(ks) + "): the rule's "
+        "A: n_positive and pct_positive are what the positivity rule calls on the negative "
+        "reagent control under its own per-section cut (" + cut_rule_text(ks) + "): the rule's "
         "false-positive rate where there is no "
         "specific signal. stained_pct_* are the paired stained sections' pct_positive in "
         "the same region (median, min, max); specificity_margin = stained_pct_median - "
@@ -617,7 +617,7 @@ def sheet_header(rows, ks=None):
         "B: control_nuclear_median / stained_nuclear_median = level_ratio. "
         "pct_above_paired_cut scores the control's nuclei against EACH paired stained "
         "section's own cut and gives the median and min-max across those sections, "
-        "never a pooled cut: how much of the positive call level the reagent control "
+        "never a pooled cut: how much of the positive call level the negative reagent control "
         "reaches. Left empty under study_wide pairing, because across batches the ratio "
         "measures the batch, not the reagent.",
         "pairing: operator (Set up), same_file, same_animal, or study_wide when no "
@@ -625,10 +625,10 @@ def sheet_header(rows, ks=None):
         "no_primary rows test the secondary antibody (with autofluorescence); unstained "
         "rows test autofluorescence only, since no antibody was applied; isotype and "
         "preadsorbed rows test the specificity of the primary antibody.",
-        f"A row whose note starts \"{NOT_MEASURED}\" is a confirmed reagent control "
+        f"A row whose note starts \"{NOT_MEASURED}\" is a confirmed negative reagent control "
         "with nothing measured for that marker yet; its measures are blank and the note "
         "says why.",
-        "A background disc is not a reagent control: the primary antibody is on that "
+        "A background disc is not a negative reagent control: the primary antibody is on that "
         "tissue, so detector_specificity.csv measures non-specific binding plus "
         "autofluorescence, not zero.",
     ]
@@ -658,8 +658,8 @@ NO_PAIR_SOURCE = "none: no same-slide or same-animal control"
 #: no_primary controls not measured yet (06a's corrected_report), and its note.
 PAIRED_UNMEASURED = "operator_unmeasured"
 PAIRED_UNMEASURED_NOTE = "paired control not measured yet"
-AT_OR_BELOW = "at or below the reagent control's false-positive rate"
-DENSITY_AT_OR_BELOW = ("at or below the reagent control's positive density: no "
+AT_OR_BELOW = "at or below the negative reagent control's false-positive rate"
+DENSITY_AT_OR_BELOW = ("at or below the negative reagent control's positive density: no "
                        "density correction")
 NO_CORR_CUT = ("left out, no cut of its own (fewer than {n} usable background "
                "nuclei): {uids}")
@@ -748,7 +748,7 @@ def rogan_gladen(n_pos, n, f_pos, f_n, draws=DRAWS, seed=SEED):
     """
     out = {"corrected": "", "lo": "", "hi": "", "note": ""}
     if not n or not f_n:
-        out["note"] = ("no stained nuclei" if not n else "no reagent-control nuclei")
+        out["note"] = ("no stained nuclei" if not n else "no negative reagent control nuclei")
         return out
     p, f = n_pos / n, f_pos / f_n
     if p <= f:
@@ -985,7 +985,7 @@ def corrected_sheet_header():
         "It assumes sensitivity 1: every truly positive nucleus is called positive. It "
         "removes the control's false positives and adds back nothing missed, so it is a "
         "lower-bound adjustment, a lower bound on the true rate if positives are missed.",
-        "fp_rate is the paired no-primary reagent controls' rate in the same region, each "
+        "fp_rate is the paired no-primary negative reagent controls' rate in the same region, each "
         "control's ROI nuclei against its own cut; fp_rate_source names the pairing "
         "(operator, same_file or same_animal, never study-wide) and the controls, and says "
         "\"all regions\" when the region had fewer than positivity.fp_min_nuclei control "

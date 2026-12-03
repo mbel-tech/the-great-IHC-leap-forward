@@ -222,16 +222,16 @@ chk("with nothing confirmed, most scenes still wins",
 print("--- unconfirmed_warns ---")
 code, out = run(["AN33_1a.czi", "AN33_noPrimary.czi"], {"declared": "no"})
 chk("the run is written (a warning, not a failure)", code, 0)
-warn = [ln for ln in out.splitlines() if "reagent control" in ln and "AN33_noPrimary.czi" in ln]
-chk("a line names the file and says reagent control", len(warn) >= 1, True)
+warn = [ln for ln in out.splitlines() if "negative reagent control" in ln and "AN33_noPrimary.czi" in ln]
+chk("a line names the file and says negative reagent control", len(warn) >= 1, True)
 code, out = run(["AN33_1a.czi", "AN33_noPrimary.czi"],
                 {"declared": "no", "rejected": ["AN33_noPrimary.czi"]})
 chk("a rejected name is not warned about",
-    any("reagent control" in ln and "AN33_noPrimary.czi" in ln for ln in out.splitlines()),
+    any("negative reagent control" in ln and "AN33_noPrimary.czi" in ln for ln in out.splitlines()),
     False)
 code, out = run(["AN33_1a.czi", "NC_9.czi", "AN33_noPrimary.czi"], {"declared": "no"})
 chk("the warning is printed on a failed run too",
-    any("reagent control" in ln and "AN33_noPrimary.czi" in ln for ln in out.splitlines()),
+    any("negative reagent control" in ln and "AN33_noPrimary.czi" in ln for ln in out.splitlines()),
     True)
 
 print()

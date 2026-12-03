@@ -359,11 +359,11 @@ fix.
 > return CR.read_plane(czidoc, rect, channel, scene=scene, zoom=zoom)
 > ```
 
-## 01m  Screen for reagent controls {#stage-reagent_screen}
+## 01m  Screen for negative reagent controls {#stage-reagent_screen}
 
 *`scripts/01m_reagent_screen.py` → `qc/reagent_screen.csv`, `qc/reagent_screen.png`, `qc/reagent_screen_features.csv`*
 
-A reagent control is a section stained without the primary antibody, or not stained at all. When a
+A negative reagent control is a section stained without the primary antibody, or not stained at all. When a
 study is not sure whether it has any, or says it has some but has not named them, this step looks
 for sections whose marker channel *looks* like one, and lists them for the operator to confirm or
 reject in Set up. It proposes; it never decides.
@@ -1438,8 +1438,8 @@ thresholds each marker was measured with and refuses to add sections measured wi
 to those already in the results; changing the setting mid-study means re-measuring that marker with
 *Redo finished sections*.
 
-**Held to the reagent controls, for a marker segmented on itself (provisional).** When such a marker
-(PCNA) has a confirmed no-primary reagent control paired with a stained section — by the operator, on
+**Held to the negative reagent controls, for a marker segmented on itself (provisional).** When such a marker
+(PCNA) has a confirmed no-primary negative reagent control paired with a stained section — by the operator, on
 the same file or from the same animal, never study-wide — the model is also run over the controls'
 regions, each stretched to its stained pair's range as 05c detects it, and counted at the same cuts. A
 cut is admissible when the controls' detections per mm² are at most `positivity.fp_target` times the
@@ -1644,7 +1644,7 @@ constant multiplier and barely moves the group contrast — **it is a reporting 
 one.** What it changes is whether a density can honestly be quoted as cells per square millimetre at
 all.
 
-**With reagent controls.** Confirmed reagent controls are kept out of every table above and reported
+**With negative reagent controls.** Confirmed negative reagent controls are kept out of every table above and reported
 on their own (`results/reagent_controls.csv`, each control's own cut and the k it was formed at in
 `results/reagent_control_cuts.csv`). With a no-primary control measured the step also:
 
@@ -1705,7 +1705,7 @@ whose detection has changed since.
 
 A flag, and nothing more: no count, rate or density changes. It asks, for every nucleus of a stained
 section that is above its section's cut, how much it looks like the nuclei that are above the cut on the
-study's reagent controls — sections with no specific stain, whose "positive" nuclei can only be
+study's negative reagent controls — sections with no specific stain, whose "positive" nuclei can only be
 autofluorescence or stray secondary antibody.
 
 It learns from one kind of control per marker. Unstained controls come first: with at least 200 of their
@@ -1726,7 +1726,7 @@ a section detected again since 06l ran is skipped as out of date until 06l runs 
 says "06l features out of date - run 06l"). The others are counted and listed as not yet featured. The
 per-sample spreadsheet (06c) then has an `af_flag` sheet: per animal, marker and region, the raw positive
 rate and beside it the rate with the flagged nuclei taken out, blank with a note wherever a section is not
-scored, the positivity cut has changed or a section has been confirmed as a reagent control (or no longer
+scored, the positivity cut has changed or a section has been confirmed as a negative reagent control (or no longer
 is one) since the flag was made (run this step again), and a line naming
 any marker that had too few control nuclei. `qc/af_review.png` shows for each marker the 24 highest-scoring nuclei, for orientation, and 24 drawn at random from the flagged nuclei
 (score 0.5 or more) not among them (all of them, and the title says so, when fewer are left), and
@@ -1810,7 +1810,7 @@ for now; see 06e), because one row here is one animal — the unit the
 treatment comparison is made on. The pooling happens in this stage and is weighted by area
 measured: an animal's nuclei summed over its discs, over the area those discs covered.
 
-**With reagent controls, more sheets (all provisional where they say so).** A *Reagent controls*
+**With negative reagent controls, more sheets (all provisional where they say so).** A *Negative reagent controls*
 sheet carries 06a's report and, below it, the k check as a *Cut check* block. Its header states the k
 06a formed the cuts at, says when `positivity.cut_k` has changed since ("rebuild results"), and says
 when a k was applied after unblinding (once 06b had run or `groups.by_animal` was filled). A *corrected_rate* sheet shows 06a's corrected rate beside the
@@ -2019,9 +2019,9 @@ internal references stand in — off-tissue glass, nuclei-poor fibre tracts with
 and background around each object — but none of them is a no-primary control, and the background
 reference discs are not negative controls either: the primary antibody is on that tissue too.
 
-A study that does have reagent controls (marked in Set up, or found by stage 01m and confirmed) is
+A study that does have negative reagent controls (marked in Set up, or found by stage 01m and confirmed) is
 different. Its controls are measured and reported on their own, in `results/reagent_controls.csv` and
-the "Reagent controls" sheet of the 06c workbook, so an absolute rate can be read against what the
+the "Negative reagent controls" sheet of the 06c workbook, so an absolute rate can be read against what the
 positivity rule calls on a section with no specific signal. The paragraph above is for a study without
 them, and a background disc is still not a negative control.
 

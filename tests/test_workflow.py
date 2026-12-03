@@ -356,7 +356,7 @@ chk("...and a trial run since does not make it current",
 # must not cost hours of detection.
 _rc = json.loads(json.dumps(_cfg))
 _rc["reagent_controls"] = {"files": {"NC_3.czi": {"kind": "no_primary", "markers": []}}}
-chk("reagent_controls_files: a newly confirmed reagent control puts 05c and 06a out of date",
+chk("reagent_controls_files: a newly confirmed negative reagent control puts 05c and 06a out of date",
     [W.state(S.BY_ID[x], study(_rc)) for x in ("detect", "roi_dataset")],
     ["outdated", "outdated"])
 _rc = json.loads(json.dumps(_cfg))

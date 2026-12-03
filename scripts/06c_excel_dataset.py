@@ -311,7 +311,7 @@ def _after_unblinding_lines():
 #: Above the k check's table on the "Reagent controls" sheet.
 CUT_CHECK_LINES = (
     "Cut check (provisional until validated on a study with known controls): the "
-    "positivity cut's multiplier k tested against the no-primary reagent controls, from "
+    "positivity cut's multiplier k tested against the no-primary negative reagent controls, from "
     "results/reagent_cut_check.csv. control_fp is the rate of control ROI nuclei called "
     "positive by each control's own cut at k, with its 95% interval (control_fp_lo, "
     "control_fp_hi); disc_fp is the stained sections' leave-one-disc-out rate at the same "
@@ -367,14 +367,14 @@ AF_LINES = (
     "precision of at least 0.8 at a score of 0.5 on its random flagged row). A flag only: no count is changed, and "
     "frac_positive is by_roi's raw rate.",
     "06k scores each above-cut nucleus of a stained section by how much it looks like the "
-    "above-cut nuclei of the study's reagent controls (unstained ones when there are at "
+    "above-cut nuclei of the study's negative reagent controls (unstained ones when there are at "
     "least 200 per marker, flag af_suspect; else no-primary ones, flag control_like; never "
     "both) and flags it at a score of 0.5. frac_positive_without_flagged = (n_positive - "
     "n_flagged) / (n_nuclei - n_flagged): the flagged nuclei leave the count and the "
     "denominator alike.",
     "A blank is a rate that cannot be given, never 0; the note says why (no raw rate, a "
-    "section not scored yet, a section whose 06l features are out of date, a reagent-"
-    "control set changed since 06k ran, or flags scored under a cut 06a no longer uses).",
+    "section not scored yet, a section whose 06l features are out of date, a negative "
+    "reagent control set changed since 06k ran, or flags scored under a cut 06a no longer uses).",
 )
 
 
@@ -502,7 +502,7 @@ def _af_sheet(meas, by_roi, sec_by):
                          f"with features, so it has no row here.")
         else:
             lines.append(f"{g['marker']} not scored: {g['n_unstained']} unstained / "
-                         f"{g['n_no_primary']} no_primary < 200 above-cut reagent-control "
+                         f"{g['n_no_primary']} no_primary < 200 above-cut negative reagent control "
                          f"nuclei (06k's training gate), so it has no row here.")
     return (AF_SHEET, rows, lines)
 
@@ -513,7 +513,7 @@ def _rc_sheet(rc_rows):
     The path is taken from MEAS_CSV when called, as rc_path is."""
     kc_path = os.path.join(os.path.dirname(MEAS_CSV), RR.CUT_CHECK_CSV)
     kc_rows = G5.load_csv(kc_path) if os.path.exists(kc_path) else []
-    sheet = ("Reagent controls", [{k: _cell(v) for k, v in r.items()} for r in rc_rows],
+    sheet = ("Negative reagent controls", [{k: _cell(v) for k, v in r.items()} for r in rc_rows],
              RR.sheet_header(rc_rows, _cut_ks(rc_rows)) + _after_unblinding_lines()
              + _k_changed_lines({r.get("marker") or "" for r in rc_rows + kc_rows} - {""}))
     if kc_rows:
@@ -541,7 +541,7 @@ def main(argv=None):
         # reporting what it has, not a missing input - and failing here would
         # end 06e's loop on the first cycle.
         write_workbook(args.out, [_rc_sheet(rc_rows)])
-        print(f"no stained section measured yet - only the reagent controls "
+        print(f"no stained section measured yet - only the negative reagent controls "
               f"({len(rc_rows)} rows) -> {args.out}")
         print(f"  {RR.limitation_text(rc_rows)}")
         return 0
@@ -869,7 +869,7 @@ def main(argv=None):
           f"by_section ({len(by_section)}), coverage"
           + (f", {CORRECTED_SHEET} ({len(corrected[1])})" if corrected else "")
           + (f", {AF_SHEET} ({len(af[1])}, provisional)" if af else "")
-          + (f", Reagent controls ({len(rc_rows)})" if rc_rows else ""))
+          + (f", Negative reagent controls ({len(rc_rows)})" if rc_rows else ""))
     print(f"  {RR.limitation_text(rc_rows)}")
     # Sections, not by_section rows: under `multiplex` a section has a row per
     # marker, and counting rows would count it once per marker.

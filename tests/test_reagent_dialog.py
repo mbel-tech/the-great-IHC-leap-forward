@@ -127,7 +127,7 @@ STRONG = folder("strong", ["LS45_1a.czi", "LS45_noPrimary.czi", "LS45_NC.czi"])
 opened.clear()
 dlg = new_study(STRONG, "o_strong")
 chk("strong_match_opens_dialog: No and LS45_noPrimary.czi still opens the list", len(opened), 1)
-chk("...the dialog is the reagent controls one",
+chk("...the dialog is the negative reagent controls one",
     isinstance(opened[0], RD.ReagentControlsDialog) if opened else None, True)
 d = opened[0] if opened else None
 row = d.row_for("LS45_noPrimary.czi") if d else None
@@ -208,8 +208,8 @@ rc_keys = {k for k in (project.get("reagent_controls") or {}) if not k.startswit
 chk("...the block holds only declared and what the dialog writes",
     rc_keys <= {"declared", "files", "scenes", "rejected", "paired_with"}, True)
 decided = [r for r in project.block.get("decisions", []) if r["key"].startswith("reagent_controls.")
-           and r["by"] == "reagent controls"]
-chk("...recorded as by reagent controls", len(decided) >= 2, True)
+           and r["by"] == "negative reagent controls"]
+chk("...recorded as by negative reagent controls", len(decided) >= 2, True)
 
 again = RD.ReagentControlsDialog(project, SRC)
 chk("a rejected name is not proposed again", again.row_for("LS45_3nc.czi"), None)
@@ -368,7 +368,7 @@ with open(os.path.join(RES, "results", LR.REPORT_CSV), "w", newline="", encoding
     w = csv.DictWriter(fh, LR.COLUMNS)
     w.writeheader()
     w.writerow({"scene_uid": "LS45_s09_sc01", "kind": "no_primary", "marker": "pERK",
-                "region": "", "note": "confirmed reagent control, not measured yet: 05c"})
+                "region": "", "note": "confirmed negative reagent control, not measured yet: 05c"})
 results.show_limitation(RES)
 chk("...a no_primary row not measured yet: still the existing text",
     "not defensible" in results.limitation.text(), True)
@@ -378,8 +378,8 @@ with open(os.path.join(RES, "results", LR.REPORT_CSV), "w", newline="", encoding
     w.writerow({"scene_uid": "LS45_s09_sc01", "kind": "no_primary", "marker": "pERK",
                 "region": "Dm", "n_nuclei": 40, "n_positive": 1, "pct_positive": 2.5})
 results.show_limitation(RES)
-chk("...a no_primary row: names the Reagent controls sheet",
-    "Reagent controls" in results.limitation.text(), True)
+chk("...a no_primary row: names the Negative reagent controls sheet",
+    "Negative reagent controls" in results.limitation.text(), True)
 chk("...the text is limitation_text's", W.limitation_text(RES),
     LR.limitation_text([{"kind": "no_primary", "marker": "pERK", "pct_positive": "2.5"}]))
 chk("...and names the marker it covers", "pERK" in results.limitation.text(), True)
@@ -390,7 +390,7 @@ print("--- Set up > Slides ---")
 import main_window as MW                                        # noqa: E402
 win = MW.MainWindow(REPO, config_path=STUDY.path)
 s = win.setup
-chk("Set up > Slides has a Reagent controls button", hasattr(s, "reagent_btn"), True)
+chk("Set up > Slides has a Negative reagent controls button", hasattr(s, "reagent_btn"), True)
 opened.clear()
 s.session.project.set("source_dir", SRC, by="test")
 s.reagent_btn.click()
@@ -412,9 +412,9 @@ lk = {("LS45_s09_sc01", "pERK"): {"kind": "no_primary"}}
 r1 = {"scene_uid": "LS45_s09_sc01", "marker_channel": "pERK", "animal": "LS45",
       "section_order": 3, "slide": 9, "scene_index": 1}
 r2 = dict(r1, scene_uid="LS45_s01a_sc01", slide=1)
-chk("a reagent control's caption says so", "reagent control" in D1.caption(r1, lk), True)
-chk("...a stained section's does not", "reagent control" in D1.caption(r2, lk), False)
-chk("...the gallery cell too", "reagent control" in D1.gallery_caption(r1, lk, ""), True)
+chk("a negative reagent control's caption says so", "negative reagent control" in D1.caption(r1, lk), True)
+chk("...a stained section's does not", "negative reagent control" in D1.caption(r2, lk), False)
+chk("...the gallery cell too", "negative reagent control" in D1.gallery_caption(r1, lk, ""), True)
 
 print("--- the curators' records ---")
 K = load_stage("04k_level_curator.py", name="lsstage_04k_rcdlg")
@@ -425,7 +425,7 @@ series = K.reagent_series(project.cfg)
 chk("04k: a control's section is in the #rc series 00 numbered it in, a stained one is not",
     ("LS45_s09_sc01" in series, "LS45_s01a_sc01" in series), (True, False))
 
-print("--- how the lab marks reagent controls in file names ---")
+print("--- how the lab marks negative reagent controls in file names ---")
 import ls_reagent_controls as RCM                                # noqa: E402
 fresh = NewStudyDialog()
 nm = getattr(fresh, "naming", None)
@@ -504,7 +504,7 @@ chk("...naming alone changes no confirmed entry, so nothing to run again",
     (live.changed, live.rerun_text), (True, ""))
 nrec = [r for r in project.block.get("decisions", [])
         if r["key"] == "reagent_controls.extra_patterns"]
-chk("...recorded as by reagent controls", [r["by"] for r in nrec][-1:], ["reagent controls"])
+chk("...recorded as by negative reagent controls", [r["by"] for r in nrec][-1:], ["negative reagent controls"])
 reo = RD.ReagentControlsDialog(project, DASH2)
 chk("...reopening shows it selected", (reo.naming.value(), reo.naming.combo.currentText()),
     (("trailing_dash", None), RCM.NAMING_PRESETS["trailing_dash"]["label"]))

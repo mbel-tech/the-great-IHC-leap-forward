@@ -644,7 +644,7 @@ del READS[:]
 run()
 chk("only LS09's sections are read", sections_read(), {("LS09_1a.czi", 0), ("LS09_1a.czi", 1)})
 got = read_screen()
-chk("zero candidates on a study with no reagent controls",
+chk("zero candidates on a study with no negative reagent controls",
     [r["scene_uid"] for r in got if r["status"] == "candidate"], [])
 chk("warn_unanswered has nothing to say", RC.warn_unanswered(cfg), None)
 NC_UIDS = {"LS09_s01a_sc01"}

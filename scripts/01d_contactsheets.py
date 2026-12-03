@@ -189,7 +189,7 @@ def caption(row, lookup=None):
     """The line under a thumbnail on the sheet. A reagent control says so, in
     place of its scene index, so it fits the thumbnail's width."""
     if is_reagent_control(row, lookup):
-        return f"{row['section_order']:>3}  sl{row['slide']}  reagent control"
+        return f"{row['section_order']:>3}  sl{row['slide']}  negative reagent control"
     return f"{row['section_order']:>3}  sl{row['slide']}  s{row['scene_index']}"
 
 
@@ -197,7 +197,7 @@ def gallery_caption(row, lookup, tag):
     """The same in the gallery cell, HTML-escaped."""
     words = f"{row['section_order']} sl{row['slide']}"
     if is_reagent_control(row, lookup):
-        words += " reagent control"
+        words += " negative reagent control"
     return html.escape(words + (" " + tag if tag else ""))
 
 

@@ -6,7 +6,7 @@ Only what the slide files cannot tell the app is shown at first: the folders, th
 
 Every field has a short hint, an **(i)** with the full reasoning and which stages read it, and a **↺** button that puts it back to its default. Changes are kept when you press **Apply** on that card, and saved automatically before any stage runs.
 
-> **New or existing study?** Use **File > New project** for a new one. It reads the slides straight away, asks what each marker is, and asks **Reagent controls in this folder?** and **How does your lab mark reagent controls in file names?** (see [Reagent controls](Reagent-Controls)); the sampling workbook and a name can be left for later. To continue one, use **File > Open project** or **Tools > Switch study**.
+> **New or existing study?** Use **File > New project** for a new one. It reads the slides straight away, asks what each marker is, and asks **Negative reagent controls in this folder?** and **How does your lab mark negative reagent controls in file names?** (see [Negative reagent controls](Reagent-Controls)); the sampling workbook and a name can be left for later. To continue one, use **File > Open project** or **Tools > Switch study**.
 
 ## Slides
 
@@ -19,7 +19,7 @@ Every field has a short hint, an **(i)** with the full reasoning and which stage
 
 **Sampling sheet** names the workbook Results will read to unblind: an `.xlsx`, `.csv` or `.tsv` file. Leave it empty to use the one in the slide folder. **Paste from clipboard** takes the sheet copied from Excel (header row included), saves it in the study folder as `sampling sheet (pasted).tsv` and chooses it. **Check workbook** tries the join now, without unblinding anything: it matches the workbook against the study's animals and slides, writes nothing, and reports how many it matched to a group, any animal with no row and any blank group. Use it early, so a mismatch is fixed before the measuring is done.
 
-**Reagent controls…** is where you say which slides or sections are reagent controls (stained without the primary antibody, with an isotype IgG or a pre-adsorbed antibody, or unstained): confirm the names the app found, add any it missed, choose **Change pairing…** if needed, and press **Save**. Save then lists the stages to run again. See [Reagent controls](Reagent-Controls).
+**Negative reagent controls…** is where you say which slides or sections are negative reagent controls (stained without the primary antibody, with an isotype IgG or a pre-adsorbed antibody, or unstained): confirm the names the app found, add any it missed, choose **Change pairing…** if needed, and press **Save**. Save then lists the stages to run again. See [Negative reagent controls](Reagent-Controls).
 
 **Slide manifest…** lists every animal in the slides folder: how many slides it has (`10a` and `10b` are one slide in two files) and how many files, which files, and its treatment from the workbook. It checks the folder against the workbook both ways: an animal in the workbook with no slides, and an animal with slides but no workbook row; it also flags an animal on two or more workbook rows, and two animals sharing one row. It also flags an animal with fewer slides, or fewer files, than most animals in the study, which is usually a slide that was not scanned or not copied. File names the naming rule cannot read are listed underneath. **Save as CSV** writes the table to `manifest/slide_manifest.csv` in the output folder; nothing is written otherwise. This window, and the CSV, show each animal's treatment, so someone who must stay blind while curating should not open it; the CSV is not carried in a study bundle.
 
@@ -41,7 +41,7 @@ Choosing a folder only records where the slides are; nothing is moved or copied.
 | Slides folder | The folder with the `.czi` files. Usually set for you by the Slides tab. |
 | Analysis output | Where every result is written. Needs plenty of space. |
 | Curator exports | Where the ROI curator saves its exports. Leave empty to use `<output>/exports`. |
-| Reagent controls in this study | Your answer to New study's question (**no**, **yes** or **unsure**), under **Show advanced settings**. It only records the answer; **unsure**, or **yes** with none confirmed, makes the signal screen (01m) run. |
+| Negative reagent controls in this study | Your answer to New study's question (**no**, **yes** or **unsure**), under **Show advanced settings**. It only records the answer; **unsure**, or **yes** with none confirmed, makes the signal screen (01m) run. |
 
 ## Slide file names
 
@@ -103,8 +103,8 @@ An advanced tab.
 | Nucleus diameter (µm) | 7 | Your nuclei are clearly larger or smaller |
 | Abercrombie correction | On | Leave on. It corrects for nuclei cut across two sections. |
 | Threshold settings | 3 and 5 µm² | Only for markers counted on their own channel; see the (i) |
-| Reagent-control false-positive target | 0.01 | Only with no-primary reagent controls: the share of control nuclei the cut may call positive. The k check suggests the smallest multiplier that meets it; it never changes a cut by itself. |
-| Reagent-control minimum nuclei | 50 | Only with reagent controls. With fewer control nuclei, a false-positive rate is left blank, never 0, and no multiplier is suggested. |
+| Negative reagent control false-positive target | 0.01 | Only with no-primary negative reagent controls: the share of control nuclei the cut may call positive. The k check suggests the smallest multiplier that meets it; it never changes a cut by itself. |
+| Negative reagent control minimum nuclei | 50 | Only with negative reagent controls. With fewer control nuclei, a false-positive rate is left blank, never 0, and no multiplier is suggested. |
 
 Below the settings the card shows each marker's positivity cut multiplier k, read-only (3 by default). It is changed only with **Use the suggested multiplier…** on Results; see [Results](Results#should-i-use-the-suggested-multiplier).
 

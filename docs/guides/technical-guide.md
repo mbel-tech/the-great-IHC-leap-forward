@@ -333,7 +333,7 @@ Detection takes hours; finished sections are kept, so a stopped run resumes.
 - **06l** (on request, from the Measure screen) adds the shape and marker texture of every detected
   nucleus to `nucleus_features.csv`, from the outlines 05c saved, for the autofluorescence score.
 - **06k** (on request, from the Measure screen) flags above-cut nuclei of stained sections that look like
-  the reagent controls' above-cut nuclei (`af_scores.csv`), a flag only and provisional; 06c shows the
+  the negative reagent controls' above-cut nuclei (`af_scores.csv`), a flag only and provisional; 06c shows the
   positive rate without them beside the raw one.
 - **R statistics and figures** (`analysis/`, switched off in the app for now and run by hand). With one row
   per animal the model is ordinary least squares, `lm(value ~ group)`; given a table with several rows per
@@ -730,7 +730,7 @@ The full table, generated from the code:
 | `verify` | 00b Verify extraction | Ingest and QC | `00b_verify_extraction.py` | manifest | `qc/extraction_status.csv` | none |  | yes |
 | `czi_selftest` | 00d CZI self-test | Ingest and QC | `00d_czi_selftest.py` |  | `qc/czi_selftest.csv` | pylibCZIrw |  | yes |
 | `overviews` | 01 Export section overviews | Ingest and QC | `01_overviews.py` | manifest | `overviews`, `qc/focus.csv` | pylibCZIrw |  | yes |
-| `reagent_screen` | 01m Screen for reagent controls | Ingest and QC | `01m_reagent_screen.py` | overviews | `qc/reagent_screen.csv` | pylibCZIrw |  | yes |
+| `reagent_screen` | 01m Screen for negative reagent controls | Ingest and QC | `01m_reagent_screen.py` | overviews | `qc/reagent_screen.csv` | pylibCZIrw |  | yes |
 | `contactsheets` | 01d Contact sheets and gallery | Ingest and QC | `01d_contactsheets.py` | overviews | `contactsheets` | none |  | yes |
 | `scene_renders` | 01l Pictures of every scene, for viewing | Ingest and QC | `01l_scene_renders.py` | manifest | `qc/scene_renders.csv` | pylibCZIrw |  | yes |
 | `pair` | 02 Pair the two marker passes | Ingest and QC | `02_pair_passes.py` | overviews | `pairs.csv` | none |  | yes |
@@ -1074,11 +1074,11 @@ the raw clipping measurement.
   and `qc/overview_failures.csv`.
 - **How:** display ranges are computed once from **tissue** pixels of a random sample of sections and
   then frozen for the whole study, so brightness differences between sections are real. The sample is
-  drawn from stained sections only: a reagent control (`reagent_controls`, through
+  drawn from stained sections only: a negative reagent control (`reagent_controls`, through
   `ls_reagent_controls.expand`, per scene and marker) is still exported but never sampled, and a study whose
-  every section is a reagent control stops with a message. The ranges file records the (section, marker)
+  every section is a negative reagent control stops with a message. The ranges file records the (section, marker)
   pairs it was sampled from (`_sampled`); a later run samples the ranges again by itself when one of them
-  has since been confirmed as a reagent control (not under `--limit`), and a file from before the record
+  has since been confirmed as a negative reagent control (not under `--limit`), and a file from before the record
   says to run with `--force`. Clipping is
   measured on the raw 16-bit plane **before** the tile field is applied (section 3.2 of Part 1 says why).
   The focus score is the mean absolute difference between neighbouring pixels inside tissue, divided by
@@ -1118,7 +1118,7 @@ Stage `pick_sections`. Chooses a spread of sections for building the tile-correc
 - **Writes:** `qc/tilefield_sample.csv` (about 72 sections by default; `--n` changes it).
 - **How:** groups sections by animal and marker, and within each group takes sections spread evenly
   along the series (with seeded jitter) from up to `--scenes-per-file` scenes per file, so no one piece of
-  anatomy is baked into the field. Seeded, so the same study gives the same pick. A reagent control is a
+  anatomy is baked into the field. Seeded, so the same study gives the same pick. A negative reagent control is a
   series of its own (`ls_reagent_controls.series_animal`), as 00 numbered it; the `animal` column written
   is the row's own.
 
@@ -1148,7 +1148,7 @@ Stage `contactsheets`. One contact sheet per animal and a browsable gallery.
 - **Writes:** `contactsheets/` (one PNG per animal and channel) and an HTML gallery.
 - **How:** sections in rostro-caudal order across the page, so a gradient along the brain reads as a
   gradient on the page. Sections flagged by QC are marked, not dropped. `--kind`, `--cols` and `--thumb`
-  choose the channel and the layout. A reagent control (`reagent_controls`, through
+  choose the channel and the layout. A negative reagent control (`reagent_controls`, through
   `ls_reagent_controls.expand`) stays on its animal's sheet, under the same file name, but after the
   stained series rather than interleaved with it (00 numbers it in a series of its own).
 - **Failure and re-run:** a section in `qc/focus.csv` with no overview PNG of the chosen kind is left off
@@ -1270,7 +1270,7 @@ Nothing reads them.
 
 ### `01m_reagent_screen.py`
 
-Stage `reagent_screen`. Proposes sections that look like reagent controls (no primary, unstained) for
+Stage `reagent_screen`. Proposes sections that look like negative reagent controls (no primary, unstained) for
 the operator to confirm or reject in Set up. It never assigns one.
 
 - **Reads:** `manifest/manifest_scenes.csv`, `manifest/manifest_files.csv` (marker exposure, clip
@@ -1328,7 +1328,7 @@ Stage `pair` (paired layout only). Pairs the two marker passes onto the same phy
   pairing votes for the translation it implies and the one with most inliers wins. The assignment under
   that offset is solved optimally (Hungarian algorithm, `scipy.optimize.linear_sum_assignment`), so one bad
   section cannot cascade. Produces the canonical `section_uid`. Unmatched sections are listed, not
-  dropped. A scan whose every scene is a confirmed reagent control is never the chosen scan of a slide
+  dropped. A scan whose every scene is a confirmed negative reagent control is never the chosen scan of a slide
   that has a stained one, and is never dropped either: it is carried as its own entry in the control's
   series (animal + `#rc`, internal), matched only with the other pass's control scan, and numbered after
   the animal's stained sections.
@@ -1435,7 +1435,7 @@ assignment does not work on this data.
 - **How:** reduces sections and plates to centred, scaled tissue masks and compares them by
   intersection over union (shape only, because Nissl plates and DAPI sections have opposite polarity).
   A monotonic dynamic programme over each animal's series keeps assignments from running backwards. A
-  reagent control is matched in a series of its own (`ls_reagent_controls.series_animal`, from the
+  negative reagent control is matched in a series of its own (`ls_reagent_controls.series_animal`, from the
   manifest), never inside its donor's; the `animal` column written is the row's own.
 
 ### `04c_atlas_match.py`
@@ -1444,7 +1444,7 @@ Not a stage (`NOT_LISTED`): the second automatic matcher, on reformatted section
 flip hypothesis and a bank of warped plate variants (`--variants`). Measured not to work: the
 correlation between a section's serial order and its best plate is −0.05, 0.00, 0.17 and −0.04 across four
 animals, and adjacent sections differ in silhouette almost as little as sections thirty apart. Writes
-`qc/atlasmatch/atlas_proposals_v2.csv`. The docstring keeps the full measurement. A reagent control is
+`qc/atlasmatch/atlas_proposals_v2.csv`. The docstring keeps the full measurement. A negative reagent control is
 matched in a series of its own, as in 04b; its marker is read from the manifest, since
 `reformat_index.csv` has none.
 
@@ -1570,8 +1570,8 @@ interpolating the rest.
 - **How:** sections were cut serially at uniform thickness, so level is nearly linear in section number.
   A person sets anchors with a plate slider; sections between anchors are interpolated live and those
   outside are extrapolated and marked. Anchors are forced monotonic. Chapter 7 describes the page.
-  Interpolation runs along a series, not an animal: a reagent control is in its own (animal + `#rc`, as 00
-  numbered it), listed as "<animal> (reagent control)", so it neither takes nor moves its donor's levels;
+  Interpolation runs along a series, not an animal: a negative reagent control is in its own (animal + `#rc`, as 00
+  numbered it), listed as "<animal> (negative reagent control)", so it neither takes nor moves its donor's levels;
   the export's `animal` column is the real animal.
 - **Failure and re-run:** rebuilding the page never loses work: state lives in `localStorage` and in the
   app's curation files (chapter 7).
@@ -1637,7 +1637,7 @@ Stage `worklist`. Orders the ROI curation queue so that stopping early still lea
   number of sections, and within an animal the order is farthest-point over `section_order` (both ends
   first, then whichever section is furthest from those taken). Any prefix of the list spreads evenly over
   animals and over the brain. Nothing is deleted; the other tiers keep their reason. A confirmed
-  reagent control is `core`, at the head of the queue, never held out by `--min-sections` (it is counted
+  negative reagent control is `core`, at the head of the queue, never held out by `--min-sections` (it is counted
   in its own series), so its report can be measured.
 - **Failure and re-run:** `--tier X` writes that tier alone to `reformatted/roi_worklist.X.csv`;
   `roi_worklist.csv` keeps every tier (04l and 04o filter it by tier themselves).
@@ -1788,11 +1788,11 @@ the whole study.
   and saturation per crop and gives a verdict in words. For a StarDist marker the model runs once per
   crop, objects are counted at each cut in `ls_tune.PROB_GRID`, and `pick_prob_thresh` takes the cut
   where the count changes least. The group key is never read, and there is never a per-section cut.
-  Reagent controls of the marker (`reagent_controls`, through `ls_reagent_controls.expand`) are left out of
+  Negative reagent controls of the marker (`reagent_controls`, through `ls_reagent_controls.expand`) are left out of
   the sample. While `reagent_controls.declared` is `unsure` and `qc/reagent_screen.csv` has candidates
   neither confirmed nor rejected, it prints a warning and carries on.
-- **Reagent-control constraint (provisional):** for a marker segmented on its own channel (`segment: own`,
-  StarDist: PCNA) with at least one `no_primary` reagent control paired (operator `paired_with`, same file
+- **Negative reagent control constraint (provisional):** for a marker segmented on its own channel (`segment: own`,
+  StarDist: PCNA) with at least one `no_primary` negative reagent control paired (operator `paired_with`, same file
   or same animal; never study-wide) with a stained section that has boxes, the model is also run over the
   controls' ROI central windows, each stretched by its stained pair's `section_range` (05c's
   `borrowed_from`), at the same grid. `ls_tune.constrain` calls a cut admissible when the control's
@@ -1823,7 +1823,7 @@ The longest-running stage (hours).
   counterstain with StarDist (`2D_versatile_fluo`, 1 to 99.8 percentile stretch, the cut from 05b), keeps
   objects whose centroid maps inside the drawn shape, and measures the marker inside each nuclear mask.
   A marker declared `segment: own` (PCNA on the LS slides) is segmented on its own channel instead, with
-  one intensity range per section. A `no_primary` reagent control of such a marker is detected at its
+  one intensity range per section. A `no_primary` negative reagent control of such a marker is detected at its
   paired stained section's range (operator, same file or same animal; the first in name order with
   boxes), not its own, which would stretch its noise to full scale; with no such pair it takes its own,
   and `roi_normalisation.csv`'s `range_from` says which. A resume re-detects only a section whose range
@@ -1837,7 +1837,7 @@ The longest-running stage (hours).
   `pixel_size_um`, and `groups` only to order the run: by default sections alternate between groups
   (`--order`), round-robin over animals within a group, so a partial run measures both arms to the same
   depth. This is the one read of the group key before 06b, and it decides only the order; no number in the
-  output depends on it. The marker's reagent controls (`reagent_controls`) are measured first, ahead of
+  output depends on it. The marker's negative reagent controls (`reagent_controls`) are measured first, ahead of
   that order and of `--limit`, so a partial run still reports them; they are found from config, not from
   the group key. Like 05b, it warns and carries on while `declared` is `unsure` with unanswered screen
   candidates.
@@ -1862,7 +1862,7 @@ Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blin
 - **Writes:** `results/roi_measurements.csv`, `results/positivity_cuts.csv`,
   `results/detector_specificity.csv` and `results/roi_geometry_changed.csv`; and
   `results/reagent_controls.csv` and `results/reagent_control_cuts.csv` (each control's own cut and the k it
-  was formed at, `RC_CUTS_COLUMNS`, never in `positivity_cuts.csv`) when a measured section is a confirmed reagent control; and
+  was formed at, `RC_CUTS_COLUMNS`, never in `positivity_cuts.csv`) when a measured section is a confirmed negative reagent control; and
   `results/reagent_cut_check.csv` and `results/roi_corrected.csv` when a no_primary one is measured.
 - **How:** **positivity cut** per section and marker from that section's background discs:
   median + k × 1.4826 × MAD (k = `positivity.cut_k` for the marker, 3 by default), needing at least 5 background nuclei (else no cut, and positives are blank,
@@ -1872,7 +1872,7 @@ Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blin
   nucleus-shaped. Censored nuclei count as positive; artifact and off-tissue nuclei are not counted. Disc
   areas come from 05a's measured semi-axes. A marker segmented on its own channel has no denominator:
   fraction positive and total density are withheld and positive density is reported.
-  **Reagent controls** (per section x marker, from config through `ls_reagent_report.study_lookup`) are
+  **Negative reagent controls** (per section x marker, from config through `ls_reagent_report.study_lookup`) are
   routed out in the streaming pass: none of their nuclei reach the files above, the cuts file, h or the
   Abercrombie fallbacks, and no zero row is written for them. They still pass the join and geometry
   checks. Their own cut is taken by the same rule, and `ls_reagent_report.report_rows` writes
@@ -1940,9 +1940,9 @@ Stage `excel_sample`. The analysis table as a workbook, one row per ROI per anim
   ID column and matching 06b used; without that file or column it says so and leaves the column blank).
 - **Writes:** `results/roi_dataset.xlsx` (`--out` to change), with sheets `by_roi`, `by_disc`,
   `by_section` and `coverage`, written with openpyxl (bold header, frozen first row, sized columns),
-  and a `Reagent controls` sheet when 06a's `results/reagent_controls.csv` has rows: the same table
+  and a `Negative reagent controls` sheet when 06a's `results/reagent_controls.csv` has rows: the same table
   under a plain-language header (what A and B mean, isotype rows test the antibody and no-primary rows
-  the secondary, a background disc is not a reagent control). The k it states is the one 06a formed the
+  the secondary, a background disc is not a negative reagent control). The k it states is the one 06a formed the
   controls' cuts at (the `k` column of `reagent_control_cuts.csv`; the config's for a marker without
   one), with a line per marker whose `positivity.cut_k` is not that k now ("k for <marker> changed since
   06a ran ... - rebuild results"), and one line per marker whose
@@ -1966,12 +1966,12 @@ Stage `excel_sample`. The analysis table as a workbook, one row per ROI per anim
   `reagent_controls.csv` lists now ("control set changed - run 06k"; checked before the cut), or when more are flagged than positive. `write_workbook` takes an optional third item per sheet, the lines above the table, and a
   fourth, more tables below it (`[(lines, rows)]`).
 - **How:** groups 06a's rows. Withheld values (no cut, no denominator, Abercrombie not applied) are blank,
-  with the reason carried from 06a. Reagent-control boxes are left out of `planned` and `coverage`. The
+  with the reason carried from 06a. Negative reagent control boxes are left out of `planned` and `coverage`. The
   limitation text (`ls_reagent_report.limitation_text`, printed and on the sheet) points to the
-  `Reagent controls` sheet only when a `no_primary` row exists; otherwise it is the existing statement.
+  `Negative reagent controls` sheet only when a `no_primary` row exists; otherwise it is the existing statement.
 - **Failure and re-run:** refuses when `roi_nuclei.csv` or `roi_measurements.csv` is missing, except
-  early in a run when only reagent controls are measured (05c measures them first): then it writes a
-  workbook with the `Reagent controls` sheet alone and exits 0, and 06d writes nothing and exits 0. It does not
+  early in a run when only negative reagent controls are measured (05c measures them first): then it writes a
+  workbook with the `Negative reagent controls` sheet alone and exits 0, and 06d writes nothing and exits 0. It does not
   compare their dates, so run 06a first (06e always does). Buildable at any point during detection.
 
 ### `06d_excel_by_slide.py`
@@ -1979,7 +1979,7 @@ Stage `excel_sample`. The analysis table as a workbook, one row per ROI per anim
 Stage `excel_slide`. The same dataset one level finer: `results/roi_dataset_by_slide.xlsx` with sheets
 `by_slide` and `by_section`, so the spread within an animal is visible. A slide is one CZI file
 (`LS22_s01a`). Only ROIs placed on a slide appear; there are no zero rows for regions nobody marked.
-Formatted by 06c's `write_workbook`. Reagent-control boxes are left out of `coverage`, as in 06c.
+Formatted by 06c's `write_workbook`. Negative reagent control boxes are left out of `coverage`, as in 06c.
 
 ### `06e_refresh_loop.py`
 
@@ -2036,7 +2036,7 @@ Stage `detection_overlays`. Pictures of every nucleus found, positives filled in
 counts by eye.
 
 - **Reads:** the CZIs, the outlines 05c saved, `roi_nuclei.csv`, `roi_measurements.csv`,
-  `positivity_cuts.csv` and, when there is one, `reagent_control_cuts.csv`: a reagent control has no
+  `positivity_cuts.csv` and, when there is one, `reagent_control_cuts.csv`: a negative reagent control has no
   06a row, so it is drawn by its own cut from that file, and its strip prints the counts drawn (no 06a
   row to check them against).
 - **Writes:** under `detection_overlays/<marker>/<animal>/`, a whole-scene picture, one crop per ROI and
@@ -2056,7 +2056,7 @@ counts by eye.
 
 Stage `af_score` (Quantification, run on request). The autofluorescence flag: a positive-unlabelled
 logistic regression (`ls_af_model`) per marker, labelled class the above-cut ROI nuclei of the study's
-**unstained** reagent controls when there are at least `GATE` (200) of them, else of its **no_primary**
+**unstained** negative reagent controls when there are at least `GATE` (200) of them, else of its **no_primary**
 controls (at least 200), never pooled; unlabelled class the above-cut ROI nuclei of stained sections.
 Each of the latter gets `af_score`, flagged at >= 0.5 (`af_suspect` when trained on unstained,
 `control_like` on no_primary). A flag only: no count, rate or density is changed anywhere.
@@ -2084,7 +2084,7 @@ Each of the latter gets `af_score`, flagged at >= 0.5 (`af_suspect` when trained
   06c tells "none flagged" from "not scored" by it, and blanks a row whose cut has changed since),
   `results/af_gate.csv` (per marker, the unstained and no_primary counts, what it trained on and, when
   not scored, why: `below_gate` or `no_stained`; and `control_set`, `ls_reagent_report.control_set_hash`
-  of the (scene_uid, kind) of every confirmed reagent control of the marker), then
+  of the (scene_uid, kind) of every confirmed negative reagent control of the marker), then
   `qc/af_review.csv` and `qc/af_review.png`: per marker the 24 highest scores (`strip` `top`, for
   orientation) and 24 drawn at random (seed 20261121) from the flagged nuclei (score ≥ 0.5) not among them
   (`strip` `random_flagged`; all of them when fewer are left, and the title and the run's output say so;
@@ -2369,7 +2369,7 @@ without saving any other unsaved edit. The window layer is `app/project_session.
 
 ### `ls_reagent_controls.py`
 
-Shared module: which slides or sections are reagent controls, meaning stained without the primary
+Shared module: which slides or sections are negative reagent controls, meaning stained without the primary
 antibody, with an isotype IgG, pre-adsorbed or unstained. `scan(paths, markers, group_labels, extra)`
 reads file names relative to the slides folder (so a folder called `Negative controls` counts) and
 returns at most one `Match` per path, strong or weak; a weak token that is also a group label is never
@@ -2395,8 +2395,8 @@ and `.extra_patterns`, checked by `ls_config`. Used by `ls_config`, the manifest
 
 ### `ls_reagent_report.py`
 
-Shared module: reagent controls, measured. Used by 06a (which writes `results/reagent_controls.csv`), 06c
-(the `Reagent controls` sheet) and 06d. `study_lookup(config)` and `study_rows(config)` are
+Shared module: negative reagent controls, measured. Used by 06a (which writes `results/reagent_controls.csv`), 06c
+(the `Negative reagent controls` sheet) and 06d. `study_lookup(config)` and `study_rows(config)` are
 `ls_reagent_controls.manifest_lookup` / `manifest_rows` with the study's markers under `multiplex`;
 `drop_controls(rows, lookup)` removes control (scene, marker) rows. `pairing_for(uid, marker, lookup,
 scene_rows, config)` returns `(kind, stained uids)`: the operator's `reagent_controls.paired_with` (a uid or a
@@ -2415,7 +2415,7 @@ Abercrombie factor 06a's stained rows of that marker and region carry, so it rea
 points otherwise). A region with discs and no nucleus still gets a row. `limitation_text(rows)`
 is 06c's existing statement unless a `no_primary` row exists; `sheet_header(rows, ks)` is the sheet's header,
 which states the cut rule with the k in force per marker (`ks`, from `ls_overlay.cut_k`) and says a
-background disc is not a reagent control. **The k check:** `cut_check_rows(controls, stained_discs,
+background disc is not a negative reagent control. **The k check:** `cut_check_rows(controls, stained_discs,
 fp_target, ks=K_GRID)` gives `results/reagent_cut_check.csv`'s rows (`CUT_CHECK_COLUMNS`, per marker x k):
 no_primary controls only (an entry of another `kind` is ignored), each control's ROI nuclei against its own
 cut at k, pooled, with a `wilson` 95% interval; the stained sections' leave-one-disc-out rate at k;
@@ -2428,7 +2428,7 @@ effect for the marker, as `pairing_for` decides, is used only for what it lists;
 section or a stale one is ignored, as there), `(tier, control uids)` with tier operator, same_file, same_animal or none (never
 study-wide), no_primary controls only. `rogan_gladen(n_pos, n, f_pos, f_n)` gives (p − f) / (1 − f) and a
 Monte-Carlo interval from Jeffreys Beta(k + 0.5, n − k + 0.5) draws (4000, seed 20261121), blank with
-"at or below the reagent control's false-positive rate" when p ≤ f; `density_correction(pos, area_mm2,
+"at or below the negative reagent control's false-positive rate" when p ≤ f; `density_correction(pos, area_mm2,
 f_pos, f_area_mm2, factor=1.0, f_factor=None)` the same for densities with Gamma(k + 0.5) Poisson draws,
 filling the `positive_density_*` columns for a marker segmented on its own channel.
 `corrected_rows(...)` gives `results/roi_corrected.csv`'s rows (`ROI_CORRECTED_COLUMNS`) and
@@ -2974,7 +2974,7 @@ Otherwise it sets
 `cut check`. Once any of 06b's outputs (`results/roi_dataset.csv`, `results/animal_metadata.csv`) exists,
 or the project's `groups.by_animal` is non-empty (choosing the Shotgun groups in Set up fills it; 06c's treatment column, `resolve_groups`, already shows
 the groups then; only its emptiness is checked, never a label), the study is unblinded, and it refuses unless the operator types `apply after unblinding`; a k applied
-that way adds `"after_unblinding": true` to the record, and 06c's "Reagent controls" sheet says so. Every refusal
+that way adds `"after_unblinding": true` to the record, and 06c's "Negative reagent controls" sheet says so. Every refusal
 comes before anything is written. The change puts 06a and the results out of date (they track
 `positivity.cut_k`), never detection.
 

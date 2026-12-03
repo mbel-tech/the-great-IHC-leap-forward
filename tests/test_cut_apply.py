@@ -61,7 +61,7 @@ def check_rows(suggest=True):
     else:
         for r in rows:
             r.update(control_fp="", control_fp_lo="", control_fp_hi="", meets_target="",
-                     suggested="", note="12 reagent-control nuclei, fewer than the minimum 50: "
+                     suggested="", note="12 negative reagent control nuclei, fewer than the minimum 50: "
                                          "no rate and no suggested k")
     return rows
 
@@ -227,7 +227,7 @@ finally:
         pos["cut_k_source"] = saved_src
 chk("06c runs", code, 0)
 import openpyxl                                                 # noqa: E402
-ws = openpyxl.load_workbook(xlsx)["Reagent controls"]
+ws = openpyxl.load_workbook(xlsx)["Negative reagent controls"]
 cells = [list(r) for r in ws.iter_rows(values_only=True)]
 text = " ".join(str(c) for r in cells for c in r if c is not None)
 chk("sheet_has_cut_check: the sheet says 'Cut check'", "Cut check" in text, True)
@@ -241,7 +241,7 @@ chk("...the suggested row is marked", [r[1] for r in krows if r[10] == 1], [3.5]
 chk("sheet_says_k_changed_after_unblinding: one line for pERK",
     "k for pERK was changed after unblinding" in text, True)
 chk("...none for PCNA, applied before", "k for PCNA was changed" in text, False)
-chk("...the reagent-control table is still there",
+chk("...the negative reagent control table is still there",
     any(r and r[0] == "scene_uid" for r in cells), True)
 
 # ============================================================ the Results page

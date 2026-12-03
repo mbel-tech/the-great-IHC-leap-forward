@@ -277,8 +277,8 @@ chk("...and it is the no-no-primary text", "no no-primary control" in RR.limitat
 iso = {"kind": "isotype"}
 chk("an isotype row alone does not switch it", RR.limitation_text([iso]), RR.limitation_text([]))
 np_row = {"kind": "no_primary", "marker": "pERK", "pct_positive": 3.1}
-chk("a no_primary row: it names the Reagent controls sheet",
-    "Reagent controls" in RR.limitation_text([np_row]), True)
+chk("a no_primary row: it names the Negative reagent controls sheet",
+    "Negative reagent controls" in RR.limitation_text([np_row]), True)
 chk("...and no longer says the study has none",
     "no no-primary control" in RR.limitation_text([np_row]), False)
 chk("limitation_names_markers: it names the marker covered",
@@ -308,8 +308,8 @@ for t in texts:
         if "negative control" in s and "background disc" in s:
             bad.append(s[:120])
 chk("nothing new calls a background disc a negative control", bad, [])
-chk("the sheet header says a background disc is not a reagent control",
-    "background disc is not a reagent control" in " ".join(RR.sheet_header([])), True)
+chk("the sheet header says a background disc is not a negative reagent control",
+    "background disc is not a negative reagent control" in " ".join(RR.sheet_header([])), True)
 
 # ===================================================== 06a, end to end, multiplex
 print("--- multiplex_partial_control (06a) ---")
@@ -582,13 +582,13 @@ chk("behind_per_marker: a control for one marker missing its stained rows is beh
     "1 section(s) behind" in out_lag.getvalue(), True)
 import openpyxl  # noqa: E402
 wb = openpyxl.load_workbook(xlsx)
-chk("a 'Reagent controls' sheet is added", "Reagent controls" in wb.sheetnames, True)
-ws = wb["Reagent controls"]
+chk("a 'Negative reagent controls' sheet is added", "Negative reagent controls" in wb.sheetnames, True)
+ws = wb["Negative reagent controls"]
 cells = [[c for c in row] for row in ws.iter_rows(values_only=True)]
 head = " ".join(str(row[0]) for row in cells if row and row[0]
                 and not str(row[0]).startswith("scene_uid"))
 chk("its header names the sheet (a no_primary row exists)",
-    "Reagent controls" in head and "no no-primary control" not in head, True)
+    "Negative reagent controls" in head and "no no-primary control" not in head, True)
 chk("its header explains A and B", ("A " in head or "A:" in head) and "B" in head, True)
 chk("...and isotype vs no-primary", "isotype" in head and "secondary" in head, True)
 hdr = [row for row in cells if row and row[0] == "scene_uid"]
@@ -617,7 +617,7 @@ finally:
         pos.pop("cut_k", None)
     else:
         pos["cut_k"] = saved_k
-cells_k = list(openpyxl.load_workbook(xlsx_k)["Reagent controls"].iter_rows(values_only=True))
+cells_k = list(openpyxl.load_workbook(xlsx_k)["Negative reagent controls"].iter_rows(values_only=True))
 head_k = " ".join(str(row[0]) for row in cells_k if row and row[0]
                   and not str(row[0]).startswith("scene_uid"))
 chk("cut_k changed after 06a: the header still states the k 06a used",
@@ -675,8 +675,8 @@ try:
 finally:
     G6C.NUCLEI_CSV, G6C.MEAS_CSV, G6C.G5.all_boxes = saved
 chk("06c on controls only exits 0 (06e's loop would end on 1)", code, 0)
-chk("...with the Reagent controls sheet alone", openpyxl.load_workbook(oxl).sheetnames,
-    ["Reagent controls"])
+chk("...with the Negative reagent controls sheet alone", openpyxl.load_workbook(oxl).sheetnames,
+    ["Negative reagent controls"])
 orep = read(os.path.join(only, "reagent_controls.csv"))
 late = [r for r in orep if (r["scene_uid"], r["marker"]) == ("LS45_s09_sc01", "pERK")]
 chk("not_measured_row: a confirmed control 05c has not reached still has a row",
@@ -688,7 +688,7 @@ chk("...its note says so, and why",
     RR.NOT_MEASURED + ": " + G6A.WHY_NOT_DETECTED)
 chk("...kind and file still filled", (late[0]["kind"], late[0]["file"]) if late else None,
     ("no_primary", "LS45_9.czi"))
-sheet_rows = list(openpyxl.load_workbook(oxl)["Reagent controls"].iter_rows(values_only=True))
+sheet_rows = list(openpyxl.load_workbook(oxl)["Negative reagent controls"].iter_rows(values_only=True))
 chk("...and the 06c sheet shows it",
     any(r and r[0] == "LS45_s09_sc01" and "not measured yet" in str(r[-1] or "")
         for r in sheet_rows), True)
@@ -716,7 +716,7 @@ try:
         G6C.main(["--out", xlsx])
 finally:
     G6C.NUCLEI_CSV, G6C.MEAS_CSV, G6C.G5.all_boxes = saved
-chk("no reagent_controls.csv: no sheet", "Reagent controls" in
+chk("no reagent_controls.csv: no sheet", "Negative reagent controls" in
     openpyxl.load_workbook(xlsx).sheetnames, False)
 
 print()

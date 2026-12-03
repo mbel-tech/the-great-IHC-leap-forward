@@ -84,7 +84,7 @@ chk("every stained nucleus positive: the interval still holds the point (1.0)",
 print("--- rg_below_fp_blank ---")
 low = RR.rogan_gladen(3, 100, 5, 100)
 chk("p <= f: blank, never 0", (low["corrected"], low["lo"], low["hi"]), ("", "", ""))
-chk("...with the note", low["note"], "at or below the reagent control's false-positive rate")
+chk("...with the note", low["note"], "at or below the negative reagent control's false-positive rate")
 chk("p == f: blank too", RR.rogan_gladen(5, 100, 5, 100)["corrected"], "")
 chk("no stained nucleus: blank", RR.rogan_gladen(0, 0, 5, 100)["corrected"], "")
 chk("no control nucleus: blank", RR.rogan_gladen(5, 100, 0, 0)["corrected"], "")
@@ -274,7 +274,7 @@ lr = one(RR.corrected_rows(lowp, CTL, {("C1", "pERK"): 100.0},
                            {("S1", "pERK"): ("same_file", ["C1"])}, fp_min_nuclei=50), "S1")
 chk("p_obs <= f: blank, with the note",
     (lr["frac_positive_corrected"],
-     "at or below the reagent control's false-positive rate" in lr["correction_note"]),
+     "at or below the negative reagent control's false-positive rate" in lr["correction_note"]),
     ("", True))
 
 print("--- own_marker_density ---")

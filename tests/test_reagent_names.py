@@ -65,7 +65,7 @@ chk("backslash path + strongest wins", [(x.kind, x.tier) for x in m],
     [("no_primary", "strong"), ("isotype", "strong")])
 chk("one match per path", len(R.scan(["LS45_isotype_unstained_NC.czi"], [])), 1)
 
-print("--- naming presets: how a lab marks reagent controls ---")
+print("--- naming presets: how a lab marks negative reagent controls ---")
 DASH = ["LS85_7b-.czi", "LS53_2b-_A568.czi", "LS53_5b-_A568.czi"]
 chk("preset off: LS re-scan names ending '-' never match", R.scan(DASH, MARKERS), [])
 chk("preset off: the never-match list still gives none", R.scan(REAL, MARKERS), [])

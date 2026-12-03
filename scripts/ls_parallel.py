@@ -445,12 +445,11 @@ def isolate_single():
 
 
 def exit_text(code):
-    """A worker's exit code as people meet it: Windows crash codes in hex."""
-    if code is None:
-        return "?"
-    if code < 0 or code > 255:
-        return f"0x{code & 0xFFFFFFFF:08X}"
-    return str(code)
+    """A worker's exit code as people meet it: Windows crash codes in hex,
+    with plain words when the code is a known crash (see ls_exitcode)."""
+    from ls_exitcode import exit_meaning, exit_text as short
+    meaning = exit_meaning(code)
+    return f"{short(code)}, {meaning}" if meaning else short(code)
 
 
 def run_shards(script, argv, shards, journal, out_dir, done_before=0, total=None,

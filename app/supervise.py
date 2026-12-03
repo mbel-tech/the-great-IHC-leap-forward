@@ -64,6 +64,13 @@ from datetime import datetime, timezone
 
 import progress as PR
 
+# ls_exitcode lives with the stage scripts; the app puts that folder on
+# sys.path at start-up, but a bare `import supervise` (tests, tools) may not.
+_SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+if _SCRIPTS not in sys.path:
+    sys.path.append(_SCRIPTS)
+from ls_exitcode import describe_exit                           # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 if getattr(sys, "frozen", False):
     SCRIPTS = os.path.join(getattr(sys, "_MEIPASS", HERE), "scripts")
@@ -245,7 +252,8 @@ def _tail(run, rc):
     last = run.words[-1] if run.words else ""
     if rc in NORMAL_EXITS:
         return last or f"stage exited with status {rc}"
-    how = (f"was ended by signal {-rc}" if rc < 0 else f"exited with status {rc}")
+    how = (f"was ended by {describe_exit(rc)}" if -64 <= rc < 0
+           else f"exited with {describe_exit(rc)}")
     return f"the stage's process {how}" + (f"; its last line: {last}" if last else "")
 
 
@@ -322,7 +330,7 @@ def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_pro
                     return 1, run.pauses, STOPPED_IN_PAUSE
                 if rc == 0:
                     return 0, run.pauses, _tail(run, 0)
-                return 1, run.pauses, f"{STOPPED} (its process's status was {rc})"
+                return 1, run.pauses, f"{STOPPED} (its process ended with {describe_exit(rc)})"
             if rc in NORMAL_EXITS or not drive_out:
                 run.close_quietly()     # a loss the child left open ends with the stage
                 return _rc(rc), run.pauses, _tail(run, rc)
@@ -332,9 +340,9 @@ def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_pro
             if idle > MAX_IDLE_RELAUNCHES:
                 run.close_quietly()
                 return 1, run.pauses, (
-                    f"the stage's process kept ending (last status {rc}) without printing "
+                    f"the stage's process kept ending (last exit: {describe_exit(rc)}) without printing "
                     f"anything; gave up after {MAX_IDLE_RELAUNCHES} restarts in a row")
-            run.note(f"the stage's process ended (status {rc}) while the drive was "
+            run.note(f"the stage's process ended ({describe_exit(rc)}) while the drive was "
                      "disconnected; it starts again when the drive is back")
             if not ok:
                 run.say_lost(folder, label)

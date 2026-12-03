@@ -15,6 +15,7 @@ import copy
 import html
 import json
 import os
+import re
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
@@ -200,6 +201,60 @@ class _PatternRow(QWidget):
         return self.edit.text().strip() or None
 
 
+class _ColourRow(QWidget):
+    """A tick box (show it or not) and a colour button, for an overlay_colour
+    key: the value is "#rrggbb", or "off" when unticked. Unticking keeps the
+    colour on the button, so ticking again brings it back. `changed` fires
+    when a new colour is picked (the tick box reports itself)."""
+
+    changed = Signal()
+
+    def __init__(self, value, default, parent=None):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QHBoxLayout, QPushButton
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.show_box = QCheckBox("Show")
+        self.button = QPushButton()
+        self.button.setFixedWidth(90)
+        self.button.setAccessibleName("Choose colour")
+        self.button.clicked.connect(self._pick)
+        lay.addWidget(self.show_box)
+        lay.addWidget(self.button)
+        lay.addStretch(1)
+        self.default = default or "#ffffff"
+        self.colour = self.default
+        self.set(value)
+
+    def set(self, value):
+        text = str(value or "").strip().lower()
+        self.show_box.setChecked(text != "off")
+        if re.fullmatch(r"#[0-9a-f]{6}", text):
+            self.colour = text
+        self._paint()
+
+    def _paint(self):
+        c = self.colour
+        # Black text on light colours, white on dark ones.
+        r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+        ink = "#000000" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "#ffffff"
+        self.button.setText(c)
+        self.button.setStyleSheet(f"background:{c};color:{ink};border:1px solid #888")
+
+    def _pick(self):
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QColorDialog
+        got = QColorDialog.getColor(QColor(self.colour), self, "Overlay colour")
+        if got.isValid():
+            self.colour = got.name().lower()
+            self.show_box.setChecked(True)
+            self._paint()
+            self.changed.emit()
+
+    def value(self):
+        return self.colour if self.show_box.isChecked() else "off"
+
+
 def _widget_for(key, value, choices=None):
     """The editor for one spec key, and a callable giving its typed value.
 
@@ -208,6 +263,9 @@ def _widget_for(key, value, choices=None):
     """
     if key.ui in ("dir", "file", "outdir"):
         row = _PathRow(key.ui, value)
+        return row, row.value
+    if key.ui == "colour_toggle":
+        row = _ColourRow(value, key.default)
         return row, row.value
     if key.ui == "bool":
         box = QCheckBox()
@@ -242,6 +300,8 @@ def _set_widget(widget, value):
     """Put `value` into an editor made by `_widget_for` - the Reset button's half."""
     if isinstance(widget, _SegmentationRow):
         widget.reset()
+    elif isinstance(widget, _ColourRow):
+        widget.set(value)
     elif isinstance(widget, (_PathRow, _PatternRow)):
         widget.edit.setText("" if value is None else str(value))
     elif isinstance(widget, QCheckBox):
@@ -416,6 +476,8 @@ class SettingsForm(QWidget):
                 w.toggled.connect(self._edited)
             elif isinstance(w, QComboBox):
                 w.currentTextChanged.connect(self._edited)
+            elif isinstance(w, _ColourRow):
+                w.changed.connect(self._edited)
             else:
                 continue
             self._watched.add(id(w))

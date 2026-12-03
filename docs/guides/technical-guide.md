@@ -289,7 +289,7 @@ A *poor* verdict stops Run all remaining before detection.
    `censored` if it covers clipped pixels, `artifact` if it sits on 04g's mask, and `off_tissue` if it
    lies outside the section's tissue.
 6. **Write** one row per nucleus to `results/roi_nuclei.csv`, the outlines to `detection_outlines/`, and
-   draw the region's detection overlay picture.
+   draw the region's rendering of cell detection.
 
 Detection takes hours; finished sections are kept, so a stopped run resumes.
 
@@ -784,7 +784,7 @@ The full table, generated from the code:
 | `excel_slide` | 06d Spreadsheet - per slide | Beyond blinding | `06d_excel_by_slide.py` | roi_dataset | `results/roi_dataset_by_slide.xlsx` | none |  | yes |
 | `build_results` | 06e Build results: datasets, spreadsheets, figures | Beyond blinding | `06e_refresh_loop.py` | detect | `results/build_results_pass.json` | none |  | yes |
 | `refresh_loop` | 06e Refresh datasets and figures hourly | Beyond blinding | `06e_refresh_loop.py` | roi_dataset | `results/ROI_plots` | none |  | no: a long-running loop, not a one-shot stage - it would hold the app's runner open for hours. Run: refresh_loop.bat |
-| `detection_overlays` | 06i Detection overlays, for checking | Beyond blinding | `06i_detection_overlays.py` | roi_dataset | `detection_overlays/index.csv` | pylibCZIrw |  | yes |
+| `detection_overlays` | 06i Renderings of cell detection | Beyond blinding | `06i_detection_overlays.py` | roi_dataset | `cell_detection_renderings/index.csv` | pylibCZIrw |  | yes |
 | `recensor` | 06f Recompute the censored flag | Repair older outputs | `06f_recensor_nuclei.py` | detect, saturation_raw | `results/_pre_06f_backup` | none |  | yes |
 | `off_tissue` | 06g Flag nuclei off the section | Repair older outputs | `06g_flag_off_tissue.py` | detect | `results/_pre_06g_backup` | none |  | yes |
 | `seg_provenance` | 06h Backfill segmentation provenance | Repair older outputs | `06h_backfill_provenance.py` | detect | `results/_pre_06h_backup` | none |  | yes |
@@ -2083,14 +2083,15 @@ is left blank on these rows. 06a then divides counts by the usable area. Run 06a
 ### `06i_detection_overlays.py`
 
 Stage `detection_overlays`. Pictures of every nucleus found, positives filled in, for checking the
-counts by eye.
+counts by eye and for publication figures (lossless PNG at native pixels; pixel size in
+`index.csv`, `um_per_px`).
 
 - **Reads:** the CZIs, the outlines 05c saved, `roi_nuclei.csv`, `roi_measurements.csv`,
   `positivity_cuts.csv` and, when there is one, `reagent_control_cuts.csv`: a negative reagent control has no
   06a row, so it is drawn by its own cut from that file, and its strip prints the counts drawn (no 06a
   row to check them against).
-- **Writes:** under `detection_overlays/<marker>/<animal>/`, a whole-scene picture, one crop per ROI and
-  one per background disc; `detection_overlays/index.csv` and `failures.csv`.
+- **Writes:** under `cell_detection_renderings/<marker>/<animal>/`, a whole-scene picture, one crop per ROI and
+  one per background disc; `cell_detection_renderings/index.csv` and `failures.csv`.
 - **How:** native pixels, nothing resampled. Each crop is the box 05c segmented, with a strip stacked
   above it for the identity, counts, legend and scale bar. Colours and the positivity rule come from
   `ls_overlay`, which 06a counts by: magenta fill for positive, white outline for censored, cyan for
@@ -2750,7 +2751,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `05c_detect_rois.py` | `--qc` | off | write one overlay PNG per ROI to qc/roi_detections: DAPI with nucleus boundaries, green counted, red found but outside the disc |
 | `05c_detect_rois.py` | `--marker` | `_default` | which marker's boxes to measure (default <_default>). Appends to the same roi_nuclei.csv - the markers have disjoint sections. Choices: G5.MARKERS. |
 | `05c_detect_rois.py` | `--force` | off | redo finished sections |
-| `05c_detect_rois.py` | `--no-overlays` | off | do not draw the ROI and background-disc crops into detection_overlays/ as sections are measured (06i can draw them later) |
+| `05c_detect_rois.py` | `--no-overlays` | off | do not draw the ROI and background-disc crops into cell_detection_renderings/ as sections are measured (06i can draw them later) |
 | `05c_detect_rois.py` | `--backfill-status` | off | measure nothing: add the usable area of each ROI (results/roi_box_status.csv) for sections measured before this stage recorded it, from the masks as they are now, so 06a divides their counts by the tissue the outline covers and not the whole outline |
 | `06a_roi_dataset.py` | (none) |  |  |
 | `06b_join_sampling.py` | `--xlsx` | `DEFAULT_XLSX` |  |
@@ -4746,7 +4747,7 @@ The autofluorescence flag's review strip: per marker, the 24 highest-scoring sta
 - **Read by:** a person
 - **Format:** RGB PNG, 24 x 64 px wide: per marker a title band and a row of 64 px crops of the marker channel centred on each nucleus (05c's plane, stretched p1-p99.8 per crop), its score under it; a crop that could not be read (no slide drive) is grey and says `no image`.
 
-#### `detection_overlays/index.csv`
+#### `cell_detection_renderings/index.csv`
 
 One row per detection picture. 05c keeps its own list, `index_05c.csv`, with these columns plus `data_fingerprint` and `error`.
 
@@ -4776,7 +4777,7 @@ One row per detection picture. 05c keeps its own list, `index_05c.csv`, with the
 | `drawn_at` | text |  | When drawn. |
 | `fingerprint` | text |  | What it was drawn from, so a stale picture is redrawn. |
 
-#### `detection_overlays/failures.csv`
+#### `cell_detection_renderings/failures.csv`
 
 Sections 06i could not draw, and why.
 

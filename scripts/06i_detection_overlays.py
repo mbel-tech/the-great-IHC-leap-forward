@@ -7,7 +7,7 @@ meant to, whether the positives are the bright ones. This draws that, over the
 marker channel in grey, so the counts can be looked at.
 
 For each section 05c measured (the marker's done log, or rows in
-roi_nuclei.csv) it writes, under `<out_root>/detection_overlays/<marker>/<animal>/`:
+roi_nuclei.csv) it writes, under `<out_root>/cell_detection_renderings/<marker>/<animal>/`:
 
   <marker>_<scene_uid>_scene.png              the whole scene
   <marker>_<scene_uid>_roi<NN>_<region>.png   one crop per ROI
@@ -27,7 +27,9 @@ which 06a counts by:
   artifact     orange outline (not counted)
   off tissue   blue outline (not counted)
 
-and the ROI shape itself as a 1-px white line. A section with no cut (too few
+and the ROI shape itself as a 1-px white line, over a 2-px green tissue edge
+(05c.tissue_inside: the overview silhouette `off_tissue` is judged by, looked
+up the same way; none when the section has no such mask). A section with no cut (too few
 background nuclei) calls nothing: every counted nucleus, censored or not, is
 drawn cyan and the strip says "no cut: too few background nuclei".
 Brightness is a viewing stretch only: 1st..99.8th percentile over every box
@@ -56,11 +58,11 @@ roi_nuclei.csv one to one: the labels whose centroid maps inside the shape must
 be exactly the rows' nucleus_ids, each centroid within 0.5 px of the row's. The
 counts drawn must then equal 06a's n_nuclei / n_positive / n_censored for that
 ROI. A section that fails either is not drawn - its old pictures are removed -
-and gets one row in `detection_overlays/failures.csv` with the reason, and the
+and gets one row in `cell_detection_renderings/failures.csv` with the reason, and the
 run ends with "<N> not drawn: see <failures.csv>".
 
-`detection_overlays/index.csv` has one row per picture (keyed by its path
-under detection_overlays/) with the counts drawn and a fingerprint of what
+`cell_detection_renderings/index.csv` has one row per picture (keyed by its path
+under cell_detection_renderings/) with the counts drawn and a fingerprint of what
 its pictures are drawn from: the section's own roi_nuclei.csv rows, its exact
 cut, its box rows, its geometry row, the outline file, its fish and slide,
 and of roi_measurements.csv only the section's columns the pictures show
@@ -80,7 +82,7 @@ Crops 05c drew
 --------------
 
 05c draws each section's crops as it measures it (05c's CropDrawer, the same
-functions as here) and lists them in `detection_overlays/index_05c.csv`, which
+functions as here) and lists them in `cell_detection_renderings/index_05c.csv`, which
 this stage reads and never writes. A crop listed there is kept as it is - not
 redrawn, not re-segmented - and entered in index.csv when its data fingerprint
 (ls_overlay.data_fingerprint: the section's rows, the exact cut in
@@ -136,6 +138,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+LO.apply_style(CONFIG)      # the study's colours (cell_detection_renderings.style)
 import czi_read as CR  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
@@ -363,7 +366,8 @@ def fingerprint(uid, marker, rows=None, cut=None, boxes=None, context=None):
     """sha1 of what a section's pictures are drawn from.
 
     Its roi_nuclei.csv rows (raw cells, in file order), its cut, its box rows,
-    the bytes of its outline file, and `context`: everything else that
+    the bytes of its outline file and of its tissue mask (05c.tissue_source),
+    the drawing version, and `context`: everything else that
     changes a pixel or a word of a picture (scene_context). Each is read from
     disk when not given; main() passes what it has already read, so the big
     CSV is not rescanned per section."""
@@ -392,11 +396,11 @@ def fingerprint(uid, marker, rows=None, cut=None, boxes=None, context=None):
     h.update(b"\x1econtext\x1e" + json.dumps(context, sort_keys=True)
              .encode("utf-8"))
     h.update(b"\x1enpz\x1e")
-    path = D5.outline_path(marker, uid)
-    if os.path.exists(path):
-        with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk)
+    LO.hash_file(h, D5.outline_path(marker, uid))
+    h.update(b"\x1edraw\x1e" + str(LO.DRAW_VERSION).encode("utf-8"))
+    h.update(b"\x1estyle\x1e" + LO.style_signature().encode("utf-8"))
+    h.update(b"\x1etissue\x1e")
+    LO.hash_file(h, D5.tissue_source(uid))
     return h.hexdigest()
 
 
@@ -561,7 +565,7 @@ def scene_rect(g):
 
 
 def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
-               lines):
+               lines, tissue=None):
     """The whole scene at native px, written band by band to `path`.
 
     The strip (`lines`, the legend, a 500 um bar) goes first. Then each band
@@ -584,13 +588,18 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
     drawn yellow; between two that count it (or two that both have it
     outside) the lower roi_index draws it, fill and outline. Elsewhere each
     box draws its own. Shape outlines and tags of every box come after, in
-    box order.
+    box order. `tissue` (05c.tissue_inside's, or None) draws the tissue edge
+    under everything else, band by band, by the same ls_overlay.tissue_edge
+    as the crops, so the two agree pixel for pixel.
     """
     sx, sy, sw, sh = scene_rect(g)
     scene = int(g["scene_index"])
     _, Minv = affine_of(g)
     channel = D5.plane_index_for(marker)
-    top_strip = LO.strip(sw, lines, True, UM_PX, SCENE_BAR_UM)
+    if "tissue" in LO.HIDDEN:
+        tissue = None
+    top_strip = LO.strip(sw, lines, True, UM_PX, SCENE_BAR_UM,
+                         tissue=tissue is not None)
     size = tag_px(sw)
 
     marks = []      # (top, left, h, w, labels or None, kinds, shape outline)
@@ -620,6 +629,8 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
                                f"{plane.shape}, not {(n, sw)}")
             band = np.repeat(LO.grey(plane, lo, hi)[:, :, None], 3, axis=2)
             del plane
+            if tissue is not None:
+                band[LO.tissue_edge(tissue, sx, sy + r0, n, sw)] = LO.TISSUE_COLOUR
             code = np.zeros((n, sw), np.uint8)
             edge = np.zeros((n, sw), bool)
             taken = np.zeros((n, sw), bool)
@@ -654,7 +665,8 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
                 at = _meet(top, left, h, w, r0, n, sw)
                 if at is not None:
                     br, bc, ar, ac = at
-                    band[br, bc][shape[ar, ac]] = LO.SHAPE_COLOUR
+                    if "roi" not in LO.HIDDEN:
+                        band[br, bc][shape[ar, ac]] = LO.SHAPE_COLOUR
             for top, left, t in tags:
                 at = _meet(top, left, t.shape[0], t.shape[1], r0, n, sw)
                 if at is not None:
@@ -818,7 +830,8 @@ def prepare_scene(doc, uid, marker, boxes, g, raw, header, cut, meas_by,
     lo, hi = LO.stretch(np.concatenate([p.ravel() for p in planes.values()]))
     return {"outlines": outlines, "how": how, "kinds_by_roi": kinds_by_roi,
             "counts_by_roi": counts_by_roi, "planes": planes, "lo": lo,
-            "hi": hi, "Minv": Minv, "inside_by_roi": inside_by_roi}
+            "hi": hi, "Minv": Minv, "inside_by_roi": inside_by_roi,
+            "tissue": D5.tissue_inside(uid, g)}
 
 
 def draw_crops(prep, uid, marker, boxes, ident, fp, skip=()):
@@ -833,7 +846,8 @@ def draw_crops(prep, uid, marker, boxes, ident, fp, skip=()):
         if rec["path"] in skip:
             continue
         D5.draw_crop(rec, b, labels, x0, y0, prep["Minv"], prep["planes"][bi],
-                     prep["kinds_by_roi"][bi], prep["lo"], prep["hi"])
+                     prep["kinds_by_roi"][bi], prep["lo"], prep["hi"],
+                     prep.get("tissue"))
         out.append(rec)
     return out
 
@@ -877,7 +891,7 @@ def adoptable(rows05, uid, marker, raw, exact_cut, boxes, g, ident, meas, fp):
     if not mine:
         return {}
     dfp = LO.data_fingerprint(raw, exact_cut, boxes, g, D5.outline_path(marker, uid),
-                              ident["animal"], ident["slide"])
+                              ident["animal"], ident["slide"], D5.tissue_source(uid))
     out = {}
     for r in mine:
         if r.get("data_fingerprint") != dfp or not os.path.exists(_abs(r["path"])):
@@ -1112,7 +1126,7 @@ def _draw_marker(args, marker):
                                      pyczi=pyczi) as doc:
                         draw_scene(doc, g, marker, boxes, prep["outlines"],
                                    prep["kinds_by_roi"], prep["lo"], prep["hi"],
-                                   _abs(srec["path"]), lines)
+                                   _abs(srec["path"]), lines, prep.get("tissue"))
                 per_section(scene_unit, label=f"{uid} ({g['czi_file']}, scene picture)")
                 recs.append(srec)
             if "roi" in kinds_drawn:

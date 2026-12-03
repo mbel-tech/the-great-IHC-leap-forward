@@ -309,7 +309,7 @@ with temp_study(acquisition=PAIRED) as study:
     write_rows(nuc_csv, rows)
 
     OV = load_stage("06i_detection_overlays.py")
-    out_dir = os.path.join(study.out_root, "detection_overlays")
+    out_dir = os.path.join(study.out_root, "cell_detection_renderings")
     meas_csv = os.path.join(study.out_root, "results", "roi_measurements.csv")
 
     def wrote_06i():
@@ -381,7 +381,7 @@ with temp_study(acquisition=PAIRED) as study:
     folder = os.path.join(out_dir, MARKER, "AB12")
     from ls_overlay import (overlay_dir, overlay_name, grey, stretch, strip,
                             shape_mask_outline, COLOURS, FILL_ALPHA, SHAPE_COLOUR)
-    chk("overlay_dir is detection_overlays/<marker>/<animal>",
+    chk("overlay_dir is cell_detection_renderings/<marker>/<animal>",
         overlay_dir(study.out_root, MARKER, "AB12"), folder)
     roi1 = os.path.join(folder, overlay_name(MARKER, A, "roi", 1, "Dm"))
     bg2 = os.path.join(folder, overlay_name(MARKER, A, "background", 2))

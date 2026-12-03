@@ -16,7 +16,10 @@ from dataclasses import dataclass, field
 
 import ls_naming as NM
 
-KINDS = ("no_primary", "unstained", "isotype", "preadsorbed", "other")
+#: no_primary: secondary only (no primary antibody). primary_only: primary only (no
+#: secondary antibody); with an unconjugated primary nothing can fluoresce for the
+#: marker, so like unstained it shows the tissue's own autofluorescence.
+KINDS = ("no_primary", "primary_only", "unstained", "isotype", "preadsorbed", "other")
 
 # Every token is bounded by start, end, space _ - . ( ) / \ . Never \b: `_` is a word char.
 _D = r"(?:^|(?<=[\s_\-.()/\\]))"
@@ -38,7 +41,13 @@ _STRONG_SRC = [
      rf"|(?:senza|sans|ohne|uten|sin){_S}(?:prim\w*|1\w*)"
      rf"|omit(?:ted)?{_S}prim\w*|prim(?:ary)?{_S}omi(?:t|tted|ssion)|-1(?:ab|°)"),
     ("no_primary",
-     rf"(?:sec(?:ondary)?|2(?:nd|ary|°)?|2ab){_S}only|only{_S}(?:sec(?:ondary)?|2(?:nd|ary)?)"),
+     rf"(?:sec(?:ondary)?|2(?:nd|ary|°)?|2ab|ab{_S}ii){_S}only"
+     rf"|only{_S}(?:sec(?:ondary)?|2(?:nd|ary)?|ab{_S}ii)"),
+    ("primary_only",
+     rf"(?:prim(?:ary)?|1(?:st|ary|°)?|1ab|pab|ab{_S}i){_S}only"
+     rf"|only{_S}(?:prim(?:ary)?|1(?:st|ary)?|ab{_S}i)"
+     rf"|no{_S}(?:sec(?:ondary)?|2(?:nd|ary|°)?|2ab|sab)"
+     rf"|(?:w[\s_\-./]?o|without|minus){_S}(?:sec(?:ondary)?|2(?:nd|ary|°)?)"),
     ("no_primary",
      rf"neg(?:ative)?{_S}(?:ctrl|ctl|cont(?:rols?)?|kontroll?e?n?|controll[oi])"
      rf"|controllo{_S}negativo|negativ{_S}kontroll|negativkontrolle"),

@@ -652,11 +652,14 @@ comparing them. A regression test now does.
 
 ## 12.1 Negative reagent controls
 
-A negative reagent control is a section stained without the primary antibody (with or without the secondary),
-with a non-immune IgG of the primary's isotype, with an antibody pre-adsorbed against its peptide, or
+A negative reagent control is a section stained without the primary antibody (secondary only), without
+the secondary antibody (primary only), with a non-immune IgG of the primary's isotype, with an antibody pre-adsorbed against its peptide, or
 not stained at all. The kinds, and what each tests, follow Burry (2011), Hewitt et al. (2014) and
 Torlakovic et al. (2014): omitting the primary tests the secondary and the detection, while an isotype
-or pre-adsorbed control tests the specificity of the antibody itself. Knockout or non-expressing
+or pre-adsorbed control tests the specificity of the antibody itself. Omitting the secondary of an
+unconjugated primary leaves nothing that fluoresces for the marker, so a primary-only section, like an
+unstained one, shows the tissue's autofluorescence (with a directly conjugated primary it would be a
+stained section, not a control). Knockout or non-expressing
 tissue is not a negative reagent control here; it is experimental tissue stained normally. The background
 reference discs are not negative reagent controls either.
 
@@ -764,9 +767,9 @@ shows it on a "corrected_rate" sheet.
 *Negative reagent controls in detection: the autofluorescence flag (provisional).* Stage 06k flags nuclei of
 stained sections that look like the nuclei a negative reagent control calls positive; it changes no count. Per
 marker it fits a positive-unlabelled logistic regression: the labelled class is the nuclei above their own
-section's cut on the study's unstained controls, which can only be autofluorescence, when there are at
-least 200 of them; otherwise those on the no-primary controls (autofluorescence or non-specific secondary
-binding), also at least 200. The two kinds are never pooled, isotype and pre-adsorbed controls are not
+section's cut on the study's unstained and primary-only controls together (the autofluorescence
+baseline: neither carries a fluorophore for the marker), when there are at least 200 of them; otherwise those on the no-primary controls (autofluorescence or non-specific secondary
+binding), also at least 200. The baseline and the no-primary controls are never pooled, isotype and pre-adsorbed controls are not
 used, and below 200 of either kind nothing is fitted. The unlabelled class is the above-cut nuclei of the
 stained sections. Every feature is relative to the nucleus's own section, so the batch difference in
 background between animals cannot enter: the marker median in spreads (1.4826 × MAD) above the section's

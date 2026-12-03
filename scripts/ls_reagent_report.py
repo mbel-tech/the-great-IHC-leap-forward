@@ -598,8 +598,8 @@ def sheet_header(rows, ks=None):
     """The plain-language lines above the table on 06c's "Reagent controls" sheet.
     `ks`: {marker: the k in force} (ls_overlay.cut_k), stated in the text."""
     return [
-        "Negative reagent controls: sections stained without the primary antibody (no_primary), "
-        "unstained, with an isotype IgG, or with a pre-adsorbed antibody. Their rows are "
+        "Negative reagent controls: sections stained without the primary antibody (no_primary, "
+        "secondary only), without the secondary antibody (primary_only), unstained, with an isotype IgG, or with a pre-adsorbed antibody. Their rows are "
         "kept out of every other sheet and output; this is where they are reported.",
         limitation_text(rows),
         "A: n_positive and pct_positive are what the positivity rule calls on the negative "
@@ -622,8 +622,11 @@ def sheet_header(rows, ks=None):
         "measures the batch, not the reagent.",
         "pairing: operator (Set up), same_file, same_animal, or study_wide when no "
         "stained section shares the file or the animal.",
-        "no_primary rows test the secondary antibody (with autofluorescence); unstained "
-        "rows test autofluorescence only, since no antibody was applied; isotype and "
+        "no_primary rows test the secondary antibody (with autofluorescence), and only they "
+        "feed the k check and the corrected rate; primary_only rows (no secondary) and "
+        "unstained rows show autofluorescence, since nothing that fluoresces for the marker "
+        "was applied (true for an unconjugated primary), and they are the baseline 06k's "
+        "autofluorescence flag learns from; isotype and "
         "preadsorbed rows test the specificity of the primary antibody.",
         f"A row whose note starts \"{NOT_MEASURED}\" is a confirmed negative reagent control "
         "with nothing measured for that marker yet; its measures are blank and the note "

@@ -1,8 +1,20 @@
 # Negative reagent controls
 
-A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Whatever shows on it cannot be your marker: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
+A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), without the secondary antibody (primary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Whatever shows on it cannot be your marker: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
 
 The app keeps confirmed controls out of every group result, measures them on their own sheet, and uses the no-primary ones to check how many nuclei the positivity cut wrongly calls positive.
+
+## Which kind is it, and what is it used for?
+
+| Kind in the list | What was left out | What it tests | What the app uses it for |
+|---|---|---|---|
+| Secondary only (no primary antibody) | The primary | The secondary binding on its own, plus autofluorescence | The reagent k check of the positivity cut, the corrected rate, and the autofluorescence flag when there is no baseline |
+| Primary only (no secondary antibody) | The secondary | Autofluorescence (with an unconjugated primary nothing fluoresces for the marker) | The autofluorescence baseline the flag (06k) learns from, with unstained sections. Never the k check |
+| Unstained (no antibodies at all) | Both | Autofluorescence only | The autofluorescence baseline, as above |
+| Isotype / non-immune IgG | The specific primary, replaced | Specificity of the primary | Reported on its own; no check uses it |
+| Primary pre-adsorbed with its peptide | The primary's target binding | Specificity of the primary | Reported on its own; no check uses it |
+
+If your primary is directly conjugated to a fluorophore, a "primary only" section is a stained section, not a control.
 
 ## What a negative reagent control is not
 

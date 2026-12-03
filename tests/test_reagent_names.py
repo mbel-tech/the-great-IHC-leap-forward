@@ -42,10 +42,17 @@ STRONG = {
     "LS45_isotype.czi": "isotype", "LS45_rbIgG.czi": "isotype",
     "LS45_preadsorbed.czi": "preadsorbed",
     "LS45_unstained.czi": "unstained", "LS45_noAb.czi": "unstained",
+    "LS45_ABII-only.czi": "no_primary", "LS45_AB II only.czi": "no_primary",
+    "LS45_primary-only.czi": "primary_only", "LS45_ABI_only.czi": "primary_only",
+    "LS45_AB I only.czi": "primary_only", "LS45_1stOnly.czi": "primary_only",
+    "LS45_noSecondary.czi": "primary_only", "LS45_no-2nd_A568.czi": "primary_only",
+    "LS45_w-o-secondary.czi": "primary_only",
 }
 for name, kind in STRONG.items():
     m = R.scan([name], MARKERS)
     chk(f"strong {name}", [(x.kind, x.tier) for x in m], [(kind, "strong")])
+
+chk("primary_only is a kind the config accepts", "primary_only" in C.REAGENT_KINDS)
 
 print("--- marker specific, folder, weak ---")
 m = R.scan(["LS45_no-pERK.czi"], MARKERS)

@@ -1129,6 +1129,8 @@ class MainWindow(QMainWindow):
         unblinding = [st for st in stages if st.unblinds]
         if unblinding and not self._confirm_unblind(unblinding):
             return False
+        if any(st.sid == "share_training" for st in stages) and not self._confirm_share():
+            return False
         if not self.session.ensure_saved_for_run(self, auto=True):
             return False
         line = self.session.sync_curation(self)
@@ -1147,6 +1149,30 @@ class MainWindow(QMainWindow):
         self.drawer.stop_btn.setEnabled(True)
         self._run_next()
         return True
+
+    def _confirm_share(self):
+        """Say what would be sent, and where, and ask once. 04t runs with --yes."""
+        import ls_training as TR
+        cfg = self.study().cfg or {}
+        reason = TR.why_not(cfg)
+        if reason:
+            QMessageBox.information(self, "Share with the dataset", reason)
+            return False
+        items = TR.pending(self.out_root)
+        if not items:
+            QMessageBox.information(self, "Share with the dataset",
+                                    "Nothing new to share: every saved training example "
+                                    "has been sent already.")
+            return False
+        _on, url, _code = TR.settings(cfg)
+        return QMessageBox.question(
+            self, "Share with the dataset",
+            "Send %d training example version(s), %.1f MB, from this study to\n%s ?\n\n"
+            "Each holds the curation picture, the counterstain, the outline, the plate and "
+            "the regions. Only the slide file names leave this computer, never a folder "
+            "path or a name. The dataset's owner reviews them before they are added, and "
+            "nothing already in the dataset can be changed or deleted."
+            % (len(items), TR.size_of(items) / 2 ** 20, url)) == QMessageBox.Yes
 
     def _confirm_unblind(self, unblinding):
         """Ask before the treatment groups are read, and which workbook to read.

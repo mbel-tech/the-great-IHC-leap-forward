@@ -1270,6 +1270,18 @@ regions as vertex lists, all in the normalised 256-pixel frame.
 > the tool switches to a **thin-plate spline**, and the header says which is live.
 > ```
 
+## 04r  Tissue outlines {#stage-tissue_outlines}
+
+*`scripts/04r_tissue_outlines.py` → `outlines/auto/<uid>.json`*
+
+An outline of the tissue for every section the ROI curator carries, traced at the curation picture's own
+resolution (about 2.6 µm per pixel) with the pipeline's own tissue rule, the log-space Otsu threshold
+04a uses, its smoothing scaled so it means the same in micrometres. It is traced on the 16-bit
+counterstain 04o keeps beside each colour picture, or on the colour picture's blue plane when nothing
+else is drawn in blue. A torn section gives one outline per piece; holes are not kept. The outline is
+only a proposal: it is checked and corrected in the curator's Outline mode (key `t`), and nothing is
+measured from it. One outline per section, shared by every marker drawn on that section.
+
 ## 04q  Import the curator's exports {#stage-import_curation}
 
 *`scripts/04q_import_curation.py --plates ... --landmarks ... --regions ... --write` → `curation/ls_roi_curator_v1.json`*
@@ -1296,6 +1308,34 @@ for instance, its curation follows it. The folder carries a mark, `curation/stud
 the curator, this import and the app all recognise the study's older entry by that mark and carry it over.
 The curator's header says so. Curation found under another folder without the mark is reported, not
 taken, because it may belong to a different study.
+
+## 04s  Export tissue outlines {#stage-export_outlines}
+
+*`scripts/04s_export_outlines.py` → `outlines/outlines.csv`, `outlines/geojson/`, `outlines/imagej/`*
+
+Carries the tissue outlines of the newest curator export to the slide, with the same geometry 05a uses
+for the regions: one GeoJSON file per section in slide micrometres (for QuPath or any map viewer that
+reads the CZI's own coordinates) and one Fiji ROI zip in the scene's full-resolution pixels. A section
+nobody outlined by hand is exported from its automatic outline, marked `auto`. It runs by itself after
+**Done: export and go to Measure**.
+
+When **Set up > Training data > Save training examples** is on (it is off unless you switch it on), every
+outline you accepted or corrected is also saved under `training/examples/` as a training example: the
+curation picture exactly as you saw it, the counterstain, a mask, the outline, the plate and the regions.
+A changed outline, plate or region set adds a new version; nothing is overwritten. Only the slide file's
+name is written into an example, never a folder path.
+
+## 04t  Share with the training dataset {#stage-share_training}
+
+*`scripts/04t_share_training.py --yes` → `training/shared.csv`*
+
+Sends the training examples saved since the last share to the shared dataset, after asking: press
+**Share with the dataset** above the ROI curator (shown only when Set up > Training data > Save training
+examples is on, and greyed with the reason when the upload address or contributor code is missing or
+nothing is new). The examples go to an upload relay that can only propose additions; the dataset's owner
+reviews them before they are added, and nothing already there can be changed or deleted. What was sent is
+recorded only once it arrived, so a failed upload is simply sent again next time. Never part of Run all
+remaining.
 
 ## 04k  Level curator (superseded) {#stage-level_curator}
 

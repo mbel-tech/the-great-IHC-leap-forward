@@ -5754,7 +5754,7 @@
    "columns": []
   },
   {
-   "path": "detection_overlays/index.csv",
+   "path": "cell_detection_renderings/index.csv",
    "names": [
     "index.csv",
     "index_05c.csv"
@@ -5886,7 +5886,7 @@
    ]
   },
   {
-   "path": "detection_overlays/failures.csv",
+   "path": "cell_detection_renderings/failures.csv",
    "names": [
     "failures.csv"
    ],

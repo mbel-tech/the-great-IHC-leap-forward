@@ -118,7 +118,7 @@ chk("name background", LO.overlay_name("pERK", "LS22_s01a_sc06", "background", 1
 chk("name scene", LO.overlay_name("pERK", "LS22_s01a_sc06", "scene"),
     "pERK_LS22_s01a_sc06_scene.png")
 chk("overlay_dir", LO.overlay_dir("/o", "pERK", "LS22"),
-    os.path.join("/o", "detection_overlays", "pERK", "LS22"))
+    os.path.join("/o", "cell_detection_renderings", "pERK", "LS22"))
 
 
 def max_white_runs(img):
@@ -415,15 +415,15 @@ chk("crop_image: the legend line adds to the strip only with an edge",
     _img.shape[0] >= _plain.shape[0], True)
 
 
-# ---- a study's own colours (detection_overlays.style) ----------------------
+# ---- a study's own colours (cell_detection_renderings.style) ----------------------
 chk("style_of: no setting is the defaults", LO.style_of({}), LO.DEFAULT_STYLE)
 try:
-    LO.style_of({"detection_overlays": {"style": {"negative": "pink"}}})
+    LO.style_of({"cell_detection_renderings": {"style": {"negative": "pink"}}})
     chk("style_of: a word that is not a colour is refused", False, True)
 except ValueError as exc:
     chk("style_of: a word that is not a colour is refused", "negative" in str(exc), True)
 _fp_default = LO.style_signature()
-_st = LO.apply_style({"detection_overlays": {"style": {
+_st = LO.apply_style({"cell_detection_renderings": {"style": {
     "positive": "#FF0000", "negative": "off", "roi": "#0000ff", "tissue": "off"}}})
 chk("apply_style: colours are read, case-blind", LO.COLOURS["positive"], (255, 0, 0))
 chk("...the positive fill follows", LO.FILL_COLOURS["censored"], (255, 0, 0))

@@ -481,6 +481,27 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "carries (04r), to check and correct in the curator's Outline mode.",
         default=True, label="Tissue outlines", consumers=["app", "04r"]),
 
+    # ---- training data (opt-in) --------------------------------------------
+    Key("training.save_examples", "bool",
+        "Save each checked or corrected tissue outline as a training example "
+        "(picture, mask, outline, plate and ROIs) under <out_root>/training "
+        "when the outlines are exported (04s).",
+        default=False, label="Save training examples", consumers=["04s", "04t", "app"],
+        note="Off by default. Off means nothing is saved and nothing can be "
+             "shared. Examples are versioned: a changed outline, plate or ROI "
+             "set adds a new version, nothing is overwritten or deleted. Only "
+             "the slide file's name leaves the computer, never a folder path."),
+    Key("training.share_url", "str",
+        "The address of the upload relay that receives shared training "
+        "examples. Empty means sharing is not set up.",
+        default="", label="Dataset upload address", consumers=["04t", "app"],
+        note="The relay opens a pull request on the shared dataset; it cannot "
+             "change or delete anything already there."),
+    Key("training.contributor_code", "str",
+        "The short code the upload relay asks for, so only invited labs can "
+        "add to the shared dataset.",
+        default="", label="Contributor code", consumers=["04t", "app"]),
+
     Key("curation_coverage.sections_per_level", "int",
         "How many curated sections each animal should have at each brain level "
         "(atlas plate). The Curate screen marks the animals and levels below it.",

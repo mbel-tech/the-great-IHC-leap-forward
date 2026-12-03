@@ -608,6 +608,7 @@ class CurateScreen(QWidget):
         if self.current != "roi_curator" or self._waiting:
             return
         self._waiting = True
+        self._outlines_due = True
         self.curator.done_btn.setEnabled(False)
         self.decision.setText("Exporting your decisions...")
         self.curator.run_export(self._export_started)
@@ -621,6 +622,15 @@ class CurateScreen(QWidget):
         self._timeout.start()
 
     def _landed(self, path):
+        # The outlines file is the export's last: once it lands, 04s carries
+        # the outlines to the slide (and saves training examples when that is
+        # switched on). Only after Done, never after a plain Export.
+        if (os.path.basename(path).startswith("tissue_outlines")
+                and getattr(self, "_outlines_due", False)):
+            self._outlines_due = False
+            if S.BY_ID.get("export_outlines") is not None:
+                self.run_requested.emit(["export_outlines"])
+            return
         # exportCsv writes three files; the regions file is the one Measure reads.
         if not self._waiting or not os.path.basename(path).startswith("roi_regions"):
             return

@@ -49,6 +49,13 @@
     "reagent_screen": true,
     "tissue_outlines": true
   },
+  "training": {
+    "_save_examples_note": "Off by default. Off means nothing is saved and nothing can be shared. Examples are versioned: a changed outline, plate or ROI set adds a new version, nothing is overwritten or deleted. Only the slide file's name leaves the computer, never a folder path.",
+    "save_examples": false,
+    "_share_url_note": "The relay opens a pull request on the shared dataset; it cannot change or delete anything already there.",
+    "share_url": "",
+    "contributor_code": ""
+  },
   "curation_coverage": {
     "_sections_per_level_note": "A goal to curate towards, nothing more: no stage reads it, and nothing is held or refused below it. The levels counted are the plates curated sections were placed on in the newest ROI export, so a level no animal has reached yet is not listed. 1 asks for every animal to be represented at every level any animal was curated at, which is what a matched-level comparison needs.",
     "sections_per_level": 1

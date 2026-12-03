@@ -5,6 +5,14 @@ import json
 import os
 import sys
 
+HERE_ = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
+__import__("sys").path.insert(0, HERE_)
+import _plainrun  # noqa: E402
+try:
+    import pytest  # noqa: E402
+except ImportError:
+    pytest = _plainrun
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from _fixture import temp_study, load_stage  # noqa: E402
@@ -53,3 +61,7 @@ def test_no_outline_file_is_fine(tmp_path):
         Q = load_stage("04q_import_curation.py")
         assert Q.outlines_file({"plates": str(tmp_path / "roi_plates.csv")}) is None
         assert Q.outlines([{"scene_uid": "x", "poly": "1 1;2 2"}]) == {}
+
+
+if __name__ == "__main__":
+    _plainrun.main(globals())

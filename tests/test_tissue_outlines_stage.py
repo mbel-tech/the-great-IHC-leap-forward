@@ -7,6 +7,14 @@ import sys
 import numpy as np
 from PIL import Image
 
+HERE_ = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
+__import__("sys").path.insert(0, HERE_)
+import _plainrun  # noqa: E402
+try:
+    import pytest  # noqa: E402
+except ImportError:
+    pytest = _plainrun
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from _fixture import temp_study, load_stage  # noqa: E402
@@ -117,3 +125,7 @@ def test_switched_off_does_nothing(capsys):
         run(R)
         assert "switched off" in capsys.readouterr().out
         assert not os.path.exists(os.path.join(study.out_root, "outlines"))
+
+
+if __name__ == "__main__":
+    _plainrun.main(globals())

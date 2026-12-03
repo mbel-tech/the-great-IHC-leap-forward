@@ -4633,11 +4633,12 @@ Every section x marker 06k scored (role `stained`, including those with no nucle
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
 | `marker` | text |  | The marker. |
-| `n_unstained` | int | count | Above-cut ROI nuclei on unstained reagent controls, featured sections only. |
+| `n_unstained` | int | count | Above-cut ROI nuclei on unstained negative reagent controls, featured sections only. |
 | `n_no_primary` | int | count | The same on no_primary reagent controls. |
 | `trained_on` | text |  | `unstained`, `no_primary`, or blank when not scored (below 200 of either kind, or no stained above-cut nucleus). |
 | `reason` | text |  | Why the marker was not scored: `below_gate` (fewer than 200 above-cut nuclei of either kind) or `no_stained` (past the gate, but no featured stained nucleus above the cut). Blank when scored. |
 | `control_set` | text |  | A hash of the reagent controls 06k treated as controls for the marker: their scene_uid and kind (`ls_reagent_report.control_set_hash`, 16 hex digits). 06c works it out again from reagent_controls.csv and blanks the marker's af_flag rows, with the note `control set changed - run 06k`, when the two differ. |
+| `n_primary_only` | int | count | The same on primary_only negative reagent controls (no secondary). Pooled with n_unstained as the autofluorescence baseline: `trained_on` `unstained` means that pool, at 200 or more together. |
 
 #### `qc/af_review.csv`
 

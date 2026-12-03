@@ -118,6 +118,13 @@ STUDY = use_temp_study(
 G6A = load_stage("06a_roi_dataset.py", name="lsstage_06a_af")
 G5 = G6A.G5
 K = load_stage("06k_af_score.py", name="lsstage_06k_af")
+
+print("--- primary-only controls join unstained as the autofluorescence baseline ---")
+chk("pool: primary_only trains the unstained (autofluorescence) class",
+    [K.pool(k) for k in ("unstained", "primary_only", "no_primary", "isotype", None)],
+    ["unstained", "unstained", "no_primary", None, None])
+chk("the gate file names primary-only nuclei on their own column",
+    "n_primary_only" in K.GATE_COLUMNS, True)
 G6C = load_stage("06c_excel_dataset.py", name="lsstage_06c_af")
 RES = os.path.join(STUDY.out_root, "results")
 os.makedirs(RES, exist_ok=True)
@@ -562,7 +569,7 @@ lines_g, _dm = sub_sheet(extra_gate=[
     {"marker": "AF647", "n_unstained": 250, "n_no_primary": 0, "trained_on": "",
      "reason": "no_stained"}])
 chk("...and the sheet header says the unscored one was not scored, and why",
-    "AF488 not scored: 12 unstained / 34 no_primary < 200" in lines_g)
+    "AF488 not scored: 12 unstained + 0 primary_only / 34 no_primary < 200" in lines_g)
 chk("...a marker past the gate with nothing to score is not said to be below it",
     ("AF647 not scored: no stained nucleus above the cut with features" in lines_g,
      "AF647 not scored: 250" in lines_g), (True, False))

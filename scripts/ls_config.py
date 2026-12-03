@@ -58,7 +58,7 @@ except ImportError:                                         # pragma: no cover
     ls_reagent_controls = None
 
 REAGENT_KINDS = (tuple(ls_reagent_controls.KINDS) if ls_reagent_controls
-                 else ("no_primary", "unstained", "isotype", "preadsorbed", "other"))
+                 else ("no_primary", "primary_only", "unstained", "isotype", "preadsorbed", "other"))
 REAGENT_PRESETS = (tuple(ls_reagent_controls.NAMING_PRESETS) if ls_reagent_controls
                    else ("trailing_dash",))
 
@@ -1068,7 +1068,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "Slide files confirmed as negative reagent controls, by file name.",
         default={}, ui=False, in_example=False,
         note="{<file basename>: {kind, markers, source, subject, slide, replicate}}. kind is "
-             "one of no_primary, unstained, isotype, preadsorbed, other. markers [] means "
+             "one of no_primary, primary_only, unstained, isotype, preadsorbed, other. markers [] means "
              "every marker. A file entry covers all its scenes; a scenes entry overrides it. "
              "subject (no underscore), slide and replicate name a file whose name does not "
              "parse; subject is the donor animal's real ID when known, else a made-up ID.",

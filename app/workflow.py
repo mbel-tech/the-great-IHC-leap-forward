@@ -415,7 +415,7 @@ PLAIN = {
                         "It does not look for nuclei again and does not change the "
                         "nucleus table; it can be stopped and picks up where it was.",
     "af_score": "Learns, from the negative reagent controls, what a false-positive nucleus looks "
-                "like (unstained controls first, else no-primary ones) and flags the "
+                "like (unstained and primary-only controls first, else no-primary ones) and flags the "
                 "positive nuclei of stained sections that look like one. Nothing is "
                 "counted differently: the spreadsheet shows the rate without them beside "
                 "the raw rate, as provisional, and a strip of pictures is drawn for "

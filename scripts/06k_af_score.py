@@ -66,8 +66,10 @@ Writes:
                                   so 06c can tell flags older than the cut;
                                   and the stained sections skipped because
                                   their 06l features are out of date
-  results/af_gate.csv             per marker, its above-cut unstained and
-                                  no_primary control nuclei and what it was
+  results/af_gate.csv             per marker, its above-cut unstained,
+                                  primary_only (n_primary_only, pooled with
+                                  unstained as the autofluorescence baseline)
+                                  and no_primary control nuclei and what it was
                                   trained on (blank: below the gate), so 06c
                                   can say why a marker has no rows; and a
                                   hash of the reagent controls it treated as
@@ -131,7 +133,7 @@ COLUMNS = ["scene_uid", "marker", "roi_index", "nucleus_id", "af_score", "flag_n
 SECTION_COLUMNS = ["scene_uid", "marker", "role", "cut", "n_scored", "n_flagged",
                    "flag_name", "trained_on"]
 GATE_COLUMNS = ["marker", "n_unstained", "n_no_primary", "trained_on", "reason",
-                "control_set"]
+                "control_set", "n_primary_only"]
 REVIEW_COLUMNS = ["marker", "strip", "position", "scene_uid", "roi_index", "nucleus_id",
                   "af_score", "flagged", "flag_name", "trained_on", "operator_label"]
 
@@ -146,6 +148,16 @@ N_REVIEW = 24
 TILE = 64
 #: The kinds, in the order they are tried, and the flag each one names.
 FLAG_NAMES = {"unstained": "af_suspect", "no_primary": "control_like"}
+#: Each control kind used here and the class it trains. A primary-only control (no
+#: secondary) of an unconjugated primary carries no fluorophore for the marker, so
+#: what shows on it is the tissue's own autofluorescence, as on an unstained one:
+#: both are the autofluorescence baseline, trained as the "unstained" class.
+POOL = {"unstained": "unstained", "primary_only": "unstained", "no_primary": "no_primary"}
+
+
+def pool(kind):
+    """The class a control kind trains (a FLAG_NAMES key), or None."""
+    return POOL.get(kind)
 
 _FEATURE_FIELDS = ["roundness", "solidity", "marker_cv", "marker_spots",
                    "other_marker_median"]
@@ -247,7 +259,7 @@ def scan_nuclei(cuts, kinds):
             if r.get("roi_kind") != "roi" or key not in cuts:
                 continue
             kind = kinds.get(key)
-            if key in kinds and kind not in FLAG_NAMES:
+            if key in kinds and pool(kind) is None:
                 continue
             if not LO.is_positive(float(r["marker_median"]), cen, cuts[key]):
                 continue
@@ -260,7 +272,7 @@ def scan_nuclei(cuts, kinds):
         dd = LO.background_stats(list(dapi.get(key, ())))
         stats[key] = {"bg": b[:2] if b else None, "dapi": dd[:2] if dd else None}
     sections = {k for k in set(bg) | set(dapi) if k in cuts
-                and (k not in kinds or kinds[k] in FLAG_NAMES)}
+                and (k not in kinds or pool(kinds[k]) is not None)}
     return cand, stats, sections
 
 
@@ -487,8 +499,8 @@ def main(argv=None):
             continue
         kind = kinds.get((k[0], k[1]))
         by_marker.setdefault(k[1], {"unstained": [], "no_primary": [], "stained": []})[
-            kind if kind else "stained"].append((k, c))
-    for mk in sorted({m for _u, m in kinds if kinds[(_u, m)] in FLAG_NAMES}
+            pool(kind) if kind else "stained"].append((k, c))
+    for mk in sorted({m for _u, m in kinds if pool(kinds[(_u, m)]) is not None}
                      - set(by_marker)):
         by_marker[mk] = {"unstained": [], "no_primary": [], "stained": []}
 
@@ -496,10 +508,12 @@ def main(argv=None):
     for mk in sorted(by_marker):
         g = by_marker[mk]
         n = {kind: len(g[kind]) for kind in FLAG_NAMES}
+        n_po = sum(1 for k, _c in g["unstained"] if kinds.get((k[0], k[1])) == "primary_only")
         kind = choose(n)
         gate_rows.append({"control_set": RR.control_set_hash(
                               (u, kd) for (u, m), kd in kinds.items() if m == mk),
-                          "marker": mk, "n_unstained": n["unstained"],
+                          "marker": mk, "n_unstained": n["unstained"] - n_po,
+                          "n_primary_only": n_po,
                           "n_no_primary": n["no_primary"],
                           "trained_on": kind if kind and g["stained"] else "",
                           # Why not scored: below the training gate, or past it
@@ -508,7 +522,7 @@ def main(argv=None):
                                      else "" if g["stained"] else "no_stained")})
         if kind is None:
             print(f"{mk}: not scored - {n['unstained']} above-cut nuclei on unstained "
-                  f"negative reagent controls and {n['no_primary']} on no_primary ones (featured "
+                  f"or primary-only negative reagent controls and {n['no_primary']} on no_primary ones (featured "
                   f"sections only), fewer than the {GATE} needed of one kind. Nothing "
                   f"written for it.")
             continue
@@ -520,10 +534,12 @@ def main(argv=None):
         scored += got
         info[mk] = (flag, kind)
         n_flag = sum(1 for _k, s in got if s >= FLAG_AT)
-        print(f"{mk}: trained on {n[kind]} above-cut {kind} negative reagent control nuclei "
+        what = (f"autofluorescence-baseline ({n['unstained'] - n_po} unstained + {n_po} "
+                f"primary-only)" if kind == "unstained" else kind)
+        print(f"{mk}: trained on {n[kind]} above-cut {what} negative reagent control nuclei "
               f"against {len(g['stained'])} stained; flag {flag}: {n_flag} of "
               f"{len(got)} stained above-cut nuclei at score >= {FLAG_AT}"
-              + (f" ({n['unstained']} unstained, under {GATE}, not used)"
+              + (f" ({n['unstained']} unstained or primary-only, under {GATE}, not used)"
                  if kind == "no_primary" and n["unstained"] else ""))
         per = {}
         for k, s in got:
@@ -543,7 +559,7 @@ def main(argv=None):
                              "cut": repr(all_cuts[(u, m)]), "n_scored": "",
                              "n_flagged": "", "flag_name": flag, "trained_on": kind})
         used = collections.Counter((k[0], k[1]) for k, _c in g[kind])
-        for u, m in sorted({s for s in featured if s[1] == mk and kinds.get(s) == kind},
+        for u, m in sorted({s for s in featured if s[1] == mk and pool(kinds.get(s)) == kind},
                            key=lambda s: NM.natural_key(s[0])):
             sec_rows.append({"scene_uid": u, "marker": m, "role": "control",
                              "cut": repr(all_cuts[(u, m)]), "n_scored": used[(u, m)],

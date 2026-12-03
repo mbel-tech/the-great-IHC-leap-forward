@@ -534,10 +534,12 @@ def main(argv=None):
         scored += got
         info[mk] = (flag, kind)
         n_flag = sum(1 for _k, s in got if s >= FLAG_AT)
-        print(f"{mk}: trained on {n[kind]} above-cut {kind} negative reagent control nuclei "
+        what = (f"autofluorescence-baseline ({n['unstained'] - n_po} unstained + {n_po} "
+                f"primary-only)" if kind == "unstained" else kind)
+        print(f"{mk}: trained on {n[kind]} above-cut {what} negative reagent control nuclei "
               f"against {len(g['stained'])} stained; flag {flag}: {n_flag} of "
               f"{len(got)} stained above-cut nuclei at score >= {FLAG_AT}"
-              + (f" ({n['unstained']} unstained, under {GATE}, not used)"
+              + (f" ({n['unstained']} unstained or primary-only, under {GATE}, not used)"
                  if kind == "no_primary" and n["unstained"] else ""))
         per = {}
         for k, s in got:

@@ -14,7 +14,9 @@ The app keeps confirmed controls out of every group result, measures them on the
 | Isotype / non-immune IgG | The specific primary, replaced | Specificity of the primary | Reported on its own; no check uses it |
 | Primary pre-adsorbed with its peptide | The primary's target binding | Specificity of the primary | Reported on its own; no check uses it |
 
-If your primary is directly conjugated to a fluorophore, a "primary only" section is a stained section, not a control.
+A "primary only" section counts as an autofluorescence baseline only for a plain indirect stain: no labelled tertiary reagent for that marker (streptavidin-fluorophore, tyramide) was applied, and no other marker's secondary on the same section can bind this primary (same host species). Otherwise choose **Other**. If your primary is directly conjugated to a fluorophore, a "primary only" section is a stained section, not a control.
+
+The corrected rate subtracts the secondary-only controls' false positives. Those controls do not test non-specific binding of the primary itself, so their rate is a floor and the corrected rate can still be too high where the primary binds non-specifically.
 
 ## What a negative reagent control is not
 

@@ -719,6 +719,14 @@ finally:
 chk("no reagent_controls.csv: no sheet", "Negative reagent controls" in
     openpyxl.load_workbook(xlsx).sheetnames, False)
 
+print("--- a primary-only control never feeds the k check or the coverage ---")
+po = {("PO1", "pERK"): {"bg": [100.0] * 60, "roi": [(150.0, False)] * 80, "kind": "primary_only"}}
+chk("cut_check_rows ignores a primary_only control",
+    RR.cut_check_rows(po, {}, 0.01), RR.cut_check_rows({}, {}, 0.01))
+chk("covered_markers ignores a primary_only row",
+    RR.covered_markers([{"kind": "primary_only", "marker": "pERK", "pct_positive": "1.0",
+                         "n_positive": "1", "n_nuclei": "100"}]), [])
+
 print()
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

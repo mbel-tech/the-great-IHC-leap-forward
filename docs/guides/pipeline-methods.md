@@ -659,7 +659,9 @@ Torlakovic et al. (2014): omitting the primary tests the secondary and the detec
 or pre-adsorbed control tests the specificity of the antibody itself. Omitting the secondary of an
 unconjugated primary leaves nothing that fluoresces for the marker, so a primary-only section, like an
 unstained one, shows the tissue's autofluorescence (with a directly conjugated primary it would be a
-stained section, not a control). Knockout or non-expressing
+stained section, not a control). That holds only when no labelled tertiary reagent for the marker
+(streptavidin-fluorophore, tyramide) was applied and no other marker's secondary on the section can
+bind the primary; otherwise the operator records the section as "other". Knockout or non-expressing
 tissue is not a negative reagent control here; it is experimental tissue stained normally. The background
 reference discs are not negative reagent controls either.
 

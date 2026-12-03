@@ -63,9 +63,12 @@ KIND_HELP = {
     "primary_only": "Tests autofluorescence: with an unconjugated primary and no secondary, "
                     "nothing that fluoresces for the marker was applied, so what shows is the "
                     "tissue's own glow. Used, with unstained sections, as the baseline the "
-                    "autofluorescence flag (06k) learns from; never for the k check. If your "
-                    "primary is directly conjugated to a fluorophore, this is not a control: "
-                    "it is a stained section.",
+                    "autofluorescence flag (06k) learns from; never for the k check. This "
+                    "holds only if no labelled reagent for this marker was applied (no "
+                    "streptavidin or tyramide step) and no other marker's secondary on the "
+                    "section can bind this primary (same host species); otherwise choose "
+                    "Other. If your primary is directly conjugated to a fluorophore, this is "
+                    "not a control: it is a stained section.",
     "unstained": "Tests autofluorescence only: no antibody was applied. Used as the baseline "
                  "the autofluorescence flag (06k) learns from; never for the k check.",
     "isotype": "Tests the primary antibody's specificity: a non-immune antibody of the same "
@@ -289,11 +292,13 @@ class _Row(QFrame):
         if where == "scenes":
             words = "<b>section</b> " + words
         if source == "signal":
-            words += " &middot; proposed by the signal screen"
+            words += " &middot; proposed by the signal screen: check its Kind"
+        elif tier == "mixed":
+            words += " &middot; the name says two kinds: choose the right one"
         elif tier == "weak":
             words += " &middot; ambiguous: could be a sample or treatment code"
         elif source == "manual":
-            words += " &middot; added by hand"
+            words += " &middot; added by hand: check its Kind"
         if extra_words:
             words += " &middot; " + html.escape(extra_words)
         self.label = QLabel(words)

@@ -54,6 +54,25 @@ for name, kind in STRONG.items():
 
 chk("primary_only is a kind the config accepts", "primary_only" in C.REAGENT_KINDS)
 
+print("--- primary only vs secondary only: no bare digits, specific kinds win ---")
+chk("bare digits never match",
+    R.scan(["AN72_No2_pERK.czi", "AN72_no.2.czi", "fish/No 2/AN72_3.czi", "minus_2.czi",
+            "without 2.czi", "slide_1_only.czi", "AN72-1_only_DAPI.czi", "AN72_only_1.czi",
+            "AN1_2_only.czi"], MARKERS), [])
+for name, kind in {"NegCtrl_primaryOnly_pERK.czi": "primary_only",
+                   "NegCtrl_noSecondary.czi": "primary_only",
+                   "neg_ctrl_1stOnly.czi": "primary_only",
+                   "NegCtrl_2ndOnly.czi": "no_primary"}.items():
+    chk(f"a specific kind beats the generic NegCtrl: {name}",
+        [(x.kind, x.tier) for x in R.scan([name], MARKERS)], [(kind, "strong")])
+for name in ("AN1_noPrimary_noSecondary.czi", "AN1_isotype_noSecondary.czi"):
+    chk(f"two kinds named: mixed, not pre-ticked: {name}",
+        [x.tier for x in R.scan([name], MARKERS)], ["mixed"])
+cfg_mixed = {"reagent_controls": {"declared": "yes"}}
+chk("a mixed match still counts as unanswered",
+    [m.path for m in R.unanswered(cfg_mixed, R.scan(["AN1_noPrimary_noSecondary.czi"], MARKERS))],
+    ["AN1_noPrimary_noSecondary.czi"])
+
 print("--- marker specific, folder, weak ---")
 m = R.scan(["AN33_no-pERK.czi"], MARKERS)
 chk("marker_specific markers", m[0].markers if m else None, ["pERK"])

@@ -456,6 +456,24 @@ chk("...a key missing from the record but SET now is a change",
 _oldg["groups"]["by_animal"] = {}
 chk("...and one set to nothing (empty) is not",
     W.outdated(S.BY_ID["join_sampling"], study(_oldg)), None)
+# A run that recorded the key unset (absent) is not out of date when the app
+# later writes the same nothing out as an empty value, nor the other way round:
+# 2.8 put the reagent screen out of date for reagent_controls.scenes and
+# .rejected written as {} and [], and its Redo re-screened every section.
+chk("absent, {}, [] and '' are the same unset setting",
+    [W._differs(W._hash(x), W._hash(y)) for x, y in ((None, {}), ({}, None), (None, []), ([], ""))],
+    [False, False, False, False])
+chk("...but a value set where there was none is a change",
+    [W._differs(W._hash(x), W._hash(y)) for x, y in ((None, {"LS1": "c"}), ({"LS1": "c"}, {}))],
+    [True, True])
+_cfge = json.loads(json.dumps(_cfg))
+_cfge.setdefault("groups", {})["by_animal"] = {}
+chk("...a key recorded unset and now written out empty is not a change",
+    W.outdated(S.BY_ID["join_sampling"], study(_cfge)), None)
+_record(_cfge, "join_sampling")
+_cfge["groups"].pop("by_animal")
+chk("...nor one recorded empty and now absent",
+    W.outdated(S.BY_ID["join_sampling"], study(_cfge)), None)
 
 # What the 14 Oct notice said by hand is a stage status now.
 os.utime(_nuc, (W.ROI_FIX_AT - 3600, W.ROI_FIX_AT - 3600))

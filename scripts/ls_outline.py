@@ -142,3 +142,17 @@ def outline_from_counterstain(v, tissue_mask, work_size, tol=SIMPLIFY_TOL):
         return None
     rings = mask_to_rings(m, tol)
     return rings or None
+
+
+def software_version():
+    """The installed release (VERSION.json beside app/ and scripts/), else
+    "source" for a copy run from a git checkout."""
+    import json
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        with open(os.path.join(root, "VERSION.json"), encoding="utf-8") as fh:
+            v = json.load(fh).get("version")
+        return str(v) if v else "source"
+    except (OSError, ValueError, AttributeError):
+        return "source"

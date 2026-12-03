@@ -476,6 +476,11 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "Look for sections stained without the primary antibody (01m).",
         default=True, label="Screen for negative reagent controls", consumers=["app"]),
 
+    Key("steps.tissue_outlines", "bool",
+        "Draw an automatic tissue outline on every section the ROI curator "
+        "carries (04r), to check and correct in the curator's Outline mode.",
+        default=True, label="Tissue outlines", consumers=["app", "04r"]),
+
     Key("curation_coverage.sections_per_level", "int",
         "How many curated sections each animal should have at each brain level "
         "(atlas plate). The Curate screen marks the animals and levels below it.",

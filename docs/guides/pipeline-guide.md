@@ -1270,6 +1270,18 @@ regions as vertex lists, all in the normalised 256-pixel frame.
 > the tool switches to a **thin-plate spline**, and the header says which is live.
 > ```
 
+## 04r  Tissue outlines {#stage-tissue_outlines}
+
+*`scripts/04r_tissue_outlines.py` → `outlines/auto/<uid>.json`*
+
+An outline of the tissue for every section the ROI curator carries, traced at the curation picture's own
+resolution (about 2.6 µm per pixel) with the pipeline's own tissue rule, the log-space Otsu threshold
+04a uses, its smoothing scaled so it means the same in micrometres. It is traced on the 16-bit
+counterstain 04o keeps beside each colour picture, or on the colour picture's blue plane when nothing
+else is drawn in blue. A torn section gives one outline per piece; holes are not kept. The outline is
+only a proposal: it is checked and corrected in the curator's Outline mode (key `t`), and nothing is
+measured from it. One outline per section, shared by every marker drawn on that section.
+
 ## 04q  Import the curator's exports {#stage-import_curation}
 
 *`scripts/04q_import_curation.py --plates ... --landmarks ... --regions ... --write` → `curation/ls_roi_curator_v1.json`*

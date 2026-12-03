@@ -39,6 +39,26 @@ FILL_COLOURS = {"positive": (255, 0, 255), "censored": (255, 0, 255)}
 FILL_ALPHA = 0.4
 #: Outline of the ROI shape / disc itself.
 SHAPE_COLOUR = (255, 255, 255)
+#: The tissue edge: 2 px of green, drawn under the nuclei and the ROI line.
+TISSUE_COLOUR = (0, 255, 0)
+#: Bumped when what a picture draws changes, so every picture drawn before is
+#: out of date at once (both fingerprints hash it). 2: the tissue edge.
+DRAW_VERSION = 2
+
+#: What a study can recolour or hide (cell_detection_renderings.style.<name> in
+#: config), with the colour each has when it says nothing. The six nucleus
+#: kinds, then the ROI line and the tissue edge. A positive nucleus is filled
+#: and outlined in the positive colour; a censored one is filled in the
+#: positive colour and outlined in the censored colour.
+STYLE_NAMES = KINDS + ("roi", "tissue")
+DEFAULT_STYLE = {"positive": "#ff00ff", "censored": "#ffffff", "negative": "#00ffff",
+                 "outside": "#ffff00", "artifact": "#ff8000", "off_tissue": "#4080ff",
+                 "roi": "#ffffff", "tissue": "#00ff00"}
+#: The value that hides an element instead of colouring it.
+HIDDEN_WORD = "off"
+#: What apply_style hid. Hiding changes the picture only: every count, and the
+#: strip's numbers, are the same whatever is shown.
+HIDDEN = set()
 
 
 def is_positive(median, censored, cut):
@@ -245,7 +265,7 @@ def classify(ids, rows, cut):
 
 # ---- the overlay index, and the words on a crop -------------------------------
 
-#: Columns of detection_overlays/index.csv (06i's): one row per picture.
+#: Columns of cell_detection_renderings/index.csv (06i's): one row per picture.
 INDEX_KEYS = ["path", "marker", "animal", "slide", "scene_uid", "picture",
               "roi_index", "region", "n_counted", "n_positive", "pct_positive",
               "cut", "n_outside", "n_artifact", "n_off_tissue", "n_censored",
@@ -275,12 +295,15 @@ def counts_line(rec):
             f"{rec['n_censored']} censored")
 
 
-def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide):
+def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide,
+                     tissue_path=None):
     """sha1 of what a section's crops are drawn from, as 05c knows it.
 
     Its roi_nuclei.csv rows (lists of the cells as the file holds them, in
     file order), its exact cut (None for none), its box rows, its geometry
-    row, the bytes of its outline file, its fish and slide. 05c stamps the
+    row, the bytes of its outline file, its fish and slide, DRAW_VERSION and
+    the colours drawn in (style_signature) and the bytes of the tissue mask
+    its edge is drawn from. 05c stamps the
     crops it draws with it; 06i computes it again from the files and keeps a
     05c crop only when the two agree. No word of 06a's tables is in it - 05c
     has none - so 06i checks those itself.
@@ -295,11 +318,21 @@ def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide):
              .encode("utf-8"))
     h.update(b"\x1eid\x1e" + json.dumps([animal, slide]).encode("utf-8"))
     h.update(b"\x1enpz\x1e")
-    if os.path.exists(npz_path):
-        with open(npz_path, "rb") as fh:
+    hash_file(h, npz_path)
+    h.update(b"\x1edraw\x1e" + str(DRAW_VERSION).encode("utf-8"))
+    h.update(b"\x1estyle\x1e" + style_signature().encode("utf-8"))
+    h.update(b"\x1etissue\x1e")
+    hash_file(h, tissue_path)
+    return h.hexdigest()
+
+
+def hash_file(h, path):
+    """Feed the bytes of `path` to hashlib object `h`; nothing when there is
+    no such file (or no path)."""
+    if path and os.path.exists(path):
+        with open(path, "rb") as fh:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 h.update(chunk)
-    return h.hexdigest()
 
 
 def stretch(sample):
@@ -373,13 +406,16 @@ def paint_codes(rgb, code, edge):
     each pixel blended at most once. A caller compositing several label
     images (06i's whole-scene picture) builds one code map and paints once."""
     for i, kind in enumerate(KINDS, start=1):
+        if kind in HIDDEN:
+            continue
         fill = FILL_COLOURS.get(kind)
         m = code == i
         if fill is not None and m.any():
             mix = (1 - FILL_ALPHA) * rgb[m].astype(float) + FILL_ALPHA * np.array(fill, float)
             rgb[m] = np.rint(mix).astype(np.uint8)
     for i, kind in enumerate(KINDS, start=1):
-        rgb[edge & (code == i)] = COLOURS[kind]
+        if kind not in HIDDEN:
+            rgb[edge & (code == i)] = COLOURS[kind]
 
 
 #: Rows of a shape mask evaluated at once (shape_mask_outline).
@@ -408,6 +444,45 @@ def shape_mask_outline(h, w, inside):
     return _edge(mask) & mask
 
 
+
+def tissue_edge(inside, x0, y0, h, w):
+    """The tissue edge over an h x w picture whose top-left pixel is CZI
+    (x0, y0), as a bool (h, w) array, or None when `inside` is None.
+
+    `inside(xs, ys)` answers, for CZI pixel coordinates (broadcasting arrays),
+    whether the point is on the tissue: it is the one thing that says where
+    the tissue is (05c.tissue_inside). The mask is made one pixel wider on
+    every side and its boundary taken on both sides (2 px), then cut back, so
+    a picture's own border is never drawn as an edge and a crop and the scene
+    picture draw the same pixels wherever they overlap."""
+    if inside is None:
+        return None
+    mask = np.zeros((h + 2, w + 2), bool)
+    xs = np.arange(x0 - 1, x0 + w + 1, dtype=float)[None, :]
+    for r0 in range(0, h + 2, MASK_BLOCK_ROWS):
+        r1 = min(r0 + MASK_BLOCK_ROWS, h + 2)
+        ys = np.arange(y0 - 1 + r0, y0 - 1 + r1, dtype=float)[:, None]
+        mask[r0:r1] = np.broadcast_to(np.asarray(inside(xs, ys), bool), (r1 - r0, w + 2))
+    return _edge(mask)[1:-1, 1:-1]
+
+
+def mask_inside(mask, rx, ry, k):
+    """`inside` for tissue_edge from a mask in the overview frame: CZI (x, y)
+    is looked up at the mask cell round((x - rx) / k), round((y - ry) / k),
+    the lookup 05c.overview_hit flags `off_tissue` by, so the edge drawn is
+    the edge nuclei were judged against. Off the mask is off the tissue."""
+    m = np.asarray(mask, bool)
+
+    def inside(xs, ys):
+        ix = np.rint((np.asarray(xs, float) - rx) / k).astype(np.int64)
+        iy = np.rint((np.asarray(ys, float) - ry) / k).astype(np.int64)
+        ix, iy = np.broadcast_arrays(ix, iy)
+        ok = (ix >= 0) & (ix < m.shape[1]) & (iy >= 0) & (iy < m.shape[0])
+        out = np.zeros(ix.shape, bool)
+        out[ok] = m[iy[ok], ix[ok]]
+        return out
+    return inside
+
 LEGEND_LABELS = {
     "positive": "positive",
     "censored": "censored (clipped)",
@@ -416,11 +491,68 @@ LEGEND_LABELS = {
     "artifact": "artifact",
     "off_tissue": "off tissue",
 }
+#: Lines in the legend after the nucleus kinds: (label, colour).
+LINE_LEGEND = (("ROI", SHAPE_COLOUR), ("tissue edge", TISSUE_COLOUR))
+_LINE_NAME = {"ROI": "roi", "tissue edge": "tissue"}
+
+
+def _rgb(text, name):
+    t = str(text).strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", t):
+        return tuple(int(t[i:i + 2], 16) for i in (1, 3, 5))
+    raise ValueError(f"cell_detection_renderings.style.{name}: {text!r} is not a colour; "
+                     f"use #rrggbb, or {HIDDEN_WORD!r} to hide it")
+
+
+def style_of(cfg):
+    """{name: "#rrggbb" or HIDDEN_WORD} for every STYLE_NAMES, from the
+    study's cell_detection_renderings.style (missing or empty: the default).
+    ValueError for a value that is neither."""
+    got = (((cfg or {}).get("cell_detection_renderings") or {}).get("style") or {})
+    out = {}
+    for name in STYLE_NAMES:
+        v = got.get(name)
+        v = DEFAULT_STYLE[name] if v in (None, "") else str(v).strip().lower()
+        if v != HIDDEN_WORD:
+            _rgb(v, name)
+        out[name] = v
+    return out
+
+
+def apply_style(cfg):
+    """Set this module's colours and HIDDEN from the study's style (style_of),
+    for every picture drawn after. 05c and 06i call it once at start, so their
+    crops agree. Returns the style, which both fingerprints hash."""
+    global SHAPE_COLOUR, TISSUE_COLOUR, LINE_LEGEND
+    style = style_of(cfg)
+    HIDDEN.clear()
+    HIDDEN.update(n for n, v in style.items() if v == HIDDEN_WORD)
+
+    def col(name):
+        return _rgb(style[name] if style[name] != HIDDEN_WORD else DEFAULT_STYLE[name], name)
+    for kind in KINDS:
+        COLOURS[kind] = col(kind)
+    FILL_COLOURS["positive"] = FILL_COLOURS["censored"] = col("positive")
+    SHAPE_COLOUR, TISSUE_COLOUR = col("roi"), col("tissue")
+    LINE_LEGEND = (("ROI", SHAPE_COLOUR), ("tissue edge", TISSUE_COLOUR))
+    return style
+
+
+def style_signature(style=None):
+    """The current style as text, for the fingerprints: a picture drawn in
+    other colours is out of date."""
+    if style is None:
+        style = {k: ("#%02x%02x%02x" % COLOURS[k]) if k not in HIDDEN else HIDDEN_WORD
+                 for k in KINDS}
+        style["roi"] = HIDDEN_WORD if "roi" in HIDDEN else "#%02x%02x%02x" % SHAPE_COLOUR
+        style["tissue"] = (HIDDEN_WORD if "tissue" in HIDDEN
+                           else "#%02x%02x%02x" % TISSUE_COLOUR)
+    return json.dumps(style, sort_keys=True)
 
 
 def overlay_dir(out_root, marker, animal):
     """Folder holding one animal's overlay pictures for one marker."""
-    return os.path.join(out_root, "detection_overlays", marker, animal)
+    return os.path.join(out_root, "cell_detection_renderings", marker, animal)
 
 
 def overlay_name(marker, uid, picture, roi_index=None, region=""):
@@ -479,11 +611,25 @@ def _wrap(font, text, width):
 BAR_STEPS = (500, 200, 100, 50, 20, 10)
 
 
-def bar_label(um):
-    return f"{um} \u00b5m"
+def bar_label(um, unit="\u00b5m"):
+    return f"{um} {unit}"
 
 
-def fit_bar(bar_um, um_px, room, label_width, gap=0):
+def micro_unit(font):
+    """"\u00b5m" when `font` has a glyph for the micro sign, else "um".
+    Pillow's bundled default font has none: it drew "50 \u25a1m", an empty
+    box, under every scale bar."""
+    import numpy as np_
+    try:
+        mu, missing = font.getmask("\u00b5"), font.getmask("\uffff")
+        same = (mu.size == missing.size
+                and np_.array_equal(np_.asarray(mu), np_.asarray(missing)))
+    except Exception:                       # noqa: BLE001 - a font that cannot say
+        same = True
+    return "um" if same else "\u00b5m"
+
+
+def fit_bar(bar_um, um_px, room, label_width, gap=0, unit="\u00b5m"):
     """(um, px) of the scale bar to draw in `room` px, or None for no bar.
 
     bar_um when it and its label (`label_width(text)` px, `gap` px after the
@@ -492,13 +638,14 @@ def fit_bar(bar_um, um_px, room, label_width, gap=0):
     its label says."""
     for um in [bar_um] + [s for s in BAR_STEPS if s < bar_um]:
         px = max(1, round(um / um_px))
-        if px + gap + label_width(bar_label(um)) <= room:
+        if px + gap + label_width(bar_label(um, unit)) <= room:
             return um, px
     return None
 
 
-def strip(width, lines, legend, um_px, bar_um):
+def strip(width, lines, legend, um_px, bar_um, tissue=False):
     """Black strip with white text: `lines`, then optionally the colour legend,
+    with the ROI line and, when `tissue`, the tissue edge,
     then a scale bar of bar_um micrometres - or, when that does not fit the
     width, the longest of BAR_STEPS that does, labelled with its own length;
     no bar when none fits (fit_bar). Returns uint8 RGB (h, width, 3).
@@ -520,13 +667,17 @@ def strip(width, lines, legend, um_px, bar_um):
     legend_rows = 0
     if legend:
         x, legend_rows = 0, 1
-        for kind in KINDS:
-            w = sw + pad // 2 + font.getlength(LEGEND_LABELS[kind]) + size
+        entries = [k for k in KINDS if k not in HIDDEN] + [
+            label for label, _ in LINE_LEGEND
+            if _LINE_NAME[label] not in HIDDEN and (tissue or label != "tissue edge")]
+        for kind in entries:
+            w = sw + pad // 2 + font.getlength(LEGEND_LABELS.get(kind, kind)) + size
             if x and x + w > room:
                 x, legend_rows = 0, legend_rows + 1
             items.append((x, legend_rows - 1, kind))
             x += int(w)
-    bar = fit_bar(bar_um, um_px, room, font.getlength, gap=size)
+    unit = micro_unit(font)
+    bar = fit_bar(bar_um, um_px, room, font.getlength, gap=size, unit=unit)
 
     height = pad * 2 + row_h * (len(text_rows) + legend_rows + (1 if bar else 0))
     img = Image.new("RGB", (width, height), (0, 0, 0))
@@ -538,10 +689,14 @@ def strip(width, lines, legend, um_px, bar_um):
     for x, r, kind in items:
         top = y + r * row_h + (row_h - sw) // 2
         x0 = pad + x
-        fill = FILL_COLOURS.get(kind)
-        d.rectangle([x0, top, x0 + sw - 1, top + sw - 1],
-                    fill=fill, outline=COLOURS[kind])
-        d.text((x0 + sw + pad // 2, y + r * row_h), LEGEND_LABELS[kind],
+        if kind in COLOURS:
+            d.rectangle([x0, top, x0 + sw - 1, top + sw - 1],
+                        fill=FILL_COLOURS.get(kind), outline=COLOURS[kind])
+        else:                               # a line: the ROI, the tissue edge
+            colour = dict(LINE_LEGEND)[kind]
+            mid = top + sw // 2
+            d.rectangle([x0, mid - 1, x0 + sw - 1, mid], fill=colour)
+        d.text((x0 + sw + pad // 2, y + r * row_h), LEGEND_LABELS.get(kind, kind),
                font=font, fill=(255, 255, 255))
     y += legend_rows * row_h
     if bar:
@@ -549,20 +704,29 @@ def strip(width, lines, legend, um_px, bar_um):
         bar_t = 4
         by = y + (row_h - bar_t) // 2
         d.rectangle([pad, by, pad + bar_px - 1, by + bar_t - 1], fill=(255, 255, 255))
-        d.text((pad + bar_px + size, y), bar_label(um), font=font, fill=(255, 255, 255))
+        d.text((pad + bar_px + size, y), bar_label(um, unit), font=font,
+               fill=(255, 255, 255))
     return np.asarray(img, np.uint8).copy()
 
 
-def crop_image(plane, labels, kinds, outline, lo, hi, lines, um_px, bar_um):
+def crop_image(plane, labels, kinds, outline, lo, hi, lines, um_px, bar_um,
+               tissue=None):
     """One crop as uint8 RGB: the marker in grey (lo..hi), the nuclei painted
     by kind, the shape `outline` in white, and the strip of `lines`, the
     legend and a bar_um bar stacked above - never over - the image. The image
     area is `plane`'s own shape: nothing resampled. 05c and 06i both draw
-    every crop through here."""
+    every crop through here. `tissue` is the tissue edge (tissue_edge) or
+    None: drawn first, so the nuclei and the ROI line lie on top of it."""
     rgb = np.repeat(grey(plane, lo, hi)[:, :, None], 3, axis=2)
+    if "tissue" in HIDDEN:
+        tissue = None
+    if tissue is not None:
+        rgb[tissue] = TISSUE_COLOUR
     paint(rgb, labels, kinds)
-    rgb[outline] = SHAPE_COLOUR
-    return np.vstack([strip(rgb.shape[1], lines, True, um_px, bar_um), rgb])
+    if "roi" not in HIDDEN:
+        rgb[outline] = SHAPE_COLOUR
+    return np.vstack([strip(rgb.shape[1], lines, True, um_px, bar_um,
+                            tissue=tissue is not None), rgb])
 
 
 def save_png(path, image):

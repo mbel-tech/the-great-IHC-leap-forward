@@ -1556,10 +1556,10 @@ outline that is on the tissue and off the artifact mask. 06a leaves a region tha
 segmented out of the dataset instead of reporting it as zero, and divides every count by the usable
 share of the area.
 
-As each section is finished, its detection overlay crops (one picture per region and background
+As each section is finished, its rendering of cell detection crops (one picture per region and background
 disc, see [06i](#stage-detection_overlays)) are drawn from the pixels just read, on a separate
 thread, so detection does not wait for them. A picture that cannot be written is reported and
-skipped; it never changes a count. **Do not draw detection overlays** (`--no-overlays`) turns
+skipped; it never changes a count. **Do not draw renderings of cell detection** (`--no-overlays`) turns
 this off.
 
 > **In the code** — `scripts/05c_detect_rois.py`
@@ -1689,7 +1689,7 @@ same nucleus.
 It does not look for nuclei again. It takes the outlines the detection step saved and re-reads only the
 marker under them, so every row matches a row of the nucleus table one for one, and the nucleus table
 itself is not changed. A section whose outlines were never saved (measured by an older version) is
-listed and skipped; drawing the detection overlays saves them once.
+listed and skipped; drawing the renderings of cell detection saves them once.
 
 The two texture measurements are made so that a uniform brightening or darkening of a whole section —
 the background differs by about a factor of two between animals — cannot change them. The variation
@@ -1871,9 +1871,9 @@ detection has died or been stopped. It is a long-running loop rather than
 a one-shot step, which is why the desktop application does not run it — it would hold the app's
 runner open for hours.
 
-## 06i  Detection overlays, for checking {#stage-detection_overlays}
+## 06i  Renderings of cell detection {#stage-detection_overlays}
 
-*`scripts/06i_detection_overlays.py` → `detection_overlays/index.csv`*
+*`scripts/06i_detection_overlays.py` → `cell_detection_renderings/index.csv`*
 
 The counts in the per-ROI dataset say how many nuclei each ROI holds and how many were called
 positive. They do not show which ones. This stage draws them: every nucleus 05c found, outlined
@@ -1889,6 +1889,7 @@ bright ones. Nothing downstream reads these pictures.
 | Yellow outline | In the box, but its centre is outside the ROI shape |
 | Orange outline | Artifact: not counted |
 | Blue outline | Off the tissue: not counted |
+| Green line (2 px) | The tissue edge: the mask `off_tissue` is judged by |
 
 The ROI shape is a thin white line. Brightness is a viewing stretch only, the same for every
 picture of a section so they compare. A section with too few background nuclei has no cut, so
@@ -1896,27 +1897,37 @@ nothing in it is called: every counted nucleus, censored ones included, is outli
 strip says "no cut: too few background nuclei". For a marker segmented on its own channel the
 fraction positive is withheld, as in the dataset, and the strip shows "n/a".
 
-Pictures go under `detection_overlays/<marker>/<animal>/`, one folder per animal:
+Pictures go under `cell_detection_renderings/<marker>/<animal>/`, one folder per animal:
 
 - `<marker>_<scene_uid>_scene.png`: the whole scene, every ROI drawn and numbered.
 - `<marker>_<scene_uid>_roi<NN>_<region>.png`: one crop per ROI.
 - `<marker>_<scene_uid>_bg<NN>.png`: one crop per background disc.
 
 Each has a black strip above the image with the counts, the colour key and a scale bar.
+Pictures drawn before the tissue edge was added are out of date: the next run redraws them.
+The folder was `detection_overlays/` until December 2026; a study drawn before then gets its
+pictures again in `cell_detection_renderings/` (outlines reused, no StarDist) and the old folder can
+be deleted.
+
+The colours above are the defaults. Each one, and whether it is drawn at all, is a study setting,
+`cell_detection_renderings.style.<positive|censored|negative|outside|artifact|off_tissue|roi|tissue>`:
+`#rrggbb`, or `off` to leave it out of the picture and its key (Set up > **Rendering colours**).
+Both 05c and this stage draw with them, and both fingerprints hash them, so a change redraws every
+picture on the next run. Nothing counted changes.
 
 The ROI and background-disc crops now appear during detection: 05c draws each section's crops as
 soon as that section is measured, from the pixels it has just read, while StarDist moves on to the
-next section, and lists them in `detection_overlays/index_05c.csv`. They are drawn by the same code
+next section, and lists them in `cell_detection_renderings/index_05c.csv`. They are drawn by the same code
 and the same rule for the cut as here, so they are the pictures this step would draw. A crop that
 cannot be written is noted in that list and on screen; it never stops detection or changes a
-count. **Do not draw detection overlays** (`--no-overlays`) on 05c skips them.
+count. **Do not draw renderings of cell detection** (`--no-overlays`) on 05c skips them.
 
-The **Draw detection overlays** button on Results then draws the whole-scene pictures, several at
+**Run** on this step (Results, under Check detection) then draws the whole-scene pictures, several at
 once (**Scene pictures drawn at once**, `--workers`; by default half the cores, at most 4, each
 started only when there is memory free for it), and fills any gaps. It keeps a crop 05c drew when
 nothing it was drawn from has changed and its counts and cut still equal the per-ROI dataset's, and
 redraws it otherwise, for example after a background disc was edited or 06a's cut moved.
-`detection_overlays/index.csv` lists every picture with the counts drawn. `failures.csv` lists
+`cell_detection_renderings/index.csv` lists every picture with the counts drawn. `failures.csv` lists
 sections that were not drawn and why: a picture that disagrees with 06a's counts is not drawn.
 The run ends with "N not drawn".
 
@@ -1935,6 +1946,20 @@ photo viewers refuse images this size.
 The desktop button draws every marker that has measured sections, in the study's order, and the
 run ends with one "N not drawn" line over all of them. To draw one marker, or chosen animals only, use the command line:
 `python scripts/06i_detection_overlays.py --marker AF488 --animal LS22 LS23`.
+
+### Using the pictures in a figure
+
+The pictures are good enough for publication. They are PNG, lossless, at native pixels: nothing
+resampled or smoothed. The ROI crops are usually the right size for a figure panel; crop a scene
+picture in Fiji. The strip carries a scale bar; cut it off and add your own from the `um_per_px`
+column of `index.csv`. Magenta and cyan stay distinct for most colour-blind readers. The tissue
+edge is the overview silhouette nuclei are flagged off tissue by, looked up the same way, so it
+steps with the mask's ~5 µm cells. For the figure legend: grey is the marker channel, stretched linearly for
+display from the 1st to the 99.8th percentile of the section's boxes (the same for all of that
+section's pictures); nuclei were segmented with StarDist (on DAPI, or on the marker's own channel
+for a marker set up that way); a nucleus is positive when its median marker signal is above the
+section's cut from the background discs, or when it has clipped pixels. For an unannotated
+version of the same scan, use the scene pictures (01l) from Prepare.
 
 ## Repairing older outputs
 

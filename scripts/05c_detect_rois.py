@@ -60,18 +60,18 @@ shapes - without these it would run StarDist over every box again to show
 what was counted here. A box that found nothing is saved all zero; one never
 segmented has no key. Nothing downstream counts from them.
 
-**The detection overlays' crops are drawn here, as each section is measured.**
+**The renderings of cell detection, per ROI, are drawn here, as each section is measured.**
 Once a section's rows, outlines and done-log line are on disk, its ROI and
 background-disc crops are drawn from the marker planes this stage already read
 (no second read of those pixels; only a box too small to segment is read, for
-the shared brightness stretch, and only after the section is logged done) into `detection_overlays/<marker>/<animal>/`,
+the shared brightness stretch, and only after the section is logged done) into `cell_detection_renderings/<marker>/<animal>/`,
 exactly as 06i_detection_overlays.py draws them: the same functions, the
 section's own cut by ls_overlay.section_cut (06a's rule), the same counts and
 words. Encoding and writing run on one background thread, so StarDist goes on
 with the next section; at most CROP_QUEUE section waits for it, and the run
 waits for the last before it ends - except on Ctrl+C, which drops what is not
 yet drawn (the section being drawn stops after its current crop). What was drawn is listed in
-`detection_overlays/index_05c.csv` - this stage's own list, never 06i's
+`cell_detection_renderings/index_05c.csv` - this stage's own list, never 06i's
 index.csv - each row stamped with a fingerprint of what the crop was drawn
 from; 06i keeps a crop as it is when that fingerprint and its counts and cut
 still match 06a's tables, and redraws it otherwise. A crop that cannot be
@@ -103,7 +103,7 @@ Run:  python 05c_detect_rois.py
       python 05c_detect_rois.py --qc            # also write overlay crops to
                                                 # qc/roi_detections/ - green =
                                                 # counted, red = outside the disc
-      python 05c_detect_rois.py --no-overlays   # no crops in detection_overlays/
+      python 05c_detect_rois.py --no-overlays   # no crops in cell_detection_renderings/
       Every run also writes the outlines above, one .npz per section it
       measures, to detection_outlines/<marker>/; --force replaces only the
       sections it redoes.
@@ -146,13 +146,13 @@ import ls_coloc as CO  # noqa: E402
 import ls_jsonio  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
-# The study's overlay colours, for the crops drawn as sections are measured.
+# The study's rendering colours, for the crops drawn as sections are measured.
 # ls_config has checked them; a picture never stops detection, so a value it
 # let through that ls_overlay cannot read draws in the default colours.
 try:
     LO.apply_style(CONFIG)
 except ValueError as _exc:
-    print(f"!! overlay colours: {_exc} - drawing in the default colours")
+    print(f"!! rendering colours: {_exc} - drawing in the default colours")
 import ls_steps as ST  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
@@ -1020,7 +1020,7 @@ def forget_outlines(marker, uids):
 # 06a's tables, and redraws it otherwise.
 
 #: The overlay pictures' folder, shared with 06i.
-OVERLAY_DIR = os.path.join(OUT_ROOT, "detection_overlays")
+OVERLAY_DIR = os.path.join(OUT_ROOT, "cell_detection_renderings")
 
 
 def crop_cut(rows, marker):
@@ -2283,7 +2283,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="redo finished sections")
     ap.add_argument("--no-overlays", action="store_true",
                     help="do not draw the ROI and background-disc crops into "
-                         "detection_overlays/ as sections are measured "
+                         "cell_detection_renderings/ as sections are measured "
                          "(06i can draw them later)")
     ap.add_argument("--backfill-status", action="store_true",
                     help="measure nothing: add the usable area of each ROI "

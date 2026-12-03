@@ -7,7 +7,7 @@ meant to, whether the positives are the bright ones. This draws that, over the
 marker channel in grey, so the counts can be looked at.
 
 For each section 05c measured (the marker's done log, or rows in
-roi_nuclei.csv) it writes, under `<out_root>/detection_overlays/<marker>/<animal>/`:
+roi_nuclei.csv) it writes, under `<out_root>/cell_detection_renderings/<marker>/<animal>/`:
 
   <marker>_<scene_uid>_scene.png              the whole scene
   <marker>_<scene_uid>_roi<NN>_<region>.png   one crop per ROI
@@ -58,11 +58,11 @@ roi_nuclei.csv one to one: the labels whose centroid maps inside the shape must
 be exactly the rows' nucleus_ids, each centroid within 0.5 px of the row's. The
 counts drawn must then equal 06a's n_nuclei / n_positive / n_censored for that
 ROI. A section that fails either is not drawn - its old pictures are removed -
-and gets one row in `detection_overlays/failures.csv` with the reason, and the
+and gets one row in `cell_detection_renderings/failures.csv` with the reason, and the
 run ends with "<N> not drawn: see <failures.csv>".
 
-`detection_overlays/index.csv` has one row per picture (keyed by its path
-under detection_overlays/) with the counts drawn and a fingerprint of what
+`cell_detection_renderings/index.csv` has one row per picture (keyed by its path
+under cell_detection_renderings/) with the counts drawn and a fingerprint of what
 its pictures are drawn from: the section's own roi_nuclei.csv rows, its exact
 cut, its box rows, its geometry row, the outline file, its fish and slide,
 and of roi_measurements.csv only the section's columns the pictures show
@@ -82,7 +82,7 @@ Crops 05c drew
 --------------
 
 05c draws each section's crops as it measures it (05c's CropDrawer, the same
-functions as here) and lists them in `detection_overlays/index_05c.csv`, which
+functions as here) and lists them in `cell_detection_renderings/index_05c.csv`, which
 this stage reads and never writes. A crop listed there is kept as it is - not
 redrawn, not re-segmented - and entered in index.csv when its data fingerprint
 (ls_overlay.data_fingerprint: the section's rows, the exact cut in
@@ -138,7 +138,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
-LO.apply_style(CONFIG)      # the study's colours (detection_overlays.style)
+LO.apply_style(CONFIG)      # the study's colours (cell_detection_renderings.style)
 import czi_read as CR  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage

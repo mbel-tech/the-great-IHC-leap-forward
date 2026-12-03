@@ -421,74 +421,74 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "drawn on the next run without reading the scans again.",
         consumers=["01l"]),
 
-    # ---- Detection overlay pictures (ls_overlay.apply_style) ---------------
-    Key("detection_overlays.style.positive", "overlay_colour",
+    # ---- Renderings of cell detection (ls_overlay.apply_style) ---------------
+    Key("cell_detection_renderings.style.positive", "overlay_colour",
         "Fill and outline of a counted nucleus whose median marker signal is above its section's positivity cut.",
         default="#ff00ff", label="Positive nuclei",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.censored", "overlay_colour",
+    Key("cell_detection_renderings.style.censored", "overlay_colour",
         "Outline of a positive nucleus that has clipped (saturated) marker pixels; its fill is the positive colour.",
         default="#ffffff", label="Positive with clipped pixels",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.negative", "overlay_colour",
+    Key("cell_detection_renderings.style.negative", "overlay_colour",
         "Outline of a counted nucleus whose median marker signal is at or below the cut.",
         default="#00ffff", label="Negative nuclei",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.outside", "overlay_colour",
+    Key("cell_detection_renderings.style.outside", "overlay_colour",
         "Outline of a nucleus in the picture whose centre is outside the ROI.",
         default="#ffff00", label="Nuclei outside the ROI",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.artifact", "overlay_colour",
+    Key("cell_detection_renderings.style.artifact", "overlay_colour",
         "Outline of a nucleus on an artifact, not counted.",
         default="#ff8000", label="Nuclei on an artifact",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.off_tissue", "overlay_colour",
+    Key("cell_detection_renderings.style.off_tissue", "overlay_colour",
         "Outline of a nucleus off the tissue, not counted.",
         default="#4080ff", label="Nuclei off the tissue",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.roi", "overlay_colour",
+    Key("cell_detection_renderings.style.roi", "overlay_colour",
         "The line around each ROI and background disc.",
         default="#ffffff", label="ROI line",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    Key("detection_overlays.style.tissue", "overlay_colour",
+    Key("cell_detection_renderings.style.tissue", "overlay_colour",
         "The line along the edge of the tissue.",
         default="#00ff00", label="Tissue edge",
-        note="Detection overlay pictures only. A colour as #rrggbb, or off to "
+        note="Renderings of cell detection only. A colour as #rrggbb, or off to "
              "leave it out of the pictures and their colour key. Nothing counted "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",

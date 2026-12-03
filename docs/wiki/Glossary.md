@@ -15,7 +15,7 @@
 | Counterstain (DAPI) | Stains every nucleus. Nuclei are usually found on it; it is not itself measured. |
 | Curator | An interactive page where you make decisions. It saves as you go and hands decisions on with Export. |
 | CZI | Zeiss's slide file: one slide, several sections, every channel and tile |
-| Detection overlay | A picture with every nucleus the detector found drawn over the marker, coloured by whether it counted as positive; one per region (drawn by 05c) and one per whole scene (06i) |
+| Rendering of cell detection | A picture with every nucleus the detector found drawn over the marker, coloured by whether it counted as positive; one per region (drawn by 05c) and one per whole scene (06i) |
 | Exclusion | A decision that a section should not be used. It is a flag, not a deletion. |
 | False-positive rate | The share of background-disc nuclei above the positivity cut. On a negative reagent control, the share of its nuclei the rule calls positive. |
 | Favourite | A section you want in the quantified subset or the Shotgun deck |

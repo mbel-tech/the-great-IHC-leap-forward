@@ -45,7 +45,7 @@ TISSUE_COLOUR = (0, 255, 0)
 #: out of date at once (both fingerprints hash it). 2: the tissue edge.
 DRAW_VERSION = 2
 
-#: What a study can recolour or hide (detection_overlays.style.<name> in
+#: What a study can recolour or hide (cell_detection_renderings.style.<name> in
 #: config), with the colour each has when it says nothing. The six nucleus
 #: kinds, then the ROI line and the tissue edge. A positive nucleus is filled
 #: and outlined in the positive colour; a censored one is filled in the
@@ -265,7 +265,7 @@ def classify(ids, rows, cut):
 
 # ---- the overlay index, and the words on a crop -------------------------------
 
-#: Columns of detection_overlays/index.csv (06i's): one row per picture.
+#: Columns of cell_detection_renderings/index.csv (06i's): one row per picture.
 INDEX_KEYS = ["path", "marker", "animal", "slide", "scene_uid", "picture",
               "roi_index", "region", "n_counted", "n_positive", "pct_positive",
               "cut", "n_outside", "n_artifact", "n_off_tissue", "n_censored",
@@ -500,15 +500,15 @@ def _rgb(text, name):
     t = str(text).strip()
     if re.fullmatch(r"#[0-9a-fA-F]{6}", t):
         return tuple(int(t[i:i + 2], 16) for i in (1, 3, 5))
-    raise ValueError(f"detection_overlays.style.{name}: {text!r} is not a colour; "
+    raise ValueError(f"cell_detection_renderings.style.{name}: {text!r} is not a colour; "
                      f"use #rrggbb, or {HIDDEN_WORD!r} to hide it")
 
 
 def style_of(cfg):
     """{name: "#rrggbb" or HIDDEN_WORD} for every STYLE_NAMES, from the
-    study's detection_overlays.style (missing or empty: the default).
+    study's cell_detection_renderings.style (missing or empty: the default).
     ValueError for a value that is neither."""
-    got = (((cfg or {}).get("detection_overlays") or {}).get("style") or {})
+    got = (((cfg or {}).get("cell_detection_renderings") or {}).get("style") or {})
     out = {}
     for name in STYLE_NAMES:
         v = got.get(name)
@@ -552,7 +552,7 @@ def style_signature(style=None):
 
 def overlay_dir(out_root, marker, animal):
     """Folder holding one animal's overlay pictures for one marker."""
-    return os.path.join(out_root, "detection_overlays", marker, animal)
+    return os.path.join(out_root, "cell_detection_renderings", marker, animal)
 
 
 def overlay_name(marker, uid, picture, roi_index=None, region=""):

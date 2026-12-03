@@ -165,8 +165,14 @@ def otsu(values):
     return float(centres[int(np.argmax(var))])
 
 
-def tissue_mask(v, light_background):
+def tissue_mask(v, light_background, scale=1.0):
     """Binary tissue mask.
+
+    `scale` is how many pixels of `v` make one pixel of the WORK_SIZE grid the
+    rule was tuned on. The morphology and the minimum size grow with it, so the
+    rule means the same thing in micrometres on a finer picture (04r traces
+    outlines on the curation render, several times finer than WORK_SIZE).
+    `scale=1.0` is exactly the rule as it always was.
 
     Two polarities, two thresholds. Using one rule for both is what produced
     rim-only plates and speckle-only sections in the first attempt.
@@ -184,9 +190,11 @@ def tissue_mask(v, light_background):
             return None
         mask = v > cut
 
-    mask = ndimage.binary_closing(mask, np.ones((7, 7)))
+    close_k = 7 if scale == 1.0 else max(3, int(round(7 * scale)) | 1)
+    open_k = 3 if scale == 1.0 else max(1, int(round(3 * scale)) | 1)
+    mask = ndimage.binary_closing(mask, np.ones((close_k, close_k)))
     mask = ndimage.binary_fill_holes(mask)
-    mask = ndimage.binary_opening(mask, np.ones((3, 3)))
+    mask = ndimage.binary_opening(mask, np.ones((open_k, open_k)))
 
     labels, n = ndimage.label(mask)
     if n == 0:
@@ -194,7 +202,7 @@ def tissue_mask(v, light_background):
     sizes = np.array(ndimage.sum(mask, labels, range(1, n + 1)))
     keep = np.where(sizes >= MIN_COMPONENT_FRACTION * sizes.max())[0] + 1
     mask = np.isin(labels, keep)
-    return mask if mask.sum() >= 200 else None
+    return mask if mask.sum() >= 200 * scale * scale else None
 
 
 def _dark_cut(v):

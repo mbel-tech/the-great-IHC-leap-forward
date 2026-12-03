@@ -707,6 +707,19 @@ class UnblindDialog(QDialog):
         return self.field.value()
 
 
+def show_applied(button, done, idle="Apply", done_text="Applied", why=None):
+    """A commit button that says whether there is anything left to commit.
+
+    `done` True greys it out with the past-tense label (nothing to apply), so a
+    second press cannot look like it did something; False brings back the
+    plain label and lets it be pressed. The theme greys out any disabled
+    button, a primary one included. `why` is the tooltip while it is done.
+    """
+    button.setText(done_text if done else idle)
+    button.setEnabled(not done)
+    button.setToolTip((why or "Nothing to apply: change something first.") if done else "")
+
+
 def bold_font(widget, delta=0):
     f = QFont(widget.font())
     f.setBold(True)

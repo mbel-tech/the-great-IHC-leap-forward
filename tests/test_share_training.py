@@ -27,6 +27,8 @@ def lay_out(study, n=2, size=1000):
             json.dump({"uid": "A_s%d" % i}, fh)
         with open(os.path.join(d, "image.png"), "wb") as fh:
             fh.write(os.urandom(size))
+        with open(os.path.join(d, ".DS_Store"), "wb") as fh:      # a Mac's Finder
+            fh.write(b"junk")
         rows.append([ex, 1, "A_s%d" % i, "checked", "plate_1", "t"])
     with open(os.path.join(root, "index.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
@@ -73,6 +75,7 @@ def test_sends_once_and_records():
         start = req.data.index(b"PK\x03\x04")
         names = zipfile.ZipFile(io.BytesIO(req.data[start:])).namelist()
         assert "examples/tok_A_s0/v1/example.json" in names
+        assert not [n for n in names if n.endswith(".DS_Store")]
         assert [r["pr"] for r in shared(study)] == ["https://hf.example/pr/1"] * 2
         assert T.pending(study.out_root) == []
         op2 = Opener()

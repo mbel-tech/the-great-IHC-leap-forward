@@ -34,10 +34,10 @@ import zipfile
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
-from ls_config import CONFIG  # noqa: E402
+from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 # What is pending and why sharing cannot happen: one copy, read by the app too.
 from ls_training import (SWITCHED_OFF, settings, why_not, pending,  # noqa: E402,F401
-                         size_of)
+                         size_of, files_of)
 
 OUT_ROOT = CONFIG["out_root"]
 TRAINING = os.path.join(OUT_ROOT, "training")
@@ -57,7 +57,7 @@ def _zip(group):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for ex, v, folder in group:
-            for name in sorted(os.listdir(folder)):
+            for name in files_of(folder):
                 zf.write(os.path.join(folder, name), "examples/%s/v%d/%s" % (ex, v, name))
     return buf.getvalue()
 
@@ -67,7 +67,7 @@ def pack(items, limit_bytes=LIMIT_BYTES):
     under `limit_bytes` where one version alone allows it."""
     out, group, size = [], [], 0
     for it in items:
-        n = sum(os.path.getsize(os.path.join(it[2], f)) for f in os.listdir(it[2]))
+        n = sum(os.path.getsize(os.path.join(it[2], f)) for f in files_of(it[2]))
         if group and size + n > limit_bytes:
             out.append((_zip(group), [(e, v) for e, v, _f in group]))
             group, size = [], 0
@@ -144,9 +144,10 @@ def main(argv=None, opener=urllib.request.urlopen, cfg=CONFIG, out_root=OUT_ROOT
             print("Upload %d of %d failed: %s" % (i, len(batches), e))
             print("%d of %d version(s) sent; the rest go next time." % (done, len(items)))
             return 1
-        record(out_root, which, reply.get("pr", ""))
+        record(out_root, which, reply.get("pr") or "already in the dataset")
         done += len(which)
-        print("Sent %d version(s): %s" % (len(which), reply.get("pr", "(no link returned)")))
+        print("Sent %d version(s): %s" % (len(which), reply.get("pr")
+                                         or "all already in the dataset, nothing added"))
     print("All %d version(s) sent. The dataset's owner reviews them before they are added." % done)
     return 0
 

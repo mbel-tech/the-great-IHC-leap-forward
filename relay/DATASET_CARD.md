@@ -36,7 +36,7 @@ When the atlas plates matter to your use, cite the atlas they come from:
 
 - Atlantic salmon brain atlas: Marco A. Vindas (cite as he asks).
 - Zebrafish: Wullimann, M. F., Rupp, B. & Reichert, H. (1996).
-  *Neuroanatomy of the Zebrafish Brain: A Topological Atlas*. Birkhäuser,
-  Basel. https://doi.org/10.1007/978-3-0348-8979-7
+  *Neuroanatomy of the Zebrafish Brain: A Topological Atlas*. Birkhäuser
+  Verlag, Basel.
 
 and the software that produced the examples, The Great IHC Leap Forward.

@@ -70,8 +70,10 @@ def test_refusals():
     assert "folder path" in refused(bundle(leak2))
     fake = dict(GOOD, **{"mask.png": b"GIF89a"})
     assert "not a PNG" in refused(bundle(fake))
-    assert "already in the dataset" in refused(
-        bundle(), existing={"examples/tok_A_s1/v1/mask.png"})
+    got = C.check(bundle(), CODES, "lab-7", {"examples/tok_A_s1/v1/mask.png"}, 200 * MB)
+    assert "examples/tok_A_s1/v1/mask.png" not in [p for p, _ in got] and len(got) == 4
+    every = {"examples/tok_A_s1/v1/" + n for n in GOOD}
+    assert C.check(bundle(), CODES, "lab-7", every, 200 * MB) == []
 
 
 def test_zip_bomb_refused():

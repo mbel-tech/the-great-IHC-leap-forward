@@ -66,6 +66,10 @@ async def contribute(code: str = Form(...), bundle: UploadFile = File(...)):
         raise HTTPException(status, str(e))
     if not LIMIT.allow(code):
         raise HTTPException(429, "too many uploads with this code in the last hour; try later")
+    if not files:
+        # Everything in it is in the dataset already: nothing to add, and the
+        # app may record it as shared.
+        return {"pr": None, "files": 0}
     from huggingface_hub import CommitOperationAdd
     examples = sorted({p.split("/")[1] for p, _d in files})
     token = examples[0].split("_", 1)[0] if examples else "?"

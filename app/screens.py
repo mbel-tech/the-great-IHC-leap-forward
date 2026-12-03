@@ -627,6 +627,9 @@ class CurateScreen(QWidget):
             return
         self._waiting = True
         self._outlines_due = True
+        # A page built before the outlines writes no tissue_outlines file; the
+        # flag must not wait for a later plain Export.
+        QTimer.singleShot(120000, lambda: setattr(self, "_outlines_due", False))
         self.curator.done_btn.setEnabled(False)
         self.decision.setText("Exporting your decisions...")
         self.curator.run_export(self._export_started)
@@ -663,6 +666,8 @@ class CurateScreen(QWidget):
 
     def _stop_waiting(self, words):
         self._waiting = False
+        if words:
+            self._outlines_due = False      # the export failed: a later plain Export runs nothing
         self._timeout.stop()
         self.curator.done_btn.setEnabled(True)
         self._update_actions()

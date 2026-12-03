@@ -996,8 +996,8 @@ function resolvePlate(rec, plates){
 // WHAT COUNTS AS WORK. `st()` creates a record the moment a section is looked
 // at, and the slider writes into it - so "the store has records" never meant
 // "the operator decided something". These two predicates are the only rule:
-// hasRoiWork is what exportCsv reports; hasDecision adds the two things kept
-// but exported elsewhere (a tilt, a Review-mode verdict).
+// hasRoiWork is what exportCsv reports; hasDecision adds the things kept
+// but exported elsewhere (a tilt, a Review-mode verdict, a tissue outline).
 // A drawn region is work, and this is not only about the export: `decided()`
 // filters the store on every load, so a section curated ENTIRELY with polygons
 // and no landmarks would have been thrown away as an empty record the next time
@@ -1018,7 +1018,7 @@ const hasPlateWork = r => !!r && !!(r.assigned
                                     || (r.polys && r.polys.length));
 const hasRoiWork  = r => hasPlateWork(r) || !!(r && (r.fav || r.hard || r.excl || r.noroi
                                    || (r.pairs && r.pairs.length)));
-const hasDecision = r => hasRoiWork(r) || !!(r && (r.rot || r.rev));
+const hasDecision = r => hasRoiWork(r) || !!(r && (r.rot || r.rev || r.outline));
 const decided = obj => Object.fromEntries(
   Object.entries(obj || {}).filter(([, v]) => hasDecision(v)));
 // Whatever this browser already holds wins - but only what it holds that is a
@@ -2126,7 +2126,7 @@ const effRot = () => (rotMode && draftRot!==null) ? draftRot : (st(active).rot||
 function toggleRotMode(){
   if(!active) return;
   rotMode = !rotMode;
-  if(rotMode) outlineMode = false;
+  if(rotMode) outlineQuit();
   draftRot = null;            // nothing is ever left uncommitted; this is belt and braces
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -2687,7 +2687,7 @@ function toggleBgMode(){
   if(!active) return;
   bgMode = !bgMode;
   if(bgMode) rotMode = false;          // two modes owning the mouse is one too many
-  if(bgMode) outlineMode = false;
+  if(bgMode) outlineQuit();
   el("cSec").classList.toggle("bgmode", bgMode);
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -3098,15 +3098,15 @@ function outlineNearest(ix, iy, onlyRi){
 }
 
 function outlineGrab(ix, iy){
+  // Nothing changes until the mouse moves: a click on a corner that is not
+  // dragged leaves a checked outline checked (outlineDragTo makes the change).
   const o = outlineOf(active), tol = closeR();
   if(!o) return false;
   for(let ri = 0; ri < o.rings.length; ri++){
     const v = o.rings[ri];
     for(let i = 0; i < v.length; i += 2)
       if(Math.hypot(v[i] - ix, v[i+1] - iy) <= tol){
-        undoMark(active, "move outline corner");
-        const own = outlineOwn();
-        oDrag = {ri, vi: i, was: own.rings[ri].slice()};
+        oDrag = {ri, vi: i, pending: "move"};
         return true;
       }
   }
@@ -3115,12 +3115,7 @@ function outlineGrab(ix, iy){
     for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
       const mx = (v[i] + v[j]) / 2, my = (v[i+1] + v[j+1]) / 2;
       if(Math.hypot(mx - ix, my - iy) <= tol){
-        undoMark(active, "add outline corner");
-        const own = outlineOwn(), was = own.rings[ri].slice();
-        own.rings[ri].splice(i, 0, mx, my);
-        outlineEdited(own);
-        oDrag = {ri, vi: i, was};
-        save(); drawSec(); status();
+        oDrag = {ri, vi: i, pending: "insert", mx, my};
         return true;
       }
     }
@@ -3130,6 +3125,13 @@ function outlineGrab(ix, iy){
 
 function outlineDragTo(ix, iy){
   if(!oDrag || !active) return;
+  if(oDrag.pending){
+    undoMark(active, oDrag.pending === "insert" ? "add outline corner" : "move outline corner");
+    const own = outlineOwn();
+    oDrag.was = own.rings[oDrag.ri].slice();
+    if(oDrag.pending === "insert") own.rings[oDrag.ri].splice(oDrag.vi, 0, oDrag.mx, oDrag.my);
+    oDrag.pending = null;
+  }
   const r = outlineOwn().rings[oDrag.ri];
   r[oDrag.vi] = ix; r[oDrag.vi + 1] = iy;
   drawSec();
@@ -3137,6 +3139,7 @@ function outlineDragTo(ix, iy){
 
 function outlineDragEnd(){
   if(!oDrag) return;
+  if(oDrag.pending){ oDrag = null; return; }       // a click, not a drag: nothing changed
   const o = outlineOwn(), r = o.rings[oDrag.ri];
   if(ringCrosses(r)){
     o.rings[oDrag.ri] = oDrag.was;
@@ -3145,6 +3148,13 @@ function outlineDragEnd(){
   } else { polyRefuse(""); outlineEdited(o); }
   oDrag = null;
   save(); drawSec(); status(); paintCell(active);
+}
+
+/** Outline mode off because another mode took the mouse: nothing half-drawn stays behind. */
+function outlineQuit(){
+  outlineMode = false;
+  oDrag = oStretch = oNew = null; oSwap = false;
+  el("cSec").classList.remove("outlinemode");
 }
 
 /** Remove the outline corner under the cursor. Never below three. */
@@ -4725,10 +4735,14 @@ function exportCsv(){
   // accepted or edited (the automatic ones are on disk already, from 04r).
   // Each outline carries its own frame, so it is divided by that, onto the
   // same canonical grid as sec_poly.
+  // Under multiplex DATA lists a section once per marker; its outline is one
+  // piece of tissue, so it is written once.
   const to=[["study","scene_uid","ring","status","edited","src","poly"]];
+  const toSeen = new Set();
   for(const d of DATA){
     const o = S[d.uid] && S[d.uid].outline;
-    if(!o) continue;
+    if(!o || toSeen.has(d.uid)) continue;
+    toSeen.add(d.uid);
     const Ko = (o.frame || frameOf(d.uid)) / SEC_GRID;
     o.rings.forEach((v, ri) => {
       const vs = [];

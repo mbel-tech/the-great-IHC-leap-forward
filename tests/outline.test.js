@@ -13,6 +13,7 @@ const X = load(`{st, S, rows, select, drawSec, exportCsv, D_BY,
   outlineStretchStart, outlineStretchAdd, outlineStretchFinish, outlineStretchSwap,
   outlineDeletePiece, outlineNewPiece, outlineNewAdd, outlineNewCommit,
   spliceStretch, polyArea, ringCrosses, undoLast, cellClass, AUTO_OUTLINE,
+  recJson, toggleBgMode, toggleRotMode, DATA, get oNew(){return oNew}, get oDrag(){return oDrag},
   get outlineMode(){return outlineMode}, get oStretch(){return oStretch},
   get secImg(){return secImg},
   set active(v){active=v}, get active(){return active}}`);
@@ -47,6 +48,12 @@ chk("the corner moved", X.S[A].outline.rings[0].slice(0, 2), [80, 90]);
 chk("...and the outline is edited, not yet accepted", [X.S[A].outline.edited, X.S[A].outline.status], [true, "auto"]);
 X.outlineAccept();
 chk("accepted after an edit: corrected", X.S[A].outline.status, "corrected");
+chk("an outline alone is saved (it is a decision)", typeof X.recJson(X.S[A]), "string");
+// A click on a corner that does not move it changes nothing.
+const before2 = JSON.stringify(X.S[A].outline);
+X.outlineGrab(400, 100);
+X.outlineDragEnd();
+chk("a click on a corner leaves the outline as it was", JSON.stringify(X.S[A].outline), before2);
 
 note("\n(3) a drag that crosses the outline is put back\n");
 const was = X.S[A].outline.rings[0].slice();
@@ -102,6 +109,15 @@ chk("Shift+Delete removes the piece under the cursor", X.S[A].outline.rings.leng
 X.undoLast();
 chk("...and undo brings it back", X.S[A].outline.rings.length, 2);
 
+note("\n(6b) another mode leaves nothing half-drawn\n");
+if(!X.outlineMode) key("t");
+X.outlineNewPiece();
+chk("a new piece is open", Array.isArray(X.oNew), true);
+X.toggleBgMode();
+chk("Background mode closes Outline mode", X.outlineMode, false);
+chk("...and drops the open piece", X.oNew, null);
+X.toggleBgMode();
+
 note("\n(7) the outline follows the picture's frame\n");
 env.imgSize = () => 256;
 X.select(A, true); X.drawSec();
@@ -127,5 +143,14 @@ const row = lines.find(l => l.includes(A)) || "";
 chk("...one row for the section's ring", lines.filter(l => l.includes(A)).length, 1);
 chk("...corrected and edited", /,corrected,1,auto,/.test(row), true);
 chk("...on the canonical grid (768 px 90 -> 30.00)", /"?30(\.0+)? 33\.33/.test(row), true);
+
+note("\n(10) a section listed once per marker is exported once\n");
+const twice = X.DATA.find(d => d.uid === A);
+X.DATA.push(Object.assign({}, twice));
+blobs.length = 0;
+X.exportCsv();
+const csv2 = blobs.find(b => b.startsWith("study,scene_uid,ring")) || "";
+chk("...one row, not two", csv2.trim().split("\n").filter(l => l.includes(A)).length, 1);
+X.DATA.pop();
 
 done();

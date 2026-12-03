@@ -34,11 +34,19 @@ the token is not in the app.
    who may use the data. Leave Community > Pull requests switched on.
 3. **A token.** Settings > Access Tokens > Create new token > Fine-grained.
    Give it **write** access to that one dataset repository and nothing else.
-4. **The Space.** In the organisation: New > Space, SDK **Docker**,
-   visibility **Public** (the code is this folder and harmless; the secrets
-   stay hidden). Upload the files of this folder: `README.md`, `Dockerfile`,
-   `requirements.txt`, `app.py`, `contrib.py`.
-5. **Secrets and variables** (Space > Settings > Variables and secrets):
+4. **Where the relay runs.** Either one works; the code is the same.
+   - **Render (free).** At render.com sign in with GitHub, New > Web
+     Service, pick this repository, **Root Directory** `relay`, Runtime
+     **Docker**, plan **Free**. The free plan sleeps after 15 minutes idle,
+     so the first upload after a pause waits about a minute while it wakes;
+     the app waits up to 5 minutes.
+   - **Hugging Face Docker Space** (needs a paid Hugging Face plan since
+     2026). In the organisation: New > Space, SDK **Docker**, visibility
+     **Public** (the code is this folder and harmless; the secrets stay
+     hidden). Upload the files of this folder: `README.md`, `Dockerfile`,
+     `requirements.txt`, `app.py`, `contrib.py`.
+5. **Secrets and variables** (Render: the service's Environment page, all as
+   environment variables; Space: Settings > Variables and secrets):
    - secret `HF_TOKEN`: the token from step 3
    - secret `CONTRIBUTOR_CODES`: one or more codes, comma-separated, for
      example `nmbu-fish-7,partner-lab-2`. Hand one code to each lab; to stop
@@ -46,10 +54,11 @@ the token is not in the app.
    - variable `DATASET`: `<organisation>/<dataset name>`
    - optional variables `MAX_MB` (default 200) and `PER_HOUR` (uploads per
      code per hour, default 20)
-6. **Check it.** Open the Space's address (`https://<org>-<space>.hf.space/`):
+6. **Check it.** Open the relay's address (Render:
+   `https://<service>.onrender.com/`; Space: `https://<org>-<space>.hf.space/`):
    it answers `{"relay": "ok", ...}`.
 7. **The app.** In every contributing study: Set up > Training data, switch
-   on Save training examples, put the Space's address in Dataset upload
+   on Save training examples, put the relay's address in Dataset upload
    address and the lab's code in Contributor code.
 
 ## Reviewing contributions

@@ -155,7 +155,7 @@
     "fp_min_nuclei": 50
   },
   "reagent_controls": {
-    "_declared_note": "Records the operator's answer and nothing else; behaviour depends on the confirmed entries. A negative reagent control is a slide or section stained without the primary antibody, with an isotype IgG, pre-adsorbed, or unstained: whatever shows on it cannot be the marker. It is not the background disc that sets the positivity cut, not negative tissue, and not the Control group. It says how a section was stained, not which animal or treatment it is, so it is not blinding information. 05b and 05c read it only to print a warning, which changes no output.",
+    "_declared_note": "Records the operator's answer and nothing else; behaviour depends on the confirmed entries. A negative reagent control is a slide or section stained without the primary antibody, with an isotype IgG, pre-adsorbed, or unstained: whatever shows in that marker's channel is not expected to be specific staining. It is not the background disc that sets the positivity cut, not negative tissue, and not the Control group. It says how a section was stained, not which animal or treatment it is, so it is not blinding information. 05b and 05c read it only to print a warning, which changes no output.",
     "declared": "no"
   }
 }

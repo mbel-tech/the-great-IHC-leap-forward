@@ -90,13 +90,15 @@ WHAT = ("A negative reagent control is a section put through the same staining r
         "stained without the primary antibody (secondary only), without the secondary "
         "(primary only), with an isotype / "
         "non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or "
-        "with no antibodies at all (unstained). Any signal on it cannot be your marker.")
+        "with no antibodies at all (unstained). Signal in that marker's channel is not "
+        "expected to be specific staining.")
 
 #: What the app does with a confirmed one, and what it is not.
 USE = ("The app keeps confirmed ones out of every group result, measures them on their own "
-       "sheet, and uses the secondary-only ones to check how many nuclei the positivity cut "
+       "sheet, uses the secondary-only ones to check how many nuclei the positivity cut "
        "wrongly calls positive, and the primary-only and unstained ones as the "
-       "autofluorescence baseline. They do not set the cut: the background discs do. They are "
+       "autofluorescence baseline. The cut itself comes from the background discs: the "
+       "controls can suggest a multiplier for it, never set it by themselves. They are "
        "not negative tissue (tissue without the marker, stained normally) and not your "
        "Control treatment group.")
 

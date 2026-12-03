@@ -372,7 +372,7 @@ try:
     chk("ends at once, failed", (time.time() - t0 < 10, res.ok), (True, False))
     chk("no pauses", res.pauses, [])
     chk("says it was stopped", "stopped" in (res.error or ""))
-    chk("...with the raw status", "status" in (res.error or ""))
+    chk("...with how its process ended", "ended with" in (res.error or ""))
 
     print("--- the next run is not stopped by the last one's stop ---")
     reset()

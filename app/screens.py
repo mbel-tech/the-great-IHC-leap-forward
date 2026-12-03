@@ -518,6 +518,22 @@ class StageListScreen(QWidget):
         self.notice_box.setVisible(bool(shown) and text != self._dismissed)
 
 
+def share_state(study):
+    """(visible, reason it cannot send or None) for "Share with the dataset"."""
+    import ls_training as TR
+    cfg = getattr(study, "cfg", None) or {}
+    on, _url, _code = TR.settings(cfg)
+    if not on:
+        return False, None
+    reason = TR.why_not(cfg)
+    if reason:
+        return True, reason
+    if not TR.pending(study.out_root):
+        return True, ("Nothing new to share. Examples are saved when the outlines are "
+                      "exported (Done: export and go to Measure).")
+    return True, None
+
+
 class CurateScreen(QWidget):
     """The decision points as tabs, with the curator page under them."""
 
@@ -597,6 +613,8 @@ class CurateScreen(QWidget):
         # lives in the curator's own bar, which keeps it beside the page when the
         # page has its own window.
         self.curator.done_requested.connect(self._finish)
+        self.curator.share_requested.connect(
+            lambda: self.run_requested.emit(["share_training"]))
         self.curator.exported.connect(self._landed)
         self._waiting = False
         self._timeout = QTimer(self)
@@ -610,6 +628,10 @@ class CurateScreen(QWidget):
         if self.current != "roi_curator" or self._waiting:
             return
         self._waiting = True
+        self._outlines_due = True
+        # A page built before the outlines writes no tissue_outlines file; the
+        # flag must not wait for a later plain Export.
+        QTimer.singleShot(120000, lambda: setattr(self, "_outlines_due", False))
         self.curator.done_btn.setEnabled(False)
         self.decision.setText("Exporting your decisions...")
         self.curator.run_export(self._export_started)
@@ -623,6 +645,15 @@ class CurateScreen(QWidget):
         self._timeout.start()
 
     def _landed(self, path):
+        # The outlines file is the export's last: once it lands, 04s carries
+        # the outlines to the slide (and saves training examples when that is
+        # switched on). Only after Done, never after a plain Export.
+        if (os.path.basename(path).startswith("tissue_outlines")
+                and getattr(self, "_outlines_due", False)):
+            self._outlines_due = False
+            if S.BY_ID.get("export_outlines") is not None:
+                self.run_requested.emit(["export_outlines"])
+            return
         # exportCsv writes three files; the regions file is the one Measure reads.
         if not self._waiting or not os.path.basename(path).startswith("roi_regions"):
             return
@@ -637,6 +668,8 @@ class CurateScreen(QWidget):
 
     def _stop_waiting(self, words):
         self._waiting = False
+        if words:
+            self._outlines_due = False      # the export failed: a later plain Export runs nothing
         self._timeout.stop()
         self.curator.done_btn.setEnabled(True)
         self._update_actions()
@@ -694,6 +727,7 @@ class CurateScreen(QWidget):
         self.continue_btn.setEnabled(bool(latest))
         self.import_btn.setVisible(sid == "roi_curator")
         T.mark(self.continue_btn, kind="primary" if latest else "")
+        self.curator.set_share(*share_state(study) if sid == "roi_curator" else (False,))
         if sid == "roi_curator":
             self.curator.set_done(
                 "Done: export and go to Measure",

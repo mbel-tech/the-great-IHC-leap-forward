@@ -767,7 +767,10 @@ The full table, generated from the code:
 | `rgb_pcna` | 04o Colour composites - PCNA | Normalisation and curation | `04o_section_rgb.py` | reformat_pcna_final | `sections_rgb {marker1}`, `sections_rgb_thumb {marker1}` | pylibCZIrw |  | yes |
 | `provenance` | 04p Trace every scanned section | Normalisation and curation | `04p_section_provenance.py` | reformat_pcna_final, reformat_perk_final | `reformatted/section_provenance.csv`, `tissue` | none |  | yes |
 | `roi_curator` | 04l ROI curator | Normalisation and curation | `04l_roi_curator.py` | worklist, rgb_perk, rgb_pcna, atlas_rebuild | `reformatted/roi_curator.html` | none | person | yes |
+| `tissue_outlines` | 04r Tissue outlines | Normalisation and curation | `04r_tissue_outlines.py` | roi_curator | `outlines/auto` | none |  | yes |
 | `import_curation` | 04q Import the curator's exports | Normalisation and curation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
+| `export_outlines` | 04s Export tissue outlines | Normalisation and curation | `04s_export_outlines.py` | roi_curator | `outlines/outlines.csv` | none |  | yes |
+| `share_training` | 04t Share with the training dataset | Normalisation and curation | `04t_share_training.py` | export_outlines | `training/shared.csv` | none |  | yes |
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
 | `roi_geometry` | 05a Place the ROIs on the slide | Quantification | `05a_roi_geometry.py` | roi_curator | `roi_geometry {marker0}`, `roi_boxes {marker0}` | none |  | yes |
@@ -1681,6 +1684,53 @@ Stage `provenance`. Every scanned section, both markers, and what each stage dec
 - **How:** a join over all 2,572 scenes on the LS study, reusing 04m's `classify()`. It is what makes the
   1,066 excluded sections reviewable in the ROI curator, which otherwise loads only the survivors.
 
+### `04r_tissue_outlines.py`
+
+Stage `tissue_outlines`. An automatic tissue outline for each section the ROI curator carries.
+
+- **Reads:** `curation/curator_sections.json` (written by 04l with the page), and per section
+  `<composites>_nuc/<uid>.png` (the 16-bit counterstain 04o writes) or, when the counterstain is drawn
+  pure blue and no marker has blue in its colour, the composite's blue plane; `<composites>_render.csv`
+  for um per pixel.
+- **Writes:** `outlines/auto/<uid>.json`, atomically: rings in the curator's picture pixels (pixel i
+  spans [i, i+1]), picture size, um per pixel, source picture with its size and time, method, parameters
+  and software version. Kept until the source picture changes, or `--force`.
+- **How:** `04a_reformat.tissue_mask` with `scale` = picture side / WORK_SIZE (closing and opening grow
+  with it, minimum area with its square), then `ls_outline.mask_to_rings`: outer boundary of each piece,
+  holes filled, simplified to 1.5 px. One outline per scene uid. Off when `steps.tissue_outlines` is false.
+
+### `04s_export_outlines.py`
+
+Stage `export_outlines`. The tissue outlines carried to the slide, and training examples when switched on.
+
+- **Reads:** the newest complete curator export (04q's `find_export`: output folder, exports folder,
+  backup folder) and its `tissue_outlines_<stamp>.csv`; `outlines/auto/<uid>.json` for a section of the
+  export nobody outlined by hand (status `auto`); 05a's frame tables (`focus.csv`, the manifest, the
+  reformat index) and the CZI scene rectangles.
+- **Writes:** `outlines/geojson/<uid>.geojson` (one Polygon per ring, slide um = CZI absolute pixel x
+  `pixel_size_um`, y down), `outlines/imagej/<uid>.zip` (one polygon ROI per ring, `<uid>_tissue_<i>`, in
+  the scene's own full-resolution pixels), `outlines/outlines.csv`. When `training.save_examples` is on:
+  `training/examples/<study token>_<uid>/v<N>/` (example.json, the curation picture(s) copied byte for byte,
+  `counterstain.png` when 04o kept one, `mask.png`, `outline.geojson`) for every `checked` or `corrected`
+  outline, `training/index.csv`, `training/czi_digests.csv`.
+- **How:** the map is 05a's `section_frame` (curator position -> `curator_to_grid` -> 2x3 grid-to-CZI
+  matrix), so outlines land where 05a puts the ROIs. A version is written only when the sha256 of (rings
+  in um, plate, ROIs in um) differs from the latest version's; a version folder is written as
+  `v<N>.partial` and renamed whole. example.json holds no folder path and no person's name.
+
+### `04t_share_training.py`
+
+Stage `share_training`. Sends this study's new training examples to the shared dataset.
+
+- **Reads:** `training/index.csv` and `training/shared.csv` (what is pending, via `ls_training.pending`),
+  the example folders, and `training.save_examples`, `training.share_url`, `training.contributor_code`.
+- **Writes:** `training/shared.csv`, appended only after the relay answers with the pull request it
+  opened.
+- **How:** whole example versions packed into zips of `examples/<example>/v<N>/<file>` under 190 MB each,
+  POSTed as multipart (`code`, `bundle`) to `<share_url>/contribute` with urllib, 120 s timeout. The app
+  asks first in its own dialog and passes `--yes`; run by hand it lists and asks y/n. Never part of Run
+  all remaining (`workflow.SENDS`), and not offered unless `training.save_examples` is on.
+
 ### `04q_import_curation.py`
 
 Stage `import_curation`. Turns the ROI curator's exported CSVs back into its saved state.
@@ -2282,6 +2332,25 @@ Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file
 and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>` block in one pass. Section
 5.6.
 
+### `ls_outline.py`
+
+Tissue outlines as polygons. `mask_to_rings` traces each piece of a mask (holes filled) and simplifies it
+(Douglas-Peucker, 1.5 px), largest first, never self-crossing; `rings_to_mask` fills them back;
+`ring_area`, `ring_crosses`; `outline_from_counterstain` applies a caller-supplied tissue rule at the
+picture's scale. Reads no config, so it imports anywhere.
+
+### `ls_training.py`
+
+Training examples waiting to be shared: `settings(cfg)`, `why_not(cfg)` (the reason sharing cannot happen,
+or None), `pending(out_root)`, `size_of(items)`. Reads no config at import, so 04t and the app's Share
+button and confirmation share one copy.
+
+### `ls_imagej_roi.py`
+
+ImageJ / Fiji polygon ROIs without a dependency: `polygon_roi_bytes` (sub-pixel coordinates and a name,
+ImageJ's own `RoiEncoder` layout), `read_polygon_roi`, `write_roi_zip` (a ROI Manager zip, written whole
+and swapped in). Checked against the `roifile` library when it was written.
+
 ### `ls_jsonio.py`
 
 Shared module, standard library only: `write_json_atomic`, the one copy of "write `<path>.tmp`, then
@@ -2648,6 +2717,11 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04q_import_curation.py` | `--no-rgb` | off | the page was built without --rgb, so K is 1 everywhere |
 | `04q_import_curation.py` | `--write` | off | write --out (merged: sections the export lacks are kept); without this the run only reports |
 | `04q_import_curation.py` | `--replace` | off | with --write, drop this study's sections the export does not hold instead of keeping them |
+| `04r_tissue_outlines.py` | `--force` | off | rebuild outlines that already exist |
+| `04s_export_outlines.py` | `--plates` |  | roi_plates CSV (default: the newest export) |
+| `04s_export_outlines.py` | `--landmarks` |  | roi_landmarks CSV |
+| `04s_export_outlines.py` | `--regions` |  | roi_regions CSV |
+| `04t_share_training.py` | `--yes` | off | send without asking |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |
 | `04v_wullimann_extract.py` | `--out` |  | output folder (default: <repo>/atlas/wullimann1996) |
 | `04w_wullimann_plates.py` | `--src` |  | folder holding the extracted plates (default: <repo>/atlas/wullimann1996) |
@@ -2754,11 +2828,13 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_curation.py` | (none) |  |  |
 | `ls_drive.py` | (none) |  |  |
 | `ls_exitcode.py` | (none) |  |  |
+| `ls_imagej_roi.py` | (none) |  |  |
 | `ls_io.py` | (none) |  |  |
 | `ls_jsonio.py` | (none) |  |  |
 | `ls_layouts.py` | (none) |  |  |
 | `ls_naming.py` | (none) |  |  |
 | `ls_nucleus_features.py` | (none) |  |  |
+| `ls_outline.py` | (none) |  |  |
 | `ls_overlay.py` | (none) |  |  |
 | `ls_parallel.py` | (none) |  |  |
 | `ls_paths.py` | `--migrate` | off | list the legacy files on the drive. Moves nothing. |
@@ -2774,6 +2850,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_settings_io.py` | (none) |  |  |
 | `ls_sources.py` | (none) |  |  |
 | `ls_steps.py` | (none) |  |  |
+| `ls_training.py` | (none) |  |  |
 | `ls_tune.py` | (none) |  |  |
 | `make_demo_pack.py` | `--czi` |  |  |
 | `make_demo_pack.py` | `--scenes` |  | scene indices to keep, e.g. 3,4,6 |
@@ -3785,7 +3862,7 @@ The final salmon plates: each box rendered from the PDF at full resolution. This
 The Wullimann (1996) cross-sections cut out of the book's PDF. Ships in the repository; a study never runs 04v.
 
 - **Written by:** 04v_wullimann_extract.py
-- **Read by:** 06i_detection_overlays.py
+- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 06i_detection_overlays.py, ls_training.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4112,7 +4189,7 @@ The ROI curation queue, in an order where any first part is a usable dataset.
 Which colour composite was drawn from what, appended per run.
 
 - **Written by:** 04o_section_rgb.py
-- **Read by:** a person
+- **Read by:** 04r_tissue_outlines.py, 04s_export_outlines.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4675,7 +4752,7 @@ The autofluorescence flag's review strip: per marker, the 24 highest-scoring sta
 One row per detection picture. 05c keeps its own list, `index_05c.csv`, with these columns plus `data_fingerprint` and `error`.
 
 - **Written by:** 06i_detection_overlays.py
-- **Read by:** 04v_wullimann_extract.py
+- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 04v_wullimann_extract.py, ls_training.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -5163,6 +5240,85 @@ A `--reread` in progress. Every 01m run while it exists continues that reread (s
 - **Written by:** 01m_reagent_screen.py
 - **Read by:** 01m_reagent_screen.py
 - **Format:** JSON: `{"id": "<start time>-<pid>"}`, the id stamped in the checkpoint's `reread` column.
+
+#### `tissue_outlines.csv (curator export)`
+
+One row per ring of every tissue outline a person accepted or edited in the curator's Outline mode, on the section's 256 grid. Automatic outlines nobody touched are not here; they are in outlines/auto/.
+
+- **Written by:** 04l_roi_curator.py (Export)
+- **Read by:** 04q_import_curation.py, 04s_export_outlines.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `study` | text |  | The study the page was built for. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>`. |
+| `ring` | int |  | Which piece of the outline, from 0 (a torn section has several). |
+| `status` | text |  | `auto` (not accepted yet), `checked` (accepted unchanged) or `corrected` (edited, then accepted). |
+| `edited` | 0/1 |  | 1 when a person changed the automatic outline. |
+| `src` | text |  | `auto` when it started from 04r's outline, `drawn` when a person drew it from nothing. |
+| `poly` | text | px (256 grid) | The ring's corners as `x y;x y;...`, pixel i spanning [i, i+1], as sec_poly. |
+
+#### `outlines/outlines.csv`
+
+One row per section whose tissue outline 04s carried to the slide: the newest curator export's outlines, and the automatic one (status auto) for a section of that export nobody touched.
+
+- **Written by:** 04s_export_outlines.py
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>`. |
+| `slide` | text |  | The CZI file name (no folder). |
+| `scene` | int |  | Scene index in the CZI. |
+| `status` | text |  | auto (nobody checked it), checked (accepted as drawn) or corrected (edited, then accepted). |
+| `rings` | int |  | How many pieces the outline has. |
+| `area_mm2` | float | mm2 | Area inside the outline, all pieces, on the slide. |
+| `geojson` | text |  | The section's GeoJSON file, relative to outlines/ (slide micrometres, y down). |
+| `imagej` | text |  | The section's Fiji ROI zip, relative to outlines/ (the scene's full-resolution pixels). |
+
+#### `training/index.csv`
+
+One row per saved training example version, rebuilt from training/examples/ each run. Written only when training.save_examples is on.
+
+- **Written by:** 04s_export_outlines.py
+- **Read by:** 04t_share_training.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `example` | text |  | The example's folder: `<study token>_<uid>`. |
+| `version` | int |  | The version folder v<N>; a new one only when the outline, plate or ROIs changed. |
+| `uid` | text |  | The section. |
+| `status` | text |  | checked or corrected. |
+| `plate` | text |  | The atlas plate id the section was placed on. |
+| `written` | text |  | When the version was written (local time, ISO 8601). |
+
+#### `training/czi_digests.csv`
+
+A cache of each slide file's fingerprint (sha256 of its first 64 MiB plus its size), so a slide is read once, not at every export.
+
+- **Written by:** 04s_export_outlines.py
+- **Read by:** 04s_export_outlines.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `name` | text |  | The CZI file name. |
+| `size` | int | bytes | File size when fingerprinted. |
+| `mtime` | int | s | Modification time when fingerprinted; a change re-reads the file. |
+| `sha256` | text |  | The fingerprint. |
+
+#### `training/shared.csv`
+
+One row per training example version the dataset's upload relay accepted, appended only after it said so: a failed upload writes nothing, so the next Share sends it again.
+
+- **Written by:** 04t_share_training.py
+- **Read by:** 04t_share_training.py, app/screens.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `example` | text |  | The example's folder: `<study token>_<uid>`. |
+| `version` | int |  | The version folder v<N> that was sent. |
+| `sent` | text |  | When (local time, ISO 8601). |
+| `pr` | text |  | The pull request on the dataset that holds it, as the relay returned it. |
 <!-- /tables:files -->
 
 ## 10. Tests

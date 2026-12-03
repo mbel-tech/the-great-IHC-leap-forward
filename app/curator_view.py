@@ -132,6 +132,8 @@ class CuratorView(QWidget):
     exported = Signal(str)
     #: The Done button was pressed.
     done_requested = Signal()
+    #: "Share with the dataset" was pressed (the window asks before sending).
+    share_requested = Signal()
     #: A folder on this computer the exports were saved to, because the output
     #: folder could not be written. The window records it in the study.
     backup_chosen = Signal(str)
@@ -176,6 +178,12 @@ class CuratorView(QWidget):
         T.mark(self.done_btn, kind="primary")
         self.done_btn.setVisible(False)
         self.done_btn.clicked.connect(self.done_requested.emit)
+        # Only in a study that saves training examples (set_share). In the bar,
+        # like Done, so it goes with the page into its own window.
+        self.share_btn = QPushButton("Share with the dataset", self)
+        self.share_btn.setObjectName("curatorShare")
+        self.share_btn.setVisible(False)
+        self.share_btn.clicked.connect(self.share_requested.emit)
 
         # A curation save that failed. It stays up until a save succeeds, in this widget so it
         # goes with the page into its own window: the operator is looking at the page, not at
@@ -212,6 +220,7 @@ class CuratorView(QWidget):
 
         bar = QHBoxLayout()
         bar.addWidget(self.title, 1)
+        bar.addWidget(self.share_btn)
         bar.addWidget(self.done_btn)
         bar.addWidget(self.window_btn)
         bar.addWidget(reload_btn)
@@ -294,6 +303,15 @@ class CuratorView(QWidget):
             self.window_btn.setChecked(False)
             return
         super().closeEvent(e)
+
+    def set_share(self, visible, reason=None):
+        """Show "Share with the dataset"; greyed, with `reason` as its tooltip,
+        when it cannot send now."""
+        self.share_btn.setVisible(bool(visible))
+        self.share_btn.setEnabled(reason is None)
+        self.share_btn.setToolTip(reason or (
+            "Send the training examples saved since the last share to the shared "
+            "dataset. You are asked first; its owner reviews them before they are added."))
 
     def set_done(self, label, tip=""):
         """Offer the Done button with this label, or hide it for an empty one."""

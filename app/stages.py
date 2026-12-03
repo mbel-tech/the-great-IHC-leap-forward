@@ -703,6 +703,15 @@ STAGES = [
                 "draw each region as a polygon against its hull on the plate, "
                 "export the three CSVs. Review mode shows every prior decision."),
 
+    Stage("tissue_outlines", "04r  Tissue outlines", "Normalisation and curation",
+          script="04r_tissue_outlines.py",
+          outputs=["outlines/auto"],
+          needs=["roi_curator"],
+          blurb="Draws an outline of the tissue on every section the ROI curator "
+                "carries, at the curation picture's own resolution, for you to "
+                "check and correct in the curator's Outline mode (key t). "
+                "Measures nothing."),
+
     Stage("import_curation", "04q  Import the curator's exports",
           "Normalisation and curation",
           script="04q_import_curation.py",
@@ -717,6 +726,33 @@ STAGES = [
                 "the app. Takes the newest export, and looks in the backup "
                 "folder on this computer when the output folder has none. Merges: sections the export does not hold are kept, "
                 "and the previous seed is kept beside it as a dated backup."),
+
+    Stage("export_outlines", "04s  Export tissue outlines",
+          "Normalisation and curation",
+          script="04s_export_outlines.py",
+          outputs=["outlines/outlines.csv"],
+          needs=["roi_curator"],
+          blurb="Carries the tissue outlines of the newest curator export to the "
+                "slide: a GeoJSON file in slide micrometres and a Fiji ROI zip in "
+                "the scene's own pixels for each section, plus outlines.csv. When "
+                "Set up > Training data is on, also saves each checked or corrected "
+                "outline as a versioned training example. Runs by itself after "
+                "Done: export and go to Measure."),
+
+    Stage("share_training", "04t  Share with the training dataset",
+          "Normalisation and curation",
+          script="04t_share_training.py",
+          # The app asks first, in its own dialog; --yes only skips the
+          # script's own y/n prompt, which a window cannot answer.
+          argv=["--yes"],
+          outputs=["training/shared.csv"],
+          needs=["export_outlines"],
+          blurb="Sends the training examples saved since the last share to the "
+                "shared dataset, through its upload relay, with this study's "
+                "contributor code. Only the slide file's name leaves the computer. "
+                "The relay can only propose additions, which the dataset's owner "
+                "reviews; it cannot change or delete anything. Never part of Run "
+                "all remaining."),
 
     Stage("level_curator", "04k  Level curator (superseded)", "Normalisation and curation",
           script="04k_level_curator.py",

@@ -462,6 +462,7 @@ class CuratorView(QWidget):
     logged = _S(str)
     exported = _S(str)
     done_requested = _S()
+    share_requested = _S()
     backup_chosen = _S(str)
 
     def __init__(self, server, out_root, parent=None, project_source=None):
@@ -482,6 +483,9 @@ class CuratorView(QWidget):
         pass
 
     def set_done(self, *a):
+        pass
+
+    def set_share(self, *a):
         pass
 
 

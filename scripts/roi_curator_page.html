@@ -234,6 +234,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 /* Hard to attribute: an OUTLINE, so it never competes with the border (status)
    or the box-shadow (favourite / active) - all three can be on at once. */
 .cell.hard{outline:2px dashed #bc4c00;outline-offset:1px}
+.cell.outlineok{position:relative}
+.cell.outlineok::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;
+  border-radius:50%;background:#00a5b8;box-shadow:0 0 0 1px #fff}
 .cell.excl{border-color:#cf222e;opacity:.5}
 .cell.excl img{filter:grayscale(1)}
 /* Reinstated in Review mode: curatable now, but NOT in the index until 04a runs
@@ -517,6 +520,14 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       <button id="skipBtn" class="btn-guide" data-k="s" onclick="skipRoi()">Skip ROI</button>
       <button id="addRoiBtn" class="btn-region" data-k="n" onclick="addRoi()"
               title="a region the plate has no outline for: name it, then draw it on the section (n)">ADD ROI</button></div>
+    <div class="grp"><h3>Tissue outline</h3>
+      <button id="outlineBtn" class="btn-region" data-k="t" onclick="toggleOutlineMode()"
+              title="check and correct the outline of the tissue (t)">Outline</button>
+      <div class="two">
+        <button id="outlineOkBtn" class="btn-guide" onclick="outlineAccept()"
+                title="the outline is right as it stands (Enter in Outline mode)">Outline OK</button>
+        <button id="outlineResetBtn" class="btn-edit" onclick="outlineReset()"
+                title="throw away your changes and go back to the automatic outline">Reset</button></div></div>
     <div class="grp"><h3>Background discs</h3>
       <button id="bgBtn" class="btn-bg" data-k="d" onclick="toggleBgMode()">Background</button>
       <label class="disc">disc size <kbd>[</kbd> <kbd>]</kbd> &middot; <b id="roiSizeVal"></b> px
@@ -620,7 +631,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         <kbd>d</kbd> background disc mode<br>
         <kbd>&larr;</kbd> <kbd>&rarr;</kbd> previous / next plate<br>
         <kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous / next section<br>
-        <kbd>r</kbd> restore the original tilt</div>
+        <kbd>r</kbd> restore the original tilt<br>
+        <kbd>t</kbd> tissue outline mode</div>
     </div>
     <p><b>Drawing a region.</b> In guided mode click each corner of the region on
       the section, then <kbd>Enter</kbd>, a double-click or the first corner closes
@@ -632,6 +644,13 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       fine steps); it is kept on release. <b>Background</b> discs mark tissue with
       NO signal, 2-3 per section: they are measured by the same detector, so they
       report its false-positive rate.</p>
+    <p><b>Outline</b> (<kbd>t</kbd>) shows the tissue outline. <kbd>Enter</kbd> says it
+      is right. <kbd>drag</kbd> a corner to move it, or click an edge's midpoint for a
+      new one. To <b>redraw a stretch</b>, click on the outline, click the new edge, and
+      click on the outline again: the part between the two ends is replaced
+      (<kbd>Tab</kbd> for the other side, <kbd>Escape</kbd> cancels). <kbd>p</kbd> draws
+      a new piece, <kbd>shift</kbd>+<kbd>Delete</kbd> removes one.
+      <span style="color:#00a5b8">Teal dot</span> on a cell: outline checked.</p>
     <p><b>Review</b> shows every scanned section and what each stage decided. There
       <kbd>&uarr;</kbd> <kbd>&darr;</kbd> step through the filter, <kbd>d</kbd>
       __NUCLEAR__, <kbd>k</kbd> the marker, <kbd>v</kbd> artifacts, <kbd>c</kbd>
@@ -977,8 +996,8 @@ function resolvePlate(rec, plates){
 // WHAT COUNTS AS WORK. `st()` creates a record the moment a section is looked
 // at, and the slider writes into it - so "the store has records" never meant
 // "the operator decided something". These two predicates are the only rule:
-// hasRoiWork is what exportCsv reports; hasDecision adds the two things kept
-// but exported elsewhere (a tilt, a Review-mode verdict).
+// hasRoiWork is what exportCsv reports; hasDecision adds the things kept
+// but exported elsewhere (a tilt, a Review-mode verdict, a tissue outline).
 // A drawn region is work, and this is not only about the export: `decided()`
 // filters the store on every load, so a section curated ENTIRELY with polygons
 // and no landmarks would have been thrown away as an empty record the next time
@@ -999,7 +1018,7 @@ const hasPlateWork = r => !!r && !!(r.assigned
                                     || (r.polys && r.polys.length));
 const hasRoiWork  = r => hasPlateWork(r) || !!(r && (r.fav || r.hard || r.excl || r.noroi
                                    || (r.pairs && r.pairs.length)));
-const hasDecision = r => hasRoiWork(r) || !!(r && (r.rot || r.rev));
+const hasDecision = r => hasRoiWork(r) || !!(r && (r.rot || r.rev || r.outline));
 const decided = obj => Object.fromEntries(
   Object.entries(obj || {}).filter(([, v]) => hasDecision(v)));
 // Whatever this browser already holds wins - but only what it holds that is a
@@ -1774,6 +1793,7 @@ function drawSec(){
   //
   // Cased, like the shapes on the plate: Dl is pure yellow and the tissue under
   // it is pale.
+  drawOutline(x, g, u);
   const Ppl = plateAt(s);
   polysOf(s).forEach(pg => {
     const col = polyCol(Ppl, pg);
@@ -2106,6 +2126,7 @@ const effRot = () => (rotMode && draftRot!==null) ? draftRot : (st(active).rot||
 function toggleRotMode(){
   if(!active) return;
   rotMode = !rotMode;
+  if(rotMode) outlineQuit();
   draftRot = null;            // nothing is ever left uncommitted; this is belt and braces
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -2125,6 +2146,13 @@ function secDown(e){
   el("cSec").focus();
   if(rotMode){                               // the rotate tool owns the mouse
     rotDrag={x:e.clientX, rot:effRot(), live:false}; e.preventDefault();
+    return;
+  }
+  if(outlineMode){                           // so does the outline tool
+    e.preventDefault();
+    syncFrame(active);
+    const [ox, oy] = can2img(...canvasXY(el("cSec"), e), secGeom());
+    outlineDown(ox, oy, e.shiftKey);
     return;
   }
   // A polygon is CLICKED OUT, vertex by vertex, not dragged. On a 256 px frame
@@ -2161,6 +2189,11 @@ addEventListener("mousemove", e=>{
   if(active && secImg.naturalWidth){
     try { lastSec = can2img(...canvasXY(el("cSec"), e), secGeom()); } catch(err){}
   }
+  if(oDrag && active){
+    outlineDragTo(...can2img(...canvasXY(el("cSec"), e), secGeom()));
+    return;
+  }
+  if((oStretch || oNew) && active){ drawSec(); return; }
   // A corner of a finished polygon, following the cursor. One undoMark was taken
   // when the grab happened; its 900 ms coalescing makes the whole drag one step.
   if(vDrag && active){
@@ -2195,6 +2228,7 @@ addEventListener("mousemove", e=>{
 // section shows it at the angle it was left at.
 addEventListener("mouseup", ()=>{
   if(panDrag){ panDrag = null; return; }
+  if(oDrag){ outlineDragEnd(); return; }
   if(vDrag){
     // A drag that leaves the outline crossing itself is put back where it
     // started: a crossed ring has no single area (see ringCrosses), and saving
@@ -2604,6 +2638,7 @@ const frameIn = (s, uid) => s.frame || frameOf(uid);
 // lifted into it - positions and radii, so nothing moves relative to the
 // tissue - and the record updated. Export reads canonical either way.
 function syncFrame(uid){
+  outlineSync(uid);
   const s = S[uid], w = secImg.naturalWidth;
   // Polygons count as something to lift: a section curated entirely with
   // regions has no pairs at all, and stopping here would leave its vertices in
@@ -2652,6 +2687,7 @@ function toggleBgMode(){
   if(!active) return;
   bgMode = !bgMode;
   if(bgMode) rotMode = false;          // two modes owning the mouse is one too many
+  if(bgMode) outlineQuit();
   el("cSec").classList.toggle("bgmode", bgMode);
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -2935,6 +2971,458 @@ function dropCorner(ix, iy){
     }
   }
   return false;
+}
+
+// ---- tissue outline -------------------------------------------------------
+//
+// The tissue's edge, as one or more rings (a torn section is several pieces).
+// 04r proposes one per section at the curation picture's resolution; a person
+// checks it here in Outline mode (t) and corrects it: drag a corner, click an
+// edge's midpoint for a new one, or REDRAW A STRETCH - click on the outline,
+// click the new edge, click on the outline again, and the new edge replaces
+// the part between the two ends. Which part: the one that, with the new edge,
+// encloses the smaller area (the piece being fixed); Tab swaps to the other.
+//
+// The automatic outline is held apart from the curation state (AUTO_OUTLINE)
+// and only copied into the section's record when it is accepted or edited, so
+// opening a section never creates a record nobody made. `s.outline` is
+// {rings: [[x,y,x,y,...], ...], frame, status: "auto"|"checked"|"corrected",
+// edited, src: "auto"|"drawn"} in the pixels of the picture it was edited on;
+// syncFrame lifts it like the ROI polygons.
+const OUTLINE_DIR = __OUTLINEDIR__;
+const OUTLINE_COL = "#00e5ff";
+const AUTO_OUTLINE = {};        // uid -> {rings, frame} as 04r wrote it, or null
+let outlineMode = false;
+let oDrag = null;               // {ri, vi, was} while a corner is dragged
+let oStretch = null;            // {ri, a: {seg, t, x, y}, pts: [x,y,...]} while redrawing
+let oSwap = false;              // Tab: replace the other side
+let oNew = null;                // [x,y,...] of a new piece being clicked out
+
+const outlineOf = uid => (S[uid] && S[uid].outline) || AUTO_OUTLINE[uid] || null;
+
+/** 04r's outline for `uid`, from its JSON record, in the frame on screen. */
+function outlineSetAuto(uid, rec){
+  if(!rec || !Array.isArray(rec.rings) || !rec.size){ AUTO_OUTLINE[uid] = null; return; }
+  const w = (active === uid && secImg.naturalWidth) || rec.size[0];
+  const k = w / rec.size[0];
+  AUTO_OUTLINE[uid] = {rings: rec.rings.map(r => r.flatMap(p => [p[0] * k, p[1] * k])),
+                       frame: w, status: "auto", edited: false, src: "auto"};
+  if(active === uid){ drawSec(); status(); }
+}
+
+function outlineFetch(uid){
+  if(uid in AUTO_OUTLINE || typeof fetch !== "function") return;
+  AUTO_OUTLINE[uid] = null;                      // asked once per page
+  if(typeof location !== "undefined" && location.protocol === "file:") return;
+  fetch(OUTLINE_DIR + "/" + encodeURIComponent(uid) + ".json")
+    .then(r => r.ok ? r.json() : null)
+    .then(rec => { if(rec) outlineSetAuto(uid, rec); })
+    .catch(() => {});
+}
+
+/** Lift a stored or automatic outline into the frame on screen. */
+function outlineSync(uid){
+  const w = secImg.naturalWidth;
+  for(const o of [S[uid] && S[uid].outline, AUTO_OUTLINE[uid]]){
+    if(!o || !w || !o.frame || o.frame === w) continue;
+    const k = w / o.frame;
+    o.rings = o.rings.map(r => r.map(c => c * k));
+    o.frame = w;
+  }
+}
+
+/** The section's own outline, copied from the automatic one on first touch. */
+function outlineOwn(){
+  const s = st(active);
+  if(!s.outline){
+    const a = AUTO_OUTLINE[active];
+    s.outline = a ? {rings: a.rings.map(r => r.slice()), frame: a.frame,
+                     status: "auto", edited: false, src: "auto"}
+                  : {rings: [], frame: secImg.naturalWidth || frameOf(active),
+                     status: "auto", edited: false, src: "drawn"};
+  }
+  return s.outline;
+}
+
+function outlineEdited(o){ o.edited = true; o.status = "auto"; }
+
+function toggleOutlineMode(){
+  if(!active) return;
+  outlineMode = !outlineMode;
+  oDrag = oStretch = oNew = null; oSwap = false;
+  if(outlineMode){ rotMode = false; bgMode = false; draft = null; }
+  el("cSec").classList.toggle("outlinemode", outlineMode);
+  el("cSec").classList.toggle("rotmode", rotMode);
+  el("cSec").classList.toggle("bgmode", bgMode);
+  drawSec(); status();
+}
+
+function outlineAccept(){
+  if(!active || oStretch || oNew) return false;
+  if(!outlineOf(active)) return false;
+  undoMark(active, "accept outline");
+  const o = outlineOwn();
+  o.status = o.edited ? "corrected" : "checked";
+  save(); drawSec(); status(); paintCell(active);
+  return true;
+}
+
+function outlineReset(){
+  if(!active || !(S[active] && S[active].outline)) return;
+  undoMark(active, "reset outline");
+  delete S[active].outline;
+  oDrag = oStretch = oNew = null;
+  save(); drawSec(); status(); paintCell(active);
+}
+
+// Nearest point on any edge of ring `ri` (or of every ring when ri is null):
+// {ri, seg, t, x, y, d}. seg is the index of the edge's first corner.
+function outlineNearest(ix, iy, onlyRi){
+  const o = outlineOf(active);
+  let best = null;
+  if(!o) return null;
+  o.rings.forEach((v, ri) => {
+    if(onlyRi != null && ri !== onlyRi) return;
+    const n = v.length / 2;
+    for(let i = 0; i < n; i++){
+      const j = (i + 1) % n;
+      const ax = v[2*i], ay = v[2*i+1], bx = v[2*j], by = v[2*j+1];
+      const dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy;
+      let t = L ? ((ix - ax) * dx + (iy - ay) * dy) / L : 0;
+      t = Math.max(0, Math.min(1, t));
+      const x = ax + t * dx, y = ay + t * dy, d = Math.hypot(ix - x, iy - y);
+      if(!best || d < best.d) best = {ri, seg: i, t, x, y, d};
+    }
+  });
+  return best;
+}
+
+function outlineGrab(ix, iy){
+  // Nothing changes until the mouse moves: a click on a corner that is not
+  // dragged leaves a checked outline checked (outlineDragTo makes the change).
+  const o = outlineOf(active), tol = closeR();
+  if(!o) return false;
+  for(let ri = 0; ri < o.rings.length; ri++){
+    const v = o.rings[ri];
+    for(let i = 0; i < v.length; i += 2)
+      if(Math.hypot(v[i] - ix, v[i+1] - iy) <= tol){
+        oDrag = {ri, vi: i, pending: "move"};
+        return true;
+      }
+  }
+  for(let ri = 0; ri < o.rings.length; ri++){
+    const v = o.rings[ri];
+    for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
+      const mx = (v[i] + v[j]) / 2, my = (v[i+1] + v[j+1]) / 2;
+      if(Math.hypot(mx - ix, my - iy) <= tol){
+        oDrag = {ri, vi: i, pending: "insert", mx, my};
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function outlineDragTo(ix, iy){
+  if(!oDrag || !active) return;
+  if(oDrag.pending){
+    undoMark(active, oDrag.pending === "insert" ? "add outline corner" : "move outline corner");
+    const own = outlineOwn();
+    oDrag.was = own.rings[oDrag.ri].slice();
+    if(oDrag.pending === "insert") own.rings[oDrag.ri].splice(oDrag.vi, 0, oDrag.mx, oDrag.my);
+    oDrag.pending = null;
+  }
+  const r = outlineOwn().rings[oDrag.ri];
+  r[oDrag.vi] = ix; r[oDrag.vi + 1] = iy;
+  drawSec();
+}
+
+function outlineDragEnd(){
+  if(!oDrag) return;
+  if(oDrag.pending){ oDrag = null; return; }       // a click, not a drag: nothing changed
+  const o = outlineOwn(), r = o.rings[oDrag.ri];
+  if(ringCrosses(r)){
+    o.rings[oDrag.ri] = oDrag.was;
+    polyRefuse("MOVE UNDONE - that would make the outline cross or touch itself."
+             + " Move the corner to a place that keeps the edges apart.");
+  } else { polyRefuse(""); outlineEdited(o); }
+  oDrag = null;
+  save(); drawSec(); status(); paintCell(active);
+}
+
+/** Outline mode off because another mode took the mouse: nothing half-drawn stays behind. */
+function outlineQuit(){
+  outlineMode = false;
+  oDrag = oStretch = oNew = null; oSwap = false;
+  el("cSec").classList.remove("outlinemode");
+}
+
+/** Remove the outline corner under the cursor. Never below three. */
+function outlineDropCorner(ix, iy){
+  const o = outlineOf(active), tol = closeR();
+  if(!o || oStretch || oNew) return false;
+  for(let ri = 0; ri < o.rings.length; ri++){
+    const v = o.rings[ri];
+    for(let i = 0; i < v.length; i += 2){
+      if(Math.hypot(v[i] - ix, v[i+1] - iy) > tol) continue;
+      if(v.length <= 6) return false;
+      const rest = v.slice(0, i).concat(v.slice(i + 2));
+      if(ringCrosses(rest)){
+        polyRefuse("NOT REMOVED - without that corner the outline would cross itself.");
+        return true;
+      }
+      polyRefuse("");
+      undoMark(active, "remove outline corner");
+      const own = outlineOwn();
+      own.rings[ri] = rest;
+      outlineEdited(own);
+      save(); drawSec(); status(); paintCell(active);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Take a piece (ring) away: the one the cursor is in, else the nearest edge's. */
+function outlineDeletePiece(ix, iy){
+  const o = outlineOf(active);
+  if(!o || !o.rings.length || oStretch || oNew) return false;
+  let ri = o.rings.findIndex(r => inPoly(ix, iy, r));
+  if(ri < 0){
+    const nb = outlineNearest(ix, iy, null);
+    if(!nb || nb.d > closeR()) return false;
+    ri = nb.ri;
+  }
+  undoMark(active, "delete outline piece");
+  const own = outlineOwn();
+  own.rings.splice(ri, 1);
+  outlineEdited(own);
+  save(); drawSec(); status(); paintCell(active);
+  return true;
+}
+
+// A ring as [[x,y], ...] with a new corner inserted at (seg, t); returns the
+// ring and the new corner's index.
+function oPts(flat){ const p = []; for(let i = 0; i < flat.length; i += 2) p.push([flat[i], flat[i+1]]); return p; }
+const ptsFlat = p => p.flatMap(q => [q[0], q[1]]);
+const ptsArea = p => polyArea(ptsFlat(p));
+
+/**
+ * The ring `flat` with the part between ends A and B replaced by `pts` (the
+ * new edge's corners in drawing order, from A towards B). A and B are
+ * {seg, t, x, y} on the ring's edges. Of the two parts the edge could replace,
+ * the one that encloses the smaller area with it goes; `useOther` takes the
+ * other. Returns the new flat ring.
+ */
+function spliceStretch(flat, A, B, pts, useOther){
+  const R = oPts(flat), n = R.length, EPS = 1e-9;
+  const pa = A.seg + A.t, pb = B.seg + B.t;     // positions along the ring
+  // The corners met going forwards from position p to position q, ends excluded.
+  const between = (p, q) => {
+    const out = [];
+    for(let k = 0; k < n; k++){
+      const kk = (Math.floor(p) + 1 + k) % n;   // walk from just after p
+      const d = ((kk - p) % n + n) % n, span = ((q - p) % n + n) % n;
+      if(d > EPS && d < span - EPS) out.push(R[kk]);
+    }
+    return out;
+  };
+  const a = [A.x, A.y], b = [B.x, B.y];
+  const F = [a, ...between(pa, pb), b];         // A -> B going forwards
+  const G = [b, ...between(pb, pa), a];         // B -> A going forwards
+  const P = oPts(pts);
+  // Replace F: A, the new edge, B, then the rest of G. Replace G likewise.
+  const replF = [a, ...P, b, ...G.slice(1, -1)];
+  const replG = [b, ...P.slice().reverse(), a, ...F.slice(1, -1)];
+  const lostF = ptsArea([...F, ...P.slice().reverse()]);
+  const lostG = ptsArea([...G, ...P]);
+  const takeF = (lostF <= lostG) !== !!useOther;
+  return ptsFlat(takeF ? replF : replG);
+}
+
+function outlineStretchStart(ix, iy, force){
+  const nb = outlineNearest(ix, iy, null);
+  if(!nb || nb.d > closeR()) return false;
+  oStretch = {ri: nb.ri, a: nb, pts: []};
+  oSwap = false;
+  drawSec(); status();
+  return true;
+}
+
+function outlineStretchAdd(ix, iy){
+  if(!oStretch) return;
+  oStretch.pts.push(ix, iy);
+  drawSec(); status();
+}
+
+/** Close the stretch at the outline point nearest (ix, iy). True if it took. */
+function outlineStretchFinish(ix, iy){
+  if(!oStretch) return false;
+  const B = outlineNearest(ix, iy, oStretch.ri);
+  if(!B || B.d > closeR()) return false;
+  const o = outlineOf(active), flat = o.rings[oStretch.ri];
+  const out = spliceStretch(flat, oStretch.a, B, oStretch.pts, oSwap);
+  if(out.length < 6 || ringCrosses(out) || polyArea(out) < 4 * imgK() * imgK()){
+    polyRefuse("NOT CHANGED - the new edge would make the outline cross itself."
+             + " Press Tab for the other side, or Escape.");
+    drawSec(); status();
+    return true;
+  }
+  polyRefuse("");
+  undoMark(active, "redraw outline");
+  const own = outlineOwn();
+  own.rings[oStretch.ri] = out;
+  outlineEdited(own);
+  oStretch = null; oSwap = false;
+  save(); drawSec(); status(); paintCell(active);
+  return true;
+}
+
+function outlineStretchSwap(){ if(oStretch){ oSwap = !oSwap; drawSec(); status(); } }
+
+function outlineNewPiece(){
+  if(!active || oStretch) return;
+  oNew = [];
+  drawSec(); status();
+}
+
+function outlineNewAdd(ix, iy){
+  if(oNew.length >= 6 && Math.hypot(ix - oNew[0], iy - oNew[1]) <= closeR()){
+    return outlineNewCommit();
+  }
+  oNew.push(ix, iy);
+  drawSec(); status();
+}
+
+function outlineNewCommit(){
+  if(!oNew || oNew.length < 6) return false;
+  if(ringCrosses(oNew) || polyArea(oNew) < 4 * imgK() * imgK()){
+    polyRefuse("NOT CLOSED - this piece crosses itself or encloses no area. Press z to take back corners.");
+    return false;
+  }
+  polyRefuse("");
+  undoMark(active, "new outline piece");
+  const own = outlineOwn();
+  own.rings.push(oNew.slice());
+  outlineEdited(own);
+  oNew = null;
+  save(); drawSec(); status(); paintCell(active);
+  return true;
+}
+
+/** z in Outline mode: the last corner of whatever is being drawn. */
+function outlineDropLast(){
+  if(oNew && oNew.length){ oNew.splice(-2, 2); drawSec(); status(); return true; }
+  if(oStretch && oStretch.pts.length){ oStretch.pts.splice(-2, 2); drawSec(); status(); return true; }
+  if(oStretch){ oStretch = null; drawSec(); status(); return true; }
+  return false;
+}
+
+function outlineEscape(){
+  if(oStretch || oNew){ oStretch = oNew = null; oSwap = false; polyRefuse(""); drawSec(); status(); return true; }
+  return false;
+}
+
+/** A click on the section while Outline mode is on. */
+function outlineDown(ix, iy, shift){
+  if(oNew){ outlineNewAdd(ix, iy); return; }
+  if(oStretch){
+    if(oStretch.pts.length && outlineStretchFinish(ix, iy)) return;
+    outlineStretchAdd(ix, iy);
+    return;
+  }
+  if(!shift && outlineGrab(ix, iy)) return;
+  outlineStretchStart(ix, iy, shift);
+}
+
+function outlineCounts(){
+  let n = 0, ok = 0;
+  for(const d of DATA){
+    if(!outlineOf(d.uid) && !(d.uid in AUTO_OUTLINE)) { n++; continue; }
+    n++;
+    const o = S[d.uid] && S[d.uid].outline;
+    if(o && (o.status === "checked" || o.status === "corrected")) ok++;
+  }
+  return {n, ok};
+}
+
+function drawOutline(x, g, u){
+  const o = outlineOf(active);
+  if(!o) return;
+  const ok = o.status === "checked" || o.status === "corrected";
+  o.rings.forEach((v, ri) => {
+    x.beginPath();
+    for(let i = 0; i < v.length; i += 2){
+      const [X, Y] = img2can(v[i], v[i+1], g);
+      i ? x.lineTo(X, Y) : x.moveTo(X, Y);
+    }
+    x.closePath();
+    x.save();
+    if(!ok) x.setLineDash([7*u, 4*u]);
+    x.lineJoin = "round";
+    x.lineWidth = (outlineMode ? 4 : 3) * u; x.strokeStyle = "rgba(4,18,31,.75)"; x.stroke();
+    x.lineWidth = (outlineMode ? 2.2 : 1.4) * u; x.strokeStyle = OUTLINE_COL;
+    x.globalAlpha = outlineMode ? 1 : .7; x.stroke();
+    x.restore();
+    if(outlineMode && !oStretch && !oNew){
+      for(let i = 0; i < v.length; i += 2){
+        const [X, Y] = img2can(v[i], v[i+1], g);
+        x.beginPath(); x.arc(X, Y, 3*u, 0, 6.284);
+        x.fillStyle = OUTLINE_COL; x.fill();
+        x.lineWidth = 1.2*u; x.strokeStyle = "#04121f"; x.stroke();
+      }
+    }
+  });
+  // The stretch being drawn, and what it would leave if closed at the cursor.
+  if(oStretch){
+    const pts = [oStretch.a.x, oStretch.a.y, ...oStretch.pts];
+    if(lastSec){
+      const B = outlineNearest(lastSec[0], lastSec[1], oStretch.ri);
+      if(oStretch.pts.length && B && B.d <= closeR()){
+        const out = spliceStretch(o.rings[oStretch.ri], oStretch.a, B, oStretch.pts, oSwap);
+        x.save(); x.beginPath();
+        for(let i = 0; i < out.length; i += 2){
+          const [X, Y] = img2can(out[i], out[i+1], g);
+          i ? x.lineTo(X, Y) : x.moveTo(X, Y);
+        }
+        x.closePath(); x.fillStyle = OUTLINE_COL; x.globalAlpha = .15; x.fill();
+        x.restore();
+      } else pts.push(lastSec[0], lastSec[1]);
+    }
+    x.save(); x.setLineDash([5*u, 3*u]); x.beginPath();
+    for(let i = 0; i < pts.length; i += 2){
+      const [X, Y] = img2can(pts[i], pts[i+1], g);
+      i ? x.lineTo(X, Y) : x.moveTo(X, Y);
+    }
+    x.lineWidth = 2.5*u; x.strokeStyle = "#ffd33d"; x.stroke(); x.restore();
+  }
+  if(oNew && oNew.length){
+    x.save(); x.setLineDash([5*u, 3*u]); x.beginPath();
+    for(let i = 0; i < oNew.length; i += 2){
+      const [X, Y] = img2can(oNew[i], oNew[i+1], g);
+      i ? x.lineTo(X, Y) : x.moveTo(X, Y);
+    }
+    x.lineWidth = 2.5*u; x.strokeStyle = "#ffd33d"; x.stroke(); x.restore();
+  }
+}
+
+function outlineHint(){
+  const o = outlineOf(active);
+  const c = outlineCounts();
+  const tally = ` &middot; outlines checked ${c.ok} / ${DATA.length}`;
+  if(!o) return `<b style="color:${OUTLINE_COL}">outline mode</b>${tally}`
+    + `<br><span style="color:var(--dim)">No automatic outline yet: run Tissue outlines (04r),`
+    + ` or press p to draw one &middot; t to leave</span>`;
+  const st8 = {auto: "not checked yet", checked: "checked", corrected: "corrected"}[o.status] || o.status;
+  if(oStretch) return `<b style="color:${OUTLINE_COL}">redrawing a stretch</b>`
+    + `<br><span style="color:var(--dim)">click the new edge &middot; click the outline again to finish`
+    + ` &middot; Tab: replace the ${oSwap ? "smaller" : "larger"} side instead &middot; Escape cancels</span>`;
+  if(oNew) return `<b style="color:${OUTLINE_COL}">new piece</b> - ${oNew.length / 2} corners`
+    + `<br><span style="color:var(--dim)">click its corners &middot; the first corner or Enter closes it</span>`;
+  return `<b style="color:${OUTLINE_COL}">outline</b> - ${st8}${o.edited && o.status === "auto" ? " (edited)" : ""}${tally}`
+    + `<br><span style="color:var(--dim)">Enter: outline OK &middot; drag a corner &middot; click an edge to`
+    + ` redraw that stretch (Shift+click anywhere on it) &middot; p new piece &middot; Shift+Delete removes`
+    + ` a piece &middot; t to leave</span>`;
 }
 
 // `z` takes back a vertex of the ring being drawn, because that is what the last
@@ -3226,6 +3714,14 @@ function status(){
       `<b style="color:#bf3989">background mode</b> &middot; ${nBg} placed`
       + `<br><span style="color:var(--dim)">click tissue you judge to carry no real`
       + ` signal &middot; 2-3 per section &middot; d to leave</span>`;
+  }
+  if(outlineMode){
+    el("secTitle").textContent = "SECTION - tissue outline";
+    el("lmHint").innerHTML = outlineHint();
+  }
+  if(el("outlineBtn")){
+    el("outlineBtn").textContent = outlineMode ? "Outline ✓" : "Outline";
+    el("outlineBtn").classList.toggle("reg-on", outlineMode);
   }
   // Zoomed in, the title says so, and how to get back: a section that looks
   // cropped with nothing saying why reads as a broken image.
@@ -3542,7 +4038,9 @@ function select(uid, keep){
   const plated = hasPlateWork(s);
   const p = plated ? s.plate : Math.min(PLATES.length - 1, +el("slider").value || 0);
   el("slider").value = p;
+  oStretch = oNew = oDrag = null; oSwap = false;
   secImg.src = d.img;
+  outlineFetch(uid);
   onSlide(p);
   // A crossed outline already in the store - drawn before the page refused
   // them, or imported by 04q - is said on arrival. 05a refuses it and fails
@@ -3586,7 +4084,9 @@ function cellClass(uid){
              : isDone(uid) ? "done" : isNoRoi(uid) ? "noroi"
              : isPlateOnly(uid) ? "plateonly" : "";
   const cls = isReinstated(uid) ? (base + " reinstated").trim() : base;
-  return ((S[uid]?.fav ? cls + " fav" : cls) + (S[uid]?.hard ? " hard" : "")).trim();
+  const ook = ["checked", "corrected"].includes(S[uid]?.outline?.status);
+  return ((S[uid]?.fav ? cls + " fav" : cls) + (S[uid]?.hard ? " hard" : "")
+          + (ook ? " outlineok" : "")).trim();
 }
 function cellTag(uid){
   const s=S[uid], n=nRoi(uid);
@@ -3856,6 +4356,21 @@ addEventListener("keydown", e=>{
     return;
   }
   if(!active) return;
+  // t is Outline mode, on and off. Inside it the drawing keys are the
+  // outline's: Enter accepts it, Tab swaps the side a redrawn stretch replaces.
+  if(e.key==="t" || e.key==="T"){ toggleOutlineMode(); e.preventDefault(); return; }
+  if(outlineMode){
+    if(e.key==="Enter"){ if(oNew) outlineNewCommit(); else outlineAccept(); e.preventDefault(); return; }
+    if(e.key==="Escape"){ outlineEscape(); e.preventDefault(); return; }
+    if(e.key==="Tab"){ if(oStretch) outlineStretchSwap(); e.preventDefault(); return; }
+    if(e.key==="Delete" || e.key==="Backspace"){
+      if(lastSec){ if(e.shiftKey) outlineDeletePiece(lastSec[0], lastSec[1]);
+                   else outlineDropCorner(lastSec[0], lastSec[1]); }
+      e.preventDefault(); return;
+    }
+    if(e.key==="p" || e.key==="P"){ outlineNewPiece(); e.preventDefault(); return; }
+    if(e.key==="z" || e.key==="Z"){ if(!outlineDropLast()) undoLast(); e.preventDefault(); return; }
+  }
   const list=rows(), i=list.findIndex(d=>d.uid===active);
   if(e.key==="ArrowRight"){ stepPlate(1); e.preventDefault(); }
   else if(e.key==="ArrowLeft"){ stepPlate(-1); e.preventDefault(); }
@@ -4216,7 +4731,26 @@ function exportCsv(){
                sideOf(P, pg), SPLIT_SIDES ? 1 : 0]);
     }
   }
-  beginExport(3);
+  // The tissue outlines: one row per ring of every outline a person has
+  // accepted or edited (the automatic ones are on disk already, from 04r).
+  // Each outline carries its own frame, so it is divided by that, onto the
+  // same canonical grid as sec_poly.
+  // Under multiplex DATA lists a section once per marker; its outline is one
+  // piece of tissue, so it is written once.
+  const to=[["study","scene_uid","ring","status","edited","src","poly"]];
+  const toSeen = new Set();
+  for(const d of DATA){
+    const o = S[d.uid] && S[d.uid].outline;
+    if(!o || toSeen.has(d.uid)) continue;
+    toSeen.add(d.uid);
+    const Ko = (o.frame || frameOf(d.uid)) / SEC_GRID;
+    o.rings.forEach((v, ri) => {
+      const vs = [];
+      for(let i=0;i<v.length;i+=2) vs.push((v[i]/Ko).toFixed(2) + " " + (v[i+1]/Ko).toFixed(2));
+      to.push([STUDY, d.uid, ri, o.status, o.edited ? 1 : 0, o.src || "auto", vs.join(";")]);
+    });
+  }
+  beginExport(4);
   expCur.note = outside.length
     ? `${outside.length} of ${pl.length - 1} row(s) came from outside this build`
       + (nGone ? ` (${nGone} section(s) the pipeline no longer carries, marked not_carried)` : "")
@@ -4234,6 +4768,7 @@ function exportCsv(){
   dl(pl,"roi_plates.csv");
   dl(lm,"roi_landmarks.csv");
   dl(rg,"roi_regions.csv");
+  dl(to,"tissue_outlines.csv");
 }
 // Every cell goes through csvq: a field with a comma, a quote or a newline is
 // RFC-4180 quoted, anything else is written as it was. Region names like

@@ -57,6 +57,10 @@ STEPS = {
     "reagent_screen": (
         True, ("reagent_screen",), "Screen for negative reagent controls",
         "Looks for sections that were stained without the primary antibody."),
+    "tissue_outlines": (
+        True, ("tissue_outlines",), "Tissue outlines",
+        "Draws an outline of the tissue on every section in the ROI curator, for "
+        "you to check and correct in Outline mode. Measures nothing."),
 }
 
 #: The three that change what is measured.

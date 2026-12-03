@@ -525,6 +525,59 @@ def resolve_inputs(args, cfg=None):
     return files
 
 
+def outlines(rows):
+    """{uid: outline record} from tissue_outlines.csv, in the page's shape.
+
+    The rows are on the canonical grid, so each outline is stored in the 256
+    frame (`frame: 256`) and the page lifts it to whatever picture it shows,
+    exactly as it lifts a section's polygons.
+    """
+    out, seen = {}, set()
+    for r in rows:
+        uid = cell(r, "scene_uid")
+        # One row per (section, ring): an export from a page that wrote a
+        # section once per marker must not double its rings.
+        key = (uid, cell(r, "ring"))
+        if key in seen:
+            continue
+        seen.add(key)
+        v = []
+        for vtx in cell(r, "poly").split(";"):
+            xy = vtx.split()
+            if len(xy) == 2:
+                v += [tidy(round(num(xy[0]), 2)), tidy(round(num(xy[1]), 2))]
+        if not uid or len(v) < 6:
+            continue
+        o = out.setdefault(uid, {"rings": [], "frame": SEC_GRID,
+                                 "status": cell(r, "status") or "auto",
+                                 "edited": cell(r, "edited") == "1",
+                                 "src": cell(r, "src") or "auto"})
+        o["rings"].append(v)
+    return out
+
+
+def outlines_file(files):
+    """tissue_outlines.csv from the same export as `files`, or None."""
+    plates = files.get("plates") or ""
+    folder, name = os.path.split(plates)
+    cand = os.path.join(folder, name.replace("roi_plates", "tissue_outlines", 1))
+    return cand if cand != plates and os.path.isfile(cand) else None
+
+
+def with_outlines(mine, found):
+    """Fold the exported outlines into the merged records. A section with an
+    outline and nothing else in the export keeps its stored record, with the
+    outline set on it - never replaced by an empty one."""
+    mine = dict(mine)
+    for uid, o in found.items():
+        rec = dict(mine.get(uid) or {"plate": 0, "pairs": [], "assigned": False,
+                                     "noroi": False, "fav": False, "rot": 0,
+                                     "excl": False})
+        rec["outline"] = o
+        mine[uid] = rec
+    return mine
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -547,6 +600,12 @@ def main(argv=None):
     files = resolve_inputs(args)
     state, skipped = build(load(files["plates"]), load(files["landmarks"]),
                            load(files["regions"]), k_of)
+    ofile = outlines_file(files)
+    found_outlines = outlines(load(ofile)) if ofile else {}
+    if found_outlines:
+        print("  %d tissue outlines (%d checked or corrected)"
+              % (len(found_outlines), sum(1 for o in found_outlines.values()
+                                          if o["status"] in ("checked", "corrected"))))
     c = counts(state)
     print("rebuilt {sections} sections: {excluded} excluded, {favourites} "
           "favourite, {assigned} with a plate".format(**c))
@@ -611,6 +670,8 @@ def main(argv=None):
     mine, _ = merged(
         state, CU.own(stored, STUDY_ID, STUDY_TOKEN) if stored is not None else None,
         replace=args.replace)
+    if found_outlines:
+        mine = with_outlines(mine, found_outlines)
     value = CU.file_under(stored, STUDY_ID, mine, STUDY_TOKEN)
 
     if os.path.exists(args.out):

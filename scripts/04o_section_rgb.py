@@ -513,8 +513,14 @@ class _Now:
 
 def render_from_czi(read_dapi, read_mark, rep, scene_rect, overview_um_px,
                     native_um_px, out_um_px, wmask, artifact=None,
-                    dapi_field=None, mark_field=None, parallel=True):
+                    dapi_field=None, mark_field=None, parallel=True,
+                    keep_raw=False):
     """(dapi8, mark8) for one section on the canonical frame at `out_um_px`.
+
+    `keep_raw=True` adds a third item: the counterstain as sampled (tile field
+    applied, float32, NOT display-stretched), the same size as dapi8. 04r
+    traces the tissue outline on it - the 8-bit composite cannot give the
+    counterstain back when a marker is drawn in a colour with blue in it.
 
     One plane at a time, read in bands of native rows and sampled in strips of
     output rows, so the peak is one band plus one float32 picture at the
@@ -549,19 +555,20 @@ def render_from_czi(read_dapi, read_mark, rep, scene_rect, overview_um_px,
     if not parallel:
         return _sample_planes(read_dapi, _Now(read_region, read_mark, bounds, scene_rect, b),
                               bounds, scene_rect, b, M, t, side, tissue, art,
-                              dapi_field, mark_field)
+                              dapi_field, mark_field, keep_raw)
     with ThreadPoolExecutor(1) as ex:
         pending = ex.submit(read_region, read_mark, bounds, scene_rect, b)
         try:
             return _sample_planes(read_dapi, pending, bounds, scene_rect, b, M, t,
-                                  side, tissue, art, dapi_field, mark_field)
+                                  side, tissue, art, dapi_field, mark_field, keep_raw)
         finally:
             pending.cancel()
 
 
 def _sample_planes(read_dapi, pending, bounds, scene_rect, b, M, t, side, tissue,
-                   art, dapi_field, mark_field):
+                   art, dapi_field, mark_field, keep_raw=False):
     planes = []
+    raw = None
     for which, field in (("dapi", dapi_field), ("mark", mark_field)):
         region = (read_region(read_dapi, bounds, scene_rect, b) if which == "dapi"
                   else pending.result())
@@ -571,8 +578,12 @@ def _sample_planes(read_dapi, pending, bounds, scene_rect, b, M, t, side, tissue
             X, Y = GEO.apply_affine(M, U, V)
             vals[r0:r0 + STRIP_ROWS] = sample_region(region, X, Y, scene_rect, b, field)
         del region
+        if keep_raw and which == "dapi":
+            raw = vals.copy()            # stretch() works in place
         planes.append(stretch(vals, tissue, art))
         del vals
+    if keep_raw:
+        return planes[0], planes[1], raw
     return planes[0], planes[1]
 
 
@@ -607,6 +618,20 @@ def worklist_uid_column(marker, fields):
         return IO.pick_column(fields, "partner_scene_uid", "pcna_scene_uid",
                               what=os.path.basename(WORKLIST_CSV))
     return "scene_uid"
+
+
+def counterstain_dir(rgb_dir):
+    """Where the 16-bit counterstain renders go: `<rgb_dir>_nuc`."""
+    return rgb_dir + "_nuc"
+
+
+def save_counterstain(raw, rgb_dir, uid):
+    """The counterstain as sampled from the CZI, uint16, same size as the
+    composite - never stretched, so nothing above the display range is lost."""
+    d = counterstain_dir(rgb_dir)
+    os.makedirs(d, exist_ok=True)
+    arr = np.clip(np.rint(np.asarray(raw, np.float64)), 0, 65535).astype(np.uint16)
+    IO.save_image(Image.fromarray(arr), os.path.join(d, uid + ".png"))
 
 
 def write_thumbs(rgb_dir, size=RF.GRID, force=False, fill=False):
@@ -776,7 +801,8 @@ class CziSource:
 
     def render(self, uid, focus_row, dapi_png, extra, flip, art, cen, art_native, um_px,
                careful=False):
-        """(img, comp) for one section, or None when no tissue mask forms.
+        """(img, comp, counterstain_raw) for one section, or None when no
+        tissue mask forms. The third item is `render_from_czi(keep_raw=True)`'s.
 
         `careful` is for a section that already took a worker down (a native
         crash in pylibCZIrw, 0xC0000005): its planes are read one after the
@@ -826,7 +852,7 @@ class CziSource:
             return render_from_czi(reader(self.n_idx), reader(self.m_idx), rep, rect,
                                    ov_um, self.native, um_px, wmask, art_native,
                                    self.fields.get(self.n_idx), self.fields.get(self.m_idx),
-                                   parallel=not careful)
+                                   parallel=not careful, keep_raw=True)
 
     def log_row(self, uid, side, um_px):
         """This render's line in `<out_dir>_render.csv`: which picture is which."""
@@ -1151,12 +1177,17 @@ def main():
         excluded_here = uid not in in_index
         art = None if excluded_here else RF.load_artifact(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
         cen = None if excluded_here else RF.load_censor(uid, (RF.WORK_SIZE, RF.WORK_SIZE))
-        def save(img, comp, row):
+        def save(img, comp, row, raw=None):
             # Thumbnail, journal entry, composite - in that order, each swapped
             # in whole (IO.save_image), so a kill between any two leaves
             # nothing a resumed run would wrongly keep.
             pic = Image.fromarray(composite(comp, img, colour, NUCLEAR_COLOUR))
             save_thumb(pic, out_dir, uid, args.thumb_size)
+            # The counterstain as sampled, 16-bit, beside the composite: what
+            # 04r traces the tissue outline on. Written with the thumbnail,
+            # before the journal entry, for the same reason.
+            if raw is not None:
+                save_counterstain(raw, out_dir, uid)
             # Under --force an older composite is still there: it goes before
             # the entry, or a run killed between the two would resume counting
             # the old picture as this run's (entry + PNG = done) beside the
@@ -1188,8 +1219,8 @@ def main():
                                  args.um_px, careful=careful)
                 if got is None:
                     return False
-                img, comp = got
-                save(img, comp, czi.log_row(uid, img.shape[0], args.um_px))
+                img, comp, raw = got
+                save(img, comp, czi.log_row(uid, img.shape[0], args.um_px), raw)
                 return True
 
             try:

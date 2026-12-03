@@ -450,19 +450,29 @@ If the app cannot write your curation to the output folder (often because it is 
 
 **Rotate** turns a section that is not upright: press it, then drag the section left or right (hold Shift for fine steps). It is the only rotation step in the pipeline. It changes the view and the way your clicks are read, not the saved coordinates, so everything you place stays correct; the angle is recorded in `roi_plates.csv` for reference. **r** restores the original tilt. Mirroring a section is not possible.
 
+**Tissue outline (t).** Each section can carry an outline of the tissue, drawn in teal. The program draws one automatically for every section in the curator (stage 04r, *Tissue outlines*, run by Prepare), on the sharp curation picture. Press **t** or **Tissue outline** to check it. If it follows the tissue edge, press **Enter** (**Outline OK**): the section's strip picture gets a teal dot. If not, correct it first:
+
+- **Drag a corner** to move it. A drag that would make the outline cross itself springs back.
+- **Redraw a stretch.** Shift-click on the outline where the wrong part starts, click the new corners, then click on the outline where it ends. The smaller side between the two points is replaced; press **Tab** to replace the other side instead. **Esc** cancels.
+- **Delete** over a corner removes it (an outline keeps at least three). **p** starts a new piece for a torn section (click its corners, **Enter** to close); **Shift+Delete** over a piece removes it.
+- **z** takes back the last change, and **Reset** goes back to the automatic outline.
+
+Accepting an edited outline records it as *corrected*, an untouched one as *checked*. The outline measures nothing: it is exported (as `tissue_outlines.csv`, and by **Done: export and go to Measure** as a GeoJSON file in slide micrometres and a Fiji ROI zip per section, in `outlines/`) so it can be used elsewhere, and, if you switch on **Set up > Training data > Save training examples**, saved as an example for teaching a model to find brain sections. With training examples on, **Share with the dataset** above the curator sends the new ones to the shared dataset after asking; only slide file names leave the computer.
+
 **Hide DAPI** and **Hide \<marker>** (the button carries your marker's name, for example *Hide pERK*) switch one colour off, so you can see the other on its own.
 
 **Review** shows every scanned section and what happened to it, including those the pipeline excluded. Its keys: ↑ ↓ move between sections; **d** DAPI, **k** marker, **v** artifact mask, **c** censored pixels, **m** apply mask; **f** full screen; **u** undoes the last change to the section shown and says what it undid. **Reinstate** puts an excluded section back into the pipeline, including one the program set aside automatically; **Reject mask** discards an artifact mask that covered real tissue. **Clear** takes back the Review decision only (regions drawn on the section stay), and **u** takes it back.
 
 **Reading the strip.** Purple border: registered (three or more landmarks). Blue: plate assigned only. Gold inner edge: favourite. Dashed orange outline: hard to attribute. Red and greyed: excluded. Faded: no ROI.
 
-**Export** writes three files to your exports folder, which Measure reads:
+**Export** writes four files to your exports folder; Measure reads the first three:
 
 | File | One row per |
 | --- | --- |
 | `roi_plates.csv` | Section you made any decision about, with its plate and status |
 | `roi_landmarks.csv` | Landmark pair, with its error |
 | `roi_regions.csv` | Region or background disc you drew, with its outline |
+| `tissue_outlines.csv` | Piece of a tissue outline you checked or corrected |
 
 Export includes every section you have curated, also those not in the current build of the page (for example after the page was rebuilt for a different worklist); the line under the tools says how many came from outside the build. A curated section the pipeline no longer uses (the reformat has set it aside, for example after you dropped it in Review) is marked *not carried*, so Measure leaves it out rather than failing on it; this is not recorded as your exclusion, so if the pipeline takes the section back, its work counts again. A curated section the export cannot write correctly (no record of the picture size its points were placed on, or not in the study's section list) is named in red above the section, and left out until the page is rebuilt with it.
 

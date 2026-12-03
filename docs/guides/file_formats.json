@@ -7454,6 +7454,248 @@
     "01m_reagent_screen.py"
    ],
    "columns": []
+  },
+  {
+   "path": "tissue_outlines.csv (curator export)",
+   "names": [
+    "tissue_outlines.csv"
+   ],
+   "writer": "04l_roi_curator.py (Export)",
+   "what": "One row per ring of every tissue outline a person accepted or edited in the curator's Outline mode, on the section's 256 grid. Automatic outlines nobody touched are not here; they are in outlines/auto/.",
+   "readers": [
+    "04q_import_curation.py",
+    "04s_export_outlines.py"
+   ],
+   "column_sources": [
+    "roi_curator_page.html"
+   ],
+   "columns": [
+    {
+     "name": "study",
+     "type": "text",
+     "units": "",
+     "meaning": "The study the page was built for."
+    },
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section: `<subject>_s<NN><replicate>_sc<NN>`."
+    },
+    {
+     "name": "ring",
+     "type": "int",
+     "units": "",
+     "meaning": "Which piece of the outline, from 0 (a torn section has several)."
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "units": "",
+     "meaning": "`auto` (not accepted yet), `checked` (accepted unchanged) or `corrected` (edited, then accepted)."
+    },
+    {
+     "name": "edited",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when a person changed the automatic outline."
+    },
+    {
+     "name": "src",
+     "type": "text",
+     "units": "",
+     "meaning": "`auto` when it started from 04r's outline, `drawn` when a person drew it from nothing."
+    },
+    {
+     "name": "poly",
+     "type": "text",
+     "units": "px (256 grid)",
+     "meaning": "The ring's corners as `x y;x y;...`, pixel i spanning [i, i+1], as sec_poly."
+    }
+   ]
+  },
+  {
+   "path": "outlines/outlines.csv",
+   "names": [
+    "outlines.csv"
+   ],
+   "writer": "04s_export_outlines.py",
+   "what": "One row per section whose tissue outline 04s carried to the slide: the newest curator export's outlines, and the automatic one (status auto) for a section of that export nobody touched.",
+   "readers": [],
+   "columns": [
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section: `<subject>_s<NN><replicate>_sc<NN>`."
+    },
+    {
+     "name": "slide",
+     "type": "text",
+     "units": "",
+     "meaning": "The CZI file name (no folder)."
+    },
+    {
+     "name": "scene",
+     "type": "int",
+     "units": "",
+     "meaning": "Scene index in the CZI."
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "units": "",
+     "meaning": "auto (nobody checked it), checked (accepted as drawn) or corrected (edited, then accepted)."
+    },
+    {
+     "name": "rings",
+     "type": "int",
+     "units": "",
+     "meaning": "How many pieces the outline has."
+    },
+    {
+     "name": "area_mm2",
+     "type": "float",
+     "units": "mm2",
+     "meaning": "Area inside the outline, all pieces, on the slide."
+    },
+    {
+     "name": "geojson",
+     "type": "text",
+     "units": "",
+     "meaning": "The section's GeoJSON file, relative to outlines/ (slide micrometres, y down)."
+    },
+    {
+     "name": "imagej",
+     "type": "text",
+     "units": "",
+     "meaning": "The section's Fiji ROI zip, relative to outlines/ (the scene's full-resolution pixels)."
+    }
+   ]
+  },
+  {
+   "path": "training/index.csv",
+   "names": [
+    "index.csv"
+   ],
+   "writer": "04s_export_outlines.py",
+   "what": "One row per saved training example version, rebuilt from training/examples/ each run. Written only when training.save_examples is on.",
+   "readers": [
+    "04t_share_training.py"
+   ],
+   "columns": [
+    {
+     "name": "example",
+     "type": "text",
+     "units": "",
+     "meaning": "The example's folder: `<study token>_<uid>`."
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "units": "",
+     "meaning": "The version folder v<N>; a new one only when the outline, plate or ROIs changed."
+    },
+    {
+     "name": "uid",
+     "type": "text",
+     "units": "",
+     "meaning": "The section."
+    },
+    {
+     "name": "status",
+     "type": "text",
+     "units": "",
+     "meaning": "checked or corrected."
+    },
+    {
+     "name": "plate",
+     "type": "text",
+     "units": "",
+     "meaning": "The atlas plate id the section was placed on."
+    },
+    {
+     "name": "written",
+     "type": "text",
+     "units": "",
+     "meaning": "When the version was written (local time, ISO 8601)."
+    }
+   ]
+  },
+  {
+   "path": "training/czi_digests.csv",
+   "names": [
+    "czi_digests.csv"
+   ],
+   "writer": "04s_export_outlines.py",
+   "what": "A cache of each slide file's fingerprint (sha256 of its first 64 MiB plus its size), so a slide is read once, not at every export.",
+   "readers": [
+    "04s_export_outlines.py"
+   ],
+   "columns": [
+    {
+     "name": "name",
+     "type": "text",
+     "units": "",
+     "meaning": "The CZI file name."
+    },
+    {
+     "name": "size",
+     "type": "int",
+     "units": "bytes",
+     "meaning": "File size when fingerprinted."
+    },
+    {
+     "name": "mtime",
+     "type": "int",
+     "units": "s",
+     "meaning": "Modification time when fingerprinted; a change re-reads the file."
+    },
+    {
+     "name": "sha256",
+     "type": "text",
+     "units": "",
+     "meaning": "The fingerprint."
+    }
+   ]
+  },
+  {
+   "path": "training/shared.csv",
+   "names": [
+    "shared.csv"
+   ],
+   "writer": "04t_share_training.py",
+   "what": "One row per training example version the dataset's upload relay accepted, appended only after it said so: a failed upload writes nothing, so the next Share sends it again.",
+   "readers": [
+    "04t_share_training.py",
+    "app/screens.py"
+   ],
+   "columns": [
+    {
+     "name": "example",
+     "type": "text",
+     "units": "",
+     "meaning": "The example's folder: `<study token>_<uid>`."
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "units": "",
+     "meaning": "The version folder v<N> that was sent."
+    },
+    {
+     "name": "sent",
+     "type": "text",
+     "units": "",
+     "meaning": "When (local time, ISO 8601)."
+    },
+    {
+     "name": "pr",
+     "type": "text",
+     "units": "",
+     "meaning": "The pull request on the dataset that holds it, as the relay returned it."
+    }
+   ]
   }
  ],
  "not_files": {

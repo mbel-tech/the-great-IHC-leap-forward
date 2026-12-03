@@ -703,6 +703,15 @@ STAGES = [
                 "draw each region as a polygon against its hull on the plate, "
                 "export the three CSVs. Review mode shows every prior decision."),
 
+    Stage("tissue_outlines", "04r  Tissue outlines", "Normalisation and curation",
+          script="04r_tissue_outlines.py",
+          outputs=["outlines/auto"],
+          needs=["roi_curator"],
+          blurb="Draws an outline of the tissue on every section the ROI curator "
+                "carries, at the curation picture's own resolution, for you to "
+                "check and correct in the curator's Outline mode (key t). "
+                "Measures nothing."),
+
     Stage("import_curation", "04q  Import the curator's exports",
           "Normalisation and curation",
           script="04q_import_curation.py",

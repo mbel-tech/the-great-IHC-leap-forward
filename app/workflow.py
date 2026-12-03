@@ -149,7 +149,7 @@ CURATE = Screen(
     "<p>The ROI curator's own <b>Review</b> button shows every scanned section and "
     "what happened to it, including the ones the pipeline excluded.</p>",
     parts=[
-        ("Decisions", "", ["atlas_reframe", "roi_curator",
+        ("Decisions", "", ["atlas_reframe", "roi_curator", "tissue_outlines",
                            "import_curation"]),
     ],
     # 04a turns every section upright, so rotating is no longer a step of its
@@ -389,6 +389,8 @@ PLAIN = {
                   "Review mode.",
     "roi_curator": "You match each section to an atlas plate and draw the brain regions to "
                    "measure, plus background spots for comparison.",
+    "tissue_outlines": "Draws an outline of the tissue on each section in the ROI curator, "
+                       "for you to check and correct there.",
     "import_curation": "Brings ROI curation exported from a web browser into the app.",
     "level_curator": "An older way of matching sections to plates. Superseded by the ROI "
                      "curator.",
@@ -923,7 +925,7 @@ SETTING_SECTIONS = [
      "are checks that no count depends on.",
      ["steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
       "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
-      "steps.reagent_screen"]),
+      "steps.reagent_screen", "steps.tissue_outlines"]),
     ("curation", "Curation",
      "What the Curate screen counts your curation against.",
      ["curation_coverage.sections_per_level"]),
@@ -994,7 +996,7 @@ BASIC = {
     # Every optional step: a switch nobody can see is not a switch.
     "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
     "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
-    "steps.reagent_screen",
+    "steps.reagent_screen", "steps.tissue_outlines",
 }
 
 

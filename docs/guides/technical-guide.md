@@ -767,6 +767,7 @@ The full table, generated from the code:
 | `rgb_pcna` | 04o Colour composites - PCNA | Normalisation and curation | `04o_section_rgb.py` | reformat_pcna_final | `sections_rgb {marker1}`, `sections_rgb_thumb {marker1}` | pylibCZIrw |  | yes |
 | `provenance` | 04p Trace every scanned section | Normalisation and curation | `04p_section_provenance.py` | reformat_pcna_final, reformat_perk_final | `reformatted/section_provenance.csv`, `tissue` | none |  | yes |
 | `roi_curator` | 04l ROI curator | Normalisation and curation | `04l_roi_curator.py` | worklist, rgb_perk, rgb_pcna, atlas_rebuild | `reformatted/roi_curator.html` | none | person | yes |
+| `tissue_outlines` | 04r Tissue outlines | Normalisation and curation | `04r_tissue_outlines.py` | roi_curator | `outlines/auto` | none |  | yes |
 | `import_curation` | 04q Import the curator's exports | Normalisation and curation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
@@ -1681,6 +1682,21 @@ Stage `provenance`. Every scanned section, both markers, and what each stage dec
 - **How:** a join over all 2,572 scenes on the LS study, reusing 04m's `classify()`. It is what makes the
   1,066 excluded sections reviewable in the ROI curator, which otherwise loads only the survivors.
 
+### `04r_tissue_outlines.py`
+
+Stage `tissue_outlines`. An automatic tissue outline for each section the ROI curator carries.
+
+- **Reads:** `curation/curator_sections.json` (written by 04l with the page), and per section
+  `<composites>_nuc/<uid>.png` (the 16-bit counterstain 04o writes) or, when the counterstain is drawn
+  pure blue and no marker has blue in its colour, the composite's blue plane; `<composites>_render.csv`
+  for um per pixel.
+- **Writes:** `outlines/auto/<uid>.json`, atomically: rings in the curator's picture pixels (pixel i
+  spans [i, i+1]), picture size, um per pixel, source picture with its size and time, method, parameters
+  and software version. Kept until the source picture changes, or `--force`.
+- **How:** `04a_reformat.tissue_mask` with `scale` = picture side / WORK_SIZE (closing and opening grow
+  with it, minimum area with its square), then `ls_outline.mask_to_rings`: outer boundary of each piece,
+  holes filled, simplified to 1.5 px. One outline per scene uid. Off when `steps.tissue_outlines` is false.
+
 ### `04q_import_curation.py`
 
 Stage `import_curation`. Turns the ROI curator's exported CSVs back into its saved state.
@@ -2281,6 +2297,13 @@ Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file
 and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>` block in one pass. Section
 5.6.
 
+### `ls_outline.py`
+
+Tissue outlines as polygons. `mask_to_rings` traces each piece of a mask (holes filled) and simplifies it
+(Douglas-Peucker, 1.5 px), largest first, never self-crossing; `rings_to_mask` fills them back;
+`ring_area`, `ring_crosses`; `outline_from_counterstain` applies a caller-supplied tissue rule at the
+picture's scale. Reads no config, so it imports anywhere.
+
 ### `ls_jsonio.py`
 
 Shared module, standard library only: `write_json_atomic`, the one copy of "write `<path>.tmp`, then
@@ -2647,6 +2670,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04q_import_curation.py` | `--no-rgb` | off | the page was built without --rgb, so K is 1 everywhere |
 | `04q_import_curation.py` | `--write` | off | write --out (merged: sections the export lacks are kept); without this the run only reports |
 | `04q_import_curation.py` | `--replace` | off | with --write, drop this study's sections the export does not hold instead of keeping them |
+| `04r_tissue_outlines.py` | `--force` | off | rebuild outlines that already exist |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |
 | `04v_wullimann_extract.py` | `--out` |  | output folder (default: <repo>/atlas/wullimann1996) |
 | `04w_wullimann_plates.py` | `--src` |  | folder holding the extracted plates (default: <repo>/atlas/wullimann1996) |
@@ -2758,6 +2782,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_layouts.py` | (none) |  |  |
 | `ls_naming.py` | (none) |  |  |
 | `ls_nucleus_features.py` | (none) |  |  |
+| `ls_outline.py` | (none) |  |  |
 | `ls_overlay.py` | (none) |  |  |
 | `ls_parallel.py` | (none) |  |  |
 | `ls_paths.py` | `--migrate` | off | list the legacy files on the drive. Moves nothing. |
@@ -4111,7 +4136,7 @@ The ROI curation queue, in an order where any first part is a usable dataset.
 Which colour composite was drawn from what, appended per run.
 
 - **Written by:** 04o_section_rgb.py
-- **Read by:** a person
+- **Read by:** 04r_tissue_outlines.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|

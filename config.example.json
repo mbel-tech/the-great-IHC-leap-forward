@@ -46,7 +46,8 @@
     "contact_sheets": true,
     "marker_identity": true,
     "clipping_map": true,
-    "reagent_screen": true
+    "reagent_screen": true,
+    "tissue_outlines": true
   },
   "curation_coverage": {
     "_sections_per_level_note": "A goal to curate towards, nothing more: no stage reads it, and nothing is held or refused below it. The levels counted are the plates curated sections were placed on in the newest ROI export, so a level no animal has reached yet is not listed. 1 asks for every animal to be represented at every level any animal was curated at, which is what a matched-level comparison needs.",

@@ -39,6 +39,7 @@ A key marked *required* has to be present before any stage will run.
 | `steps.marker_identity` | bool | `true` | `app` | Check from the pictures which dye is which marker (00c). Reports only. |
 | `steps.clipping_map` | bool | `true` | `app` | Draw the figure of where clipped pixels fall across the slides (01g). |
 | `steps.reagent_screen` | bool | `true` | `app` | Look for sections stained without the primary antibody (01m). |
+| `steps.tissue_outlines` | bool | `true` | `app`, `04r` | Draw an automatic tissue outline on every section the ROI curator carries (04r), to check and correct in the curator's Outline mode. |
 | `curation_coverage.sections_per_level` | int | `1` | `app` | How many curated sections each animal should have at each brain level (atlas plate). The Curate screen marks the animals and levels below it. |
 | `acquisition.layout` | str | `"multiplex"` | `01_overviews`, `02_pair_passes`, `04a_reformat`, `05c`, `app` | How the markers were imaged: one multi-channel scan per section, or one scan per marker. |
 | `acquisition.channels` | raw | `[]` | `01_overviews`, `05c`, `app` | What each CZI channel is: its name, what it is for, and how it is found in a file. |

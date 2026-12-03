@@ -2271,6 +2271,10 @@ and its entry is carried over, never taken from another study. Used by 04k, 04l,
 
 Shared module, standard library only: what a stage does when the slides or output drive goes away. `reachable()` checks the watched folders (`source_dir` and `out_root`, or `LS_WATCH`), `wait_for_drive` waits for them with no time limit (polling every 2 s, ended by the `LS_STOP_FILE` file or Ctrl+C), and `per_slide` reruns one slide's work from its start once the drive is back. `per_slide_settled` also reruns an attempt the drive went away during without it failing (an `ls_io` write that waited for the drive and then succeeded leaves the attempt's CZI handles pointing at a volume that went), judged by `disturbed_since(mark())`, which a stage's per-item `except` inside the unit also uses to re-raise rather than record the drive's failure as the item's. `present(path, label)` is `os.path.exists` for a file on the drive: a file absent because the drive has dropped is waited for and looked for again, never reported missing, even when the drive drops just as it is looked for. It prints `@@drive lost <folder> | <label>` and `@@drive back <seconds>`, each on a line of its own, when `LS_PROGRESS=1`, which the app turns into its banner; a watchdog thread prints the first even while a read is stuck. Stages reach the one shared instance through `ls_io.drive_module()`.
 
+### `ls_exitcode.py`
+
+Shared module, standard library only: exit codes as people read them. A step that crashes on Windows exits with an NTSTATUS code that Python reports as a 10-digit number (0xC0000005, an access violation, arrives as 3221225477). `describe_exit` turns it into `Windows error 0xC0000005 (crashed: memory access violation)`; ordinary codes stay `status 3`, and a POSIX signal reads `signal 9 (killed, often because memory ran out)`. The app's supervised child runs (`app/supervise.py`), the 04o/01g/04g workers (`ls_parallel.exit_text`) and the 00d self-test name exit codes through it. Reads no study file.
+
 ### `ls_io.py`
 
 Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file), `save_image` (an image written the same way), a retry for a vanishing drive (five attempts, about 15 seconds of waiting; while a watched folder is gone it waits for the drive instead, without using up an attempt), `pick_column` (a column by any of its accepted names),
@@ -2748,6 +2752,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_config.py` | (none) |  |  |
 | `ls_curation.py` | (none) |  |  |
 | `ls_drive.py` | (none) |  |  |
+| `ls_exitcode.py` | (none) |  |  |
 | `ls_io.py` | (none) |  |  |
 | `ls_jsonio.py` | (none) |  |  |
 | `ls_layouts.py` | (none) |  |  |

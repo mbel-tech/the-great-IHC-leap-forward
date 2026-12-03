@@ -88,6 +88,7 @@ if _HERE not in sys.path:
 # the whole process. Imported, not re-implemented: this block used to be four
 # lines copy-pasted into every stage.
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
+from ls_exitcode import describe_exit as _describe_exit  # noqa: E402
 
 SOURCE_DIR = CONFIG["source_dir"]
 OUT_ROOT = CONFIG["out_root"]
@@ -528,7 +529,7 @@ def _deep_in_child(path):
             # A Python exception: the file's finding, as in this process.
             raise RuntimeError((err[-1:] or ["?"])[0][:160])
         what = (f"the decoder crashed reading this file (exit "
-                f"{p.returncode if 0 <= p.returncode <= 255 else f'0x{p.returncode & 0xFFFFFFFF:08X}'})"
+                f"{_describe_exit(p.returncode)})"
                 f" {(err[-1:] or [''])[0][:160]}").rstrip()
     # Not remembered: a crash or a hang may not happen on the next run.
     return {"subblocks": "", "bad": [what], "transient": True}

@@ -38,6 +38,8 @@ def _scroll(inner):
 def stage_info(st, study, block=None, values=None):
     """The (i) card of a stage: plain words first, the technical detail after."""
     parts = [f"<p>{esc(W.plain(st, study))}</p>"]
+    if st.sid in W.MORE:
+        parts.append(W.MORE[st.sid])
     if st.operator:
         parts.append("<p><b>You decide here.</b> The page opens on the Curate screen; "
                      "its Export button hands your decisions on.</p>")

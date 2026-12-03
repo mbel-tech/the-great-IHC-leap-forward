@@ -172,6 +172,11 @@ chk("...and hidden for LS45_3nc.czi, which parses", three.subject_box.isHidden()
 chk("...a manual row is sourced manual", three.source, "manual")
 chk("...the markers default to all", [b.isChecked() for b in three.markers.values()],
     [True, True])
+chk("every kind has plain words and its own help",
+    all(k in RD.KIND_WORDS and RD.KIND_HELP.get(k) for k in RD.RC.KINDS), True)
+chk("primary-only and secondary-only say different things",
+    ("autofluorescence" in RD.KIND_HELP["primary_only"],
+     "k check" in RD.KIND_HELP["no_primary"]), (True, True))
 chk("the help names the kinds in plain words",
     all(w in dlg.help.text() for w in ("without the primary antibody", "isotype", "unstained")),
     True)

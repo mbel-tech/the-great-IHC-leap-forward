@@ -293,7 +293,7 @@ chk("a no_primary row not measured yet (no A) does not switch it",
     RR.limitation_text([{"kind": "no_primary", "marker": "pERK", "pct_positive": "",
                          "note": RR.NOT_MEASURED}]), RR.limitation_text([]))
 chk("sheet_header: unstained is said to test autofluorescence only",
-    any("unstained rows test autofluorescence only" in ln for ln in RR.sheet_header([])), True)
+    any("unstained rows show autofluorescence" in ln for ln in RR.sheet_header([])), True)
 chk("...no line says unstained rows test the secondary",
     any("unstained" in ln and "test the secondary" in ln.split("unstained")[1].split(";")[0]
         for ln in RR.sheet_header([])), False)
@@ -718,6 +718,14 @@ finally:
     G6C.NUCLEI_CSV, G6C.MEAS_CSV, G6C.G5.all_boxes = saved
 chk("no reagent_controls.csv: no sheet", "Negative reagent controls" in
     openpyxl.load_workbook(xlsx).sheetnames, False)
+
+print("--- a primary-only control never feeds the k check or the coverage ---")
+po = {("PO1", "pERK"): {"bg": [100.0] * 60, "roi": [(150.0, False)] * 80, "kind": "primary_only"}}
+chk("cut_check_rows ignores a primary_only control",
+    RR.cut_check_rows(po, {}, 0.01), RR.cut_check_rows({}, {}, 0.01))
+chk("covered_markers ignores a primary_only row",
+    RR.covered_markers([{"kind": "primary_only", "marker": "pERK", "pct_positive": "1.0",
+                         "n_positive": "1", "n_nuclei": "100"}]), [])
 
 print()
 print("ALL PASS" if not fails else f"{fails} FAILED")

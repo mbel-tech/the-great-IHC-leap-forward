@@ -1,8 +1,22 @@
 # Negative reagent controls
 
-A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Signal in that marker's channel is not expected to be specific staining: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
+A negative reagent control is a slide or section put through the same staining run as your samples, but stained without the primary antibody (secondary only), without the secondary antibody (primary only), with an isotype or non-immune IgG instead of it, with the primary pre-adsorbed with its peptide, or with no antibodies at all (unstained). Signal in that marker's channel is not expected to be specific staining: it is background from the secondary antibody, the detection system or the tissue's own autofluorescence.
 
-The app keeps confirmed controls out of every group result, measures them on their own sheet, and uses the no-primary ones to check how many nuclei the positivity cut wrongly calls positive.
+The app keeps confirmed controls out of every group result, measures them on their own sheet, uses the secondary-only (no primary) ones to check how many nuclei the positivity cut wrongly calls positive, and uses the primary-only and unstained ones as the autofluorescence baseline for the autofluorescence flag.
+
+## Which kind is it, and what is it used for?
+
+| Kind in the list | What was left out | What it tests | What the app uses it for |
+|---|---|---|---|
+| Secondary only (no primary antibody) | The primary | The secondary binding on its own, plus autofluorescence | The reagent k check of the positivity cut, the corrected rate, and the autofluorescence flag when there is no baseline |
+| Primary only (no secondary antibody) | The secondary | Autofluorescence (with an unconjugated primary nothing fluoresces for the marker) | The autofluorescence baseline the flag (06k) learns from, with unstained sections. Never the k check |
+| Unstained (no antibodies at all) | Both | Autofluorescence only | The autofluorescence baseline, as above |
+| Isotype / non-immune IgG | The specific primary, replaced | Specificity of the primary | Reported on its own; no check uses it |
+| Primary pre-adsorbed with its peptide | The primary's target binding | Specificity of the primary | Reported on its own; no check uses it |
+
+A "primary only" section counts as an autofluorescence baseline only for a plain indirect stain: no labelled tertiary reagent for that marker (streptavidin-fluorophore, tyramide) was applied, and no other marker's secondary on the same section can bind this primary (same host species). Otherwise choose **Other**. If your primary is directly conjugated to a fluorophore, a "primary only" section is a stained section, not a control.
+
+The corrected rate subtracts the secondary-only controls' false positives. Those controls do not test non-specific binding of the primary itself, so their rate is a floor and the corrected rate can still be too high where the primary binds non-specifically.
 
 ## What a negative reagent control is not
 

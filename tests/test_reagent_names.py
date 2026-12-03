@@ -42,10 +42,36 @@ STRONG = {
     "LS45_isotype.czi": "isotype", "LS45_rbIgG.czi": "isotype",
     "LS45_preadsorbed.czi": "preadsorbed",
     "LS45_unstained.czi": "unstained", "LS45_noAb.czi": "unstained",
+    "LS45_ABII-only.czi": "no_primary", "LS45_AB II only.czi": "no_primary",
+    "LS45_primary-only.czi": "primary_only", "LS45_ABI_only.czi": "primary_only",
+    "LS45_AB I only.czi": "primary_only", "LS45_1stOnly.czi": "primary_only",
+    "LS45_noSecondary.czi": "primary_only", "LS45_no-2nd_A568.czi": "primary_only",
+    "LS45_w-o-secondary.czi": "primary_only",
 }
 for name, kind in STRONG.items():
     m = R.scan([name], MARKERS)
     chk(f"strong {name}", [(x.kind, x.tier) for x in m], [(kind, "strong")])
+
+chk("primary_only is a kind the config accepts", "primary_only" in C.REAGENT_KINDS)
+
+print("--- primary only vs secondary only: no bare digits, specific kinds win ---")
+chk("bare digits never match",
+    R.scan(["LS85_No2_pERK.czi", "LS85_no.2.czi", "fish/No 2/LS85_3.czi", "minus_2.czi",
+            "without 2.czi", "slide_1_only.czi", "LS85-1_only_DAPI.czi", "LS85_only_1.czi",
+            "LS1_2_only.czi"], MARKERS), [])
+for name, kind in {"NegCtrl_primaryOnly_pERK.czi": "primary_only",
+                   "NegCtrl_noSecondary.czi": "primary_only",
+                   "neg_ctrl_1stOnly.czi": "primary_only",
+                   "NegCtrl_2ndOnly.czi": "no_primary"}.items():
+    chk(f"a specific kind beats the generic NegCtrl: {name}",
+        [(x.kind, x.tier) for x in R.scan([name], MARKERS)], [(kind, "strong")])
+for name in ("LS1_noPrimary_noSecondary.czi", "LS1_isotype_noSecondary.czi"):
+    chk(f"two kinds named: mixed, not pre-ticked: {name}",
+        [x.tier for x in R.scan([name], MARKERS)], ["mixed"])
+cfg_mixed = {"reagent_controls": {"declared": "yes"}}
+chk("a mixed match still counts as unanswered",
+    [m.path for m in R.unanswered(cfg_mixed, R.scan(["LS1_noPrimary_noSecondary.czi"], MARKERS))],
+    ["LS1_noPrimary_noSecondary.czi"])
 
 print("--- marker specific, folder, weak ---")
 m = R.scan(["LS45_no-pERK.czi"], MARKERS)

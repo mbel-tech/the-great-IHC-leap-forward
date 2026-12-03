@@ -598,8 +598,8 @@ def sheet_header(rows, ks=None):
     """The plain-language lines above the table on 06c's "Reagent controls" sheet.
     `ks`: {marker: the k in force} (ls_overlay.cut_k), stated in the text."""
     return [
-        "Negative reagent controls: sections stained without the primary antibody (no_primary), "
-        "unstained, with an isotype IgG, or with a pre-adsorbed antibody. Their rows are "
+        "Negative reagent controls: sections stained without the primary antibody (no_primary, "
+        "secondary only), without the secondary antibody (primary_only), unstained, with an isotype IgG, or with a pre-adsorbed antibody. Their rows are "
         "kept out of every other sheet and output; this is where they are reported.",
         limitation_text(rows),
         "A: n_positive and pct_positive are what the positivity rule calls on the negative "
@@ -622,8 +622,12 @@ def sheet_header(rows, ks=None):
         "measures the batch, not the reagent.",
         "pairing: operator (Set up), same_file, same_animal, or study_wide when no "
         "stained section shares the file or the animal.",
-        "no_primary rows test the secondary antibody (with autofluorescence); unstained "
-        "rows test autofluorescence only, since no antibody was applied; isotype and "
+        "no_primary rows test the secondary antibody (with autofluorescence), and only they "
+        "feed the k check and the corrected rate; primary_only rows (no secondary) and "
+        "unstained rows show autofluorescence, since nothing that fluoresces for the marker "
+        "was applied (true for an unconjugated primary with no labelled tertiary reagent "
+        "such as streptavidin or tyramide, and no other channel's secondary able to bind "
+        "it), and they are the baseline 06k's autofluorescence flag learns from; isotype and "
         "preadsorbed rows test the specificity of the primary antibody.",
         f"A row whose note starts \"{NOT_MEASURED}\" is a confirmed negative reagent control "
         "with nothing measured for that marker yet; its measures are blank and the note "
@@ -985,6 +989,10 @@ def corrected_sheet_header():
         "It assumes sensitivity 1: every truly positive nucleus is called positive. It "
         "removes the control's false positives and adds back nothing missed, so it is a "
         "lower-bound adjustment, a lower bound on the true rate if positives are missed.",
+        "A no-primary control measures the secondary, the detection and autofluorescence, "
+        "not non-specific binding of the primary itself, so its false-positive rate is a "
+        "floor: where the primary binds non-specifically the corrected rate can still be "
+        "too high. An isotype or pre-adsorbed control tests that, but none is used here.",
         "fp_rate is the paired no-primary negative reagent controls' rate in the same region, each "
         "control's ROI nuclei against its own cut; fp_rate_source names the pairing "
         "(operator, same_file or same_animal, never study-wide) and the controls, and says "

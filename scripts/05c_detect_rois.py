@@ -60,18 +60,18 @@ shapes - without these it would run StarDist over every box again to show
 what was counted here. A box that found nothing is saved all zero; one never
 segmented has no key. Nothing downstream counts from them.
 
-**The detection overlays' crops are drawn here, as each section is measured.**
+**The renderings of cell detection, per ROI, are drawn here, as each section is measured.**
 Once a section's rows, outlines and done-log line are on disk, its ROI and
 background-disc crops are drawn from the marker planes this stage already read
 (no second read of those pixels; only a box too small to segment is read, for
-the shared brightness stretch, and only after the section is logged done) into `detection_overlays/<marker>/<animal>/`,
+the shared brightness stretch, and only after the section is logged done) into `cell_detection_renderings/<marker>/<animal>/`,
 exactly as 06i_detection_overlays.py draws them: the same functions, the
 section's own cut by ls_overlay.section_cut (06a's rule), the same counts and
 words. Encoding and writing run on one background thread, so StarDist goes on
 with the next section; at most CROP_QUEUE section waits for it, and the run
 waits for the last before it ends - except on Ctrl+C, which drops what is not
 yet drawn (the section being drawn stops after its current crop). What was drawn is listed in
-`detection_overlays/index_05c.csv` - this stage's own list, never 06i's
+`cell_detection_renderings/index_05c.csv` - this stage's own list, never 06i's
 index.csv - each row stamped with a fingerprint of what the crop was drawn
 from; 06i keeps a crop as it is when that fingerprint and its counts and cut
 still match 06a's tables, and redraws it otherwise. A crop that cannot be
@@ -103,7 +103,7 @@ Run:  python 05c_detect_rois.py
       python 05c_detect_rois.py --qc            # also write overlay crops to
                                                 # qc/roi_detections/ - green =
                                                 # counted, red = outside the disc
-      python 05c_detect_rois.py --no-overlays   # no crops in detection_overlays/
+      python 05c_detect_rois.py --no-overlays   # no crops in cell_detection_renderings/
       Every run also writes the outlines above, one .npz per section it
       measures, to detection_outlines/<marker>/; --force replaces only the
       sections it redoes.
@@ -146,6 +146,13 @@ import ls_coloc as CO  # noqa: E402
 import ls_jsonio  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+# The study's rendering colours, for the crops drawn as sections are measured.
+# ls_config has checked them; a picture never stops detection, so a value it
+# let through that ls_overlay cannot read draws in the default colours.
+try:
+    LO.apply_style(CONFIG)
+except ValueError as _exc:
+    print(f"!! rendering colours: {_exc} - drawing in the default colours")
 import ls_steps as ST  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
@@ -1013,7 +1020,7 @@ def forget_outlines(marker, uids):
 # 06a's tables, and redraws it otherwise.
 
 #: The overlay pictures' folder, shared with 06i.
-OVERLAY_DIR = os.path.join(OUT_ROOT, "detection_overlays")
+OVERLAY_DIR = os.path.join(OUT_ROOT, "cell_detection_renderings")
 
 
 def crop_cut(rows, marker):
@@ -1162,14 +1169,15 @@ def crop_record(uid, marker, bi, b, ident, counts, how, fp, now):
             for k in LO.INDEX_KEYS}
 
 
-def draw_crop(rec, b, labels, x0, y0, Minv, plane, kinds, lo, hi):
+def draw_crop(rec, b, labels, x0, y0, Minv, plane, kinds, lo, hi, tissue=None):
     """Draw and write the crop `rec` names: `plane` in grey (lo..hi), the
-    nuclei by `kinds`, the shape, and the strip of its index row."""
+    tissue edge (`tissue`: tissue_inside's, or None), the nuclei by `kinds`,
+    the shape, and the strip of its index row."""
     h, w = labels.shape
     LO.save_png(overlay_abs(rec["path"]),
                 LO.crop_image(plane, labels, kinds, shape_outline(b, Minv, x0, y0, h, w),
                               lo, hi, LO.crop_lines(rec), float(BASE_PX_UM),
-                              CROP_BAR_UM))
+                              CROP_BAR_UM, tissue=LO.tissue_edge(tissue, x0, y0, h, w)))
 
 
 def read_crop_index():
@@ -1285,7 +1293,8 @@ class CropDrawer:
                 rows_by_roi.setdefault(int(r["roi_index"]), {})[int(r["nucleus_id"])] = r
             kinds_by_roi, counts_by_roi = section_kinds(outlines, rows_by_roi, cut)
             fp = LO.data_fingerprint(text, cut, boxes, g, outline_path(marker, uid),
-                                     animal, ident["slide"])
+                                     animal, ident["slide"], tissue_source(uid))
+            tissue = tissue_inside(uid, g)
             lo, hi = LO.stretch(np.concatenate([p.ravel() for p in marks.values()]))
         except Exception as exc:  # noqa: BLE001 - every crop gets the reason
             why = f"{type(exc).__name__}: {exc}"
@@ -1306,7 +1315,7 @@ class CropDrawer:
                 rec.update(data_fingerprint=fp, error="")
                 try:
                     draw_crop(rec, b, labels, x0, y0, Minv, marks[bi],
-                              kinds_by_roi[bi], lo, hi)
+                              kinds_by_roi[bi], lo, hi, tissue)
                 except Exception as exc:  # noqa: BLE001 - noted, not raised
                     rec["error"] = f"{type(exc).__name__}: {exc}"
             if rec["error"]:
@@ -2115,6 +2124,34 @@ def overview_tissue(uid, g):
     return None
 
 
+
+def tissue_source(uid):
+    """The file the tissue edge on a section's overlay pictures is drawn from,
+    or None: today 04a's `<uid>_tissue_overview.png`, the mask `off_tissue`
+    is judged by (overview_tissue). Hashed into the pictures' fingerprints."""
+    for d in section_dirs():
+        if present(os.path.join(d, f"{uid}_mask.npy"), uid):
+            p = os.path.join(d, f"{uid}_tissue_overview.png")
+            return p if present(p, os.path.basename(p)) else None
+    return None
+
+
+def tissue_inside(uid, g):
+    """Where the tissue is, for the overlay pictures: `inside(xs, ys)` in CZI
+    pixels (ls_overlay.tissue_edge draws its edge), or None for no edge.
+
+    THE ONE PLACE to change when sharper tissue outlines exist (traced from
+    the counterstain, stored in slide um): return an `inside` that tests those
+    polygons instead, and point tissue_source at their file so every picture
+    is redrawn. Until then it is the overview silhouette nuclei are flagged
+    `off_tissue` by, looked up the same way (ls_overlay.mask_inside), so the
+    edge drawn is the one they were judged against - in steps of the mask's
+    own cells (overview_um_px, about 5 um)."""
+    ov = overview_tissue(uid, g) if g is not None else None
+    if ov is None:
+        return None
+    return LO.mask_inside(*ov)
+
 def overview_mask(p, g):
     """A PNG mask in the overview frame, and the CZI -> mask-pixel map, or
     None when it is missing or not in this geometry row's frame."""
@@ -2246,7 +2283,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="redo finished sections")
     ap.add_argument("--no-overlays", action="store_true",
                     help="do not draw the ROI and background-disc crops into "
-                         "detection_overlays/ as sections are measured "
+                         "cell_detection_renderings/ as sections are measured "
                          "(06i can draw them later)")
     ap.add_argument("--backfill-status", action="store_true",
                     help="measure nothing: add the usable area of each ROI "

@@ -21,7 +21,7 @@ import stages as S
 import theme as T
 import workflow as W
 from widgets import (COLOUR, QUIET, WORD, InfoButton, PartHeader, ScreenHeader, StageRow,
-                     esc)
+                     esc, show_applied)
 
 #: Space around a screen's content (docs/ui-handoff.md 3.3).
 PAGE_MARGINS = (24, 18, 24, 10)
@@ -973,6 +973,7 @@ class SetupScreen(QWidget):
         self.session = session
         self.importer = importer
         self.forms = {}
+        self.apply_btns = {}
         # Slide headers are read on a worker thread (slide_read.py): a slides
         # folder on a USB stick or OneDrive can take minutes, and on this
         # thread that greys the window out. What to do when the read lands is
@@ -1173,6 +1174,7 @@ class SetupScreen(QWidget):
             self.tabs.removeTab(1)
             w.deleteLater()
         self.forms = {}
+        self.apply_btns = {}
         project = self.session.project
         advanced = self.advanced.isChecked()
         empty = {k.path for k in LC.SPEC
@@ -1212,8 +1214,34 @@ class SetupScreen(QWidget):
             foot.addWidget(apply_btn)
             pl.addLayout(foot)
             self.forms[sid] = (form, status, title)
+            self.apply_btns[sid] = apply_btn
+            form.edited.connect(lambda s=sid: self._sync_apply(s, edited=True))
             self.tabs.addTab(page, title)
         self.update_marks()
+
+    def _sync_apply(self, sid, edited=False):
+        """Grey a card's Apply out as "Applied" while it has nothing to apply.
+
+        An edit brings it back; an edit that puts every value back as it was
+        greys it out again. A read-only study keeps it greyed as plain Apply.
+        """
+        btn = self.apply_btns.get(sid)
+        if btn is None:
+            return
+        form, status, _title = self.forms[sid]
+        if self.session.project.read_only:
+            btn.setText("Apply")
+            btn.setEnabled(False)
+            return
+        pending = form.pending()
+        show_applied(btn, not pending,
+                     why="Everything on this tab is applied. Change a setting to apply again.")
+        if edited and pending and status.text().startswith("Applied"):
+            status.setText("")
+
+    def _sync_applies(self):
+        for sid in self.apply_btns:
+            self._sync_apply(sid)
 
     @staticmethod
     def _advanced_on():
@@ -1909,6 +1937,7 @@ class SetupScreen(QWidget):
         if study is not None:
             self._study = study
         self._sync_auto_steps()
+        self._sync_applies()
         for i, (sid, (form, _s, title)) in enumerate(self.forms.items(), start=1):
             self.tabs.setTabText(i, ("✓ " if form.complete() else "") + title)
         source = self.session.project.get("source_dir")

@@ -16,6 +16,7 @@ import html
 import json
 import os
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
@@ -283,7 +284,13 @@ class SettingsForm(QWidget):
     card that shows four keys still cannot apply a study the pipeline would
     refuse. `advanced` False is Set up's basic view: the file name rule is shown
     as the example it reads rather than as its regex.
+
+    `edited` fires whenever any editor on the form changes, so a caller can ask
+    `pending()` whether Apply would change anything (Set up greys its Apply
+    button out as "Applied" while it would not).
     """
+
+    edited = Signal()
 
     def __init__(self, repo_root, path=None, study_name=None, parent=None, project=None,
                  keys=None, headings=None, channel_tools=False, advanced=True):
@@ -390,6 +397,53 @@ class SettingsForm(QWidget):
                 isinstance(getattr(self, "atlas_combo", None), QComboBox):
             self.atlas_combo.currentTextChanged.connect(self._atlas_changed)
             self._sync_mirror(self.atlas_combo.currentText(), tick=False)
+
+        self._watched = set()
+        self._watch()
+
+    def _watch(self):
+        """Have every editor on the form report a change through `edited`.
+
+        Run again after rows are rebuilt (the segmentation row redraws its
+        combos when the markers change), and only new editors are connected.
+        """
+        for w in self.findChildren(QWidget):
+            if id(w) in self._watched:
+                continue
+            if isinstance(w, QLineEdit):
+                w.textChanged.connect(self._edited)
+            elif isinstance(w, QCheckBox):
+                w.toggled.connect(self._edited)
+            elif isinstance(w, QComboBox):
+                w.currentTextChanged.connect(self._edited)
+            else:
+                continue
+            self._watched.add(id(w))
+
+    def _edited(self, *_args):
+        self.edited.emit()
+
+    def pending(self):
+        """True when Apply would change the study: something here differs from it.
+
+        Without a project (the study picker's new study) there is nothing to
+        compare against, so Apply is always offered. A form that cannot be read
+        as settings yet (a number half typed) counts as a change: Apply is how
+        the person finds out what is wrong with it.
+        """
+        if not self.project:
+            return True
+        if self.detected:
+            return True
+        try:
+            cfg = LC.apply_defaults(self._collect())
+            mine = self._mine()
+            # Only the settings this form shows: a default Apply would also
+            # fill in elsewhere in the study is not an edit made here.
+            return any(mine(key) for _op, key, _v in _diff(self.project.cfg, cfg)
+                       if not (key == "project" or key.startswith("project.")))
+        except Exception:                                   # noqa: BLE001
+            return True
 
     def _mirror_allowed(self, name):
         """Whether `name`'s outlines cover one side and so can be mirrored."""
@@ -512,6 +566,8 @@ class SettingsForm(QWidget):
             self.channel_edits, self.channel_layout = dlg.result_edits, layout
             if getattr(self, "seg_row", None) is not None:
                 self.seg_row.set_markers(self._markers_now())
+                self._watch()
+            self.edited.emit()
 
     def _import_atlas(self):
         """Pick a folder, have it judged, and register it as an atlas.
@@ -601,14 +657,8 @@ class SettingsForm(QWidget):
                 continue
         return {}
 
-    def apply(self):
-        """Validate before writing. True when the settings were applied or written.
-
-        A wrong value written here surfaces much later, inside a stage, as a
-        message about a missing file rather than a wrong setting. This is the
-        one place the user can act on it, so paths must exist HERE even though
-        they only warn everywhere else.
-        """
+    def _collect(self):
+        """The study as Apply would write it, before validation and defaults."""
         cfg = self._load()
         for path, (key, getter) in self.rows.items():
             value = getter()
@@ -625,13 +675,7 @@ class SettingsForm(QWidget):
                 continue
             LC._set(cfg, key.parts, value)
 
-        if self.channel_edits is not None:
-            if self.channel_layout != self._layout_now():
-                QMessageBox.warning(
-                    self, "Channels need another look",
-                    "The channels were edited for the %s layout, and the layout has "
-                    "since changed. Open 'Channels and markers...' again." % self.channel_layout)
-                return False
+        if self.channel_edits is not None and self.channel_layout == self._layout_now():
             for path, value in self.channel_edits.items():
                 LC._set(cfg, path.split("."), value)
 
@@ -643,6 +687,23 @@ class SettingsForm(QWidget):
             LC._set(cfg, ["slide_naming", "example"], built["example"])
             LC._set(cfg, ["slide_naming", "case_insensitive"],
                     built["case_insensitive"])
+        return cfg
+
+    def apply(self):
+        """Validate before writing. True when the settings were applied or written.
+
+        A wrong value written here surfaces much later, inside a stage, as a
+        message about a missing file rather than a wrong setting. This is the
+        one place the user can act on it, so paths must exist HERE even though
+        they only warn everywhere else.
+        """
+        if self.channel_edits is not None and self.channel_layout != self._layout_now():
+            QMessageBox.warning(
+                self, "Channels need another look",
+                "The channels were edited for the %s layout, and the layout has "
+                "since changed. Open 'Channels and markers...' again." % self.channel_layout)
+            return False
+        cfg = self._collect()
 
         errors, _ = LC.validate(cfg, self.path, strict_paths=True)
         if errors:
@@ -676,6 +737,15 @@ class SettingsForm(QWidget):
             touched += ["slide_naming"]
         return touched
 
+    def _mine(self):
+        """A test: is a dotted key one of the settings this form shows or edited?"""
+        touched = self._touched()
+
+        def mine(key):
+            return any(key == t or key.startswith(t + ".") or t.startswith(key + ".")
+                       for t in touched)
+        return mine
+
     def _apply_to_project(self, cfg):
         """Move the validated settings into the open project, key by key.
 
@@ -683,11 +753,7 @@ class SettingsForm(QWidget):
         changed because a default was filled in are applied without being
         recorded: they are the program's doing, not the person's.
         """
-        touched = self._touched()
-
-        def mine(key):
-            return any(key == t or key.startswith(t + ".") or t.startswith(key + ".")
-                       for t in touched)
+        mine = self._mine()
 
         for op, key, value in _diff(self.project.cfg, cfg):
             if key == "project" or key.startswith("project."):

@@ -9,6 +9,29 @@ where things landed, not which plausible-looking route was tried and abandoned, 
 
 ---
 
+## 2026-12-03 - Tissue outlines, checked in the curator, kept as training data
+
+**Changed:** a new stage, 04r, draws an outline of the tissue on every section the ROI curator carries,
+at the curation picture's resolution (about 2.6 um per pixel, not the 20 um tissue mask), with 04a's own
+log-Otsu rule, its smoothing scaled to mean the same in micrometres. It is traced on a 16-bit counterstain
+04o now keeps beside each colour picture (`sections_<marker>_rgb_nuc/`), so marker signal is never traced
+as tissue. The curator has an Outline mode (key `t`): accept, drag corners, redraw a stretch, add or remove
+pieces. Its export writes `tissue_outlines.csv`; 04q imports it; a new stage, 04s, run by Done, carries the
+outlines to the slide with 05a's own geometry (`section_frame`, extracted from 05a's loop) as GeoJSON in
+slide um and Fiji ROI zips. With `training.save_examples` (off by default), each checked or corrected
+outline becomes a versioned training example; 04t and a **Share with the dataset** button send new ones to
+an upload relay (`relay/`, a Hugging Face Space) that can only open pull requests on a private dataset.
+
+**Why:** the first step of a dataset for a model that finds sections, turns them, places them on a plate
+and puts the regions on them. The outlines are useful on their own too (area, QuPath, Fiji).
+
+**Not done:** no outline is measured from or used to limit detection; holes in a section are not kept.
+A token in the app was considered for sharing and rejected: the source is public and Hugging Face does not
+document a token limited to opening pull requests, so the token lives only in the relay.
+
+**Tests:** the new suites run as plain scripts like the rest (`tests/_plainrun.py`, no pytest needed).
+
+
 ## 2026-11-28 - The Shotgun groups are asked for, not left to be found
 
 **Changed:** matching the sampling sheet in Set up is followed by a window that asks which treatment

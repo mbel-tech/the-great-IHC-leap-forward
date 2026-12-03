@@ -2305,11 +2305,22 @@ def _settings_changed(st, study):
     now = fingerprint(st.sid, study)
     was = then.get("settings") or {}
     return [k for k, h in now["settings"].items()
-            if (h != was[k] if k in was else h not in _UNSET_HASHES)]
+            if (_differs(h, was[k]) if k in was else h not in _UNSET_HASHES)]
 
 
 #: What an unset setting hashes to: absent (None), or an empty value.
 _UNSET_HASHES = {_hash(v) for v in (None, {}, [], "")}
+
+
+def _differs(now, was):
+    """Two setting hashes that say different things.
+
+    Absent and empty are the same nothing: the app writes some keys out empty
+    when it saves (reagent_controls.scenes as {}, .rejected as []), and a run
+    recorded before that read the same nothing. Counted as a change, 2.8 put
+    the reagent screen out of date and its Redo re-screened every section.
+    """
+    return now != was and not (now in _UNSET_HASHES and was in _UNSET_HASHES)
 
 
 def _files_changed(st, study, now, was, made):

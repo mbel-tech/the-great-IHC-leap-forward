@@ -41,13 +41,13 @@ _STRONG_SRC = [
      rf"|(?:senza|sans|ohne|uten|sin){_S}(?:prim\w*|1\w*)"
      rf"|omit(?:ted)?{_S}prim\w*|prim(?:ary)?{_S}omi(?:t|tted|ssion)|-1(?:ab|°)"),
     ("no_primary",
-     rf"(?:sec(?:ondary)?|2(?:nd|ary|°)?|2ab|ab{_S}ii){_S}only"
+     rf"(?:sec(?:ondary)?|2(?:nd|ary|°)|2ab|ab{_S}ii){_S}only"
      rf"|only{_S}(?:sec(?:ondary)?|2(?:nd|ary)?|ab{_S}ii)"),
     ("primary_only",
-     rf"(?:prim(?:ary)?|1(?:st|ary|°)?|1ab|pab|ab{_S}i){_S}only"
-     rf"|only{_S}(?:prim(?:ary)?|1(?:st|ary)?|ab{_S}i)"
-     rf"|no{_S}(?:sec(?:ondary)?|2(?:nd|ary|°)?|2ab|sab)"
-     rf"|(?:w[\s_\-./]?o|without|minus){_S}(?:sec(?:ondary)?|2(?:nd|ary|°)?)"),
+     rf"(?:prim(?:ary)?|1(?:st|ary|°)|1ab|pab|ab{_S}i){_S}only"
+     rf"|only{_S}(?:prim(?:ary)?|1(?:st|ary)|ab{_S}i)"
+     rf"|no{_S}(?:sec(?:ondary)?|2(?:nd|ary|°)|2ab|sab)"
+     rf"|(?:w[\s_\-./]?o|without|minus){_S}(?:sec(?:ondary)?|2(?:nd|ary|°))"),
     ("no_primary",
      rf"neg(?:ative)?{_S}(?:ctrl|ctl|cont(?:rols?)?|kontroll?e?n?|controll[oi])"
      rf"|controllo{_S}negativo|negativ{_S}kontroll|negativkontrolle"),
@@ -60,6 +60,10 @@ _STRONG_SRC = [
     ("unstained", rf"unstained|no{_S}(?:stain|ab|antibod(?:y|ies)|abs)|auto{_S}fluo\w*"),
 ]
 _STRONG = [(kind, _tok(src)) for kind, src in _STRONG_SRC]
+#: The generic "negative control" pattern: it names no kind, so any specific kind in
+#: the same name wins over it (NegCtrl_primaryOnly is primary_only, not no_primary).
+_GENERIC = next(rx for (_k, src), (_k2, rx) in zip(_STRONG_SRC, _STRONG)
+                if src.startswith("neg("))
 
 # Weak tier: proposed but never pre-ticked. Ambiguous with sample or treatment codes.
 _WEAK = _tok(r"nc\d*|cn|nk|neg\d*|ctrl|ctl|control|kontroll")
@@ -125,7 +129,7 @@ def with_naming(extra, preset=None, token=None, kind="no_primary"):
 class Match:
     path: str
     kind: str
-    tier: str            # "strong" | "weak"
+    tier: str            # "strong" | "mixed" (two kinds named: not pre-ticked) | "weak"
     token: str
     markers: list = field(default_factory=list)   # [] = every marker
 
@@ -151,30 +155,34 @@ def _compile_extra(extra):
 
 
 def _scan_one(path, marker_res, labels, extra):
-    # (tier rank, kind rank, specific, match)
+    # (tier rank, generic, kind rank, specific, match)
     hits = []
     for kind, rx in _STRONG:
         m = rx.search(path)
         if m:
-            hits.append((0, KINDS.index(kind), 0, kind, m.group(0), []))
+            hits.append((0, int(rx is _GENERIC), KINDS.index(kind), 0, kind, m.group(0), []))
     for kind, rx in extra:
         m = rx.search(path)
         if m:
-            hits.append((0, KINDS.index(kind), 0, kind, m.group(0), []))
+            hits.append((0, 0, KINDS.index(kind), 0, kind, m.group(0), []))
     spec = [(name, rx.search(path)) for name, rx in marker_res]
     spec = [(n, m) for n, m in spec if m]
     if spec:
-        hits.append((0, KINDS.index("no_primary"), 1, "no_primary", spec[0][1].group(0),
+        hits.append((0, 0, KINDS.index("no_primary"), 1, "no_primary", spec[0][1].group(0),
                      [n for n, _ in spec]))
     if not hits:
         for m in _WEAK.finditer(path):
             if not _suppressed(m.group(0), labels):
-                hits.append((1, KINDS.index("no_primary"), 0, "no_primary", m.group(0), []))
+                hits.append((1, 0, KINDS.index("no_primary"), 0, "no_primary", m.group(0), []))
                 break
     if not hits:
         return None
-    t, _, _, kind, token, markers = min(hits, key=lambda h: h[:3])
-    return Match(path, kind, "strong" if t == 0 else "weak", token, markers)
+    t, _, _, _, kind, token, markers = min(hits, key=lambda h: h[:4])
+    # Two different specific kinds in one name (noPrimary_noSecondary, isotype_noSecondary):
+    # listed as "mixed", never pre-ticked, so the operator picks the kind.
+    specific = {h[4] for h in hits if h[0] == 0 and not h[1]}
+    tier = "weak" if t else ("mixed" if len(specific) > 1 else "strong")
+    return Match(path, kind, tier, token, markers)
 
 
 def scan(paths, markers, group_labels=(), extra=()):
@@ -254,7 +262,7 @@ def unanswered(config, matches):
     e = entries(config)
     answered = set(e["files"]) | set(e["scenes"]) | set(e["rejected"])
     return [m for m in matches
-            if m.tier == "strong" and m.path not in answered and _base(m.path) not in answered]
+            if m.tier in ("strong", "mixed") and m.path not in answered and _base(m.path) not in answered]
 
 
 #: The suffix of a reagent control's series key: 00_manifest numbers a control in

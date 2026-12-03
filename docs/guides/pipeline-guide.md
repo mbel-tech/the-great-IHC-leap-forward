@@ -1325,6 +1325,18 @@ curation picture exactly as you saw it, the counterstain, a mask, the outline, t
 A changed outline, plate or region set adds a new version; nothing is overwritten. Only the slide file's
 name is written into an example, never a folder path.
 
+## 04t  Share with the training dataset {#stage-share_training}
+
+*`scripts/04t_share_training.py --yes` → `training/shared.csv`*
+
+Sends the training examples saved since the last share to the shared dataset, after asking: press
+**Share with the dataset** above the ROI curator (shown only when Set up > Training data > Save training
+examples is on, and greyed with the reason when the upload address or contributor code is missing or
+nothing is new). The examples go to an upload relay that can only propose additions; the dataset's owner
+reviews them before they are added, and nothing already there can be changed or deleted. What was sent is
+recorded only once it arrived, so a failed upload is simply sent again next time. Never part of Run all
+remaining.
+
 ## 04k  Level curator (superseded) {#stage-level_curator}
 
 *`scripts/04k_level_curator.py` → `reformatted/level_curator.html`* · **an operator decides here**

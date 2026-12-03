@@ -516,6 +516,22 @@ class StageListScreen(QWidget):
         self.notice_box.setVisible(bool(shown) and text != self._dismissed)
 
 
+def share_state(study):
+    """(visible, reason it cannot send or None) for "Share with the dataset"."""
+    import ls_training as TR
+    cfg = getattr(study, "cfg", None) or {}
+    on, _url, _code = TR.settings(cfg)
+    if not on:
+        return False, None
+    reason = TR.why_not(cfg)
+    if reason:
+        return True, reason
+    if not TR.pending(study.out_root):
+        return True, ("Nothing new to share. Examples are saved when the outlines are "
+                      "exported (Done: export and go to Measure).")
+    return True, None
+
+
 class CurateScreen(QWidget):
     """The decision points as tabs, with the curator page under them."""
 
@@ -595,6 +611,8 @@ class CurateScreen(QWidget):
         # lives in the curator's own bar, which keeps it beside the page when the
         # page has its own window.
         self.curator.done_requested.connect(self._finish)
+        self.curator.share_requested.connect(
+            lambda: self.run_requested.emit(["share_training"]))
         self.curator.exported.connect(self._landed)
         self._waiting = False
         self._timeout = QTimer(self)
@@ -702,6 +720,7 @@ class CurateScreen(QWidget):
         self.continue_btn.setEnabled(bool(latest))
         self.import_btn.setVisible(sid == "roi_curator")
         T.mark(self.continue_btn, kind="primary" if latest else "")
+        self.curator.set_share(*share_state(study) if sid == "roi_curator" else (False,))
         if sid == "roi_curator":
             self.curator.set_done(
                 "Done: export and go to Measure",

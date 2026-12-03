@@ -770,6 +770,7 @@ The full table, generated from the code:
 | `tissue_outlines` | 04r Tissue outlines | Normalisation and curation | `04r_tissue_outlines.py` | roi_curator | `outlines/auto` | none |  | yes |
 | `import_curation` | 04q Import the curator's exports | Normalisation and curation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
 | `export_outlines` | 04s Export tissue outlines | Normalisation and curation | `04s_export_outlines.py` | roi_curator | `outlines/outlines.csv` | none |  | yes |
+| `share_training` | 04t Share with the training dataset | Normalisation and curation | `04t_share_training.py` | export_outlines | `training/shared.csv` | none |  | yes |
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
 | `roi_geometry` | 05a Place the ROIs on the slide | Quantification | `05a_roi_geometry.py` | roi_curator | `roi_geometry {marker0}`, `roi_boxes {marker0}` | none |  | yes |
@@ -1717,6 +1718,19 @@ Stage `export_outlines`. The tissue outlines carried to the slide, and training 
   in um, plate, ROIs in um) differs from the latest version's; a version folder is written as
   `v<N>.partial` and renamed whole. example.json holds no folder path and no person's name.
 
+### `04t_share_training.py`
+
+Stage `share_training`. Sends this study's new training examples to the shared dataset.
+
+- **Reads:** `training/index.csv` and `training/shared.csv` (what is pending, via `ls_training.pending`),
+  the example folders, and `training.save_examples`, `training.share_url`, `training.contributor_code`.
+- **Writes:** `training/shared.csv`, appended only after the relay answers with the pull request it
+  opened.
+- **How:** whole example versions packed into zips of `examples/<example>/v<N>/<file>` under 190 MB each,
+  POSTed as multipart (`code`, `bundle`) to `<share_url>/contribute` with urllib, 120 s timeout. The app
+  asks first in its own dialog and passes `--yes`; run by hand it lists and asks y/n. Never part of Run
+  all remaining (`workflow.SENDS`), and not offered unless `training.save_examples` is on.
+
 ### `04q_import_curation.py`
 
 Stage `import_curation`. Turns the ROI curator's exported CSVs back into its saved state.
@@ -2324,6 +2338,12 @@ Tissue outlines as polygons. `mask_to_rings` traces each piece of a mask (holes 
 `ring_area`, `ring_crosses`; `outline_from_counterstain` applies a caller-supplied tissue rule at the
 picture's scale. Reads no config, so it imports anywhere.
 
+### `ls_training.py`
+
+Training examples waiting to be shared: `settings(cfg)`, `why_not(cfg)` (the reason sharing cannot happen,
+or None), `pending(out_root)`, `size_of(items)`. Reads no config at import, so 04t and the app's Share
+button and confirmation share one copy.
+
 ### `ls_imagej_roi.py`
 
 ImageJ / Fiji polygon ROIs without a dependency: `polygon_roi_bytes` (sub-pixel coordinates and a name,
@@ -2700,6 +2720,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04s_export_outlines.py` | `--plates` |  | roi_plates CSV (default: the newest export) |
 | `04s_export_outlines.py` | `--landmarks` |  | roi_landmarks CSV |
 | `04s_export_outlines.py` | `--regions` |  | roi_regions CSV |
+| `04t_share_training.py` | `--yes` | off | send without asking |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |
 | `04v_wullimann_extract.py` | `--out` |  | output folder (default: <repo>/atlas/wullimann1996) |
 | `04w_wullimann_plates.py` | `--src` |  | folder holding the extracted plates (default: <repo>/atlas/wullimann1996) |
@@ -2828,6 +2849,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_settings_io.py` | (none) |  |  |
 | `ls_sources.py` | (none) |  |  |
 | `ls_steps.py` | (none) |  |  |
+| `ls_training.py` | (none) |  |  |
 | `ls_tune.py` | (none) |  |  |
 | `make_demo_pack.py` | `--czi` |  |  |
 | `make_demo_pack.py` | `--scenes` |  | scene indices to keep, e.g. 3,4,6 |
@@ -3839,7 +3861,7 @@ The final salmon plates: each box rendered from the PDF at full resolution. This
 The Wullimann (1996) cross-sections cut out of the book's PDF. Ships in the repository; a study never runs 04v.
 
 - **Written by:** 04v_wullimann_extract.py
-- **Read by:** 04s_export_outlines.py, 06i_detection_overlays.py
+- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 06i_detection_overlays.py, ls_training.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4729,7 +4751,7 @@ The autofluorescence flag's review strip: per marker, the 24 highest-scoring sta
 One row per detection picture. 05c keeps its own list, `index_05c.csv`, with these columns plus `data_fingerprint` and `error`.
 
 - **Written by:** 06i_detection_overlays.py
-- **Read by:** 04s_export_outlines.py, 04v_wullimann_extract.py
+- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 04v_wullimann_extract.py, ls_training.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -5282,6 +5304,20 @@ A cache of each slide file's fingerprint (sha256 of its first 64 MiB plus its si
 | `size` | int | bytes | File size when fingerprinted. |
 | `mtime` | int | s | Modification time when fingerprinted; a change re-reads the file. |
 | `sha256` | text |  | The fingerprint. |
+
+#### `training/shared.csv`
+
+One row per training example version the dataset's upload relay accepted, appended only after it said so: a failed upload writes nothing, so the next Share sends it again.
+
+- **Written by:** 04t_share_training.py
+- **Read by:** 04t_share_training.py, app/screens.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `example` | text |  | The example's folder: `<study token>_<uid>`. |
+| `version` | int |  | The version folder v<N> that was sent. |
+| `sent` | text |  | When (local time, ISO 8601). |
+| `pr` | text |  | The pull request on the dataset that holds it, as the relay returned it. |
 <!-- /tables:files -->
 
 ## 10. Tests

@@ -46,7 +46,8 @@ SHARED_CSV = os.path.join(TRAINING, "shared.csv")
 SHARED_HEADER = ["example", "version", "sent", "pr"]
 #: Under the relay's 200 MB per request, with room for the form around it.
 LIMIT_BYTES = 190 * 2 ** 20
-TIMEOUT_S = 120
+#: A free relay host sleeps when idle and takes about a minute to wake.
+TIMEOUT_S = 300
 
 
 class ShareError(Exception):
@@ -136,6 +137,7 @@ def main(argv=None, opener=urllib.request.urlopen, cfg=CONFIG, out_root=OUT_ROOT
             print("Nothing sent.")
             return 0
     batches = pack(items)
+    print("Sending. If the upload service was asleep it takes about a minute to wake up.")
     done = 0
     for i, (blob, which) in enumerate(batches, 1):
         try:

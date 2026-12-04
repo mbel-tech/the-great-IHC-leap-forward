@@ -35,7 +35,10 @@ store[BACKUPS] = filedVal({[JOINED]: {plate: 0, pairs: [], fav: true}});
 // ...and its halves were curated while it was cut.
 store["ls_roi_curator_v1"] = filedVal({[JOINED + "-1"]: {plate: 0, pairs: [], fav: true}});
 
-const X = load(`{KEY, S, st, rows, select, save, exportCsv, status, cutJoin,
+// The order set by hand before the cut: the parent swapped with sc13.
+store["ls_roi_curator_v1_order"] = filedVal({[PARENT]: 14, LS105_s01a_sc13: 50});
+
+const X = load(`{KEY, S, DATA, get ORDER_NOTE(){return ORDER_NOTE}, st, rows, select, save, exportCsv, status, cutJoin,
   toggleCutMode, HAS_SPLITS, get cutMode(){return cutMode},
   set active(v){active=v}, get active(){return active}}`, "curator_halves");
 const filed = k => ((JSON.parse(store[k] || "{}")._studies || {})[STUDY]);
@@ -48,6 +51,12 @@ chk("the join is no longer asked for", filed(CUTS)[JOINED], undefined);
 chk("the halves' curation is set aside, not left for a later cut",
     [filed(X.KEY)[JOINED + "-1"], filed(BACKUPS)[JOINED + "-1"] && filed(BACKUPS)[JOINED + "-1"].fav].join(),
     ",true");
+
+note("--- section order set by hand before the cut ---");
+const byU = u => X.DATA.find(d => d.uid === u);
+chk("the halves take the parent's place", [byU(H1).order, byU(H2).order].join(), "14,14");
+chk("...the other section keeps its own", byU("LS105_s01a_sc13").order, 50);
+chk("...and the order is not thrown away", X.ORDER_NOTE, "");
 
 note("--- the strip ---");
 const order = X.rows().map(r => r.uid);

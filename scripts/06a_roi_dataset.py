@@ -105,6 +105,7 @@ if _HERE not in sys.path:
 # lines copy-pasted into every stage.
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+import ls_regions as RG  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
 import ls_reagent_report as RR  # noqa: E402
 OUT_ROOT = G5.OUT_ROOT
@@ -421,6 +422,10 @@ def check_geometry(nuc, box_by, recorded, report_path):
             continue
         for i, b in enumerate(boxes, 1):
             old = then.get(i, {})
+            # Compared under the name 05c recorded, not a region group's
+            # pooled one (main), which is a renaming, not a moved disc.
+            if "atlas_region" in b:
+                b = dict(b, region=b["atlas_region"])
             diff = [f for f in fields
                     if not _same_value(old.get(f, ""), b.get(f, ""))]
             if diff:
@@ -719,7 +724,16 @@ def main(argv=None):
     # EVERY marker's boxes. roi_nuclei.csv holds both once the PCNA pass has
     # run, and the cut is per section and h is per (marker, region), so one
     # run covers both without pooling anything across them.
+    # REGION GROUPS (ls_regions): a study that pools the salmon tuberal
+    # nuclei as TN reports them as TN, whatever name they were curated under -
+    # one of the four (before the switch, or with it off) or TN itself. Applied
+    # here and to every nucleus row below, the same way, so the positional join
+    # still compares like with like, and h, areas and counts pool per region.
+    # The name as curated is kept in `atlas_region`.
+    pool = RG.active(CONFIG)
     for b in G5.all_boxes():
+        b["atlas_region"] = b["region"]
+        b["region"] = RG.pooled_name(b["region"], pool)
         box_by.setdefault(b["scene_uid"], []).append(b)
 
     # ONE STREAMING PASS over the nuclei, building every index at once.
@@ -793,6 +807,8 @@ def main(argv=None):
     with open(NUCLEI_CSV, newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             n_all += 1
+            if pool:
+                r["region"] = RG.pooled_name(r["region"], pool)
             uid = r["scene_uid"]
             uids.add(uid)
             firsts.setdefault((uid, r.get("marker", ""), r["roi_index"]), r)
@@ -1089,6 +1105,11 @@ def main(argv=None):
                     "section_positivity_cut": round(cut, 1) if cut is not None else "",
                     "n_censored": sum(here.cen) if here else 0,
                 }
+                if pool:
+                    # The name as curated, beside the pooled one. Only while a
+                    # group is on - then on every row, as the header needs - so
+                    # a study that pools nothing writes the file it always did.
+                    row["atlas_region"] = b["atlas_region"]
                 rows.append(row)
                 if b["roi_kind"] == "roi" and n_pos != "":
                     # Beside the row, never in it: the header is the first

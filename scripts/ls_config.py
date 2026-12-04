@@ -1019,6 +1019,22 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "(04e) always mirrors, because it reads the micrograph half.",
         consumers=["04l"]),
 
+    Key("atlas_region_groups.tuberal", "bool",
+        "Treat the salmon atlas's four tuberal nuclei as one region, TN, in the "
+        "ROI curator and in the results.",
+        default=False, label="Group tuberal nuclei as TN",
+        note="Salmon atlas only; greyed out for any other. The four are Nucleus "
+             "Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior "
+             "Tuberal and Migrated posterior tuberal nucleus (ls_regions). On: "
+             "the curator draws one TN outline where they were, and an ROI "
+             "drawn on it is recorded as TN; ROIs already drawn on one of the "
+             "four keep their shape and are counted as TN by 06a, which also "
+             "writes the curated name in atlas_region. Off: the four show "
+             "again; ROIs drawn as TN stay TN. The atlas files never change. "
+             "Changing it puts 06a and everything after it out of date; build "
+             "the curator page again to see it there.",
+        consumers=["04l", "06a"]),
+
     Key("atlases", "raw",
         "Atlases this study registered itself, beside the built-in salmon and "
         "wullimann1996: {name: {set_dir, region_kind, ...}}.",

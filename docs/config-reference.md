@@ -40,6 +40,23 @@ A key marked *required* has to be present before any stage will run.
 | `cell_detection_renderings.style.off_tissue` | overlay_colour | `"#4080ff"` | `05c`, `06i` | Outline of a nucleus off the tissue, not counted. |
 | `cell_detection_renderings.style.roi` | overlay_colour | `"#ffffff"` | `05c`, `06i` | The line around each ROI and background disc. |
 | `cell_detection_renderings.style.tissue` | overlay_colour | `"#00ff00"` | `05c`, `06i` | The line along the edge of the tissue. |
+| `roi_pictures.channels.counterstain` | bool | `true` | `04u` | Put the nuclear counterstain (DAPI) in the ROI pictures. |
+| `roi_pictures.channels.marker` | bool | `true` | `04u` | Put the section's marker channel in the ROI pictures. |
+| `roi_pictures.mode` | str | `"colour"` | `04u` | colour: each ticked channel in its display colour, in one picture. grey: one grey picture per ticked channel. |
+| `roi_pictures.whole_section` | bool | `true` | `04u` | Write one picture of each whole favourite section. |
+| `roi_pictures.roi_closeups` | bool | `false` | `04u` | Also write one close-up per ROI: its outline plus a margin, at scan pixels. |
+| `roi_pictures.strip` | bool | `true` | `04u` | Put a black strip ABOVE each picture with the section's name, its plate, the colour key and the scale bar. The picture itself is not covered. |
+| `roi_pictures.scale_bar` | bool | `true` | `04u` | Draw a white scale bar: in the strip when the strip is on, else in the picture's bottom-right corner. |
+| `roi_pictures.labels` | bool | `true` | `04u` | Write each region's name beside its outline, in its colour. |
+| `roi_pictures.tissue` | overlay_colour | `"#00ff00"` | `04u` | The tissue outline (checked in the ROI curator, else the automatic one). |
+| `roi_pictures.line_um` | float | `3.0` | `04u` | Width of the ROI and tissue outlines, in micrometres. |
+| `roi_pictures.closeup_margin_um` | float | `50.0` | `04u` | How much tissue around an ROI its close-up shows, in micrometres. |
+| `roi_pictures.range.counterstain` | str_opt | `""` | `04u` | Display range of the counterstain: empty or auto for the same range across all favourites (1st to 99.8th percentile of their tissue), or two numbers 'low,high'. |
+| `roi_pictures.range.marker` | str_opt | `""` | `04u` | Display range of the marker, per marker: empty or auto for the same range across all favourites of that marker, or 'low,high'. |
+| `roi_pictures.region_colours` | raw | `{}` | `04u` | Each region's outline colour, region -> #rrggbb. A region with none gets a colour-blind-safe colour, the same in every section. |
+| `roi_pictures.by_group` | bool | `false` | `04u` | Sort the pictures into one folder per treatment group. |
+| `roi_pictures.group_column` | str_opt | `""` | `04u` | Which treatment column of the sampling sheet the folders are split by. |
+| `roi_pictures.real_group_names` | bool | `false` | `04u` | Name the treatment folders with the real treatment names instead of Group A, Group B... |
 | `steps.mask_artifacts` | bool |  | `04a`, `04p`, `05a`, `05c`, `app` | Find bright objects inside the tissue (bubbles, aggregates, fibres), blank them in the analysis pictures and leave the nuclei on them out of the counts. |
 | `steps.censor_clipped` | bool |  | `04a`, `04l`, `04m`, `04n`, `04p`, `05a`, `05c`, `app` | Set aside sections with 1% or more of their tissue at the camera's ceiling, and flag nuclei holding a clipped pixel so their intensity is not used. |
 | `steps.propose_exclusions` | bool |  | `04a`, `04m`, `04p`, `app` | Exclude sections with no tissue worth the name or no nuclear detail, as 04f proposes them. |

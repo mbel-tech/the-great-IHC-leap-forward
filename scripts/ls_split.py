@@ -273,6 +273,23 @@ def half_mask(line, size, part, shape=None, to_overview=None, rows=None):
     return inside if int(part) == 1 else ~inside
 
 
+def half_offset(rec, uid):
+    """Where half `uid` sits relative to its scene's centre, as a fraction of
+    the scene's width and height ((-0.5..0.5, -0.5..0.5)), or None.
+
+    What 02 pairs halves by: the same physical section lies at the same place
+    in both passes' scene, whichever way the line was drawn in each.
+    """
+    lo = line_of(rec, uid)
+    part = part_of(uid)
+    if lo is None or part is None:
+        return None
+    pts, (w, h) = lo
+    poly = half_polygons(pts, w, h)[part - 1]
+    cx, cy = _centroid(poly)
+    return (cx / w - 0.5, cy / h - 0.5)
+
+
 # ------------------------------------------------------------------ rows
 
 def expand_scene_rows(rows, rec):

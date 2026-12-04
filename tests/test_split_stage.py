@@ -204,6 +204,40 @@ chk("...nothing written", tables(), before)
 chk("...the reason says a half is empty",
     "no tissue" in SP.load(OUT).get("refused", {}).get(PARENT, {}).get("why", ""))
 
+print("--- asks filed per study, as the app stores the key ---")
+import ls_curation as CU  # noqa: E402
+mine = {PARENT: {"ask": "cut", "clicks": HALF_LINE}}
+ask({"_studies": {CU.study_id(OUT): mine, "another_study": {OTHER: {"ask": "join"}}},
+     "_tokens": {}})
+chk("this study's asks are read, not another's", SY.asks(), mine)
+with open(os.path.join(OUT, "curation", SP.CURATOR_KEY + ".json"), "w",
+          encoding="utf-8") as fh:
+    json.dump(json.dumps({"_studies": {CU.study_id(OUT): mine}}), fh)
+chk("...also when stored as a JSON string", SY.asks(), mine)
+
+print("--- the cut line in a half's own curator frame (04l shows it) ---")
+chk("04y --apply exits 0", SY.main(["--apply"]), 0)
+idx = rows(os.path.relpath(idx_path, OUT))
+ov = os.path.join(OUT, "overviews", ANIMAL, MARKER)
+for part in (1, 2):
+    uid = f"{PARENT}-{part}"
+    out = RF.reformat(os.path.join(ov, uid + "_DAPI.png"), light_background=False, report={})
+    idx.append({"kind": "section", "id": uid, "angle": round(out[2], 1), "fill": "0.5",
+                "animal": ANIMAL, "section_order": "1", "manual_rotation": 0.0,
+                "manual_flip": 0})
+write_csv(idx_path, idx)
+for part in (1, 2):
+    uid = f"{PARENT}-{part}"
+    got = SY.line_in_frame(uid)
+    rep, _src = SY.parent_frame(uid)
+    x, y = SY.GEO.grid_to_overview(rep)(*SY.GEO.curator_to_grid(
+        [p[0] for p in got], [p[1] for p in got]))
+    pts, size = SP.line_of(SP.load(OUT), uid)
+    want = SP.extend_to_edges(pts, *size)
+    chk(f"half {part}: back on the overview it is the cut line",
+        max(max(abs(a - w[0]), abs(b - w[1])) for a, b, w in zip(x, y, want)) < 0.01)
+chk("an uncut section has no line", SY.line_in_frame(OTHER), None)
+
 print()
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

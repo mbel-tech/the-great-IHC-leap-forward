@@ -1341,7 +1341,7 @@ remaining.
 
 *`scripts/04y_split_scenes.py --apply` → `manifest/scene_splits.json`*
 
-For a scan region that holds two tissue sections. In the ROI curator, press **Scissors** (key **x**) and
+For a scan region that holds two tissue sections. In the ROI curator, press **Scissors** (key **c**) and
 click from one edge of the section picture to the other, around anything that hangs into the other
 section; then **Cut in two**. The section's regions, plate and flags are set aside in a backup and both
 halves start blank. **Apply cuts** above the curator runs this stage and then the preparation stages for

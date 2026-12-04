@@ -3711,7 +3711,7 @@ How strong the tile pattern is before and after correction, from the spectral pe
 One row per physical section of a paired study: which scan of each marker shows it. The `section_uid` joins the two scans.
 
 - **Written by:** 02_pair_passes.py
-- **Read by:** 04i_propagate_to_perk.py
+- **Read by:** 04i_propagate_to_perk.py, 04l_roi_curator.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|

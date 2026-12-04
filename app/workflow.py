@@ -211,6 +211,11 @@ RESULTS = Screen(
          "The tables you analyse" + (" and the figures drawn from them."
                                      if S.R_FIGURES else "."),
          ["build_results", "excel_sample", "excel_slide", "refresh_loop"]),
+        ("ROI pictures for articles - favourites only",
+         "The favourite sections (f in the ROI curator) with their ROIs outlined, before "
+         "cell detection: full scan resolution, for an article or poster. Other sections "
+         "are not drawn.",
+         ["roi_pictures"]),
         ("Check detection", "Pictures of every nucleus found, positives filled in: for checking "
          "the counts by eye, and to use in a paper or poster.",
          ["detection_overlays"]),
@@ -262,7 +267,7 @@ REPAIRS = {"recensor", "off_tissue", "seg_provenance", "roi_area"}
 #: (or drawing every nucleus over it) takes long, so they get their own Run
 #: button instead of joining Run all remaining, and they do not count towards
 #: a screen's progress.
-VIEW_ONLY = {"scene_renders", "detection_overlays"}
+VIEW_ONLY = {"scene_renders", "detection_overlays", "roi_pictures"}
 
 #: Backfills a later stage asks for, run on request: each re-reads the slides
 #: for every measured section, which a study that will never use the result
@@ -329,6 +334,20 @@ PLAIN = {
                      "the stain alone in grey. Nothing is measured from them. For a much "
                      "faster run, Set up > Pictures can draw them from the preview copy "
                      "Zeiss stored in each scan file instead.",
+    "roi_pictures": "FAVOURITES ONLY: only the sections you marked f in the ROI curator are "
+                    "drawn. A picture of each favourite with its ROIs drawn as outlines "
+                    "(no fill), each region in its own colour, before any cell detection, "
+                    "to put in an article or on a poster. Full scan resolution, lossless "
+                    "PNG, with the pixel size stored in the file. Choose what goes in "
+                    "under Set up > ROI pictures for articles: which channels, colour or "
+                    "grey, whole section and/or close-ups of each ROI, the strip above "
+                    "the picture (name, colour key, scale bar), the scale bar, region "
+                    "labels, the tissue outline, and folders by treatment group. All "
+                    "favourites share one brightness range per channel so panels can be "
+                    "compared; the range is in roi_pictures/index.csv for your methods. "
+                    "Saved in roi_pictures/ in the output folder (Open pictures opens it). "
+                    "Run it again after a new curator export: a section that is no "
+                    "longer a favourite has its pictures removed.",
     "detection_overlays": "Pictures of your tissue with every nucleus the detector found drawn "
                           "on it, so you can see which cells were counted and which were "
                           "positive. Magenta fill means positive: a counted nucleus whose "
@@ -668,6 +687,10 @@ OPTIONS = {
     ],
     # --animal is a list of names, which the options form has no field for, and
     # --marker (one marker only) is rarely wanted: both stay on the command line.
+    # --marker / --animal narrow a run; rarely wanted, so command line only.
+    "roi_pictures": [
+        _force("pictures"),
+    ],
     "detection_overlays": [
         _force("pictures"),
         Opt("--limit", "int", "Only the first N scenes of each marker",
@@ -936,6 +959,16 @@ SETTING_SECTIONS = [
      [f"cell_detection_renderings.style.{n}" for n in
       ("positive", "censored", "negative", "outside", "artifact", "off_tissue",
        "roi", "tissue")]),
+    ("roi_pictures", "ROI pictures for articles",
+     "Favourites only: what the ROI pictures for articles (Results) draw for the sections "
+     "marked f in the ROI curator. Nothing counted changes; the next run redraws.",
+     ["roi_pictures.channels.counterstain", "roi_pictures.channels.marker",
+      "roi_pictures.mode", "roi_pictures.whole_section", "roi_pictures.roi_closeups",
+      "roi_pictures.strip", "roi_pictures.scale_bar", "roi_pictures.labels",
+      "roi_pictures.tissue", "roi_pictures.line_um", "roi_pictures.closeup_margin_um",
+      "roi_pictures.range.counterstain", "roi_pictures.range.marker",
+      "roi_pictures.region_colours", "roi_pictures.by_group",
+      "roi_pictures.group_column", "roi_pictures.real_group_names"]),
     ("atlas", "Atlas",
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",
@@ -1029,6 +1062,14 @@ BASIC = {
     "cell_detection_renderings.style.negative", "cell_detection_renderings.style.outside",
     "cell_detection_renderings.style.artifact", "cell_detection_renderings.style.off_tissue",
     "cell_detection_renderings.style.roi", "cell_detection_renderings.style.tissue",
+    # ROI pictures for articles: tick boxes the owner asked to see (2026-12-04).
+    "roi_pictures.channels.counterstain", "roi_pictures.channels.marker",
+    "roi_pictures.mode", "roi_pictures.whole_section", "roi_pictures.roi_closeups",
+    "roi_pictures.strip", "roi_pictures.scale_bar", "roi_pictures.labels",
+    "roi_pictures.tissue", "roi_pictures.line_um", "roi_pictures.closeup_margin_um",
+    "roi_pictures.range.counterstain", "roi_pictures.range.marker",
+    "roi_pictures.region_colours", "roi_pictures.by_group",
+    "roi_pictures.group_column", "roi_pictures.real_group_names",
 }
 
 
@@ -2010,6 +2051,7 @@ FOLDERS = {
     "scene_renders": ("Open pictures", lambda cfg: _scene_dir(cfg)),
     "detection_overlays": ("Open pictures",
                            lambda cfg: os.path.join(cfg["out_root"], "cell_detection_renderings")),
+    "roi_pictures": ("Open pictures", lambda cfg: os.path.join(cfg["out_root"], "roi_pictures")),
     "overviews": ("Open pictures", lambda cfg: os.path.join(cfg["out_root"], "overviews")),
     "contactsheets": ("Open sheets", lambda cfg: os.path.join(cfg["out_root"], "contactsheets")),
     "build_results": ("Open results", lambda cfg: os.path.join(cfg["out_root"], "results")),

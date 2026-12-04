@@ -771,6 +771,7 @@ The full table, generated from the code:
 | `import_curation` | 04q Import the curator's exports | Normalisation and curation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
 | `export_outlines` | 04s Export tissue outlines | Normalisation and curation | `04s_export_outlines.py` | roi_curator | `outlines/outlines.csv` | none |  | yes |
 | `share_training` | 04t Share with the training dataset | Normalisation and curation | `04t_share_training.py` | export_outlines | `training/shared.csv` | none |  | yes |
+| `roi_pictures` | 04u ROI pictures for articles (favourites only) | Normalisation and curation | `04u_roi_pictures.py` | roi_curator | `roi_pictures/index.csv` | pylibCZIrw |  | yes |
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
 | `roi_geometry` | 05a Place the ROIs on the slide | Quantification | `05a_roi_geometry.py` | roi_curator | `roi_geometry {marker0}`, `roi_boxes {marker0}` | none |  | yes |
@@ -1731,6 +1732,27 @@ Stage `share_training`. Sends this study's new training examples to the shared d
   asks first in its own dialog and passes `--yes`; run by hand it lists and asks y/n. Never part of Run
   all remaining (`workflow.SENDS`), and not offered unless `training.save_examples` is on.
 
+### `04u_roi_pictures.py`
+
+Stage `roi_pictures`. ROI pictures for articles: FAVOURITE sections only, before detection.
+
+- **Reads:** the newest complete curator export (04q's `find_export`) - `favorite == 1` rows of
+  roi_plates, their `roi_kind == roi` rows of roi_regions (background discs are not drawn) - the tissue
+  outlines as 04s finds them (`outlines_for`), 05a's frame tables and the CZI scenes at native pixels.
+  `roi_pictures.*`, `display.nuclear_colour`, `display.colours`, `acquisition.channels`; with
+  `roi_pictures.by_group`, the sampling sheet through `ls_sampling.check` and `shotgun.labels`.
+- **Writes:** `roi_pictures/<marker>/[<group>/]<animal>/<marker>_<uid>_section[_<channel>].png` and
+  `..._roi<NN>_<region>[_<channel>].png` (8-bit RGB, pHYs = `pixel_size_um`), `roi_pictures/index.csv`
+  (display range per channel, fingerprint), `roi_pictures/.ranges/<marker>_<uid>.npz` (per-section
+  16-bit histograms inside the tissue, keyed by what they were computed from). Removes pictures listed in
+  the previous index that this run no longer writes (no longer a favourite, or a setting changed).
+- **How:** geometry is 04s's `to_czi` over 05a's `section_frame`. The scene rectangle is read
+  `BAND_ROWS` rows at a time and written through `ls_overlay.PngRows`; outlines are rasterised per band by
+  `ls_roi_pictures.thick_line_mask` (pixel centre within half the width of an edge), which gives the same
+  pixels whatever the band size. Channels combine with MAX as 04o's composite. Display range per channel:
+  pooled histogram percentiles 1 / 99.8 (counterstain across all favourites, marker per marker) unless
+  `roi_pictures.range.*` gives `lo,hi`. A picture whose fingerprint is unchanged is not redrawn.
+
 ### `04q_import_curation.py`
 
 Stage `import_curation`. Turns the ROI curator's exported CSVs back into its saved state.
@@ -2332,6 +2354,13 @@ Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file
 and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>` block in one pass. Section
 5.6.
 
+### `ls_roi_pictures.py`
+
+Shared module for 04u: `settings` (the `roi_pictures` block with defaults, checked), `region_colours`
+(the study's choice, else a colour-blind-safe palette dealt in sorted order of region name),
+`combine`, `histogram` / `range_from`, `thick_line_mask`, `label_tag`, `bar_patch`, `strip`,
+`picture_name`, `group_folder`, `fingerprint`. Reads no config at import, so the app can import it.
+
 ### `ls_outline.py`
 
 Tissue outlines as polygons. `mask_to_rings` traces each piece of a mask (holes filled) and simplifies it
@@ -2722,6 +2751,12 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04s_export_outlines.py` | `--landmarks` |  | roi_landmarks CSV |
 | `04s_export_outlines.py` | `--regions` |  | roi_regions CSV |
 | `04t_share_training.py` | `--yes` | off | send without asking |
+| `04u_roi_pictures.py` | `--plates` |  | roi_plates CSV (default: the newest export) |
+| `04u_roi_pictures.py` | `--landmarks` |  | roi_landmarks CSV |
+| `04u_roi_pictures.py` | `--regions` |  | roi_regions CSV |
+| `04u_roi_pictures.py` | `--marker` |  | only this marker's favourites Choices: CH.marker_names(CONFIG). |
+| `04u_roi_pictures.py` | `--animal` |  | only this animal's favourites |
+| `04u_roi_pictures.py` | `--force` | off | redraw every picture |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |
 | `04v_wullimann_extract.py` | `--out` |  | output folder (default: <repo>/atlas/wullimann1996) |
 | `04w_wullimann_plates.py` | `--src` |  | folder holding the extracted plates (default: <repo>/atlas/wullimann1996) |
@@ -2844,6 +2879,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_reagent_controls.py` | (none) |  |  |
 | `ls_reagent_report.py` | (none) |  |  |
 | `ls_reagent_screen.py` | (none) |  |  |
+| `ls_roi_pictures.py` | (none) |  |  |
 | `ls_sampling.py` | (none) |  |  |
 | `ls_scalebar.py` | (none) |  |  |
 | `ls_segment.py` | (none) |  |  |
@@ -3862,7 +3898,7 @@ The final salmon plates: each box rendered from the PDF at full resolution. This
 The Wullimann (1996) cross-sections cut out of the book's PDF. Ships in the repository; a study never runs 04v.
 
 - **Written by:** 04v_wullimann_extract.py
-- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 06i_detection_overlays.py, ls_training.py
+- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 04u_roi_pictures.py, 06i_detection_overlays.py, ls_training.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4752,7 +4788,7 @@ The autofluorescence flag's review strip: per marker, the 24 highest-scoring sta
 One row per detection picture. 05c keeps its own list, `index_05c.csv`, with these columns plus `data_fingerprint` and `error`.
 
 - **Written by:** 06i_detection_overlays.py
-- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 04v_wullimann_extract.py, ls_training.py
+- **Read by:** 04s_export_outlines.py, 04t_share_training.py, 04u_roi_pictures.py, 04v_wullimann_extract.py, ls_training.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|

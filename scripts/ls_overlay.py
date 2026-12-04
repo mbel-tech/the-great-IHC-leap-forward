@@ -753,7 +753,7 @@ class PngRows:
 
     CHUNK = 1 << 20
 
-    def __init__(self, path, width, height):
+    def __init__(self, path, width, height, um_px=None):
         self.path, self.width, self.height = path, int(width), int(height)
         self.rows = 0
         self._z = zlib.compressobj(6)
@@ -762,6 +762,12 @@ class PngRows:
         self._f = open(self._part, "wb")
         self._f.write(b"\x89PNG\r\n\x1a\n")
         self._chunk(b"IHDR", struct.pack(">IIBBBBB", self.width, self.height, 8, 2, 0, 0, 0))
+        if um_px:
+            # pHYs: the physical pixel size, in pixels per metre, so Fiji and
+            # drawing programs read the picture's true scale. Optional: the
+            # renderings of cell detection have always been written without.
+            ppm = int(round(1e6 / float(um_px)))
+            self._chunk(b"pHYs", struct.pack(">IIB", ppm, ppm, 1))
 
     def _chunk(self, tag, data):
         self._f.write(struct.pack(">I", len(data)) + tag + data

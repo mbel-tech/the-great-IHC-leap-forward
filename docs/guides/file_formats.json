@@ -3950,10 +3950,11 @@
    "names": [
     "ls_roi_curator_v1.json",
     "ls_roi_curator_v1_rois.json",
-    "ls_roi_curator_v1_custom.json"
+    "ls_roi_curator_v1_custom.json",
+    "ls_roi_curator_v1_order.json"
    ],
    "writer": "the app (app/state.py mirrors the curator page's storage), or 04q_import_curation.py `--write`",
-   "what": "The ROI curator's working state, filed per study (`ls_curation`): per section the plate, landmark pairs, outlines, favourites, view rotation and exclusion. 04l seeds a fresh page from it. `_rois.json` holds which regions to draw and `_custom.json` the regions a person added.",
+   "what": "The ROI curator's working state, filed per study (`ls_curation`): per section the plate, landmark pairs, outlines, favourites, view rotation and exclusion. 04l seeds a fresh page from it. `_rois.json` holds which regions to draw and `_custom.json` the regions a person added, and `_order.json` the section order moved by hand in the strip (`{<scene_uid>: section number}`, only the moved animals).",
    "format": "JSON: `{\"_studies\": {<out_root>: {<scene_uid>: {plate, plate_id, plate_fp, plate_px, verified, pairs, polys, assigned, noroi, fav, rot, excl}}}, \"_tokens\": ...}`",
    "readers": [
     "04l_roi_curator.py",
@@ -4006,7 +4007,7 @@
      "name": "section_order",
      "type": "int",
      "units": "",
-     "meaning": "Position of the section along the animal's brain, 1..N within one marker's series."
+     "meaning": "Position of the section along the animal's brain, 1..N within one marker's series. As shown in the curator's strip: where a section was moved by hand (Earlier / Later), its new place; the scanner's is in `scan_section_order`."
     },
     {
      "name": "plate_set",
@@ -4103,6 +4104,12 @@
      "type": "0/1",
      "units": "",
      "meaning": "1 for a section exported from the saved curation (subset `outside_build`) that no reformat_index carried when the page was built: 04a has excluded it or never reformatted it. 05a leaves it out (\"not carried by the pipeline\"); it is NOT an operator exclusion, and the importers do not read it."
+    },
+    {
+     "name": "scan_section_order",
+     "type": "int",
+     "units": "",
+     "meaning": "The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip."
     }
    ]
   },

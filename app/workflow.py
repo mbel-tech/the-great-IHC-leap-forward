@@ -1062,6 +1062,14 @@ BASIC = {
     "cell_detection_renderings.style.negative", "cell_detection_renderings.style.outside",
     "cell_detection_renderings.style.artifact", "cell_detection_renderings.style.off_tissue",
     "cell_detection_renderings.style.roi", "cell_detection_renderings.style.tissue",
+    # ROI pictures for articles: tick boxes the owner asked to see (2026-12-04).
+    "roi_pictures.channels.counterstain", "roi_pictures.channels.marker",
+    "roi_pictures.mode", "roi_pictures.whole_section", "roi_pictures.roi_closeups",
+    "roi_pictures.strip", "roi_pictures.scale_bar", "roi_pictures.labels",
+    "roi_pictures.tissue", "roi_pictures.line_um", "roi_pictures.closeup_margin_um",
+    "roi_pictures.range.counterstain", "roi_pictures.range.marker",
+    "roi_pictures.region_colours", "roi_pictures.by_group",
+    "roi_pictures.group_column", "roi_pictures.real_group_names",
 }
 
 

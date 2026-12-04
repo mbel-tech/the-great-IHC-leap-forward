@@ -391,3 +391,57 @@ def fingerprint(*parts):
     h.update(json.dumps([DRAW_VERSION] + list(parts), sort_keys=True,
                         default=str).encode("utf-8"))
     return h.hexdigest()[:24]
+
+
+# ---------------------------------------------------------------- the app's list
+
+#: roi_plates / roi_landmarks / roi_regions with an optional _<stamp>, as 04q
+#: names an export (04q.EXPORT_RE).
+_EXPORT_RE = re.compile(r"^roi_(plates|landmarks|regions)"
+                        r"(?:_(\d{2}\.\d{2}\.\d{4}_\d{2}\.\d{2}))?\.csv$")
+
+
+def export_regions(places):
+    """Sorted region names of the ROIs on favourite sections in the newest
+    complete curator export among `places` (folders, each searched with its
+    sub-folders as 04q does), for the Set up card's colour buttons. [] when
+    there is none. Reads two CSVs; never raises."""
+    import csv
+    import os
+    best, best_t = None, None
+    for root in places:
+        if not root or not os.path.isdir(root):
+            continue
+        try:
+            folders = [root] + sorted(os.path.join(root, d) for d in os.listdir(root)
+                                      if os.path.isdir(os.path.join(root, d)))
+        except OSError:
+            continue
+        for folder in folders:
+            sets = {}
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                continue
+            for n in names:
+                m = _EXPORT_RE.match(n)
+                if m:
+                    sets.setdefault(m.group(2) or "", {})[m.group(1)] = os.path.join(folder, n)
+            for files in sets.values():
+                if len(files) < 3:
+                    continue
+                t = max(os.path.getmtime(p) for p in files.values())
+                if best_t is None or t > best_t:
+                    best, best_t = files, t
+    if not best:
+        return []
+    try:
+        with open(best["plates"], newline="", encoding="utf-8-sig") as fh:
+            favs = {r.get("scene_uid") for r in csv.DictReader(fh)
+                    if (r.get("favorite") or "").strip() == "1"}
+        with open(best["regions"], newline="", encoding="utf-8-sig") as fh:
+            return sorted({r.get("region") or "" for r in csv.DictReader(fh)
+                           if r.get("scene_uid") in favs
+                           and (r.get("roi_kind") or "roi") == "roi"} - {""})
+    except (OSError, csv.Error, UnicodeDecodeError):
+        return []

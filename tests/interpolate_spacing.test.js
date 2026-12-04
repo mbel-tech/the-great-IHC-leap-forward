@@ -27,6 +27,20 @@ note("\nlearnGaps recovers uneven spacing\n");
   chk("the wide gap is found about three times the others", r > 2.5 && r < 3.5, true);
   chk("...the rest stay about even", g.filter((_, k) => k !== 4).every(v => v > 0.8 && v < 1.25), true);
   chk("a gap no pair covers keeps 1", X.learnGaps([{p: 0, q: 2, n: 4, key: "A"}], 5)[3], 1);
+
+  // One mis-placed anchor: one pair of fish B says 4x too many sections.
+  const bad = pairs.map((pr, i) => i === 10 ? Object.assign({}, pr, {n: pr.n * 4}) : pr);
+  const gb = X.learnGaps(bad, 11);
+  const rb = gb[4] / ((gb[0] + gb[1] + gb[2] + gb[3] + gb[5] + gb[6] + gb[7] + gb[8] + gb[9]) / 9);
+  chk("one wrong pair barely moves it", rb > 2.4 && rb < 3.6, true);
+  chk("...nor the other gaps", gb.filter((_, k) => k !== 4).every(v => v > 0.7 && v < 1.4), true);
+}
+
+note("\nwhat counts as enough\n");
+{
+  const one = ["A", "B", "C", "D"].map(key => ({p: 0, q: 3, n: 6, key}));
+  X.spacingDepths(X.PLATES, one);
+  chk("four fish with one pair each say nothing about the atlas", X.INTERP_SPACING.how, "even");
 }
 
 note("\nanchorPairs\n");
@@ -48,11 +62,11 @@ chk("the series is long enough", U.length >= 13, true);
 // three sections, then 28 - so learning has something uneven to see.
 const place = (i, p) => { X.select(U[i], true); X.active = U[i]; X.onSlideUser(p); };
 place(0, 10); place(3, 13); place(6, 16);
-chk("three pairs: still even", X.INTERP_SPACING.how, "even");
+chk("two pairs in one fish: still even", X.INTERP_SPACING.how, "even");
 chk("...and says how many it has", X.INTERP_SPACING.pairs, 2);
 place(9, 25); place(12, 28);
 X.interpPlate(U[1]);
-chk("four pairs: learned", X.INTERP_SPACING.how, "learned");
+chk("four pairs in one fish (three constraints): learned", X.INTERP_SPACING.how, "learned");
 chk("...from one fish", X.INTERP_SPACING.fish, 1);
 chk("...the note says so", els["interpSpacing"].textContent.startsWith("Spacing: learned from 4"), true);
 chk("the anchors are still the anchors", X.S[U[9]].plate, 25);

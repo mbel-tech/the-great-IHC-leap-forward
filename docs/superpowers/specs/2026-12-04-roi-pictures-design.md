@@ -78,8 +78,11 @@ tree and index.csv records which grouping each picture was written under.
 
 Under `<out_root>/roi_pictures/<marker>/<animal>/`:
 
-    <marker>_<uid>_section[_<channel>].png
-    <marker>_<uid>_roi<NN>_<region>[_<channel>].png
+    <marker>_<uid>_plate_<N>_section[_<channel>].png
+    <marker>_<uid>_plate_<N>_roi<NN>_<region>[_<channel>].png
+
+(the curation plate is in every name, owner's request 2026-12-04; `noplate`
+when a favourite has none)
 
 and `roi_pictures/index.csv` (one row per picture: file, section, plate,
 channels, colour/grey, display range used per channel, um per pixel,

@@ -1357,6 +1357,11 @@ the strip is off (on by default); region labels; the tissue outline; outline wid
 and folders by treatment group. Folders by treatment read the sampling sheet's chosen column, like the
 Shotgun deck, and are named Group A, Group B... unless *Real treatment names* is ticked.
 
+Each file name carries the curation plate the section was matched to, so a picture can be traced to its
+atlas level: `<marker>_<section>_plate_<N>_section.png` for the whole section and
+`<marker>_<section>_plate_<N>_roi<NN>_<region>.png` for a close-up (ROIs numbered as 05a numbers them),
+with `_<channel>` added in grey mode. A favourite with no plate is named `noplate`.
+
 Brightness is one range per channel shared by every favourite (the counterstain over all of them, each
 marker over its own), the 1st to 99.8th percentile of the scan pixels inside the favourites' tissue
 outlines, so panels can be compared side by side. The range used is written in `roi_pictures/index.csv`

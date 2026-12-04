@@ -340,7 +340,7 @@ def _widget_for(key, value, choices=None):
         box = QCheckBox()
         box.setChecked(bool(value))
         return box, box.isChecked
-    if key.ui == "choice":
+    if key.ui in ("choice", "sampling_column"):
         combo = QComboBox()
         offered = list(choices if choices is not None else (key.choices or []))
         combo.addItems(offered)
@@ -475,7 +475,7 @@ class SettingsForm(QWidget):
                 widget, getter = _widget_for(key, value if found else key.default,
                                              self._atlas_names(cfg))
                 self.atlas_combo = widget
-            elif key.path == "roi_pictures.group_column":
+            elif key.ui == "sampling_column":
                 # The treatment columns Match the sheet chose: the folders can
                 # only be split by one of those.
                 cols = [c for c in ((cfg.get("sampling") or {}).get("group_columns") or [])

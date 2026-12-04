@@ -129,7 +129,7 @@ def test_only_favourites_and_roi_drawn_where_05a_puts_it(capsys):
         cx, cy = to_czi(50, 50)
         assert tuple(a[int(cy) - RECT[1], int(cx) - RECT[0]]) != dm
         # the background disc is not drawn as an ROI
-        assert rows[0]["file"].startswith("M/A/M_A_s1_section")
+        assert rows[0]["file"] == "M/A/M_A_s1_plate_010_section.png"   # plate in the name
         info = Image.open(os.path.join(study.out_root, "roi_pictures",
                                        *rows[0]["file"].split("/"))).info
         assert "dpi" in info                                  # pHYs written
@@ -159,10 +159,11 @@ def test_grey_two_channels_two_files_and_closeups():
         assert S.main([]) == 0
         files = sorted(r["file"] for r in index(study))
         names = [f.split("/")[-1] for f in files]
-        assert "M_A_s1_section_counterstain.png" in names
-        assert "M_A_s1_section_M.png" in names
-        assert "M_A_s1_roi01_Dm_counterstain.png" in names
-        assert "M_A_s1_roi02_Vv_M.png" in names
+        assert "M_A_s1_plate_010_section_counterstain.png" in names
+        assert "M_A_s1_plate_010_section_M.png" in names
+        assert "M_A_s1_plate_010_roi01_Dm_counterstain.png" in names
+        # numbered as 05a/05c number boxes: the background disc is box 2
+        assert "M_A_s1_plate_010_roi03_Vv_M.png" in names
         a = pic(study, [f for f in files if f.endswith("section_M.png")][0])
         body = a[-RECT[3]:]
         assert (body[:, :, 0] == body[:, :, 1]).mean() > 0.9  # grey, bar the outlines
@@ -227,6 +228,50 @@ def test_strip_on_top_with_bar_default():
         assert int(r["height_px"]) == a.shape[0]
         strip = a[:a.shape[0] - RECT[3]]
         assert (strip == 255).all(axis=2).any()               # white text / bar
+
+
+def test_narrowed_run_and_unplaced_section_keep_other_pictures():
+    with temp_study() as study:
+        lay_out(study, favs=("A_s1", "B_s2"))
+        S = stage()
+        S.main([])
+        files = {r["scene_uid"]: r["file"] for r in index(study)}
+        S = stage()
+        assert S.main(["--animal", "A"]) == 0
+        assert os.path.exists(os.path.join(study.out_root, "roi_pictures",
+                                           *files["B_s2"].split("/")))
+        assert {r["scene_uid"] for r in index(study)} == {"A_s1", "B_s2"}
+        S = stage()
+        real = S.GEO.section_frame
+        S.GEO.section_frame = lambda uid, *a: (None, "CZI gone") if uid == "B_s2" \
+            else real(uid, *a)
+        assert S.main([]) == 0
+        assert os.path.exists(os.path.join(study.out_root, "roi_pictures",
+                                           *files["B_s2"].split("/")))
+
+
+def test_region_colour_same_whichever_sections_run():
+    with temp_study(roi_pictures={"strip": False, "labels": False, "scale_bar": False,
+                                  "tissue": "off"}) as study:
+        lay_out(study, favs=("A_s1", "B_s2"),
+                regions_extra=[["B_s2", "roi", "Aa", "30", "30", "5", ""]])
+        S = stage()
+        S.main(["--animal", "A"])
+        a = pic(study, [r["file"] for r in index(study) if r["scene_uid"] == "A_s1"][0])
+        want = S.RP.region_colours(["Aa", "Dm", "Vv"], {})["Dm"]
+        assert (a == np.array(want, np.uint8)).all(axis=2).any()
+
+
+def test_channel_colour_change_redraws():
+    with temp_study() as study:
+        lay_out(study)
+        S = stage()
+        S.main([])
+        S = stage()
+        S.channel_colours = lambda m: {"counterstain": (0., 1., 0.), "marker": (1., 0., 0.)}
+        FakeDoc.reads = 0
+        S.main([])
+        assert FakeDoc.reads > 0
 
 
 if __name__ == "__main__":

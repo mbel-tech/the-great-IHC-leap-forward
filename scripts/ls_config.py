@@ -601,7 +601,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     Key("roi_pictures.group_column", "str_opt",
         "Which treatment column of the sampling sheet the folders are split by.",
-        default="", label="Treatment column", ui="choice",
+        default="", label="Treatment column", ui="sampling_column",
         note=_RP_NOTE + " One of sampling.group_columns (Set up > Slides > Match "
              "the sheet).",
         consumers=["04u"]),

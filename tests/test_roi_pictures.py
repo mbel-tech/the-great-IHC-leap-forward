@@ -80,14 +80,28 @@ def test_thick_line_band_independent():
                        for r0 in (0, 30, 60)])
     assert np.array_equal(whole, bands)
     assert whole.any() and not whole[40, 40]               # outline only, no fill
-    # a vertex's pixel is on the line
+    # a vertex's pixel is on the line; the pixel index is the coordinate
     assert whole[12, 10]
+    long_edge = np.array([[0.0, 0.0], [5000.0, 3000.0], [0.0, 3000.0]])
+    a = RP.thick_line_mask([long_edge], 1000, 600, 40, 60, 2.0)
+    b = RP.thick_line_mask([RP._split_long(long_edge, 10_000)], 1000, 600, 40, 60, 2.0)
+    assert np.array_equal(a, b) and a.any()                # splitting changes nothing
+
+
+def test_favourite_regions():
+    plates = [{"scene_uid": "A", "favorite": "1"}, {"scene_uid": "B", "favorite": "0"}]
+    regions = [{"scene_uid": "A", "roi_kind": "roi", "region": "Vv"},
+               {"scene_uid": "A", "roi_kind": "background", "region": "__background__"},
+               {"scene_uid": "B", "roi_kind": "roi", "region": "Dl"}]
+    assert RP.favourite_regions(plates, regions) == ["Vv"]
 
 
 def test_names_and_folders():
-    assert RP.picture_name("pERK", "LS1_s01a_sc00", "section") == "pERK_LS1_s01a_sc00_section.png"
-    assert RP.picture_name("pERK", "u", "roi", 3, "Dm / 2", "counterstain") == \
-        "pERK_u_roi03_Dm_2_counterstain.png"
+    assert RP.picture_name("pERK", "LS1_s01a_sc00", "section", plate="plate_020") == \
+        "pERK_LS1_s01a_sc00_plate_020_section.png"
+    assert RP.picture_name("pERK", "u", "roi", 3, "Dm / 2", "counterstain", plate="") == \
+        "pERK_u_noplate_roi03_Dm_2_counterstain.png"
+    assert RP.plate_tag("12") == "plate_12"
     assert RP.group_folder("Group A") == "Group_A" and RP.group_folder("") == "ungrouped"
 
 

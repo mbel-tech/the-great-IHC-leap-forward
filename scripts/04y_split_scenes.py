@@ -56,7 +56,7 @@ from PIL import Image
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
-from ls_config import CONFIG  # noqa: E402
+from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_io as IO  # noqa: E402
 import ls_split as SP  # noqa: E402
 

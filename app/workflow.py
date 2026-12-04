@@ -149,7 +149,7 @@ CURATE = Screen(
     "<p>The ROI curator's own <b>Review</b> button shows every scanned section and "
     "what happened to it, including the ones the pipeline excluded.</p>",
     parts=[
-        ("Decisions", "", ["atlas_reframe", "roi_curator", "tissue_outlines",
+        ("Decisions", "", ["atlas_reframe", "roi_curator", "split_scenes", "tissue_outlines",
                            "import_curation", "export_outlines", "share_training"]),
     ],
     # 04a turns every section upright, so rotating is no longer a step of its
@@ -280,8 +280,12 @@ ON_REQUEST = {"nucleus_features", "af_score"}
 #: person presses it, after its own confirmation.
 SENDS = {"share_training"}
 
+#: Acts on what the operator drew in the ROI curator, and only then: the
+#: curator's Apply cuts button runs it with the stages that follow (split_chain).
+CUTS = {"split_scenes"}
+
 #: Never planned by Run all remaining.
-BY_HAND = REPAIRS | VIEW_ONLY | ON_REQUEST | SENDS
+BY_HAND = REPAIRS | VIEW_ONLY | ON_REQUEST | SENDS | CUTS
 
 #: Stages that exist only when training.save_examples is on.
 TRAINING_ONLY = {"share_training"}
@@ -422,6 +426,9 @@ PLAIN = {
     "tissue_outlines": "Draws an outline of the tissue on each section in the ROI curator, "
                        "for you to check and correct there.",
     "import_curation": "Brings ROI curation exported from a web browser into the app.",
+    "split_scenes": "Cuts a scan region that holds two tissue sections into two sections, "
+                    "along the line you drew with the ROI curator's Scissors, or joins one back. "
+                    "The curator's Apply cuts button runs it for you.",
     "share_training": "Sends the training examples you saved to the shared dataset, "
                       "after asking. Its owner reviews them before they are added.",
     "export_outlines": "Saves the checked tissue outlines as files Fiji and map viewers "

@@ -87,6 +87,16 @@ Interaction
   Returning to a section that was already assigned or landmarked does show its
   own plate again, because that is a recorded decision rather than a position.
 
+  **Plates between anchors are suggested.** A section between two sections
+  with a plate (anchors) in the same series is offered the plate at its share
+  of the way between them, in atlas depth (a `level` / `section_level` column
+  of plates.csv, else plate index). Excluded sections count as positions but
+  get none. Nothing is stored: suggestions follow the anchors live, become a
+  decision only through assign / slider / plate step / landmark / region, and
+  are exported only in their own `interp_plate_id` / `interp_plate_index`
+  columns (status `plate_interpolated` for a section with nothing else), added
+  only when a suggestion exists. See "Plates between anchors" in the page.
+
   **Nothing is warped onto the section.** Warping every seed through the fit and
   drawing them was tried and removed: ten placed ROIs produced thirty on screen
   and twenty-seven in the export, and the seventeen nobody had touched were
@@ -973,6 +983,18 @@ def build_parser():
     return ap
 
 
+def plate_level(p):
+    """A plate's depth along the brain from plates.csv, or None."""
+    for k in ("level", "section_level"):
+        v = (p.get(k) or "").strip()
+        if v:
+            try:
+                return float(v)
+            except ValueError:
+                return None
+    return None
+
+
 def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
     """The plate array the page indexes into, in atlas order.
 
@@ -1057,6 +1079,11 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
                     "image_file": p["image_file"],
                     "w": pw, "h": ph,
                     "fp": fp, "missing": 0 if fp else 1,
+                    # Where the plate sits along the brain, when the set says:
+                    # `level`, or Wullimann's `section_level`. The page
+                    # suggests plates between anchors in this depth, not in
+                    # plate number, when every plate has one.
+                    "level": plate_level(p),
                     "labelled": int(bool(sd)), "seeds": sd,
                     # What a REGION is on this plate, as opposed to where its
                     # individual seeds are. One entry per region per lobe.

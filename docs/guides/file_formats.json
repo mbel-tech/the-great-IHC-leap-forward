@@ -4073,7 +4073,7 @@
      "name": "status",
      "type": "text",
      "units": "",
-     "meaning": "`registered`, `plate_only`, `favourite_only`, `no_roi` or `excluded`."
+     "meaning": "`registered`, `plate_only`, `favourite_only`, `difficult_only`, `no_roi` or `excluded`. An interpolated plate reads `plate_only` (see `plate_interpolated`)."
     },
     {
      "name": "favorite",
@@ -4110,6 +4110,12 @@
      "type": "int",
      "units": "",
      "meaning": "The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip."
+    },
+    {
+     "name": "plate_interpolated",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated."
     }
    ]
   },

@@ -208,6 +208,12 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #lmlist div{display:flex;justify-content:space-between}
 #lmlist .bad{color:#cf222e}
 
+/* Earlier / Later / Scanner order, under the section's name. */
+.ordbar{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.ordbar button{font-size:11px;padding:2px 7px;min-height:0}
+/* A section moved by hand: its number is not the scanner's. */
+.cap .moved{color:#bc4c00;font-weight:600}
+
 /* ---- Section strip ------------------------------------------------------- */
 /* Sticky to the bottom of the window, so the place you are in the animal is
    on screen however far the page has scrolled. Grouped by animal, each group
@@ -231,6 +237,11 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .cell.plateonly{border-color:#0969da;background:#ddf4ff}
 /* A plate filled in between two anchors: the plate-only blue, DASHED, because
    it is a suggestion that follows the anchors rather than a decision. */
+#rail .irow{display:flex;gap:4px}
+#rail .irow #interpBtn{flex:1 1 auto}
+#rail .irow .info{flex:0 0 26px;padding:0;font:italic 700 13px Georgia,serif;border-radius:50%}
+#rail .note{font-size:11.5px;line-height:1.45;padding:7px 8px;margin-top:4px;
+            border:1px solid var(--line);border-radius:7px;background:var(--surface)}
 .cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
 .cell.noroi{border-color:#bfc6ce;opacity:.55}
 .cell.fav{box-shadow:inset 0 0 0 2px #9a6700}
@@ -374,7 +385,6 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
   <label class="chk"><input type="checkbox" id="favOnly" onchange="render(); this.blur()">favourites only</label>
   <label class="chk"><input type="checkbox" id="hardOnly" onchange="render(); this.blur()">difficult only</label>
   <label class="chk"><input type="checkbox" id="hideExcl" onchange="render(); this.blur()">hide excluded</label>
-  <label class="chk" title="Suggest a plate for every section between two sections you gave a plate (dashed in the strip). Touching a suggestion makes it yours."><input type="checkbox" id="interpOn" checked onchange="interpToggle(this.checked); this.blur()">fill between anchors</label>
   <span class="grow"></span>
   <span class="counts">
     <span class="row"><b id="nsec"></b> shown</span>
@@ -510,7 +520,41 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       <button id="noroiBtn" class="btn-excl" onclick="toggleNoRoi()">No ROI here</button>
       <button id="exclBtn" class="btn-kill" data-k="x" onclick="toggleExcl()">Exclude</button></div>
     <div class="grp"><h3>Atlas plate</h3>
-      <button id="assignBtn" class="btn-plate" data-k="a" onclick="markAssigned()">Assign plate</button></div>
+      <button id="assignBtn" class="btn-plate" data-k="a" onclick="markAssigned()">Assign plate</button>
+      <!-- Interpolation: on/off for this browser, and an (i) that opens the
+           explanation underneath rather than a pop-up, so it never takes the
+           keyboard away from the curation. -->
+      <div class="irow">
+        <button id="interpBtn" class="btn-plate" onclick="interpToggle(); this.blur()"
+                title="Press to suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plate assignment</button>
+        <button id="interpInfoBtn" class="btn-edit info" onclick="interpInfo(); this.blur()"
+                aria-label="What interpolate plate assignment does" aria-expanded="false"
+                title="What this does">i</button></div>
+      <div id="interpNote" class="note" hidden>
+        <b>Interpolate plate assignment.</b> Press the button to fill in
+        suggestions (it shows &#10003; while on); press it again to clear them.
+        Give a plate to a few sections
+        along the series - the <i>anchors</i>: one every five to ten sections,
+        and one either side of any gap in the ribbon. Every section between
+        two anchors is then <b>suggested</b> a plate at its share of the way
+        between them: where there are more sections than plates, neighbours
+        share a plate; where there are fewer, plates are skipped.
+        <br><br>
+        Excluded sections still count as a place in the ribbon, so they widen
+        the spacing, but get no plate. Where the atlas records how far apart
+        its plates are (the Wullimann plates do), the share is measured in
+        atlas depth, so a gap in the atlas is respected; the salmon plates are
+        treated as evenly spaced. Nothing is guessed before the first anchor
+        or after the last.
+        <br><br>
+        A suggestion has a <b>dashed blue</b> border and <b>&#8776;</b> before
+        its plate in the strip, and follows its anchors: change an anchor and
+        the sections around it move with it. It becomes <b>yours</b> - an
+        anchor itself - as soon as you press <kbd>a</kbd>, change its plate,
+        place a landmark or draw a region on it. Your own plates are never
+        changed. On Export a suggestion you left as it is counts as a normal
+        plate assignment, flagged in a <code>plate_interpolated</code> column,
+        and a favourite goes into the Shotgun deck on its suggested plate.</div></div>
     <div class="grp"><h3>Look</h3>
       <div class="two">
         <button id="dapiBtn" class="btn-plate" onclick="toggleDapi()">__NUCLEAR__</button>
@@ -591,7 +635,14 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 
   <aside id="side" aria-label="About this section">
     <div class="card"><h3>SECTION</h3><div class="kv" id="secInfo">-</div>
-      <div class="kv" id="rotInfo"></div></div>
+      <div class="kv" id="rotInfo"></div>
+      <!-- Moving a section in the strip, for a slide whose scan regions were
+           drawn out of turn. See "Section order, by hand" in the script. -->
+      <div class="ordbar" id="ordBar">
+        <button id="ordEarlier" onclick="moveSection(-1)" title="Move this section one place earlier in the strip (,)">&lsaquo; Earlier</button>
+        <button id="ordLater" onclick="moveSection(1)" title="Move this section one place later in the strip (.)">Later &rsaquo;</button>
+        <button id="ordReset" onclick="resetOrder()" title="Put this animal's sections back in the order they were scanned">Scanner order</button>
+      </div></div>
     <div class="card"><h3>PLATE</h3>
       <input type="range" id="slider" min="0" max="0" value="0" aria-label="Atlas plate"
              oninput="onSlideUser(this.value)" onchange="this.blur()">
@@ -636,6 +687,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         <kbd>d</kbd> background disc mode<br>
         <kbd>&larr;</kbd> <kbd>&rarr;</kbd> previous / next plate<br>
         <kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous / next section<br>
+        <kbd>,</kbd> <kbd>.</kbd> move the section earlier / later in the strip<br>
         <kbd>r</kbd> restore the original tilt<br>
         <kbd>t</kbd> tissue outline mode</div>
     </div>
@@ -834,6 +886,105 @@ function saveStudy(key, mine, claimed){
   localStorage.setItem(key, JSON.stringify(out));
 }
 const MY_UIDS = new Set(DATA.map(d => d.uid));
+
+// ---- Section order, by hand -------------------------------------------------
+// `order` comes from 00_manifest: the slide number, then the scene number in the
+// CZI, i.e. the order the scan regions were DRAWN in on the scanner. A region
+// drawn out of turn, or a section mounted out of place, therefore lands in the
+// wrong spot, and nothing in the slide layout can say where it belongs (see
+// section_order_convention in ls_config). So the operator moves it.
+//
+// Stored as {scene_uid: section number} for the moved series only, in its own
+// key for the reason SEL_KEY is (the importers read the section store as
+// {uid: record}). A series - one animal, one channel - is only ever given back
+// the numbers it already had, shuffled, so a moved order never invents a
+// section number or repeats one. `d.scan` keeps the scanner's number; `d.order`
+// is the one shown, walked, and written to the exports.
+const ORDER_KEY = "ls_roi_curator_v1_order";
+const ORDER_SEED = __ORDER__;
+let ORDER_NOTE = "";
+const seriesOf = d => DATA.filter(x => x.animal === d.animal && x.m === d.m);
+function parseOrder(raw){
+  try {
+    const o = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if(!o || typeof o !== "object" || Array.isArray(o)) return null;
+    const out = {};
+    for(const [u, n] of Object.entries(o))
+      if(MY_UIDS.has(u) && Number.isInteger(n) && n > 0) out[u] = n;
+    return out;
+  } catch(e){ return null; }
+}
+let ORD = null;
+try { const raw = ownOr(ORDER_KEY); if(raw !== undefined) ORD = parseOrder(raw); } catch(e){}
+if(!ORD) ORD = parseOrder(ORDER_SEED) || {};
+for(const d of DATA) d.scan = d.order;
+// Applied per series, and only when the stored numbers are exactly the series'
+// own: a section added or dropped since the order was set leaves a hole or a
+// repeat, and a half-applied order is worse than the scanner's. Such a series
+// goes back to the scanner order and the header says so.
+(() => {
+  const done = new Set(), stale = [];
+  for(const d of DATA){
+    const k = d.animal + "\u0000" + d.m;
+    if(done.has(k)) continue;
+    done.add(k);
+    const ser = seriesOf(d);
+    if(!ser.some(x => x.uid in ORD)) continue;
+    const want = ser.map(x => x.scan).sort((a, b) => a - b).join(",");
+    const got = ser.map(x => ORD[x.uid] || x.scan).sort((a, b) => a - b).join(",");
+    if(want === got) for(const x of ser) x.order = ORD[x.uid] || x.scan;
+    else { for(const x of ser) delete ORD[x.uid]; stale.push(d.animal); }
+  }
+  if(stale.length) ORDER_NOTE = `The order set by hand for ${[...new Set(stale)].join(", ")}`
+    + " no longer matches its sections and was put back to the scanner order.";
+})();
+const isMoved = d => d.order !== d.scan;
+function saveOrder(){
+  try { saveStudy(ORDER_KEY, ORD); } catch(e){}
+}
+// One place earlier (-1) or later (+1) than the next section you can SEE in that
+// direction - with a filter on, the sections it hides keep their places relative
+// to each other, and the moved one lands next to its visible neighbour.
+function moveSection(dir){
+  if(!active || revOn) return;
+  const d = DATA.find(x => x.uid === active);
+  if(!d) return;
+  const vis = rows().filter(x => x.animal === d.animal && x.m === d.m);
+  const i = vis.findIndex(x => x.uid === active), nb = vis[i + dir];
+  if(i < 0 || !nb) return;
+  const ser = seriesOf(d).sort((a, b) => a.order - b.order);
+  const nums = ser.map(x => x.order);
+  const seq = ser.filter(x => x !== d);
+  const k = seq.indexOf(nb);
+  seq.splice(dir > 0 ? k + 1 : k, 0, d);
+  setSeries(seq, nums);
+}
+// This animal and channel back in scanner order.
+function resetOrder(){
+  if(!active) return;
+  const d = DATA.find(x => x.uid === active);
+  if(!d) return;
+  const ser = seriesOf(d).sort((a, b) => a.scan - b.scan);
+  setSeries(ser, ser.map(x => x.scan));
+}
+function setSeries(seq, nums){
+  seq.forEach((x, j) => {
+    x.order = nums[j];
+    if(x.order === x.scan) delete ORD[x.uid]; else ORD[x.uid] = x.order;
+  });
+  saveOrder();
+  render();
+  const c = document.querySelector(`.cell[data-uid="${CSS.escape(active)}"]`);
+  if(c) c.scrollIntoView({block: "nearest", inline: "nearest"});
+}
+function ordState(){
+  const d = active && DATA.find(x => x.uid === active);
+  const vis = d ? rows().filter(x => x.animal === d.animal && x.m === d.m) : [];
+  const i = d ? vis.findIndex(x => x.uid === active) : -1;
+  el("ordEarlier").disabled = !(i > 0);
+  el("ordLater").disabled = !(i >= 0 && i < vis.length - 1);
+  el("ordReset").disabled = !d || !seriesOf(d).some(isMoved);
+}
 // A store written before curation was filed per study is a flat {uid: record}. This
 // page takes the records for ITS sections (its own entry wins where both have one)
 // and leaves the rest under _legacy, for the page whose sections they are: one
@@ -1133,16 +1284,30 @@ function anchorPlate(uid){
   const v = +s.plate;
   return Number.isInteger(v) && v >= 0 && v < PLATES.length ? v : "barrier";
 }
-// The operator can switch suggestions off for this browser ("fill between
-// anchors"). Off, the page behaves exactly as it did before they existed.
+// The "Interpolate plate assignment" button turns suggestions on, and again
+// off; remembered in this browser. OFF UNTIL PRESSED: a study opened in this
+// version looks and exports exactly as it did before until the operator asks
+// for suggestions.
 const INTERP_KEY = "ls_roi_curator_v1_interp";
-let INTERP_ON = true;
-try { INTERP_ON = localStorage.getItem(INTERP_KEY) !== "0"; } catch(e) {}
-{ const box = document.getElementById("interpOn"); if(box) box.checked = INTERP_ON; }
+let INTERP_ON = false;
+try { INTERP_ON = localStorage.getItem(INTERP_KEY) === "1"; } catch(e) {}
+function interpBtnState(){
+  const b = document.getElementById("interpBtn");
+  if(!b) return;
+  b.textContent = "Interpolate plate assignment" + (INTERP_ON ? " ✓" : "");
+  b.classList.toggle("mode-on", INTERP_ON);
+}
+function interpInfo(){
+  const n = document.getElementById("interpNote"), b = document.getElementById("interpInfoBtn");
+  if(!n) return;
+  n.hidden = !n.hidden;
+  if(b) b.setAttribute("aria-expanded", String(!n.hidden));
+}
+interpBtnState();
 function interpToggle(on){
   INTERP_ON = on === undefined ? !INTERP_ON : !!on;
   try { localStorage.setItem(INTERP_KEY, INTERP_ON ? "1" : "0"); } catch(e) {}
-  const box = el("interpOn"); if(box) box.checked = INTERP_ON;
+  interpBtnState();
   INTERP_SIG = null;
   render();
 }
@@ -1268,10 +1433,11 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
 // The record's reagent_control is the kind, set by the generator from config.
 const rcBadge = d => d && d.reagent_control
   ? ` <span class="rcbadge" title="${esc(d.reagent_control)}">negative reagent control</span>` : "";
-if(STUDY_NOTE){
-  console.log(STUDY_NOTE);
+if(STUDY_NOTE || ORDER_NOTE){
+  const note = [STUDY_NOTE, ORDER_NOTE].filter(Boolean).join(" ");
+  console.log(note);
   const box = el("studyNote");
-  if(box){ box.textContent = STUDY_NOTE; box.style.display = ""; }
+  if(box){ box.textContent = note; box.style.display = ""; }
 }
 // ---- saving: per section, never over another tab's work -------------------
 //
@@ -4151,6 +4317,7 @@ function navState(){
   el("secNext").disabled = !(i >= 0 && i < list.length - 1);
   el("plPrev").disabled = !active || v <= 0;
   el("plNext").disabled = !active || v >= PLATES.length - 1;
+  ordState();
 }
 
 function onSlide(v){
@@ -4194,7 +4361,9 @@ function select(uid, keep){
   if(!d) return;                  // not a section this page has at all
   active = uid; pending = null; gSync();
   const s = st(uid);
-  el("secInfo").innerHTML = `<b>${esc(d.uid)}</b>${rcBadge(d)}<br>section ${esc(d.order)} &middot; `
+  el("secInfo").innerHTML = `<b>${esc(d.uid)}</b>${rcBadge(d)}<br>section ${esc(d.order)}`
+    + (isMoved(d) ? ` <span style="color:#bc4c00">(moved by hand; scanned as ${esc(d.scan)})</span>` : "")
+    + ` &middot; `
     + (i >= 0 ? `${i + 1} of ${list.length}`
               : `<span style="color:var(--warn,#9a6700)">hidden by the current filter</span>`);
   // The plate slider does NOT follow the section. Serial sections sit at
@@ -4384,7 +4553,7 @@ function paintCell(uid){
   if(c){
     c.className = "cell " + cellClass(uid) + (active===uid ? " active" : "");
     const cap=c.querySelector(".cap");
-    if(cap) cap.innerHTML = `#${DATA.find(d=>d.uid===uid).order}<br>${cellTag(uid)}`;
+    if(cap) cap.innerHTML = `${ordCap(DATA.find(d=>d.uid===uid))}<br>${cellTag(uid)}`;
     paintCellRot(uid);
   }
   // A change to one section can move the suggestions of every section between
@@ -4406,7 +4575,7 @@ function paintInterp(except){
     c.className = "cell " + cellClass(u) + (active===u ? " active" : "");
     const cap=c.querySelector(".cap");
     const d = DATA.find(x=>x.uid===u);
-    if(cap && d) cap.innerHTML = `#${d.order}<br>${cellTag(u)}`;
+    if(cap && d) cap.innerHTML = `${ordCap(d)}<br>${cellTag(u)}`;
   }
 }
 // Full rebuild. Only on load and on animal change - not on interaction.
@@ -4466,6 +4635,11 @@ function showEmpty(){
   navState();
 }
 
+// The cell's number, marked when it was moved by hand.
+function ordCap(d){
+  return isMoved(d) ? `<span class="moved" title="moved by hand; scanned as #${d.scan}">#${d.order}*</span>`
+                    : `#${d.order}`;
+}
 function render(){
   const list=rows();
   counts();
@@ -4485,7 +4659,7 @@ function render(){
     `<div class="cell ${cellClass(d.uid)} ${active===d.uid?"active":""}"
       data-uid="${esc(d.uid)}" title="${esc(d.uid)}">
       <img src="${d.img}" loading="lazy" alt="" style="transform:${rotCss(rotOf(d.uid))}">
-      <div class="cap">#${d.order}<br>${cellTag(d.uid)}</div></div>`).join("")
+      <div class="cap">${ordCap(d)}<br>${cellTag(d.uid)}</div></div>`).join("")
     + `</div></div>`).join("");
   INTERP_SHOWN = interpAll();
   if(active && !list.some(d=>d.uid===active)) active=null;
@@ -4607,6 +4781,9 @@ addEventListener("keydown", e=>{
     e.preventDefault();
   }
   else if(e.key==="h" || e.key==="H"){ toggleHulls(); }
+  // , and . (< and > on the same keys) move the section one place in the strip.
+  else if(e.key==="," || e.key==="<"){ moveSection(-1); e.preventDefault(); }
+  else if(e.key==="." || e.key===">"){ moveSection(1); e.preventDefault(); }
   else if(e.key==="o" || e.key==="O"){ selOpen(); e.preventDefault(); }
   // u is the general undo, d is the background DISC, and b is deliberately
   // unbound: it was the disc for long enough to be muscle memory, and a key
@@ -4650,13 +4827,20 @@ function exportCsv(){
              // 1: a section outside this build that no reformat_index carries
              // any more (see the build-set comment below). 05a leaves it out;
              // it is not the operator's exclusion, which is `excluded`.
-             "not_carried"]];
-  // The SUGGESTED plate, in columns of its own - interp_plate_id and
-  // interp_plate_index - appended only when some row carries one, so a study
-  // with no suggestion exports exactly what it exported before. The plate
-  // columns stay what they always were, the operator's decision: a reader that
-  // has never heard of a suggestion (04q, the app's Bring in, an older
-  // checkout) sees what it saw before and cannot mistake one for a choice.
+             "not_carried",
+             // The scanner's section number. `section_order` is the one the
+             // operator sees - moved by hand in the strip where a slide's
+             // scan regions were drawn out of turn - and equal to this when
+             // the section was never moved.
+             "scan_section_order"]];
+  // AN UNCHANGED SUGGESTION IS EXPORTED AS AN ORDINARY ASSIGNMENT (the user's
+  // call, 2026-12-04): plate columns filled, status plate_only, exactly as if
+  // Assign had been pressed on it, so every reader downstream treats it as the
+  // section's plate. What says it was interpolated is one 0/1 column,
+  // `plate_interpolated`, appended only when some row carries a suggestion, so
+  // a study with none exports exactly what it exported before. The importers
+  // read that column and leave such a plate a suggestion, so bringing an export
+  // back in does not freeze it into a hand-made anchor.
   const sug = [];
   // seed_n / seed_region say whether a landmark was placed against a numbered
   // atlas seed (guided) or free-clicked, and which one. A guided pair is the
@@ -4784,11 +4968,19 @@ function exportCsv(){
   }
 
   for(const d of DATA.concat(outside)){
-    // A section whose only plate is a suggestion still gets a row, status
-    // plate_interpolated. Never for a row from outside this build - the
-    // suggestion is of THIS page's series, and that row is not in one.
+    // A section whose only plate is a suggestion still gets a row. Never for a
+    // row from outside this build - the suggestion is of THIS page's series,
+    // and that row is not in one. The suggestion goes in as an assignment on a
+    // COPY of the record, stamped against the atlas on screen the way Assign
+    // stamps one (confirmPlate), so nothing is written to the store.
     const ip = d.sub === "outside_build" ? undefined : interpPlate(d.uid);
-    const s = S[d.uid] || (ip !== undefined ? {plate: ip, pairs: [], polys: []} : undefined);
+    let s = S[d.uid];
+    if(ip !== undefined){
+      s = Object.assign({pairs: [], polys: []}, s || {}, {plate: ip, assigned: true});
+      const IP = PLATES[ip] || BLANK_PLATE;
+      s.plate_id = IP.id; s.plate_fp = IP.fp || ""; s.plate_px = IP.w + "x" + IP.h;
+      s.verified = verifyPlate(s, PLATES);
+    }
     // A favourite is a decision too, so it is reported even with no plate yet.
     // An exclusion is a judgement in its own right, exactly like a favourite or
     // a bare plate assignment, so it is reported even when nothing else was done
@@ -4805,9 +4997,8 @@ function exportCsv(){
     const status = excl ? "excluded"
                  : s.noroi ? "no_roi" : n>=3 ? "registered"
                  : chosen ? "plate_only"
-                 : !hasRoiWork(s) ? "plate_interpolated"
                  : (s.hard && !s.fav) ? "difficult_only" : "favourite_only";
-    sug.push(ip === undefined ? ["", ""] : [(PLATES[ip] || BLANK_PLATE).id, ip]);
+    sug.push(ip === undefined ? 0 : 1);
     // Blank rather than plate_001 when no plate was ever chosen - otherwise a
     // favourite with no assignment reads as a deliberate call on plate_001.
     //
@@ -4857,7 +5048,7 @@ function exportCsv(){
              chosen?(s.verified||""):"",
              chosen?(P.labelled?1:0):"", n, nBg, T?T.kind:"", status,
              s.fav?1:0, (s.rot||0).toFixed(1),
-             excl?1:0, s.hard?1:0, d.gone?1:0]);
+             excl?1:0, s.hard?1:0, d.gone?1:0, d.scan ?? d.order]);
     // Gate on the landmarks themselves, NOT on status - a section that was
     // landmarked and then excluded still has that work, and keying this on
     // status would silently drop it from both files the moment the exclude
@@ -4983,9 +5174,9 @@ function exportCsv(){
       : "";
   }
   if(sug.length !== pl.length - 1) throw new Error("export: suggestion rows out of step");
-  if(sug.some(r => r[0] !== "")){
-    pl[0].push("interp_plate_id", "interp_plate_index");
-    sug.forEach((r, i) => pl[i + 1].push(r[0], r[1]));
+  if(sug.some(Boolean)){
+    pl[0].push("plate_interpolated");
+    sug.forEach((v, i) => pl[i + 1].push(v));
   }
   expSay("exporting " + (pl.length - 1) + " section(s)");
   dl(pl,"roi_plates.csv");
@@ -6165,8 +6356,12 @@ function revList(){
                : f === "masked"   ? !!p.has_mask : true)
     .sort((a, b) => (a.animal + a.slide + a.marker).localeCompare(
                      b.animal + b.slide + b.marker)
-                 || (+a.section_order || 0) - (+b.section_order || 0));
+                 || revOrd(a) - revOrd(b));
 }
+// The section number as the strip has it: moved by hand where it was (ORD), the
+// scanner's otherwise. A section not in this build (excluded upstream) cannot be
+// moved, and keeps its scanner number.
+const revOrd = p => ORD[p.scene_uid] || +p.section_order || 0;
 
 // One section at a time, in the order the grid shows them.
 function revStep(d){
@@ -6190,7 +6385,7 @@ function revRender(){
   }
   const parts = [];
   for(const [k, ps] of groups){
-    ps.sort((a, b) => (+a.section_order || 0) - (+b.section_order || 0));
+    ps.sort((a, b) => revOrd(a) - revOrd(b));
     const lab = esc(mkOf(ps[0].marker).label);
     parts.push(`<div class="revGroup"><h4>${esc(ps[0].animal)} &middot; slide `
       + `${esc(ps[0].slide)} &middot; ${lab} &middot; ${ps.length} sections `
@@ -6231,7 +6426,7 @@ function revCell(p){
        + `title="${esc(p.scene_uid)} - ${esc(p.status)}">`
        + (src ? `<img loading="lazy" src="${esc(src)}" alt="">`
               : `<div style="aspect-ratio:1"></div>`)
-       + `<span class="n">${esc(p.section_order)}</span>${flag}</div>`;
+       + `<span class="n">${esc(revOrd(p) || p.section_order)}</span>${flag}</div>`;
 }
 
 function revPick(uid){

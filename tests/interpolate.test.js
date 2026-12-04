@@ -12,7 +12,7 @@ const { els, blobs } = env;
 const X = load(`{DATA, PLATES, S, st, rows, select, exportCsv, cellClass, cellTag,
   onSlideUser, stepPlate, markAssigned, toggleExcl, toggleFav, undoLast, render,
   interpolatePlates, plateDepths, interpAll, interpPlate, isInterp, interpToggle,
-  shotPick, hasPlateWork,
+  shotPick, hasPlateWork, moveSection, resetOrder,
   set active(v){active=v}, get active(){return active}}`);
 
 // ---- the rule, on its own ----------------------------------------------------
@@ -65,11 +65,21 @@ blobs.length = 0;
 X.exportCsv();
 const head0 = blobs[0].split("\n")[0];
 chk("no suggestion anywhere", Object.keys(X.interpAll()).length, 0);
-chk("the export header is the old one", head0.includes("interp_plate"), false);
+chk("the export header is the old one", head0.includes("plate_interpolated"), false);
 
-note("\ntwo anchors\n");
+note("\ntwo anchors, before the button is pressed\n");
 X.select(U[0], true); X.active = U[0]; X.onSlideUser(PA);
 X.select(U[9], true); X.active = U[9]; X.onSlideUser(PB);
+chk("off until pressed: no suggestion", X.isInterp(U[4]), false);
+chk("...and the button says off", els["interpBtn"].textContent, "Interpolate plate assignment");
+blobs.length = 0;
+X.exportCsv();
+const headAnch = blobs[0].split("\n")[0];
+chk("...and the export has the old shape", headAnch, head0);
+
+note("\npressing Interpolate plate assignment\n");
+X.interpToggle();
+chk("the button says on", els["interpBtn"].textContent, "Interpolate plate assignment ✓");
 chk("the anchors are decisions", X.hasPlateWork(X.S[U[0]]) && X.hasPlateWork(X.S[U[9]]), true);
 chk("every section between them is suggested", U.slice(1, 9).every(X.isInterp), true);
 chk("...one plate per step", U.slice(1, 9).map(X.interpPlate).join(" "), "21 22 23 24 25 26 27 28");
@@ -110,18 +120,22 @@ X.exportCsv();
 const pl = blobs[0].split("\n").filter(Boolean).map(l => l.split(","));
 const col = n => pl[0].indexOf(n);
 const row = u => pl.slice(1).find(r => r[0] === u);
-chk("the header gains two trailing columns",
-    pl[0].slice(-2).join(","), "interp_plate_id,interp_plate_index");
-chk("...and starts as it always did", pl[0].slice(0, -2).join(","), head0);
+chk("the header gains one trailing column", pl[0][pl[0].length - 1], "plate_interpolated");
+chk("...and starts as it always did", pl[0].slice(0, -1).join(","), head0);
+const P6 = X.PLATES[X.interpPlate(U[6])];
 chk("a suggested-only section has a row", !!row(U[6]), true);
-chk("...with no plate in the decision columns", row(U[6])[col("plate_id")], "");
-chk("...status plate_interpolated", row(U[6])[col("status")], "plate_interpolated");
-chk("...and the suggestion in its own column",
-    row(U[6])[col("interp_plate_id")], X.PLATES[X.interpPlate(U[6])].id);
-chk("a favourite in the gap stays favourite_only", row(U[3])[col("status")], "favourite_only");
-chk("...with its suggestion beside it", row(U[3])[col("interp_plate_index")], String(X.interpPlate(U[3])));
-chk("an anchor's row has no suggestion", row(U[0])[col("interp_plate_id")], "");
-chk("...and its plate as before", row(U[0])[col("plate_id")], X.PLATES[PA].id);
+chk("...exported as a normal assignment: plate_id", row(U[6])[col("plate_id")], P6.id);
+chk("...plate_index", row(U[6])[col("plate_index")], String(X.interpPlate(U[6])));
+chk("...the plate's own fingerprint", row(U[6])[col("plate_fp")], P6.fp || "");
+chk("...status plate_only", row(U[6])[col("status")], "plate_only");
+chk("...flagged as interpolated", row(U[6])[col("plate_interpolated")], "1");
+chk("...and nothing written to the store", X.hasPlateWork(X.S[U[6]]), false);
+chk("a favourite in the gap goes out on its suggested plate",
+    row(U[3])[col("plate_id")], X.PLATES[X.interpPlate(U[3])].id);
+chk("...flagged", row(U[3])[col("plate_interpolated")], "1");
+chk("...and still a favourite", row(U[3])[col("favorite")], "1");
+chk("an anchor's row is not flagged", row(U[0])[col("plate_interpolated")], "0");
+chk("...and has its plate as before", row(U[0])[col("plate_id")], X.PLATES[PA].id);
 chk("a section past the last anchor has no row", !!row(U[11]), false);
 
 note("\nShotgun\n");
@@ -133,6 +147,21 @@ chk("a favourite with a suggestion is not refused for want of a plate",
 const it = pick.take.find(t => t.d.uid === U[3]);
 if(it) chk("...and goes in on its suggested plate", it.s.plate, X.interpPlate(U[3]));
 chk("...without writing it to the record", X.hasPlateWork(X.S[U[3]]), false);
+
+note("\na section moved by hand in the strip\n");
+{
+  // Move the section suggested between the anchors one place later: it swaps
+  // positions with its neighbour, and so swaps suggestions with it.
+  const before = [X.interpPlate(U[4]), X.interpPlate(U[5])];
+  X.select(U[4], true); X.active = U[4];
+  X.moveSection(1);
+  chk("the suggestions follow the new order",
+      [X.interpPlate(U[5]), X.interpPlate(U[4])].join(" "), before.join(" "));
+  X.select(U[4], true); X.active = U[4];
+  X.resetOrder();
+  chk("...and the scanner order brings them back",
+      [X.interpPlate(U[4]), X.interpPlate(U[5])].join(" "), before.join(" "));
+}
 
 note("\nswitched off\n");
 X.interpToggle(false);

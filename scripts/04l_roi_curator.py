@@ -87,6 +87,16 @@ Interaction
   Returning to a section that was already assigned or landmarked does show its
   own plate again, because that is a recorded decision rather than a position.
 
+  **Plates between anchors are suggested.** A section between two sections
+  with a plate (anchors) in the same series is offered the plate at its share
+  of the way between them, in atlas depth (a `level` / `section_level` column
+  of plates.csv, else plate index). Excluded sections count as positions but
+  get none. Nothing is stored: suggestions follow the anchors live, become a
+  decision only through assign / slider / plate step / landmark / region, and
+  are exported only in their own `interp_plate_id` / `interp_plate_index`
+  columns (status `plate_interpolated` for a section with nothing else), added
+  only when a suggestion exists. See "Plates between anchors" in the page.
+
   **Nothing is warped onto the section.** Warping every seed through the fit and
   drawing them was tried and removed: ten placed ROIs produced thirty on screen
   and twenty-seven in the export, and the seventeen nobody had touched were
@@ -238,6 +248,7 @@ if _HERE not in sys.path:
 # lines copy-pasted into every stage.
 import ls_config as LC  # noqa: E402
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
+import ls_regions as RG  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
 import ls_paths as LP  # noqa: E402
@@ -377,7 +388,7 @@ COL_BAND, COL_SPAN = 0.08, 0.12
 LOBE_GAP = COL_SPAN
 
 
-def load_seeds(plate_dir=None):
+def load_seeds(plate_dir=None, groups=None):
 
     """Every plate's region seeds, numbered in the fixed click-through order.
 
@@ -385,8 +396,15 @@ def load_seeds(plate_dir=None):
     reads them the same way the curator does. Seed 4 has to be the same seed in
     both tools and in every export, and a second copy of the ordering rule would
     be a second chance to disagree.
+
+    REGION GROUPS. `groups` is {atlas region: pooled name} (ls_regions.active):
+    a member seed is renamed to its group's name, so `region_hulls` builds one
+    outline over all of them and an ROI drawn on it is recorded under that
+    name. The atlas's own name is kept in `atlas_region`. None or {} pools
+    nothing, which is every caller but the page build.
     """
     seeds = {}
+    groups = groups or {}
     path = os.path.join(plate_dir or PLATE_DIR, "seeds.csv")
     with open(path, newline="", encoding="utf-8") as fh:
         for s in csv.DictReader(fh):
@@ -397,13 +415,22 @@ def load_seeds(plate_dir=None):
                 # of a name the data cannot support. `unk` is the ATLAS's own -
                 # eight seeds are labelled "Rm (Raphe) ??" in the source, and
                 # dropping that flag here made the tool report them as settled.
-                {"region": s["region"], "amb": REGION_GROUP.get(s["region"], ""),
-                 "unk": 1 if s.get("is_unknown") == "1" else 0,
-                 "xf": float(s["x_frac"]), "yf": float(s["y_frac"]),
-                 "hex": s.get("colour_hex") or "#4da3ff"})
+                _seed(s, groups))
     for lst in seeds.values():
         number_seeds(lst)
     return seeds
+
+
+def _seed(s, groups):
+    """One seeds.csv row as the page holds it; see `load_seeds`."""
+    out = {"region": groups.get(s["region"], s["region"]),
+           "amb": REGION_GROUP.get(s["region"], ""),
+           "unk": 1 if s.get("is_unknown") == "1" else 0,
+           "xf": float(s["x_frac"]), "yf": float(s["y_frac"]),
+           "hex": s.get("colour_hex") or "#4da3ff"}
+    if s["region"] in groups:
+        out["atlas_region"] = s["region"]
+    return out
 
 
 def number_seeds(lst):
@@ -534,6 +561,13 @@ def region_hulls(sd):
                 "hex": part[0]["hex"],
                 "part": i, "n_parts": len(parts),
                 "seeds": sorted(s["n"] for s in part),
+                # A REGION GROUP's outline (ls_regions) names the atlas regions
+                # it stands for, so the page can count an ROI drawn under one
+                # of their own names - before the group was switched on - as
+                # answering it. Absent on every ordinary region.
+                **({"members": sorted({s["atlas_region"] for s in by_region[region]
+                                       if s.get("atlas_region")})}
+                   if any(s.get("atlas_region") for s in part) else {}),
                 "v": [[round(x, 6), round(y, 6)] for x, y in
                       convex_hull([(s["xf"], s["yf"]) for s in part])],
             })
@@ -949,6 +983,18 @@ def build_parser():
     return ap
 
 
+def plate_level(p):
+    """A plate's depth along the brain from plates.csv, or None."""
+    for k in ("level", "section_level"):
+        v = (p.get(k) or "").strip()
+        if v:
+            try:
+                return float(v)
+            except ValueError:
+                return None
+    return None
+
+
 def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
     """The plate array the page indexes into, in atlas order.
 
@@ -995,7 +1041,7 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
     with open(os.path.join(plate_dir, "plates.csv"), newline="",
               encoding="utf-8") as fh:
         plates = list(csv.DictReader(fh))
-    seeds = load_seeds(plate_dir)
+    seeds = load_seeds(plate_dir, RG.active(CONFIG))
     polys = AP.read_polygons(os.path.join(plate_dir, "polygons.csv"))
     if mirror is None:
         mirror = bool(CONFIG.get("atlas_polygon_mirror")) and AT.entry(CONFIG).mirror_allowed
@@ -1033,6 +1079,11 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
                     "image_file": p["image_file"],
                     "w": pw, "h": ph,
                     "fp": fp, "missing": 0 if fp else 1,
+                    # Where the plate sits along the brain, when the set says:
+                    # `level`, or Wullimann's `section_level`. The page
+                    # suggests plates between anchors in this depth, not in
+                    # plate number, when every plate has one.
+                    "level": plate_level(p),
                     "labelled": int(bool(sd)), "seeds": sd,
                     # What a REGION is on this plate, as opposed to where its
                     # individual seeds are. One entry per region per lobe.
@@ -1304,6 +1355,20 @@ def main():
         except (OSError, ValueError):
             custom = None
 
+    # The section order set by hand in the strip ({scene_uid: section number}),
+    # the same way again: only fills a browser that holds none.
+    order = None
+    if not args.no_seed:
+        try:
+            with open(os.path.join(OUT_ROOT, "curation", "ls_roi_curator_v1_order.json"),
+                      encoding="utf-8") as fh:
+                stored = json.load(fh)
+            order = CU.own(stored, STUDY_ID, token)
+            if order is None:
+                order = CU.legacy(stored)
+        except (OSError, ValueError):
+            order = None
+
     # The study's atlas_scope, as the page wants it. Reported against what this
     # atlas really carries, so a typo or the wrong atlas shows at build time.
     scope_cfg = CONFIG.get("atlas_scope") or {}
@@ -1324,7 +1389,7 @@ def main():
 
     page = IO.fill(PAGE, {
         "__ATLASSCOPE__": scope,
-        "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__PROV__": load_provenance(), "__DATA__": data,
+        "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__ORDER__": order, "__PROV__": load_provenance(), "__DATA__": data,
         "__SPLITS__": splits,
         "__PLATES__": pl, "__PLATESET__": PLATE_SET, "__MARKERS__": markers, "__ACQLAYOUT__": LAYOUT, "__CARRIED__": sorted(carried),
         "__STUDY__": STUDY_ID, "__TOKEN__": token,

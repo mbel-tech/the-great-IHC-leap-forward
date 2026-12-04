@@ -2431,6 +2431,18 @@ Shared module. Which stages apply to which acquisition layout. Three stages appl
 `04i_propagate_to_perk.py` and `04m_sections_dataset.py`, whose table is a two-pass join. `applies(script, layout)` answers for `app/stages.py` and for `run_all.sh`, so the
 two cannot disagree.
 
+### `ls_regions.py`
+
+Shared module. Region groups: atlas regions a study can choose to treat as one, each behind its own
+`atlas_region_groups.<name>` switch, off unless set. One group so far, `tuberal`: the salmon atlas's
+four tuberal nuclei (Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior Tuberal,
+Migrated posterior tuberal nucleus) as `TN`. `active(cfg)` gives the {atlas name: pooled name} map of
+the groups switched on, and `pooled_name(region, map)` the name a region is reported under, keeping a
+`_left`/`_right` suffix. `04l` renames the members' seeds before the outlines are built, so a plate
+draws one TN outline; `06a` passes every region it reads through the map, so ROIs curated under the
+members' own names are counted as TN too, and writes the curated name in `atlas_region` while a group
+is on. The atlas files never change; with every group off nothing differs from a study without them.
+
 ### `ls_steps.py`
 
 Shared module. The optional steps of a study and whether each is on: one `steps.<name>` bool per step,
@@ -2920,6 +2932,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_reagent_controls.py` | (none) |  |  |
 | `ls_reagent_report.py` | (none) |  |  |
 | `ls_reagent_screen.py` | (none) |  |  |
+| `ls_regions.py` | (none) |  |  |
 | `ls_roi_pictures.py` | (none) |  |  |
 | `ls_sampling.py` | (none) |  |  |
 | `ls_scalebar.py` | (none) |  |  |
@@ -4341,7 +4354,7 @@ Every scanned section, both markers, and what each stage decided about it. A joi
 
 #### `curation/ls_roi_curator_v1.json`
 
-The ROI curator's working state, filed per study (`ls_curation`): per section the plate, landmark pairs, outlines, favourites, view rotation and exclusion. 04l seeds a fresh page from it. `_rois.json` holds which regions to draw and `_custom.json` the regions a person added.
+The ROI curator's working state, filed per study (`ls_curation`): per section the plate, landmark pairs, outlines, favourites, view rotation and exclusion. 04l seeds a fresh page from it. `_rois.json` holds which regions to draw and `_custom.json` the regions a person added, and `_order.json` the section order moved by hand in the strip (`{<scene_uid>: section number}`, only the moved animals).
 
 - **Written by:** the app (app/state.py mirrors the curator page's storage), or 04q_import_curation.py `--write`
 - **Read by:** 04l_roi_curator.py, 04q_import_curation.py
@@ -4360,7 +4373,7 @@ One row per section with any curation work: the plate it was matched to and how 
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `subset` | text |  | Which queue the section was loaded from (`all`, the analysis-set file's name, `roi_worklist[:<tier>]`, `reinstated`), or `outside_build` for a section exported from the saved curation although this build of the page did not carry it. |
-| `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
+| `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. As shown in the curator's strip: where a section was moved by hand (Earlier / Later), its new place; the scanner's is in `scan_section_order`. |
 | `plate_set` | text |  | The atlas plate set (`plates_final`, `plates_wullimann`, or an own atlas). |
 | `plate_id` | text |  | The plate's id, which sorts rostral to caudal. |
 | `plate_index` | int |  | The plate's position in the set when it was chosen. |
@@ -4371,12 +4384,14 @@ One row per section with any curation work: the plate it was matched to and how 
 | `n_landmarks` | int |  | Landmark pairs placed. |
 | `n_background` | int |  | Background discs placed. |
 | `transform` | text |  | `affine` (3 to 5 pairs) or `tps` (6 or more). |
-| `status` | text |  | `registered`, `plate_only`, `favourite_only`, `no_roi` or `excluded`. |
+| `status` | text |  | `registered`, `plate_only`, `favourite_only`, `difficult_only`, `no_roi` or `excluded`. An interpolated plate reads `plate_only` (see `plate_interpolated`). |
 | `favorite` | 0/1 |  | 1 when starred. |
 | `view_rotation_deg` | float | degrees | How the section was turned for viewing; geometry is unaffected. |
 | `excluded` | 0/1 |  | 1 when excluded in the curator: the operator's own judgement, which the importers store as one. |
 | `difficult` | 0/1 |  | 1 when marked difficult in the curator. |
 | `not_carried` | 0/1 |  | 1 for a section exported from the saved curation (subset `outside_build`) that no reformat_index carried when the page was built: 04a has excluded it or never reformatted it. 05a leaves it out ("not carried by the pipeline"); it is NOT an operator exclusion, and the importers do not read it. |
+| `scan_section_order` | int |  | The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip. |
+| `plate_interpolated` | 0/1 |  | 1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated. |
 
 #### `roi_landmarks.csv (curator export)`
 
@@ -4909,6 +4924,7 @@ One row per region and background disc per section: counts, positives and densit
 | `section_bg_nuclei` | int |  | Background nuclei the cut was set from. |
 | `section_positivity_cut` | float | grey value | level + 3 × spread. |
 | `n_censored` | int |  | Nuclei on clipped pixels. |
+| `atlas_region` | text |  | Only while a region group is switched on (`atlas_region_groups`, ls_regions): the region's name as curated, beside `region`, which then holds the pooled name (e.g. `TN` for the salmon tuberal nuclei). Absent otherwise. |
 
 #### `results/detector_specificity.csv`
 

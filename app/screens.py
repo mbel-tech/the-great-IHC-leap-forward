@@ -615,6 +615,8 @@ class CurateScreen(QWidget):
         self.curator.done_requested.connect(self._finish)
         self.curator.share_requested.connect(
             lambda: self.run_requested.emit(["share_training"]))
+        self.curator.pictures_requested.connect(
+            lambda: self.run_requested.emit(["roi_pictures"]))
         self.curator.exported.connect(self._landed)
         self._waiting = False
         self._timeout = QTimer(self)
@@ -728,6 +730,7 @@ class CurateScreen(QWidget):
         self.import_btn.setVisible(sid == "roi_curator")
         T.mark(self.continue_btn, kind="primary" if latest else "")
         self.curator.set_share(*share_state(study) if sid == "roi_curator" else (False,))
+        self.curator.set_pictures(sid == "roi_curator")
         if sid == "roi_curator":
             self.curator.set_done(
                 "Done: export and go to Measure",

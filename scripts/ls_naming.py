@@ -36,7 +36,7 @@ RESERVED = ("subject", "slide", "replicate")
 UID_RE = re.compile(
     r"^(?P<subject>[^_]+)"
     r"(?:_s(?P<slide>\d+)(?P<replicate>[A-Za-z]*))?"
-    r"_sc(?P<scene>\d+)$")
+    r"_sc(?P<scene>\d+)(?:-(?P<part>\d+))?$")
 
 
 class NamingError(Exception):
@@ -109,12 +109,17 @@ def parse_name(filename, pattern):
     }
 
 
-def scene_uid(parsed, scene_index):
-    """The pipeline's primary key. Shape fixed, values from `parsed`."""
+def scene_uid(parsed, scene_index, part=None):
+    """The pipeline's primary key. Shape fixed, values from `parsed`.
+
+    `part` (1 or 2) names one half of a scene cut in two in the ROI curator
+    (ls_split): `<uid>-1`, `<uid>-2`. Without it the uid is exactly what it
+    always was.
+    """
     parts = [parsed["subject"]]
     if parsed.get("slide") is not None:
         parts.append(f"s{parsed['slide']:02d}{parsed.get('replicate') or ''}")
-    parts.append(f"sc{int(scene_index):02d}")
+    parts.append(f"sc{int(scene_index):02d}" + (f"-{int(part)}" if part else ""))
     uid = "_".join(parts)
     if not re.match(r"^[A-Za-z0-9][A-Za-z0-9.\-]*(_[A-Za-z0-9.\-]+)*$", uid):
         raise NamingError(
@@ -139,6 +144,8 @@ def split_uid(uid):
         "slide": int(slide) if slide else None,
         "replicate": m.group("replicate") or "",
         "scene": int(m.group("scene")),
+        # The half of a scene cut in two (ls_split), None for a whole scene.
+        "part": int(m.group("part")) if m.group("part") else None,
     }
     # What 06d groups a slide's sections by.
     out["slide_key"] = (uid.rsplit("_sc", 1)[0] if slide is not None

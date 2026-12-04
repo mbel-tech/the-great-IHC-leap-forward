@@ -1,0 +1,320 @@
+"""Scenes cut in two: one CZI scan region that holds two tissue sections.
+
+The ROI curator's Scissors draw a line across a section picture from one edge
+to the other; stage 04y turns the scene into two sections, `<uid>-1` and
+`<uid>-2`. Each half is an ORDINARY scene row - the same CZI file and scene
+index as its parent - whose overview pictures have the other side blanked, so
+every stage that works one uid at a time (04a, 04o, 04r, 05a, 05c, 06a ...)
+runs on a half unchanged and maps its ROIs back to the parent scene's own CZI
+pixels. See docs/superpowers/specs/2026-12-04-scene-cuts-design.md.
+
+This module is the one place that knows about cuts:
+
+  * the geometry - the line, extended to the edges of the overview, splits the
+    overview rectangle into two polygons; `half_mask` rasterises them;
+  * the record - `manifest/scene_splits.json`, the line in the PARENT'S
+    OVERVIEW PIXELS, which do not move when 04a's tilt or a manual rotation
+    changes;
+  * the rows - `expand_scene_rows` / `collapse_rows`.
+
+**Which half is 1.** The half whose centroid is higher on the slide (smaller
+y); when the line runs more top-to-bottom than left-to-right, the left one.
+That is what the owner was told, so it does not depend on which end the line
+was drawn from.
+
+**A study with no cuts is untouched.** No record, or an empty one, gives every
+caller its rows back as the same objects with no new keys. Studies already
+started must stay byte-identical.
+
+No config is read here: callers pass `out_root`.
+"""
+
+import json
+import os
+import re
+
+import numpy as np
+
+#: The record, relative to out_root. Derived: the curator key is the source.
+SPLITS_JSON = os.path.join("manifest", "scene_splits.json")
+#: The ROI curator's key for drawn, applied and refused cuts (filed per study).
+CURATOR_KEY = "ls_roi_curator_v1_cuts"
+#: Where the curator puts a parent's curation when its scene is cut.
+BACKUP_KEY = "ls_roi_curator_v1_cut_backups"
+#: Extra columns a half's manifest row carries. Absent in a study with no cuts.
+SPLIT_COLUMNS = ("split_of", "split_part")
+
+_PART = re.compile(r"^(?P<parent>.+_sc\d+)-(?P<part>\d+)$")
+
+
+class SplitError(ValueError):
+    """A cut that cannot be made. The message says why, in the operator's terms."""
+
+
+# ------------------------------------------------------------------ names
+
+def parent_of(uid):
+    """The scene a half was cut from, or None for a whole scene."""
+    m = _PART.match(str(uid or ""))
+    return m.group("parent") if m else None
+
+
+def part_of(uid):
+    """1 or 2 for a half, None for a whole scene."""
+    m = _PART.match(str(uid or ""))
+    return int(m.group("part")) if m else None
+
+
+def half_uid(parent, part):
+    return f"{parent}-{int(part)}"
+
+
+# ------------------------------------------------------------------ record
+
+def _empty():
+    return {"version": 1, "cuts": {}}
+
+
+def load(out_root):
+    """The cut record, or an empty one when the study has never been cut."""
+    path = os.path.join(out_root or "", SPLITS_JSON)
+    if not os.path.exists(path):
+        return _empty()
+    with open(path, encoding="utf-8") as fh:
+        rec = json.load(fh)
+    rec.setdefault("version", 1)
+    rec.setdefault("cuts", {})
+    return rec
+
+
+def save(out_root, rec):
+    path = os.path.join(out_root, SPLITS_JSON)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(rec, fh, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def cuts(rec):
+    return (rec or {}).get("cuts") or {}
+
+
+def halves_of(rec, uid):
+    c = cuts(rec).get(uid)
+    return list(c["halves"]) if c else []
+
+
+def line_of(rec, uid):
+    """(line in overview px, (w, h)) for a cut parent or either of its halves."""
+    c = cuts(rec).get(parent_of(uid) or uid)
+    if not c:
+        return None
+    return [tuple(p) for p in c["line_overview_px"]], tuple(c["overview_size"])
+
+
+# ------------------------------------------------------------------ geometry
+
+def _seg_cross(a, b, c, d):
+    """Whether segments ab and cd cross properly (touching ends do not count)."""
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    d1, d2 = orient(c, d, a), orient(c, d, b)
+    d3, d4 = orient(a, b, c), orient(a, b, d)
+    return (d1 * d2 < 0) and (d3 * d4 < 0)
+
+
+def _ray_to_border(p, d, w, h):
+    """Where the ray from p along d leaves the rectangle [0,w] x [0,h]."""
+    ts = []
+    if d[0] > 0:
+        ts.append((w - p[0]) / d[0])
+    elif d[0] < 0:
+        ts.append(-p[0] / d[0])
+    if d[1] > 0:
+        ts.append((h - p[1]) / d[1])
+    elif d[1] < 0:
+        ts.append(-p[1] / d[1])
+    t = max(0.0, min(ts)) if ts else 0.0
+    x = min(max(p[0] + t * d[0], 0.0), float(w))
+    y = min(max(p[1] + t * d[1], 0.0), float(h))
+    return (x, y)
+
+
+def _on_border(p, w, h, eps=1e-9):
+    return (abs(p[0]) < eps or abs(p[0] - w) < eps
+            or abs(p[1]) < eps or abs(p[1] - h) < eps)
+
+
+def extend_to_edges(points, w, h):
+    """The polyline with its ends carried to the border of the w x h rectangle.
+
+    Points are first held inside the rectangle; the first and last segments
+    are then extended as rays, so a line that stops short of the edge still
+    cuts the whole picture. Refuses fewer than two distinct points and a line
+    that crosses itself.
+    """
+    pts = []
+    for x, y in points or []:
+        p = (min(max(float(x), 0.0), float(w)), min(max(float(y), 0.0), float(h)))
+        if not pts or p != pts[-1]:
+            pts.append(p)
+    if len(pts) < 2:
+        raise SplitError("a cut needs at least two points, from one edge of the "
+                         "picture to the other")
+    a, b = pts[0], pts[1]
+    if not _on_border(a, w, h):
+        pts[0] = _ray_to_border(a, (a[0] - b[0], a[1] - b[1]), w, h)
+    y, z = pts[-2], pts[-1]
+    if not _on_border(z, w, h):
+        pts[-1] = _ray_to_border(z, (z[0] - y[0], z[1] - y[1]), w, h)
+    n = len(pts) - 1
+    for i in range(n):
+        for j in range(i + 2, n):
+            if _seg_cross(pts[i], pts[i + 1], pts[j], pts[j + 1]):
+                raise SplitError("the cut line crosses itself - draw it again "
+                                 "from one edge to the other")
+    if pts[0] == pts[-1]:
+        raise SplitError("the cut line starts and ends at the same place")
+    return pts
+
+
+def _perimeter_pos(p, w, h):
+    """Clockwise position on the border, from (0,0) along the top edge."""
+    x, y = p
+    eps = 1e-9
+    if abs(y) < eps:
+        return x
+    if abs(x - w) < eps:
+        return w + y
+    if abs(y - h) < eps:
+        return w + h + (w - x)
+    return 2 * w + h + (h - y)
+
+
+def _walk(s_from, s_to, w, h):
+    """Border corners met walking clockwise from position s_from to s_to."""
+    total = 2.0 * (w + h)
+    corners = [(w, (w, 0.0)), (w + h, (w, h)), (2 * w + h, (0.0, h)),
+               (total, (0.0, 0.0))]
+    span = (s_to - s_from) % total
+    out = []
+    for s, c in corners + [(s + total, c) for s, c in corners]:
+        d = s - s_from
+        if 0 < d < span:
+            out.append((d, c))
+    return [c for _d, c in sorted(out)]
+
+
+def _centroid(poly):
+    a = np.array(poly, float)
+    x, y = a[:, 0], a[:, 1]
+    cross = x * np.roll(y, -1) - np.roll(x, -1) * y
+    area = cross.sum() / 2.0
+    if abs(area) < 1e-12:
+        return a.mean(axis=0)
+    cx = ((x + np.roll(x, -1)) * cross).sum() / (6 * area)
+    cy = ((y + np.roll(y, -1)) * cross).sum() / (6 * area)
+    return np.array([cx, cy])
+
+
+def half_polygons(line, w, h):
+    """(half 1, half 2): the two polygons, in the line's pixels, numbered by rule."""
+    pts = extend_to_edges(line, w, h)
+    sa = _perimeter_pos(pts[0], w, h)
+    sb = _perimeter_pos(pts[-1], w, h)
+    # Along the line A -> B, then back along the border B -> A one way or the other.
+    one = pts + _walk(sb, sa, w, h)
+    two = pts + list(reversed(_walk(sa, sb, w, h)))
+    c1, c2 = _centroid(one), _centroid(two)
+    dx, dy = abs(pts[-1][0] - pts[0][0]), abs(pts[-1][1] - pts[0][1])
+    axis = 0 if dx < dy else 1
+    return (one, two) if c1[axis] <= c2[axis] else (two, one)
+
+
+def _inside(poly, x, y):
+    """Even-odd point-in-polygon for arrays of points, numpy only."""
+    inside = np.zeros(x.shape, bool)
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if y1 == y2:
+            continue
+        crosses = (y1 > y) != (y2 > y)
+        xc = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+        inside ^= crosses & (x < xc)
+    return inside
+
+
+def half_mask(line, size, part, shape=None, to_overview=None, rows=None):
+    """Boolean mask of half `part` (1 or 2) on a raster of `shape` (h, w).
+
+    `size` = (w, h) of the overview the line is in. Without `to_overview` the
+    raster is assumed to cover the overview rectangle (any resolution); with
+    it, `to_overview(x, y)` maps raster pixel centres (arrays) to overview
+    pixels. Both halves come from ONE test against half 1, so at any raster no
+    pixel is in both and none is in neither. `rows` = (r0, r1) restricts the
+    work to a band of raster rows (for rasters too large to hold at once).
+    """
+    W, H = size
+    if shape is None:
+        shape = (int(H), int(W))
+    poly1, _poly2 = half_polygons(line, W, H)
+    r0, r1 = rows if rows is not None else (0, shape[0])
+    yy, xx = np.mgrid[r0:r1, 0:shape[1]].astype(np.float64)
+    xx += 0.5
+    yy += 0.5
+    if to_overview is None:
+        ox, oy = xx * (W / shape[1]), yy * (H / shape[0])
+    else:
+        ox, oy = to_overview(xx, yy)
+    inside = _inside(poly1, np.asarray(ox, float), np.asarray(oy, float))
+    return inside if int(part) == 1 else ~inside
+
+
+# ------------------------------------------------------------------ rows
+
+def expand_scene_rows(rows, rec):
+    """Each cut parent's row replaced by its two halves, in place of it.
+
+    With no cuts the very same list of the very same rows comes back.
+    """
+    c = cuts(rec)
+    if not c or not any(r.get("scene_uid") in c for r in rows):
+        return rows
+    out = []
+    for r in rows:
+        cut = c.get(r.get("scene_uid"))
+        if not cut:
+            out.append(r)
+            continue
+        for part, uid in enumerate(cut["halves"], start=1):
+            h = dict(r)
+            h["scene_uid"] = uid
+            h["split_of"] = r["scene_uid"]
+            h["split_part"] = part
+            out.append(h)
+    return out
+
+
+def collapse_rows(rows):
+    """(parent rows, {parent uid: [half rows]}): the inverse of expand.
+
+    A parent row is rebuilt from its first half (uid put back, split columns
+    dropped), in the first half's position. Rows of whole scenes are passed
+    through as they are.
+    """
+    parents, halves = [], {}
+    for r in rows:
+        parent = r.get("split_of") or parent_of(r.get("scene_uid"))
+        if not parent:
+            parents.append(r)
+            continue
+        if parent not in halves:
+            p = {k: v for k, v in r.items() if k not in SPLIT_COLUMNS}
+            p["scene_uid"] = parent
+            parents.append(p)
+            halves[parent] = []
+        halves[parent].append(r)
+    return parents, halves

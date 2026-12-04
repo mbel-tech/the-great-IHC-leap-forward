@@ -157,6 +157,16 @@ chk("...and falls back on something it did not build",
     NM.subject_of("whatever_else_here"), "whatever")
 chk("...without raising on an empty string", NM.subject_of(""), "")
 chk("a string this did not build is not a uid", NM.split_uid("nonsense"), None)
+# A scene cut in two in the ROI curator (ls_split): <uid>-1 and <uid>-2.
+chk("an uncut uid has no part", NM.split_uid("LS53_s02a_sc03")["part"], None)
+chk("a half reads its part", NM.split_uid("LS53_s02a_sc03-1")["part"], 1)
+chk("...and its scene and slide_key as the parent's",
+    (NM.split_uid("LS53_s02a_sc03-2")["scene"], NM.split_uid("LS53_s02a_sc03-2")["slide_key"]),
+    (3, "LS53_s02a"))
+chk("scene_uid builds a half",
+    NM.scene_uid(NM.parse_name("LS53_2a.czi", PAT), 3, part=2), "LS53_s02a_sc03-2")
+chk("...and nothing changes without one",
+    NM.scene_uid(NM.parse_name("LS53_2a.czi", PAT), 3), "LS53_s02a_sc03")
 chk("...nor is an empty one", NM.split_uid(""), None)
 
 # --------------------------------------------------------------------------

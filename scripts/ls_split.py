@@ -247,6 +247,14 @@ def _inside(poly, x, y):
     return inside
 
 
+def in_half(line, size, part, x, y):
+    """Whether overview points (x, y) (arrays) lie in half `part`."""
+    W, H = size
+    poly1, _poly2 = half_polygons(line, W, H)
+    inside = _inside(poly1, np.asarray(x, float), np.asarray(y, float))
+    return inside if int(part) == 1 else ~inside
+
+
 def half_mask(line, size, part, shape=None, to_overview=None, rows=None):
     """Boolean mask of half `part` (1 or 2) on a raster of `shape` (h, w).
 

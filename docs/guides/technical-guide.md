@@ -4342,13 +4342,14 @@ One row per section with any curation work: the plate it was matched to and how 
 | `n_landmarks` | int |  | Landmark pairs placed. |
 | `n_background` | int |  | Background discs placed. |
 | `transform` | text |  | `affine` (3 to 5 pairs) or `tps` (6 or more). |
-| `status` | text |  | `registered`, `plate_only`, `favourite_only`, `no_roi` or `excluded`. |
+| `status` | text |  | `registered`, `plate_only`, `favourite_only`, `difficult_only`, `no_roi` or `excluded`. An interpolated plate reads `plate_only` (see `plate_interpolated`). |
 | `favorite` | 0/1 |  | 1 when starred. |
 | `view_rotation_deg` | float | degrees | How the section was turned for viewing; geometry is unaffected. |
 | `excluded` | 0/1 |  | 1 when excluded in the curator: the operator's own judgement, which the importers store as one. |
 | `difficult` | 0/1 |  | 1 when marked difficult in the curator. |
 | `not_carried` | 0/1 |  | 1 for a section exported from the saved curation (subset `outside_build`) that no reformat_index carried when the page was built: 04a has excluded it or never reformatted it. 05a leaves it out ("not carried by the pipeline"); it is NOT an operator exclusion, and the importers do not read it. |
 | `scan_section_order` | int |  | The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip. |
+| `plate_interpolated` | 0/1 |  | 1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated. |
 
 #### `roi_landmarks.csv (curator export)`
 

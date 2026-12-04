@@ -233,6 +233,11 @@ def build(plates, landmarks, regions, k_of):
         uid = cell(r, "scene_uid")
         if not uid:
             continue
+        # A plate the curator suggested is not restored as a choice; the page
+        # suggests it again from its anchors. See ls_atlas.without_suggestion.
+        if AT.suggestion_only(r):
+            continue
+        r = AT.without_suggestion(r)
         marker_of[uid] = cell(r, "marker")
         idx = cell(r, "plate_index")
         # THE ID DECIDES WHICH PLATE, not the index - through ls_atlas, which

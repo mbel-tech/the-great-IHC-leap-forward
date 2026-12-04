@@ -139,12 +139,24 @@ a changed colour is stored as `roi_pictures.region_colours.<region>`.
 
 ### Running it
 
-- Stage `04u  ROI pictures for figures`, reader pylibCZIrw, not in run order.
-- A button "ROI pictures" in Results (beside the detection renderings) and
-  in the curator bar after "Done: export".
+- Stage `04u  ROI pictures for figures (favourites only)`, reader pylibCZIrw,
+  view-only, not in run order.
+- Placed in Results as its own part, **before** "Check detection" (the
+  renderings of cell detection), titled "ROI pictures for figures -
+  favourites only". Owner's words (2026-12-04): "runs for favourites only
+  has to be clearly stated; this whole thing will be in export before the
+  detection outlines".
+- "Favourites only" is stated everywhere the step appears: the part title,
+  its blurb, the Run button's tooltip, the Set up card's heading text, the
+  run log's first line ("Drawing N favourite sections; non-favourites are
+  skipped"), and the strip of every picture is drawn only for favourites so
+  no file exists for a non-favourite.
+- Also a button in the curator bar after "Done: export" (same stage).
 - CLI: `python scripts/04u_roi_pictures.py [--marker M] [--animal A]
   [--force] [--workers N]`.
-- No favourites in the export: refuses with a plain message.
+- No favourites in the export: refuses with "No favourite sections in the
+  curator export. Mark sections with f in the ROI curator, export, then run
+  this again."
 
 ## Approaches considered
 

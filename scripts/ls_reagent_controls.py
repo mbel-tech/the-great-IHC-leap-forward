@@ -220,6 +220,12 @@ def _base(p):
     return os.path.basename(str(p).replace("\\", "/"))
 
 
+def _cut_parent(uid):
+    """The scene a half "<uid>-N" was cut from, else None (as ls_split.parent_of)."""
+    m = re.match(r"^(.+_sc\d+)-\d+$", str(uid or ""))
+    return m.group(1) if m else None
+
+
 def expand(config, scene_rows):
     """(scene_uid, marker) -> entry for every flagged scene x marker. A file entry covers all
     its scenes; a scene entry replaces it for that scene. `markers: []` means every marker
@@ -234,7 +240,10 @@ def expand(config, scene_rows):
         scene_file.setdefault(uid, _base(r.get("file", "")))
     out = {}
     for uid, ms in scene_markers.items():
-        entry = e["scenes"].get(uid) or e["files"].get(scene_file[uid])
+        # A scene cut in two (ls_split, "<uid>-1"/"-2") is still the scene the
+        # operator flagged: both halves inherit its entry.
+        entry = (e["scenes"].get(uid) or e["scenes"].get(_cut_parent(uid))
+                 or e["files"].get(scene_file[uid]))
         if not entry:
             continue
         wanted = entry.get("markers") or ms

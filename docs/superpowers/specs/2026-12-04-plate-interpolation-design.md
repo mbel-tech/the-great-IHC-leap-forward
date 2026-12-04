@@ -58,3 +58,29 @@ spacing between hand-chosen anchors is the useful signal.
 
 ## Non-goals
 No extrapolation, no use of 04b/04c guesses, no per-study on/off switch.
+
+## Revised after Fable's design review and the user's follow-ups (2026-12-04)
+- **Export:** suggestions never go in the plate columns. Two trailing columns
+  `interp_plate_id`, `interp_plate_index`, appended only when some row has a
+  suggestion; statuses unchanged except a new `plate_interpolated` for a
+  section with nothing else. No `plate_fp`/`plate_verified` claim is made for
+  a suggestion. Importers (04q, app/import_exports, make_demo_pack) and other
+  readers (04u, 04s, workflow) see exactly what they saw before: no importer
+  change.
+- **Atlas depth (user):** interpolate in depth, not plate number. Depth =
+  plates.csv `level` or `section_level` (Wullimann has it) when every plate
+  has one, else index. Each section takes the nearest-depth plate among the
+  showable plates between the two anchors; plates with no image are never
+  suggested.
+- **Excluded sections (user):** count as positions, never receive.
+- **Anchors:** verified ok / resized / unchecked / by_index (old records) /
+  absent. A plated section whose plate is gone or changed is a barrier: no
+  suggestion crosses it.
+- **Multiplex:** series = animal, each uid once. Paired: animal + marker.
+  Positions from DATA (never the filtered strip); ties keep DATA order.
+- **Plate step** sets `assigned` only on a section currently showing a
+  suggestion, inside the same undo entry.
+- **Switch:** "fill between anchors" tick box, per browser, default on; off
+  restores the old behaviour and export shape exactly.
+- **Later (user asked, separate PR):** learn the salmon plate spacing from
+  anchors across all fish.

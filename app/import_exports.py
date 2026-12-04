@@ -346,6 +346,14 @@ def main():
                                rgb="--no-rgb" not in sys.argv, names=names)
     S, n_pairs, n_bg = rebuild(plates, marks, regions_csv=regions,
                                frame_of=frame_of)
+    # A half of a scene joined back since the export (ls_split): refused by name,
+    # as 04q does, rather than brought back onto a section no stage knows.
+    import ls_split as SPL
+    gone = SPL.orphan_halves(S, SPL.load(out_root))
+    for uid in gone:
+        print(f"  REFUSED: {uid} is a half of {SPL.parent_of(uid)}, which is not cut "
+              "any more (joined back) - not imported")
+    S = {u: v for u, v in S.items() if u not in gone}
     fresh = len(S)
 
     study, token = CU.study_id(out_root), CU.study_token(out_root)

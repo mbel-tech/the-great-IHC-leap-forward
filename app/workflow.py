@@ -972,6 +972,7 @@ SETTING_SECTIONS = [
     ("atlas", "Atlas",
      "Which brain atlas the regions come from. Choose a built-in one or import your own.",
      ["atlas_source", "atlas_rebuild_plates", "atlas_pdf", "atlas_polygon_mirror",
+      "atlas_region_groups.tuberal",
       "atlas_plate_set.dir", "atlas_figure_sections.two_sections"]),
     ("steps", "Optional steps",
      "Steps a study can do without. A step that is off is left out of Run all "
@@ -1053,6 +1054,8 @@ BASIC = {
     # Beside the atlas, not under advanced: with Wullimann's one-sided outlines
     # it decides whether the curator numbers one hemisphere or both.
     "atlas_polygon_mirror",
+    # Salmon only: pools the four tuberal nuclei as TN, in the curator and results.
+    "atlas_region_groups.tuberal",
     # Every optional step: a switch nobody can see is not a switch.
     "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
     "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
@@ -2403,6 +2406,10 @@ def _setting(cfg, key):
             not isinstance(node, bool) and float(node) == SETTING_DEFAULTS[key]:
         # The same for the reagent k check's target and minimum count: the
         # default written out is what every study had, and changes no file.
+        return None
+    if key.startswith("atlas_region_groups.") and node is False:
+        # Off is what every study had before the switch: Set up writing it out
+        # must not put 06a out of date for regions nobody pooled.
         return None
     if key == "detection.auto" and isinstance(node, dict):
         # 05b writes its whole report here (the date, the count curve), but 05c

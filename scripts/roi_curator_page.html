@@ -229,6 +229,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .cell:hover{border-color:var(--accent)}
 .cell.done{border-color:#8250df;background:#f1ebff}
 .cell.plateonly{border-color:#0969da;background:#ddf4ff}
+/* A plate filled in between two anchors: the plate-only blue, DASHED, because
+   it is a suggestion that follows the anchors rather than a decision. */
+.cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
 .cell.noroi{border-color:#bfc6ce;opacity:.55}
 .cell.fav{box-shadow:inset 0 0 0 2px #9a6700}
 /* Hard to attribute: an OUTLINE, so it never competes with the border (status)
@@ -371,11 +374,13 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
   <label class="chk"><input type="checkbox" id="favOnly" onchange="render(); this.blur()">favourites only</label>
   <label class="chk"><input type="checkbox" id="hardOnly" onchange="render(); this.blur()">difficult only</label>
   <label class="chk"><input type="checkbox" id="hideExcl" onchange="render(); this.blur()">hide excluded</label>
+  <label class="chk" title="Suggest a plate for every section between two sections you gave a plate (dashed in the strip). Touching a suggestion makes it yours."><input type="checkbox" id="interpOn" checked onchange="interpToggle(this.checked); this.blur()">fill between anchors</label>
   <span class="grow"></span>
   <span class="counts">
     <span class="row"><b id="nsec"></b> shown</span>
     <span class="row" style="color:#6639ba"><b id="ndone" style="color:inherit"></b> registered</span>
     <span class="row" style="color:#0969da"><b id="nassign" style="color:inherit"></b> plate only</span>
+    <span class="row" style="color:#0969da" title="plates filled in between two sections you gave a plate - dashed in the strip, follow the anchors until you touch them"><b id="ninterp" style="color:inherit"></b> &#8776; interpolated</span>
     <span class="row"><b id="nnoroi"></b> no ROI</span>
     <span class="row" style="color:#9a6700"><b id="nfav" style="color:inherit"></b> &#9733; favourite</span>
     <span class="row" style="color:#bc4c00"><b id="nhard" style="color:inherit"></b> difficult</span>
@@ -1021,6 +1026,167 @@ const hasRoiWork  = r => hasPlateWork(r) || !!(r && (r.fav || r.hard || r.excl |
 const hasDecision = r => hasRoiWork(r) || !!(r && (r.rot || r.rev || r.outline));
 const decided = obj => Object.fromEntries(
   Object.entries(obj || {}).filter(([, v]) => hasDecision(v)));
+
+// ---- Plates between anchors -------------------------------------------------
+// The operator gives a plate to a few sections - the ANCHORS - and every section
+// between two anchors of the same series is offered the plate at its share of
+// the way between them.
+//
+// IN ATLAS DEPTH, NOT PLATE NUMBER. A section k between anchors (i, plate p)
+// and (j, plate q) is placed at depth
+//
+//     depth(p) + (depth(q) - depth(p)) * (k - i) / (j - i)
+//
+// and takes the plate whose own depth is nearest. An atlas is a selection of
+// sections, not every one, and not evenly spaced: Wullimann's plates are its
+// sections 23, 31, 33..., so counting plates would put a section halfway
+// between plates 23 and 31 on 27's neighbour rather than at the right side of
+// the gap. A plate set says where its plates sit in a `level` (or Wullimann's
+// `section_level`) column of plates.csv; one that says nothing for any plate is
+// taken as evenly spaced, depth = plate index. Then more sections than plates
+// makes neighbours share a plate and fewer skips plates, evenly either way.
+//
+// POSITIONS ARE THE RIBBON'S. An excluded section cannot be curated but it was
+// cut, so it still takes a place - it widens the spacing - and never receives a
+// plate. Spacing along the series is assumed even (every Nth section kept), the
+// assumption QuickNII and DeepSlice make too; where the ribbon has a gap,
+// another anchor resets the spacing on both sides of it.
+//
+// NOTHING IS STORED. The suggestion is a function of the anchors and the order,
+// recomputed whenever either changes, so moving an anchor moves every
+// suggestion around it, and the record format - and every study already
+// started - is untouched. A suggestion becomes a decision only through a
+// gesture that already makes one (Assign, the slider, a plate step, a landmark,
+// a drawn region): from then on the section is an anchor itself and nothing
+// rewrites it.
+//
+// AN ANCHOR is a section with plate work (hasPlateWork, the one rule - no ROI
+// sets `assigned` too) that is not excluded and whose plate is one this atlas
+// can vouch for - verified ok, resized, unchecked or by_index (every record from
+// before ids were kept). A section with plate work on a plate that is GONE or
+// CHANGED is a BARRIER: it is a decision nobody can read a level from, so no
+// suggestion is drawn across it. Nothing is extrapolated past the first or last
+// anchor: there is no second point to say how fast the level changes.
+//
+// A SERIES is one animal and one marker - pERK and PCNA are separate physical
+// ribbons - or, under multiplex, where one scan carries every marker, one animal
+// with each section once. In `d.order`, the strip's order: a section moved by
+// hand renumbers d.order, and the halves of a cut scene are rows of their own,
+// so both are followed with nothing extra here. Ties keep DATA's order.
+// Positions are DATA's, never the filtered strip's, so a filter cannot move a
+// suggestion.
+
+// `list`: one series in order, [{uid, plate, skip, barrier}] - `plate` an index
+// for an anchor and null otherwise, `skip` a position that takes no plate,
+// `barrier` one no suggestion crosses. `depth[i]` is plate i's depth, null for a
+// plate that cannot be shown. Returns {uid: plate index}.
+function interpolatePlates(list, depth){
+  const out = {};
+  let prev = -1;
+  for(let j = 0; j < list.length; j++){
+    if(list[j].barrier){ prev = -1; continue; }
+    if(list[j].plate === null || list[j].plate === undefined) continue;
+    if(prev >= 0){
+      const p = list[prev].plate, q = list[j].plate, span = j - prev;
+      const dp = depth[p], dq = depth[q];
+      // The plates between the two anchors, inclusive, that can be shown.
+      const lo = Math.min(p, q), hi = Math.max(p, q), cand = [];
+      for(let c = lo; c <= hi; c++) if(depth[c] !== null && depth[c] !== undefined) cand.push(c);
+      if(dp !== null && dp !== undefined && dq !== null && dq !== undefined && cand.length)
+        for(let k = prev + 1; k < j; k++){
+          if(list[k].skip) continue;
+          const want = dp + (dq - dp) * (k - prev) / span;
+          // Nearest depth; an exact tie goes to the plate farther from p, which
+          // is ordinary rounding of a half step, in whichever direction the
+          // anchors run.
+          let best = null, bd = Infinity;
+          for(const c of cand){
+            const dist = Math.abs(depth[c] - want);
+            if(dist < bd - 1e-9 || (Math.abs(dist - bd) <= 1e-9
+                                    && Math.abs(depth[c] - dp) > Math.abs(depth[best] - dp))){
+              best = c; bd = dist;
+            }
+          }
+          out[list[k].uid] = best;
+        }
+    }
+    prev = j;
+  }
+  return out;
+}
+// Where each plate sits along the brain: the plate set's own `level` when it
+// gives one for every plate, the plate's index otherwise. A plate with no image
+// is null - nothing is suggested onto a plate that cannot be shown.
+function plateDepths(plates){
+  const lv = plates.map(P => (P && P.level !== null && P.level !== undefined
+                              && P.level !== "" && isFinite(+P.level)) ? +P.level : null);
+  const all = plates.length && lv.every(v => v !== null);
+  return plates.map((P, i) => (P && P.missing) ? null : all ? lv[i] : i);
+}
+const ANCHOR_OK = new Set([undefined, "", "ok", "resized", "unchecked", "by_index"]);
+// The plate a section anchors at; null when it is not an anchor; "barrier" when
+// it has plate work nobody can read a level from.
+function anchorPlate(uid){
+  const s = S[uid];
+  if(isExcl(uid) || !hasPlateWork(s)) return null;
+  if(!ANCHOR_OK.has(s.verified)) return "barrier";
+  const v = +s.plate;
+  return Number.isInteger(v) && v >= 0 && v < PLATES.length ? v : "barrier";
+}
+// The operator can switch suggestions off for this browser ("fill between
+// anchors"). Off, the page behaves exactly as it did before they existed.
+const INTERP_KEY = "ls_roi_curator_v1_interp";
+let INTERP_ON = true;
+try { INTERP_ON = localStorage.getItem(INTERP_KEY) !== "0"; } catch(e) {}
+{ const box = document.getElementById("interpOn"); if(box) box.checked = INTERP_ON; }
+function interpToggle(on){
+  INTERP_ON = on === undefined ? !INTERP_ON : !!on;
+  try { localStorage.setItem(INTERP_KEY, INTERP_ON ? "1" : "0"); } catch(e) {}
+  const box = el("interpOn"); if(box) box.checked = INTERP_ON;
+  INTERP_SIG = null;
+  render();
+}
+// Every suggestion on the page, {uid: plate index}. Cached on a signature of
+// everything it reads - anchors, exclusions and d.order - so the strip can ask
+// once per cell, and nothing has to remember to invalidate it: an undo, another
+// tab's write or a section moved by hand all change the signature.
+let INTERP_SIG = null, INTERP = {};
+const INTERP_DEPTH = plateDepths(PLATES);
+function interpAll(){
+  if(!INTERP_ON) return INTERP_OFF;
+  const sig = DATA.map(d => {
+    const a = anchorPlate(d.uid);
+    return d.uid + "," + d.order + "," + (a === null ? (isExcl(d.uid) ? "x" : "") : a);
+  }).join("|");
+  if(sig === INTERP_SIG) return INTERP;
+  const multi = ACQ_LAYOUT === "multiplex";
+  const series = new Map(), seen = new Set();
+  DATA.forEach((d, at) => {
+    const k = multi ? d.animal : d.animal + "\t" + d.m;
+    if(multi){ if(seen.has(k + "\t" + d.uid)) return; seen.add(k + "\t" + d.uid); }
+    if(!series.has(k)) series.set(k, []);
+    series.get(k).push({d, at});
+  });
+  const out = {};
+  for(const ser of series.values()){
+    ser.sort((a, b) => a.d.order - b.d.order || a.at - b.at);
+    Object.assign(out, interpolatePlates(ser.map(({d}) => {
+      const a = anchorPlate(d.uid);
+      return {uid: d.uid, plate: typeof a === "number" ? a : null,
+              skip: isExcl(d.uid), barrier: a === "barrier"};
+    }), INTERP_DEPTH));
+  }
+  INTERP_SIG = sig; INTERP = out;
+  return out;
+}
+const INTERP_OFF = {};
+// This section's suggested plate, or undefined when it has its own (or is
+// excluded, or lies outside two anchors).
+function interpPlate(uid){
+  if(hasPlateWork(S[uid]) || isExcl(uid)) return undefined;
+  return interpAll()[uid];
+}
+const isInterp = uid => interpPlate(uid) !== undefined;
 // Whatever this browser already holds wins - but only what it holds that is a
 // decision. A store of looked-at sections is an empty store. `raw` is this study's
 // records (openMine), or their JSON text.
@@ -3791,7 +3957,8 @@ function status(){
   el("bgInfo").innerHTML = bgLine(sa);
   // The plate button says whether this section's plate is a decision yet - the
   // same `assigned` the strip's blue "plate only" reads.
-  el("assignBtn").textContent = sa.assigned ? "Plate assigned ✓" : "Assign plate";
+  el("assignBtn").textContent = sa.assigned ? "Plate assigned ✓"
+    : isInterp(active) ? "Keep interpolated plate" : "Assign plate";
   el("assignBtn").classList.toggle("mode-on", !!sa.assigned);
   el("favBtn").textContent = sa.fav ? "Favourite ★" : "Favourite";
   el("favBtn").classList.toggle("fav-on", !!sa.fav);
@@ -3957,8 +4124,15 @@ function stepPlate(d){
   // another would be pulled back to the id's slot on the next load - the
   // operator's step silently undone.
   undoMark(active, "plate");
+  // On a section showing a suggested plate, stepping IS the correction the
+  // suggestion asked for, so it makes the plate this section's own - otherwise
+  // the step would be thrown away the next time the section is opened, when
+  // the suggestion is shown again.
+  const wasInterp = isInterp(active);
+  if(wasInterp) st(active).assigned = true;
   confirmPlate(st(active), v);
   onSlide(v);
+  if(wasInterp){ paintCell(active); status(); }
   navState();
 }
 function stepSection(d){
@@ -4036,7 +4210,13 @@ function select(uid, keep){
   // A drawn region IS evidence (its region came off that plate), so a section
   // curated only with polygons keeps its plate too: hasPlateWork, the one rule.
   const plated = hasPlateWork(s);
-  const p = plated ? s.plate : Math.min(PLATES.length - 1, +el("slider").value || 0);
+  // A section between two anchors opens on its suggested plate, which is the
+  // point of suggesting one. Showing it is not choosing it: `assigned` stays
+  // false, and the suggestion keeps following the anchors until a gesture
+  // makes it this section's own.
+  const ip = plated ? undefined : interpPlate(uid);
+  const p = plated ? s.plate : ip !== undefined ? ip
+          : Math.min(PLATES.length - 1, +el("slider").value || 0);
   el("slider").value = p;
   oStretch = oNew = oDrag = null; oSwap = false;
   secImg.src = d.img;
@@ -4082,7 +4262,7 @@ function cellClass(uid){
   // anything else about the section matters.
   const base = isExcl(uid) ? "excl"
              : isDone(uid) ? "done" : isNoRoi(uid) ? "noroi"
-             : isPlateOnly(uid) ? "plateonly" : "";
+             : isPlateOnly(uid) ? "plateonly" : isInterp(uid) ? "interp" : "";
   const cls = isReinstated(uid) ? (base + " reinstated").trim() : base;
   const ook = ["checked", "corrected"].includes(S[uid]?.outline?.status);
   return ((S[uid]?.fav ? cls + " fav" : cls) + (S[uid]?.hard ? " hard" : "")
@@ -4095,13 +4275,16 @@ function cellTag(uid){
   // the index yet, and nothing else on the strip distinguishes it.
   if(isReinstated(uid) && !n) return "reinstated";
   return isNoRoi(uid) ? "no ROI" : n ? n+" pts"
-       : isPlateOnly(uid) ? plateAt(s).id.replace("plate_","pl ") : "";
+       : isPlateOnly(uid) ? plateAt(s).id.replace("plate_","pl ")
+       : isInterp(uid) ? "&#8776;" + (PLATES[interpPlate(uid)] || BLANK_PLATE).id.replace("plate_","pl ")
+       : "";
 }
 function counts(){
   const list=rows();
   el("nsec").textContent    = list.length;
   el("ndone").textContent   = list.filter(d=>isDone(d.uid)).length;
   el("nassign").textContent = list.filter(d=>isPlateOnly(d.uid)).length;
+  if(el("ninterp")) el("ninterp").textContent = list.filter(d=>isInterp(d.uid)).length;
   el("nnoroi").textContent  = list.filter(d=>isNoRoi(d.uid)).length;
   // counted over the animal, not the filtered view, so it does not collapse to
   // the list length the moment "favourites only" is ticked
@@ -4198,12 +4381,33 @@ function paintCellRot(uid, deg){
 
 function paintCell(uid){
   const c=document.querySelector(`[data-uid="${CSS.escape(uid)}"]`);
-  if(!c) return;
-  c.className = "cell " + cellClass(uid) + (active===uid ? " active" : "");
-  const cap=c.querySelector(".cap");
-  if(cap) cap.innerHTML = `#${DATA.find(d=>d.uid===uid).order}<br>${cellTag(uid)}`;
-  paintCellRot(uid);
+  if(c){
+    c.className = "cell " + cellClass(uid) + (active===uid ? " active" : "");
+    const cap=c.querySelector(".cap");
+    if(cap) cap.innerHTML = `#${DATA.find(d=>d.uid===uid).order}<br>${cellTag(uid)}`;
+    paintCellRot(uid);
+  }
+  // A change to one section can move the suggestions of every section between
+  // its neighbouring anchors, so those cells are brought up to date too - only
+  // the ones whose suggestion actually changed, which is usually none.
+  paintInterp(uid);
   counts();
+}
+let INTERP_SHOWN = null;
+function paintInterp(except){
+  const now = interpAll();
+  if(now === INTERP_SHOWN) return;
+  const was = INTERP_SHOWN || {};
+  INTERP_SHOWN = now;
+  for(const u of new Set([...Object.keys(was), ...Object.keys(now)])){
+    if(u === except || was[u] === now[u]) continue;
+    const c=document.querySelector(`[data-uid="${CSS.escape(u)}"]`);
+    if(!c) continue;
+    c.className = "cell " + cellClass(u) + (active===u ? " active" : "");
+    const cap=c.querySelector(".cap");
+    const d = DATA.find(x=>x.uid===u);
+    if(cap && d) cap.innerHTML = `#${d.order}<br>${cellTag(u)}`;
+  }
 }
 // Full rebuild. Only on load and on animal change - not on interaction.
 // Why the strip is empty, said in terms this page can vouch for.
@@ -4283,6 +4487,7 @@ function render(){
       <img src="${d.img}" loading="lazy" alt="" style="transform:${rotCss(rotOf(d.uid))}">
       <div class="cap">#${d.order}<br>${cellTag(d.uid)}</div></div>`).join("")
     + `</div></div>`).join("");
+  INTERP_SHOWN = interpAll();
   if(active && !list.some(d=>d.uid===active)) active=null;
   if(list.length) select(active && list.some(d=>d.uid===active) ? active : list[0].uid, true);
   else showEmpty();
@@ -4446,6 +4651,13 @@ function exportCsv(){
              // any more (see the build-set comment below). 05a leaves it out;
              // it is not the operator's exclusion, which is `excluded`.
              "not_carried"]];
+  // The SUGGESTED plate, in columns of its own - interp_plate_id and
+  // interp_plate_index - appended only when some row carries one, so a study
+  // with no suggestion exports exactly what it exported before. The plate
+  // columns stay what they always were, the operator's decision: a reader that
+  // has never heard of a suggestion (04q, the app's Bring in, an older
+  // checkout) sees what it saw before and cannot mistake one for a choice.
+  const sug = [];
   // seed_n / seed_region say whether a landmark was placed against a numbered
   // atlas seed (guided) or free-clicked, and which one. A guided pair is the
   // operator asserting a region position, so the spline reproduces it exactly
@@ -4572,14 +4784,18 @@ function exportCsv(){
   }
 
   for(const d of DATA.concat(outside)){
-    const s=S[d.uid];
+    // A section whose only plate is a suggestion still gets a row, status
+    // plate_interpolated. Never for a row from outside this build - the
+    // suggestion is of THIS page's series, and that row is not in one.
+    const ip = d.sub === "outside_build" ? undefined : interpPlate(d.uid);
+    const s = S[d.uid] || (ip !== undefined ? {plate: ip, pairs: [], polys: []} : undefined);
     // A favourite is a decision too, so it is reported even with no plate yet.
     // An exclusion is a judgement in its own right, exactly like a favourite or
     // a bare plate assignment, so it is reported even when nothing else was done
     // to the section.
     // Background discs are work too, so a section carrying only those is
     // reported rather than dropped for having made no other decision.
-    if(!hasRoiWork(s)) continue;
+    if(!hasRoiWork(s) && ip === undefined) continue;
     const P=plateAt(s), n=roiPairs(s).length, nBg=bgPairs(s).length;
     const T=transform(s);
     const chosen = hasPlateWork(s);   // is the plate a decision, or still the default?
@@ -4589,7 +4805,9 @@ function exportCsv(){
     const status = excl ? "excluded"
                  : s.noroi ? "no_roi" : n>=3 ? "registered"
                  : chosen ? "plate_only"
+                 : !hasRoiWork(s) ? "plate_interpolated"
                  : (s.hard && !s.fav) ? "difficult_only" : "favourite_only";
+    sug.push(ip === undefined ? ["", ""] : [(PLATES[ip] || BLANK_PLATE).id, ip]);
     // Blank rather than plate_001 when no plate was ever chosen - otherwise a
     // favourite with no assignment reads as a deliberate call on plate_001.
     //
@@ -4763,6 +4981,11 @@ function exportCsv(){
         + ` the export needs; rebuild the curator with them in it, then export again: `
         + cannot.join(", ")
       : "";
+  }
+  if(sug.length !== pl.length - 1) throw new Error("export: suggestion rows out of step");
+  if(sug.some(r => r[0] !== "")){
+    pl[0].push("interp_plate_id", "interp_plate_index");
+    sug.forEach((r, i) => pl[i + 1].push(r[0], r[1]));
   }
   expSay("exporting " + (pl.length - 1) + " section(s)");
   dl(pl,"roi_plates.csv");
@@ -5187,10 +5410,14 @@ function shotPick(){
     const s = S[d.uid];
     if(!s || !s.fav) continue;
     if(s.excl){ excluded.push(d.uid); continue; }
-    if(!hasPlateWork(s)){ noPlate.push(d.uid); continue; }
+    // A favourite between two anchors goes on its suggested plate - the deck is
+    // for deciding ROIs, and the suggestion is the best level there is until
+    // someone confirms one. A copy of the record, so nothing is written to it.
+    const ip = interpPlate(d.uid);
+    if(!hasPlateWork(s) && ip === undefined){ noPlate.push(d.uid); continue; }
     const g = GROUPS.by_animal[d.animal];
     if(!g){ noGroup.push(d.uid); continue; }
-    take.push({d, s, g});
+    take.push({d, s: ip === undefined ? s : Object.assign({}, s, {plate: ip}), g});
   }
   return {take, noPlate, noGroup, excluded};
 }

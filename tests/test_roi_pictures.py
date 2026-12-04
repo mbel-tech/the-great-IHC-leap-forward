@@ -103,8 +103,9 @@ def test_strip_and_bar():
 
 
 def test_label_tag():
-    t = RP.label_tag("Dm", (255, 0, 0), 20)
+    t, a = RP.label_tag("Dm", (255, 0, 0), 20)
     assert t.ndim == 3 and t.shape[2] == 3 and (t[:, :, 0] > 0).any()
+    assert a.shape == t.shape[:2] and a.any() and not a.all()   # letters only, no box
 
 
 if __name__ == "__main__":

@@ -54,7 +54,7 @@ PALETTE = ("#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00",
 
 #: Text height of a region's label on the picture, in micrometres: big enough
 #: to read on a whole section shrunk to a figure column.
-LABEL_UM = 80.0
+LABEL_UM = 50.0
 #: The corner scale bar's thickness and its margin from the edges, um.
 BAR_THICK_UM = 15.0
 BAR_MARGIN_UM = 100.0
@@ -261,15 +261,22 @@ def _font(size):
 
 
 def label_tag(text, colour, size):
-    """A region label: `text` in `colour` on a black tag, uint8 RGB."""
+    """A region label: `text` in `colour` with a thin black edge, as
+    (rgb uint8 (h, w, 3), alpha bool (h, w)). Only the letters cover the
+    picture: no box is drawn behind them."""
     from PIL import Image, ImageDraw
     font = _font(size)
-    pad = max(2, int(size) // 5)
+    stroke = max(1, int(size) // 12)
+    pad = stroke + 1
     w = int(font.getlength(text)) + 2 * pad
     h = int(size * 1.25) + 2 * pad
     img = Image.new("RGB", (max(w, 1), max(h, 1)), (0, 0, 0))
-    ImageDraw.Draw(img).text((pad, pad), text, font=font, fill=tuple(colour))
-    return np.asarray(img, np.uint8).copy()
+    alpha = Image.new("L", img.size, 0)
+    ImageDraw.Draw(img).text((pad, pad), text, font=font, fill=tuple(colour),
+                             stroke_width=stroke, stroke_fill=(0, 0, 0))
+    ImageDraw.Draw(alpha).text((pad, pad), text, font=font, fill=255,
+                               stroke_width=stroke, stroke_fill=255)
+    return np.asarray(img, np.uint8).copy(), np.asarray(alpha) > 0
 
 
 def micro_unit(font):

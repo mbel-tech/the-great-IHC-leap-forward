@@ -58,6 +58,7 @@ import argparse
 import csv
 import importlib.util
 import os
+import re
 import sys
 from collections import namedtuple
 
@@ -96,7 +97,8 @@ BAND_ROWS = 1024
 PYCZI = None
 MAX_LISTED = 25
 
-INDEX_KEYS = ["file", "marker", "animal", "group", "scene_uid", "slide", "scene",
+INDEX_KEYS = ["file", "marker", "animal", "group", "group_column", "group_names",
+              "scene_uid", "slide", "scene",
               "plate_id", "picture", "roi_index", "region", "channels", "mode",
               "range_counterstain", "range_marker", "um_per_px", "width_px",
               "height_px", "fingerprint"]
@@ -131,24 +133,23 @@ def favourites(plates, marker=None, animal=None):
     return out
 
 
-def region_label(r):
-    """The ROI's name as results will call it: the region, with _left/_right
-    when the export split the sides."""
-    name = r.get("region") or ""
-    side = (r.get("side") or "").strip()
-    if side and (r.get("split_sides") or "") in ("1", "true", "True"):
-        name = f"{name}_{side}"
-    return name
-
-
-def roi_rings(regions, uid, M):
+def roi_rings(regions, uid, M, crossed=None):
     """[(roi_index, region, label, (N, 2) CZI px)] of the section's ROIs, as
-    05a places them. Background discs are not ROIs and are left out."""
+    05a places them. Numbered as 05a/05c number the section's boxes (every
+    shaped row, background discs included, 1-based), so roi<NN> here is the
+    roi<NN> of the renderings of cell detection; the label is the region as
+    measured (05a.measured_region: _left/_right when the export split the
+    sides). Background discs are counted but not drawn. A crossed outline is
+    refused, as 05a refuses it, and named in `crossed`."""
     out, n = [], 0
     for r in regions:
-        if r.get("scene_uid") != uid or (r.get("roi_kind") or "roi") != "roi":
+        if r.get("scene_uid") != uid:
             continue
         poly = GEO.parse_poly(r.get("sec_poly", ""))
+        if poly is not None and GEO.ring_crosses(poly):
+            if crossed is not None:
+                crossed.append((uid, r.get("region", "")))
+            continue
         sr = float(r.get("sec_r") or 0)
         if poly is not None:
             U, V = poly[:, 0], poly[:, 1]
@@ -159,8 +160,11 @@ def roi_rings(regions, uid, M):
         else:
             continue
         n += 1
+        if (r.get("roi_kind") or "roi") != "roi":
+            continue
         X, Y = S4.to_czi(M, U, V)
-        out.append((n, r.get("region") or "", region_label(r), np.column_stack([X, Y])))
+        out.append((n, r.get("region") or "", GEO.measured_region(r),
+                    np.column_stack([X, Y])))
     return out
 
 
@@ -199,10 +203,16 @@ def channel_colours(marker):
 
 
 def groups_for(animals, s):
-    """{animal: folder name} when the pictures are sorted by treatment, else {}.
-    Prints why when the sheet cannot be used (every animal is then ungrouped)."""
+    """({animal: folder name}, groups dealt) when the pictures are sorted by
+    treatment, else ({}, 0). Prints why when the sheet cannot be used (every
+    animal is then ungrouped).
+
+    Blinded letters are dealt over EVERY group the sheet's column holds, not
+    only the favourites' groups, with the study's own deal (`shotgun.labels`
+    when the deck uses this column, else the fixed seeded deal Shotgun uses),
+    so a group keeps its letter whichever sections are favourites."""
     if not s["by_group"]:
-        return {}
+        return {}, 0
     column = s["group_column"]
     opts = ((CONFIG.get("project") or {}).get("stage_options") or {}).get("join_sampling")
     book = SAMPLING.workbook_path(CONFIG, opts)
@@ -210,20 +220,33 @@ def groups_for(animals, s):
     saved["group_columns"] = [column]
     rep = SAMPLING.check(book, {a: 1 for a in animals}, saved)
     if rep.get("error"):
-        print(f"treatment folders: the sampling sheet cannot be used ({rep['error']}); "
-              f"every picture goes in {RP.UNGROUPED}/")
-        return {a: RP.UNGROUPED for a in animals}
+        print(f"treatment folders: the sampling sheet cannot be used, so every picture "
+              f"goes in {RP.UNGROUPED}/. Check it in Set up > Slides > Match the sheet.")
+        return {a: RP.UNGROUPED for a in animals}, 0
     by_animal = rep.get("by_animal") or {}
     if s["real_group_names"]:
         named = by_animal
+        n = len(set(by_animal.values()))
     else:
-        groups = sorted(set(by_animal.values()))
+        groups = set(by_animal.values())
+        try:
+            headers, rows = SAMPLING.table(book, saved.get("sheet") or None)
+            ci = SAMPLING.column(headers, column)
+            low = bool(saved.get("lowercase"))
+            for r in rows if ci is not None else []:
+                v = re.sub(r"\s+", " ", str(r.get(ci, "") or "")).strip()
+                if v:
+                    groups.add(v.lower() if low else v)
+        except (SystemExit, Exception):                  # noqa: BLE001 - the join worked
+            pass
+        groups = sorted(groups)
         sg = CONFIG.get("shotgun") or {}
         kept = sg.get("labels") if sg.get("column") == column else None
         lab = SAMPLING.complete_labels(groups, kept,
                                        seed=SAMPLING.deal_seed(CONFIG, groups) or "-")
         named = {a: lab[g] for a, g in by_animal.items()}
-    return {a: RP.group_folder(named.get(a, "")) for a in animals}
+        n = len(groups)
+    return {a: RP.group_folder(named.get(a, "")) for a in animals}, n
 
 
 # ---------------------------------------------------------------- brightness
@@ -269,12 +292,14 @@ def section_histograms(job, chans):
         with np.load(path) as z:
             if str(z["key"]) == key and all(c in z.files for c in chans):
                 return {c: z[c] for c in chans}
-    except (OSError, KeyError, ValueError):
+    except Exception:                        # noqa: BLE001 - a damaged cache file is redone
         pass
     rx, ry, rw, rh = job["rect"]
-    hists = {c: np.zeros(65536, np.int64) for c in chans}
 
     def read():
+        # Made here, not outside: a read redone after the drive dropped must
+        # start again from zero, or the bands read twice count twice.
+        hists = {c: np.zeros(65536, np.int64) for c in chans}
         with CR.open_czi(czi_path(job["czi"]), rw, pyczi=PYCZI) as doc:
             for r0 in range(0, rh, BAND_ROWS):
                 n = min(BAND_ROWS, rh - r0)
@@ -283,7 +308,8 @@ def section_histograms(job, chans):
                     plane = CR.read_plane(doc, Rect(rx, ry + r0, rw, n), job["planes"][c],
                                           scene=job["si"])
                     hists[c] += RP.histogram(plane, mask)
-    per_section(read, label=f"{job['uid']} (brightness)")
+        return hists
+    hists = per_section(read, label=f"{job['uid']} (brightness)")
     os.makedirs(RANGES_DIR, exist_ok=True)
     with IO.atomic_save(path) as tmp:
         with open(tmp, "wb") as fh:
@@ -411,11 +437,18 @@ def write_picture(path, job, area, chans, ranges, colours_by_channel, drawn, s,
                        tissue_colour=drawn.tissue_rgb)
     corner = None
     if s["scale_bar"] and not s["strip"]:
-        got = RP.bar_patch(PX_UM, aw, labelled=s["labels"])
-        if got is not None:
+        # Labelled when it fits, else the bar alone; the margin shrinks before
+        # the bar is ever cut, and a picture too small for any bar gets none.
+        for labelled in ((True, False) if s["labels"] else (False,)):
+            got = RP.bar_patch(PX_UM, aw, labelled=labelled)
+            if got is None:
+                break
             mask, _um = got
             margin = max(2, int(round(RP.BAR_MARGIN_UM / PX_UM)))
-            corner = (ah - margin - mask.shape[0], aw - margin - mask.shape[1], mask)
+            margin = min(margin, (aw - mask.shape[1]) // 2, (ah - mask.shape[0]) // 2)
+            if margin >= 0:
+                corner = (ah - margin - mask.shape[0], aw - margin - mask.shape[1], mask)
+                break
     height = ah + (top.shape[0] if top is not None else 0)
     os.makedirs(os.path.dirname(path), exist_ok=True)
 
@@ -483,7 +516,8 @@ def main(argv=None):
     ap.add_argument("--plates", help="roi_plates CSV (default: the newest export)")
     ap.add_argument("--landmarks", help="roi_landmarks CSV")
     ap.add_argument("--regions", help="roi_regions CSV")
-    ap.add_argument("--marker", help="only this marker's favourites")
+    ap.add_argument("--marker", choices=CH.marker_names(CONFIG),
+                    help="only this marker's favourites")
     ap.add_argument("--animal", help="only this animal's favourites")
     ap.add_argument("--force", action="store_true", help="redraw every picture")
     args = ap.parse_args(argv)
@@ -499,17 +533,34 @@ def main(argv=None):
     files = Q.resolve_inputs(args)
     plates = read_csv(files["plates"])
     regions = read_csv(files["regions"])
+    every = favourites(plates)
     favs = favourites(plates, args.marker, args.animal)
-    print(f"{len(favs)} favourite section(s) in {os.path.basename(files['plates'])}.")
-    if not favs:
+    fav_uids = {r["scene_uid"] for r in every}
+    narrowed = bool(args.marker or args.animal)
+    print(f"{len(every)} favourite section(s) in {os.path.basename(files['plates'])}"
+          + (f", {len(favs)} of them in this run (--marker/--animal)." if narrowed else "."))
+    before = old_index()
+    if not every:
+        # Nothing is a favourite any more: what is here is of non-favourites.
+        gone = remove_pictures(before, lambda row: True)
+        if gone:
+            IO.atomic_write_csv(INDEX_CSV, [], INDEX_KEYS)
+            print(f"{gone} picture(s) of sections no longer favourites removed.")
         print("No favourite sections in the curator export. Mark sections with f in "
               "the ROI curator, export (Done: export), then run this again.")
+        return 1
+    if not favs:
+        print("No favourite sections for that --marker / --animal.")
         return 1
 
     found = S4.outlines_for(files, plates)
     focus, man, index = GEO.frame_tables()
-    rect_cache, skipped, jobs = {}, [], []
-    for r in favs:
+    rect_cache, skipped, jobs, crossed = {}, [], [], []
+    in_run = {r["scene_uid"] for r in favs}
+    # Every favourite is placed, not only this run's: the brightness range,
+    # the region colours and the group letters are the study's, whichever
+    # sections a run draws.
+    for r in every:
         uid = r["scene_uid"]
         fr, why = GEO.section_frame(uid, focus, man, index, rect_cache)
         if fr is None:
@@ -519,22 +570,25 @@ def main(argv=None):
         jobs.append({"uid": uid, "marker": marker, "animal": r.get("animal") or "",
                      "plate": r.get("plate_id") or "", "czi": fr["czi"], "si": int(fr["si"]),
                      "rect": tuple(int(v) for v in fr["rect"]), "M": fr["M"],
-                     "rois": roi_rings(regions, uid, fr["M"]),
+                     "rois": roi_rings(regions, uid, fr["M"], crossed if uid in in_run else None),
                      "tissue": tissue_rings(found.get(uid), fr["M"]),
-                     "planes": plane_indices(marker), "stamp": czi_stamp(fr["czi"])})
+                     "planes": plane_indices(marker), "stamp": czi_stamp(fr["czi"]),
+                     "excluded": (r.get("excluded") or "").strip() == "1",
+                     "in_run": uid in in_run})
 
-    colours = RP.region_colours([reg for j in jobs for _i, reg, _l, _r in j["rois"]], s)
-    folder_of = groups_for(sorted({j["animal"] for j in jobs}), s)
+    colours = RP.region_colours(RP.favourite_regions(plates, regions), s)
+    folder_of, n_groups = groups_for(sorted({j["animal"] for j in jobs}), s)
     ranges = shared_ranges(jobs, s, chans)
     for c in chans:
         for k, v in sorted(ranges.items(), key=lambda kv: (kv[0][0], kv[0][1] or "")):
             if k[0] == c:
                 print("brightness %s%s: %s" % (c, f" ({k[1]})" if k[1] else "", range_text(v)))
 
-    before = old_index()
     rows, n_new, n_same, not_drawn = [], 0, 0, []
     pictures = []           # (job, kind, roi idx, region, channels, area, focus)
     for job in jobs:
+        if not job["in_run"]:
+            continue
         if job.get("error"):
             not_drawn.append((job["uid"], job["error"]))
             continue
@@ -550,30 +604,37 @@ def main(argv=None):
                         pictures.append((job, "roi", idx, label, cs, area, idx))
 
     style = {k: s[k] for k in ("mode", "strip", "scale_bar", "labels", "tissue", "line_um")}
+    blinded = s["by_group"] and not s["real_group_names"]
     for job, kind, idx, label, cs, area, focus_idx in pictures:
         uid, marker = job["uid"], job["marker"]
         channel = cs[0] if s["mode"] == "grey" and len(chans) > 1 else ""
         if channel == "marker":
             channel = marker
-        name = RP.picture_name(marker, uid, kind, idx, label, channel)
+        name = RP.picture_name(RP.safe(marker), RP.safe(uid), kind, idx, label, channel,
+                               plate=job["plate"])
         group = folder_of.get(job["animal"], "") if s["by_group"] else ""
-        parts = [marker] + ([group] if group else []) + [job["animal"] or "_", name]
+        parts = [RP.safe(marker) or "_"] + ([group] if group else []) + \
+            [RP.safe(job["animal"]) or "_", name]
         rel = "/".join(parts)
         path = os.path.join(OUT_DIR, *parts)
         rng = {c: ranges[(c, None if c == "counterstain" else marker)] for c in cs}
         used = sorted({reg for _i, reg, _l, _r in job["rois"]})
         lines = [f"{uid} | animal {job['animal']} | {job['czi']} scene {job['si']}",
-                 f"plate {job['plate'] or '-'} | {marker} | "
+                 f"{RP.plate_tag(job['plate'])} | {marker} | "
                  + " + ".join(marker if c == "marker" else "counterstain" for c in cs)
                  + (f" | {group}" if group else ""),
                  "favourite section" + (f" | ROI {idx} {label}" if kind == "roi" else "")]
+        ccol = channel_colours(marker)
         fp = RP.fingerprint(style, rng, {r: RP.hex_of(colours[r]) for r in used},
+                            {c: ccol[c] for c in cs},
                             job["stamp"], job["rect"], job["si"], np.round(job["M"], 6).tolist(),
                             [(i, reg, lab, r.round(2).tolist()) for i, reg, lab, r in job["rois"]],
                             [r.round(2).tolist() for r in job["tissue"]],
                             job["planes"], area, cs, lines, PX_UM)
         prev = before.get(rel)
         row = {"file": rel, "marker": marker, "animal": job["animal"], "group": group,
+               "group_column": s["group_column"] if group else "",
+               "group_names": ("blinded" if blinded else "real") if group else "",
                "scene_uid": uid, "slide": job["czi"], "scene": job["si"],
                "plate_id": job["plate"], "picture": kind,
                "roi_index": idx if idx is not None else "", "region": label,
@@ -589,8 +650,7 @@ def main(argv=None):
             continue
         drawn = Drawn(job, s, colours, focus=focus_idx, area=area)
         try:
-            w, h = write_picture(path, job, area, cs, ranges,
-                                 channel_colours(marker), drawn, s, lines)
+            w, h = write_picture(path, job, area, cs, ranges, ccol, drawn, s, lines)
         except Exception as exc:              # noqa: BLE001 - one picture
             if is_stop(exc):
                 raise
@@ -601,16 +661,18 @@ def main(argv=None):
         n_new += 1
         print(f"  drew {rel} ({w} x {h} px)")
 
-    # A picture of a section that is no longer a favourite (or of a setting no
-    # longer chosen) is removed: this folder holds favourites only.
+    # Removed: pictures of sections that are no longer favourites, and the old
+    # pictures of a section this run drew afresh (a setting changed what it
+    # writes). Kept: everything of a section outside this run's --marker /
+    # --animal, or one that could not be placed or drawn this time.
     keep = {r["file"] for r in rows}
-    gone = 0
-    for rel in before:
-        if rel not in keep and not any(u == before[rel].get("scene_uid") for u, _ in not_drawn):
-            p = os.path.join(OUT_DIR, *rel.split("/"))
-            if os.path.isfile(p):
-                os.remove(p)
-                gone += 1
+    held = {u for u, _ in skipped} | {u for u, _ in not_drawn}
+    redrawn = {j["uid"] for j in jobs if j["in_run"]} - held
+
+    def stale(row):
+        uid = row.get("scene_uid")
+        return uid not in fav_uids or uid in redrawn
+    gone = remove_pictures({k: v for k, v in before.items() if k not in keep}, stale)
     os.makedirs(OUT_DIR, exist_ok=True)
     kept_rows = rows + [before[rel] for rel in before if rel not in keep
                         and os.path.isfile(os.path.join(OUT_DIR, *rel.split("/")))]
@@ -618,14 +680,46 @@ def main(argv=None):
     print(f"ROI pictures: {n_new} drawn, {n_same} already up to date, {gone} removed "
           f"-> {OUT_DIR}")
     for uid, why in skipped[:MAX_LISTED]:
-        print(f"  not placed: {uid}: {why}")
+        if uid in in_run:
+            print(f"  not placed: {uid}: {why}")
     for uid, why in not_drawn[:MAX_LISTED]:
         print(f"  not drawn: {uid}: {why}")
+    for uid, region in crossed[:MAX_LISTED]:
+        print(f"  ROI not drawn: {uid}: {region}: its outline crosses itself (05a refuses "
+              f"it too; redraw it in the ROI curator)")
+    for j in jobs:
+        if not j["in_run"]:
+            continue
+        if j["excluded"]:
+            print(f"  note: {j['uid']} is a favourite but excluded from the analysis")
+        elif not j["rois"]:
+            print(f"  note: {j['uid']} has no ROIs: drawn without outlines")
+        elif not any(r.get("scene_uid") == j["uid"] and r.get("roi_kind") == "background"
+                     for r in regions):
+            print(f"  note: {j['uid']} has no background disc, so it will not be measured")
     if s["by_group"]:
-        loose = sorted({j["animal"] for j in jobs if folder_of.get(j["animal"]) == RP.UNGROUPED})
+        loose = sorted({j["animal"] for j in jobs
+                        if j["in_run"] and folder_of.get(j["animal"]) == RP.UNGROUPED})
         if loose:
             print(f"  no treatment group in the sheet, in {RP.UNGROUPED}/: {', '.join(loose)}")
     return 0
+
+
+def remove_pictures(rows, which):
+    """Delete the picture of every index row (rel path -> row) `which` says,
+    only ever inside roi_pictures/. Returns how many were deleted."""
+    root = os.path.realpath(OUT_DIR)
+    gone = 0
+    for rel, row in rows.items():
+        if not which(row):
+            continue
+        p = os.path.realpath(os.path.join(OUT_DIR, *rel.split("/")))
+        if not p.startswith(root + os.sep) or not p.lower().endswith(".png"):
+            continue
+        if os.path.isfile(p):
+            os.remove(p)
+            gone += 1
+    return gone
 
 
 if __name__ == "__main__":

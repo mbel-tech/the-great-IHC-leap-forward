@@ -59,7 +59,7 @@ LABEL_UM = 50.0
 BAR_THICK_UM = 15.0
 BAR_MARGIN_UM = 100.0
 #: Bumped when what a picture draws changes, so every picture is redrawn.
-DRAW_VERSION = 1
+DRAW_VERSION = 2
 
 
 # ---------------------------------------------------------------- settings
@@ -211,16 +211,21 @@ def range_from(hist, lo_pct=1.0, hi_pct=99.8):
 # ---------------------------------------------------------------- outlines
 
 def thick_line_mask(rings, x0, y0, h, w, half):
-    """bool (h, w): pixels whose centre lies within `half` px of any edge of
-    the closed `rings` (each an (N, 2) array of CZI x, y), for the picture area
-    whose top-left pixel is CZI (x0, y0). Pixel (i, j) has its centre at
-    (x0 + j + 0.5, y0 + i + 0.5). Exact and independent of how the picture is
-    cut into bands."""
+    """bool (h, w): pixels within `half` px of any edge of the closed `rings`
+    (each an (N, 2) array of CZI x, y), for the picture area whose top-left
+    pixel is CZI (x0, y0). Pixel (i, j) is the point (x0 + j, y0 + i): the
+    pixel index is the coordinate, as 05c tests membership and 06i draws
+    (ls_overlay.shape_mask_outline). Exact and independent of how the picture is
+    cut into bands.
+
+    Long edges are cut into pieces of at most PIECE_PX, so the work for each
+    is a small box rather than the bounding box of a whole diagonal."""
     out = np.zeros((h, w), bool)
     for ring in rings:
         p = np.asarray(ring, float)
         if len(p) < 2:
             continue
+        p = _split_long(p, PIECE_PX)
         q = np.roll(p, -1, axis=0)
         for (ax, ay), (bx, by) in zip(p, q):
             c0 = int(np.floor(min(ax, bx) - half - x0)) - 1
@@ -230,8 +235,8 @@ def thick_line_mask(rings, x0, y0, h, w, half):
             c0, c1, r0, r1 = max(c0, 0), min(c1, w), max(r0, 0), min(r1, h)
             if c0 >= c1 or r0 >= r1:
                 continue
-            xs = x0 + np.arange(c0, c1) + 0.5
-            ys = y0 + np.arange(r0, r1) + 0.5
+            xs = x0 + np.arange(c0, c1, dtype=float)
+            ys = y0 + np.arange(r0, r1, dtype=float)
             dx, dy = bx - ax, by - ay
             L2 = dx * dx + dy * dy
             px = xs[None, :] - ax
@@ -243,6 +248,24 @@ def thick_line_mask(rings, x0, y0, h, w, half):
             ex, ey = px - t * dx, py - t * dy
             out[r0:r1, c0:c1] |= (ex * ex + ey * ey) <= half * half
     return out
+
+
+#: Longest edge piece thick_line_mask works on at once, px.
+PIECE_PX = 256
+
+
+def _split_long(p, step):
+    """The closed ring `p` with points added along any edge longer than
+    `step`, so no edge is longer. The shape is unchanged."""
+    out = []
+    n = len(p)
+    for i in range(n):
+        a, b = p[i], p[(i + 1) % n]
+        out.append(a)
+        k = int(np.ceil(np.hypot(*(b - a)) / step))
+        for j in range(1, k):
+            out.append(a + (b - a) * (j / k))
+    return np.asarray(out, float)
 
 
 def ring_bbox(ring):
@@ -366,16 +389,28 @@ def safe(text):
     return re.sub(r"[^A-Za-z0-9.\-]+", "_", str(text or "")).strip("_")
 
 
-def picture_name(marker, uid, kind, roi_index=None, region="", channel=""):
-    """`<marker>_<uid>_section[_<channel>].png` or
-    `<marker>_<uid>_roi<NN>[_<region>][_<channel>].png`."""
+def plate_tag(plate_id):
+    """The plate the section was matched to in curation, as it goes in a file
+    name ("plate_020"), or "noplate" for a section with none."""
+    t = safe(plate_id)
+    if not t:
+        return "noplate"
+    return t if t.lower().startswith("plate") else "plate_" + t
+
+
+def picture_name(marker, uid, kind, roi_index=None, region="", channel="", plate=""):
+    """`<marker>_<uid>_<plate>_section[_<channel>].png` or
+    `<marker>_<uid>_<plate>_roi<NN>[_<region>][_<channel>].png`, where <plate>
+    is the plate assigned in curation (plate_tag) - the owner asked for it in
+    the name (2026-12-04)."""
     tail = ("_" + safe(channel)) if channel else ""
+    head = f"{marker}_{uid}_{plate_tag(plate)}"
     if kind == "section":
-        return f"{marker}_{uid}_section{tail}.png"
+        return f"{head}_section{tail}.png"
     if kind != "roi":
         raise ValueError(f"unknown picture kind {kind!r}")
     r = safe(region)
-    return f"{marker}_{uid}_roi{int(roi_index):02d}" + (f"_{r}" if r else "") + tail + ".png"
+    return f"{head}_roi{int(roi_index):02d}" + (f"_{r}" if r else "") + tail + ".png"
 
 
 UNGROUPED = "ungrouped"
@@ -437,11 +472,20 @@ def export_regions(places):
         return []
     try:
         with open(best["plates"], newline="", encoding="utf-8-sig") as fh:
-            favs = {r.get("scene_uid") for r in csv.DictReader(fh)
-                    if (r.get("favorite") or "").strip() == "1"}
+            plates = list(csv.DictReader(fh))
         with open(best["regions"], newline="", encoding="utf-8-sig") as fh:
-            return sorted({r.get("region") or "" for r in csv.DictReader(fh)
-                           if r.get("scene_uid") in favs
-                           and (r.get("roi_kind") or "roi") == "roi"} - {""})
+            regions = list(csv.DictReader(fh))
     except (OSError, csv.Error, UnicodeDecodeError):
         return []
+    return favourite_regions(plates, regions)
+
+
+def favourite_regions(plates, regions):
+    """Sorted region names of the ROIs (not background discs) on the export's
+    favourite sections. The one list region colours are dealt from, by 04u and
+    by the Set up card alike, so a region's colour does not depend on which
+    sections a run draws."""
+    favs = {r.get("scene_uid") for r in plates if (r.get("favorite") or "").strip() == "1"}
+    return sorted({r.get("region") or "" for r in regions
+                   if r.get("scene_uid") in favs
+                   and (r.get("roi_kind") or "roi") == "roi"} - {""})

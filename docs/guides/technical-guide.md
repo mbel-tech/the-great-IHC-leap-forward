@@ -2754,7 +2754,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04u_roi_pictures.py` | `--plates` |  | roi_plates CSV (default: the newest export) |
 | `04u_roi_pictures.py` | `--landmarks` |  | roi_landmarks CSV |
 | `04u_roi_pictures.py` | `--regions` |  | roi_regions CSV |
-| `04u_roi_pictures.py` | `--marker` |  | only this marker's favourites |
+| `04u_roi_pictures.py` | `--marker` |  | only this marker's favourites Choices: CH.marker_names(CONFIG). |
 | `04u_roi_pictures.py` | `--animal` |  | only this animal's favourites |
 | `04u_roi_pictures.py` | `--force` | off | redraw every picture |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |

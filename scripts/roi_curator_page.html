@@ -1233,12 +1233,20 @@ const decided = obj => Object.fromEntries(
 // plate that cannot be shown. Returns {uid: plate index}.
 function interpolatePlates(list, depth){
   const out = {};
+  // `pos` is where the section sits along the series - its section number, so
+  // a section this build does not carry (a --worklist or --analysis-set page
+  // holds a subset) still takes its place. Without one, the list index.
+  const at = k => (list[k].pos === undefined ? k : list[k].pos);
   let prev = -1;
   for(let j = 0; j < list.length; j++){
     if(list[j].barrier){ prev = -1; continue; }
     if(list[j].plate === null || list[j].plate === undefined) continue;
     if(prev >= 0){
-      const p = list[prev].plate, q = list[j].plate, span = j - prev;
+      const p = list[prev].plate, q = list[j].plate;
+      // Two anchors at one position (cannot happen with section numbers, which
+      // are distinct) would divide by zero: fall back to counting the list.
+      const byPos = at(j) !== at(prev);
+      const span = byPos ? at(j) - at(prev) : j - prev;
       const dp = depth[p], dq = depth[q];
       // The plates between the two anchors, inclusive, that can be shown.
       const lo = Math.min(p, q), hi = Math.max(p, q), cand = [];
@@ -1246,7 +1254,7 @@ function interpolatePlates(list, depth){
       if(dp !== null && dp !== undefined && dq !== null && dq !== undefined && cand.length)
         for(let k = prev + 1; k < j; k++){
           if(list[k].skip) continue;
-          const want = dp + (dq - dp) * (k - prev) / span;
+          const want = dp + (dq - dp) * ((byPos ? at(k) - at(prev) : k - prev) / span);
           // Nearest depth; an exact tie goes to the plate farther from p, which
           // is ordinary rounding of a half step, in whichever direction the
           // anchors run.
@@ -1317,7 +1325,18 @@ function interpToggle(on){
 // tab's write or a section moved by hand all change the signature.
 let INTERP_SIG = null, INTERP = {};
 const INTERP_DEPTH = plateDepths(PLATES);
+// INTERP_HOLD: inside one repaint (render, counts, paintCell) the store does not
+// change, so the map is worked out once and every cell reads that, rather than
+// each cell rebuilding the signature over all of DATA (measured: 51 ms per
+// paintCell at 1,900 sections, i.e. a stuttering slider).
+let INTERP_HOLD = null;
+function holdInterp(fn){
+  if(INTERP_HOLD) return fn();
+  INTERP_HOLD = interpAll();
+  try { return fn(); } finally { INTERP_HOLD = null; }
+}
 function interpAll(){
+  if(INTERP_HOLD) return INTERP_HOLD;
   if(!INTERP_ON) return INTERP_OFF;
   const sig = DATA.map(d => {
     const a = anchorPlate(d.uid);
@@ -1335,9 +1354,19 @@ function interpAll(){
   const out = {};
   for(const ser of series.values()){
     ser.sort((a, b) => a.d.order - b.d.order || a.at - b.at);
-    Object.assign(out, interpolatePlates(ser.map(({d}) => {
+    // Position = section number, so sections missing from a subset build still
+    // count. Sections sharing a number (the halves of a cut scene, if they keep
+    // their parent's) are spread evenly within that one step, in strip order.
+    const pos = [];
+    for(let i = 0; i < ser.length; ){
+      let j = i;
+      while(j < ser.length && ser[j].d.order === ser[i].d.order) j++;
+      for(let k = i; k < j; k++) pos[k] = +ser[i].d.order + (k - i) / (j - i);
+      i = j;
+    }
+    Object.assign(out, interpolatePlates(ser.map(({d}, i) => {
       const a = anchorPlate(d.uid);
-      return {uid: d.uid, plate: typeof a === "number" ? a : null,
+      return {uid: d.uid, plate: typeof a === "number" ? a : null, pos: pos[i],
               skip: isExcl(d.uid), barrier: a === "barrier"};
     }), INTERP_DEPTH));
   }
@@ -4237,7 +4266,17 @@ function onSlideUser(v){
   undoMark(active, "plate");
   const s=st(active); s.assigned=true; confirmPlate(s, v); save(); onSlide(v); paintCell(active);
 }
-function markAssigned(){ if(active){ undoMark(active, "assign plate"); const s=st(active); s.assigned=true; confirmPlate(s, s.plate); save(); paintCell(active); status(); } }
+function markAssigned(){
+  if(!active) return;
+  undoMark(active, "assign plate");
+  const s=st(active);
+  // Keeping a suggestion keeps the one the strip shows NOW. Another tab can
+  // have moved an anchor since this section was opened, leaving the slider on
+  // the old suggestion; confirming that would record a plate nobody saw.
+  const ip = interpPlate(active);
+  if(ip !== undefined && ip !== +s.plate){ s.plate = ip; el("slider").value = ip; showPlate(ip); }
+  s.assigned=true; confirmPlate(s, s.plate); save(); paintCell(active); status();
+}
 // Favourite marks the subset chosen for actual quantification. It is ORTHOGONAL
 // to the plate assignment - a section can be worth quantifying before anyone has
 // landmarked it - so it sets no other flag and the export carries it on its own.
@@ -4448,7 +4487,8 @@ function cellTag(uid){
        : isInterp(uid) ? "&#8776;" + (PLATES[interpPlate(uid)] || BLANK_PLATE).id.replace("plate_","pl ")
        : "";
 }
-function counts(){
+function counts(){ return holdInterp(countsNow); }
+function countsNow(){
   const list=rows();
   el("nsec").textContent    = list.length;
   el("ndone").textContent   = list.filter(d=>isDone(d.uid)).length;
@@ -4548,7 +4588,8 @@ function paintCellRot(uid, deg){
   if(img) img.style.transform = rotCss(deg === undefined ? rotOf(uid) : deg);
 }
 
-function paintCell(uid){
+function paintCell(uid){ return holdInterp(() => paintCellNow(uid)); }
+function paintCellNow(uid){
   const c=document.querySelector(`[data-uid="${CSS.escape(uid)}"]`);
   if(c){
     c.className = "cell " + cellClass(uid) + (active===uid ? " active" : "");
@@ -4640,7 +4681,8 @@ function ordCap(d){
   return isMoved(d) ? `<span class="moved" title="moved by hand; scanned as #${d.scan}">#${d.order}*</span>`
                     : `#${d.order}`;
 }
-function render(){
+function render(){ return holdInterp(renderNow); }
+function renderNow(){
   const list=rows();
   counts();
   // Grouped by animal AFTER filtering, each group labelled with what it holds.

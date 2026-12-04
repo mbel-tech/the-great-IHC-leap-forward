@@ -557,6 +557,25 @@ def without_suggestion(row):
     return out
 
 
+def suggestion_only(row):
+    """True for a roi_plates row that says nothing but a suggested plate.
+
+    The curator writes one for every section between two anchors. An importer
+    must SKIP such a row, not restore it as an empty record: with --merge the
+    export's row wins for its uid, so an empty record would replace whatever the
+    store already holds for that section (landmarks, regions, an outline) -
+    work done in another browser after this export's suggestion was made.
+    """
+    if (row.get("plate_interpolated") or "").strip() != "1":
+        return False
+    def on(k):
+        v = (row.get(k) or "").strip()
+        return v not in ("", "0", "0.0")
+    return not (on("favorite") or on("difficult") or on("excluded")
+                or on("view_rotation_deg") or on("n_landmarks") or on("n_background")
+                or (row.get("status") or "").strip() == "no_roi")
+
+
 def restore_plate(row, index_value):
     """The plate fields for one restored section, from one exported row.
 

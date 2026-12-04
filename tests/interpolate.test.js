@@ -45,6 +45,15 @@ chk("uneven atlas spacing is followed in depth",
     fill(ser([0, null, 3]), [0, 1, 2, 10]), "0 2 3");
 chk("a plate with no image is never suggested",
     fill(ser([0, null, 2]), [0, null, 2]), "0 2 2");
+{
+  // A subset build: sections 3-8 are not in this page. Positions are section
+  // numbers, so 2 and 9 still sit one step from their anchors.
+  const got = X.interpolatePlates([
+    {uid: "a", plate: 20, pos: 1}, {uid: "b", plate: null, pos: 2},
+    {uid: "c", plate: null, pos: 9}, {uid: "d", plate: 29, pos: 10}], even(40));
+  chk("positions are section numbers, so a subset build still spaces right",
+      got.b + " " + got.c, "21 28");
+}
 chk("depths come from level when every plate has one",
     JSON.stringify(X.plateDepths([{level: 23}, {level: 31}, {level: 33, missing: 1}])), "[23,31,null]");
 chk("...and are the index when any plate has none",
@@ -112,6 +121,20 @@ chk("...on the stepped plate", X.S[U[5]].plate, at5 + 1);
 chk("...and an anchor for its neighbours", X.interpPlate(U[4]) <= at5 + 1, true);
 X.undoLast();
 chk("undo puts the suggestion back", X.isInterp(U[5]), true);
+
+note("\nkeeping a suggestion that moved since the section was opened\n");
+{
+  X.select(U[6], true); X.active = U[6];
+  const shown = X.interpPlate(U[6]);
+  // Another tab moves the far anchor: the suggestion changes under the open section.
+  X.S[U[9]].plate += 2; X.S[U[9]].plate_id = X.PLATES[X.S[U[9]].plate].id;
+  const now = X.interpPlate(U[6]);
+  chk("(the suggestion did move)", now !== shown, true);
+  X.markAssigned();
+  chk("a keeps the suggestion the strip shows now", X.S[U[6]].plate, now);
+  X.undoLast();
+  X.S[U[9]].plate -= 2; X.S[U[9]].plate_id = X.PLATES[X.S[U[9]].plate].id;
+}
 
 note("\nthe export\n");
 X.select(U[3], true); X.active = U[3]; X.toggleFav();

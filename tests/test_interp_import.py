@@ -99,5 +99,22 @@ with temp_study() as _st, tempfile.TemporaryDirectory() as d:
     chk("04q: ...names no plate", state["LS22_s01a_sc01"]["plate_id"], "")
     chk("04q: ...keeps its favourite", state["LS22_s01a_sc01"]["fav"], True)
 
+# ---- a row with nothing but a suggestion is skipped ----------------------------
+BARE = ("LS22_s01a_sc02,LS22,AF568,all,3,plates_final,plate_011,10,bbbbbbbbbbbb,"
+        "1400x1100,ok,1,0,0,,plate_only,0,0.0,0,0,0")
+chk("suggestion_only: a bare suggestion", AT.suggestion_only(
+    dict(zip(HEAD.split(",") + ["plate_interpolated"], BARE.split(",") + ["1"]))), True)
+chk("suggestion_only: a favourite with one is not", AT.suggestion_only(
+    dict(zip(HEAD.split(",") + ["plate_interpolated"], SUGGEST.split(",") + ["1"]))), False)
+with temp_study() as _st, tempfile.TemporaryDirectory() as d:
+    import import_exports as IE
+    p = write(d, HEAD + ",plate_interpolated\n" + ANCHOR + ",0\n" + BARE + ",1\n")
+    S, _, _ = IE.rebuild(p, k=1.0)
+    chk("Bring in: a bare suggestion makes no record, so --merge keeps stored work",
+        "LS22_s01a_sc02" in S, False)
+    Q = load_04q()
+    state, _ = Q.build(Q.load(p), [], [], lambda uid, m: 1.0)
+    chk("04q: likewise", "LS22_s01a_sc02" in state, False)
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

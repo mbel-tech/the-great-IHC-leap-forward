@@ -106,3 +106,12 @@ normalised to mean 1 over covered gaps; uncovered gaps stay 1. Used only with
 at least 4 pairs (LEARN_MIN_PAIRS); a line under the button says which spacing
 is in use (atlas levels / learned from N pairs in M fish / even). Atlas levels
 always win. Live: recomputed with the suggestions whenever an anchor changes.
+
+After Fable's review of the learned spacing: the fit is now ONE linear least
+squares in (gaps, per-series t = gap units per section), not an alternation
+that could stop anywhere in a flat valley; pairs far from their fish's median
+sections-per-plate are dropped (allowance widened for short pairs), then IRLS
+towards least absolute deviation; ridge 0.3 towards even. Learning needs
+sum over fish of (pairs - 1) >= 3 (a fish's first pair only sets its own
+interval). The gaps are cached on a signature of the pairs. The export records
+the spacing in `interp_spacing` beside `plate_interpolated`.

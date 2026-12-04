@@ -62,6 +62,44 @@
       "tissue": "#00ff00"
     }
   },
+  "roi_pictures": {
+    "channels": {
+      "_counterstain_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+      "counterstain": true,
+      "_marker_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+      "marker": true
+    },
+    "_mode_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Colour uses display.nuclear_colour and display.colours, combined as the curator's pictures are (brightest wins).",
+    "mode": "colour",
+    "_whole_section_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "whole_section": true,
+    "_roi_closeups_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "roi_closeups": false,
+    "_strip_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "strip": true,
+    "_scale_bar_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Its length comes from the study's scan pixel size (pixel_size_um). The pixel size is also written into every PNG.",
+    "scale_bar": true,
+    "_labels_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "labels": true,
+    "_tissue_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. A colour as #rrggbb, or off to leave it out.",
+    "tissue": "#00ff00",
+    "_line_um_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Set in micrometres, not pixels, so the line stays visible when a full-resolution picture is shrunk for a figure.",
+    "line_um": 3.0,
+    "_closeup_margin_um_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "closeup_margin_um": 50.0,
+    "range": {
+      "_counterstain_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. One range for every favourite, so panels compare directly. The range used is written in roi_pictures/index.csv for the methods.",
+      "counterstain": "",
+      "_marker_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. One range for every favourite of a marker, so panels compare directly. Written in roi_pictures/index.csv.",
+      "marker": ""
+    },
+    "_by_group_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Reads the treatment key from the sampling sheet: like the Shotgun deck, a declared exception to blinding that reaches folder names only. Folders are named Group A, Group B... unless real names are ticked.",
+    "by_group": false,
+    "_group_column_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. One of sampling.group_columns (Set up > Slides > Match the sheet).",
+    "group_column": "",
+    "_real_group_names_note": "ROI pictures for figures (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Off keeps the study blind: the letters are the Shotgun deck's.",
+    "real_group_names": false
+  },
   "steps": {
     "contact_sheets": true,
     "marker_identity": true,

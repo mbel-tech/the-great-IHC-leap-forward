@@ -38,6 +38,7 @@ KEYS = [
     "ls_roi_curator_v1_size",      # the landmark radius; mirrored, so seed it back
     "ls_roi_curator_v1_rois",      # which ROIs the operator chose to draw (a JSON list)
     "ls_roi_curator_v1_custom",    # the ROIs the operator added (ADD ROI), filed per study
+    "ls_roi_curator_v1_order",     # section order moved by hand in the strip, filed per study
     "ls_atlas_curator_v1",         # 04b's page, retired but a browser may hold it
 ]
 
@@ -48,7 +49,8 @@ KEYS = [
 # one would stay up through any amount of curation, long after the file (which every load
 # now seeds from, see SaveGuard.behind) had it. On disk they are all still kept.
 QUIET_KEYS = {"ls_roi_curator_v1_backup", "ls_roi_curator_v1_size",
-              "ls_roi_curator_v1_rois", "ls_roi_curator_v1_custom"}
+              "ls_roi_curator_v1_rois", "ls_roi_curator_v1_custom",
+              "ls_roi_curator_v1_order"}
 
 # ...but only the snapshot stays quiet on a STALE page (a load that started from an older
 # copy than the file, whose saves are set aside, not written). There the file does NOT have

@@ -4299,7 +4299,7 @@ Every scanned section, both markers, and what each stage decided about it. A joi
 
 #### `curation/ls_roi_curator_v1.json`
 
-The ROI curator's working state, filed per study (`ls_curation`): per section the plate, landmark pairs, outlines, favourites, view rotation and exclusion. 04l seeds a fresh page from it. `_rois.json` holds which regions to draw and `_custom.json` the regions a person added.
+The ROI curator's working state, filed per study (`ls_curation`): per section the plate, landmark pairs, outlines, favourites, view rotation and exclusion. 04l seeds a fresh page from it. `_rois.json` holds which regions to draw and `_custom.json` the regions a person added, and `_order.json` the section order moved by hand in the strip (`{<scene_uid>: section number}`, only the moved animals).
 
 - **Written by:** the app (app/state.py mirrors the curator page's storage), or 04q_import_curation.py `--write`
 - **Read by:** 04l_roi_curator.py, 04q_import_curation.py
@@ -4318,7 +4318,7 @@ One row per section with any curation work: the plate it was matched to and how 
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `subset` | text |  | Which queue the section was loaded from (`all`, the analysis-set file's name, `roi_worklist[:<tier>]`, `reinstated`), or `outside_build` for a section exported from the saved curation although this build of the page did not carry it. |
-| `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
+| `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. As shown in the curator's strip: where a section was moved by hand (Earlier / Later), its new place; the scanner's is in `scan_section_order`. |
 | `plate_set` | text |  | The atlas plate set (`plates_final`, `plates_wullimann`, or an own atlas). |
 | `plate_id` | text |  | The plate's id, which sorts rostral to caudal. |
 | `plate_index` | int |  | The plate's position in the set when it was chosen. |
@@ -4335,6 +4335,7 @@ One row per section with any curation work: the plate it was matched to and how 
 | `excluded` | 0/1 |  | 1 when excluded in the curator: the operator's own judgement, which the importers store as one. |
 | `difficult` | 0/1 |  | 1 when marked difficult in the curator. |
 | `not_carried` | 0/1 |  | 1 for a section exported from the saved curation (subset `outside_build`) that no reformat_index carried when the page was built: 04a has excluded it or never reformatted it. 05a leaves it out ("not carried by the pipeline"); it is NOT an operator exclusion, and the importers do not read it. |
+| `scan_section_order` | int |  | The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip. |
 
 #### `roi_landmarks.csv (curator export)`
 

@@ -430,7 +430,7 @@ If the app cannot write your curation to the output folder (often because it is 
 - **Coach line.** One coloured line above the pictures that names the tool you are in and says what a click will do.
 - **Two panes.** The section on the left, the atlas plate on the right. On a narrow screen they stack, and the page scrolls.
 - **Info cards (right or below).** The section, the plate, its landmarks, the regions placed, and the background discs, each with a short count or advice.
-- **Section strip (bottom).** Every section, grouped by animal, as small pictures you click to jump to.
+- **Section strip (bottom).** Every section, grouped by animal, as small pictures you click to jump to. They are in the order the scan regions were drawn on the scanner, so a region drawn out of turn puts a section in the wrong place. To fix it, select the section and press **Earlier** or **Later** in the *Section* card (keys **,** and **.**); the number of a moved section turns orange with a star. The new order is saved with your curation, followed by ↑ ↓, Review and Shotgun, and written to the exports as `section_order` (the scanner's number stays in `scan_section_order`). **Scanner order** puts the animal back.
 
 ![The ROI curator: top bar, tool rail, coach line, section and plate panes, info cards and the section strip](img/user-guide/11-roi-curator.png)
 

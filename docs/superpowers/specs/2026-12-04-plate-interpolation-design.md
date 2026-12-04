@@ -95,3 +95,14 @@ No extrapolation, no use of 04b/04c guesses, no per-study on/off switch.
   Bring in) read such rows through ls_atlas.without_suggestion, so a
   re-imported suggestion stays a suggestion instead of becoming an anchor;
   exports without the column import exactly as before.
+
+## Follow-up: learned spacing (user asked 2026-12-04, after #176)
+For a plate set without levels, the gaps between neighbouring plates are
+learned from the anchors: each pair of consecutive anchors in a series (not
+across a barrier, different plates) says scale_series * sum(g[p..q-1]) = n
+sections. Alternating least squares (per-series scale, then gaps via normal
+equations with a weak ridge towards the mean gap), gaps clamped positive and
+normalised to mean 1 over covered gaps; uncovered gaps stay 1. Used only with
+at least 4 pairs (LEARN_MIN_PAIRS); a line under the button says which spacing
+is in use (atlas levels / learned from N pairs in M fish / even). Atlas levels
+always win. Live: recomputed with the suggestions whenever an anchor changes.

@@ -238,6 +238,7 @@ if _HERE not in sys.path:
 # lines copy-pasted into every stage.
 import ls_config as LC  # noqa: E402
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
+import ls_regions as RG  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
 import ls_paths as LP  # noqa: E402
@@ -377,7 +378,7 @@ COL_BAND, COL_SPAN = 0.08, 0.12
 LOBE_GAP = COL_SPAN
 
 
-def load_seeds(plate_dir=None):
+def load_seeds(plate_dir=None, groups=None):
 
     """Every plate's region seeds, numbered in the fixed click-through order.
 
@@ -385,8 +386,15 @@ def load_seeds(plate_dir=None):
     reads them the same way the curator does. Seed 4 has to be the same seed in
     both tools and in every export, and a second copy of the ordering rule would
     be a second chance to disagree.
+
+    REGION GROUPS. `groups` is {atlas region: pooled name} (ls_regions.active):
+    a member seed is renamed to its group's name, so `region_hulls` builds one
+    outline over all of them and an ROI drawn on it is recorded under that
+    name. The atlas's own name is kept in `atlas_region`. None or {} pools
+    nothing, which is every caller but the page build.
     """
     seeds = {}
+    groups = groups or {}
     path = os.path.join(plate_dir or PLATE_DIR, "seeds.csv")
     with open(path, newline="", encoding="utf-8") as fh:
         for s in csv.DictReader(fh):
@@ -397,13 +405,22 @@ def load_seeds(plate_dir=None):
                 # of a name the data cannot support. `unk` is the ATLAS's own -
                 # eight seeds are labelled "Rm (Raphe) ??" in the source, and
                 # dropping that flag here made the tool report them as settled.
-                {"region": s["region"], "amb": REGION_GROUP.get(s["region"], ""),
-                 "unk": 1 if s.get("is_unknown") == "1" else 0,
-                 "xf": float(s["x_frac"]), "yf": float(s["y_frac"]),
-                 "hex": s.get("colour_hex") or "#4da3ff"})
+                _seed(s, groups))
     for lst in seeds.values():
         number_seeds(lst)
     return seeds
+
+
+def _seed(s, groups):
+    """One seeds.csv row as the page holds it; see `load_seeds`."""
+    out = {"region": groups.get(s["region"], s["region"]),
+           "amb": REGION_GROUP.get(s["region"], ""),
+           "unk": 1 if s.get("is_unknown") == "1" else 0,
+           "xf": float(s["x_frac"]), "yf": float(s["y_frac"]),
+           "hex": s.get("colour_hex") or "#4da3ff"}
+    if s["region"] in groups:
+        out["atlas_region"] = s["region"]
+    return out
 
 
 def number_seeds(lst):
@@ -534,6 +551,13 @@ def region_hulls(sd):
                 "hex": part[0]["hex"],
                 "part": i, "n_parts": len(parts),
                 "seeds": sorted(s["n"] for s in part),
+                # A REGION GROUP's outline (ls_regions) names the atlas regions
+                # it stands for, so the page can count an ROI drawn under one
+                # of their own names - before the group was switched on - as
+                # answering it. Absent on every ordinary region.
+                **({"members": sorted({s["atlas_region"] for s in by_region[region]
+                                       if s.get("atlas_region")})}
+                   if any(s.get("atlas_region") for s in part) else {}),
                 "v": [[round(x, 6), round(y, 6)] for x, y in
                       convex_hull([(s["xf"], s["yf"]) for s in part])],
             })
@@ -995,7 +1019,7 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
     with open(os.path.join(plate_dir, "plates.csv"), newline="",
               encoding="utf-8") as fh:
         plates = list(csv.DictReader(fh))
-    seeds = load_seeds(plate_dir)
+    seeds = load_seeds(plate_dir, RG.active(CONFIG))
     polys = AP.read_polygons(os.path.join(plate_dir, "polygons.csv"))
     if mirror is None:
         mirror = bool(CONFIG.get("atlas_polygon_mirror")) and AT.entry(CONFIG).mirror_allowed

@@ -33,6 +33,9 @@ import theme as T
 from widgets import InfoButton
 import window_fit  # noqa: E402
 
+#: The salmon-only switch that pools the tuberal nuclei as TN (ls_regions).
+TUBERAL_KEY = "atlas_region_groups.tuberal"
+
 
 #: How a paired study finds the objects each marker is measured in, as Set up
 #: offers it: the words shown, and the `acquisition.marker_segmentation` entry
@@ -453,10 +456,12 @@ class SettingsForm(QWidget):
         if channel_tools and "acquisition.layout" not in self.rows:
             self._add_channel_tools(form, cfg)
 
-        if self.widgets.get("atlas_polygon_mirror") is not None and \
+        if (self.widgets.get("atlas_polygon_mirror") is not None
+                or self.widgets.get(TUBERAL_KEY) is not None) and \
                 isinstance(getattr(self, "atlas_combo", None), QComboBox):
             self.atlas_combo.currentTextChanged.connect(self._atlas_changed)
             self._sync_mirror(self.atlas_combo.currentText(), tick=False)
+            self._sync_groups(self.atlas_combo.currentText(), tick=False)
 
         self._watched = set()
         self._watch()
@@ -518,7 +523,9 @@ class SettingsForm(QWidget):
         """Mirroring only means something for a one-sided atlas, so it is greyed
         out for the others. `tick` also sets it to that atlas's default, which
         is what choosing an atlas in the list does; opening the form does not."""
-        box = self.widgets["atlas_polygon_mirror"]
+        box = self.widgets.get("atlas_polygon_mirror")
+        if box is None:
+            return
         allowed = self._mirror_allowed(name)
         if tick:
             box.setChecked(allowed)
@@ -526,9 +533,24 @@ class SettingsForm(QWidget):
         box.setToolTip("" if allowed else
                        "This atlas outlines both sides already, so there is nothing to mirror")
 
+    def _sync_groups(self, name, tick):
+        """The tuberal nuclei are the salmon atlas's names, so pooling them is
+        greyed out for any other atlas. Choosing another atlas also clears it;
+        opening the form leaves the study's value as it is."""
+        box = self.widgets.get(TUBERAL_KEY)
+        if box is None:
+            return
+        allowed = name == AR.SALMON
+        if tick and not allowed:
+            box.setChecked(False)
+        box.setEnabled(allowed)
+        box.setToolTip("" if allowed else
+                       "Only the salmon atlas has these tuberal nuclei")
+
     def _atlas_changed(self, name):
         if name:
             self._sync_mirror(name, tick=True)
+            self._sync_groups(name, tick=True)
 
     def _add_channel_tools(self, form, cfg):
         cb = QPushButton("Channels and markers...")

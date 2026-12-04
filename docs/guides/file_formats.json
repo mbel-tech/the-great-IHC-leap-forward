@@ -6116,6 +6116,12 @@
      "type": "int",
      "units": "",
      "meaning": "Nuclei on clipped pixels."
+    },
+    {
+     "name": "atlas_region",
+     "type": "text",
+     "units": "",
+     "meaning": "Only while a region group is switched on (`atlas_region_groups`, ls_regions): the region's name as curated, beside `region`, which then holds the pooled name (e.g. `TN` for the salmon tuberal nuclei). Absent otherwise."
     }
    ]
   },

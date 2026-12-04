@@ -2363,6 +2363,18 @@ Shared module. Which stages apply to which acquisition layout. Three stages appl
 `04i_propagate_to_perk.py` and `04m_sections_dataset.py`, whose table is a two-pass join. `applies(script, layout)` answers for `app/stages.py` and for `run_all.sh`, so the
 two cannot disagree.
 
+### `ls_regions.py`
+
+Shared module. Region groups: atlas regions a study can choose to treat as one, each behind its own
+`atlas_region_groups.<name>` switch, off unless set. One group so far, `tuberal`: the salmon atlas's
+four tuberal nuclei (Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior Tuberal,
+Migrated posterior tuberal nucleus) as `TN`. `active(cfg)` gives the {atlas name: pooled name} map of
+the groups switched on, and `pooled_name(region, map)` the name a region is reported under, keeping a
+`_left`/`_right` suffix. `04l` renames the members' seeds before the outlines are built, so a plate
+draws one TN outline; `06a` passes every region it reads through the map, so ROIs curated under the
+members' own names are counted as TN too, and writes the curated name in `atlas_region` while a group
+is on. The atlas files never change; with every group off nothing differs from a study without them.
+
 ### `ls_steps.py`
 
 Shared module. The optional steps of a study and whether each is on: one `steps.<name>` bool per step,
@@ -2844,6 +2856,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_reagent_controls.py` | (none) |  |  |
 | `ls_reagent_report.py` | (none) |  |  |
 | `ls_reagent_screen.py` | (none) |  |  |
+| `ls_regions.py` | (none) |  |  |
 | `ls_sampling.py` | (none) |  |  |
 | `ls_scalebar.py` | (none) |  |  |
 | `ls_segment.py` | (none) |  |  |
@@ -4831,6 +4844,7 @@ One row per region and background disc per section: counts, positives and densit
 | `section_bg_nuclei` | int |  | Background nuclei the cut was set from. |
 | `section_positivity_cut` | float | grey value | level + 3 × spread. |
 | `n_censored` | int |  | Nuclei on clipped pixels. |
+| `atlas_region` | text |  | Only while a region group is switched on (`atlas_region_groups`, ls_regions): the region's name as curated, beside `region`, which then holds the pooled name (e.g. `TN` for the salmon tuberal nuclei). Absent otherwise. |
 
 #### `results/detector_specificity.csv`
 

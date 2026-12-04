@@ -143,8 +143,8 @@ X.exportCsv();
 const pl = blobs[0].split("\n").filter(Boolean).map(l => l.split(","));
 const col = n => pl[0].indexOf(n);
 const row = u => pl.slice(1).find(r => r[0] === u);
-chk("the header gains one trailing column", pl[0][pl[0].length - 1], "plate_interpolated");
-chk("...and starts as it always did", pl[0].slice(0, -1).join(","), head0);
+chk("the header gains two trailing columns", pl[0].slice(-2).join(","), "plate_interpolated,interp_spacing");
+chk("...and starts as it always did", pl[0].slice(0, -2).join(","), head0);
 const P6 = X.PLATES[X.interpPlate(U[6])];
 chk("a suggested-only section has a row", !!row(U[6]), true);
 chk("...exported as a normal assignment: plate_id", row(U[6])[col("plate_id")], P6.id);
@@ -152,6 +152,7 @@ chk("...plate_index", row(U[6])[col("plate_index")], String(X.interpPlate(U[6]))
 chk("...the plate's own fingerprint", row(U[6])[col("plate_fp")], P6.fp || "");
 chk("...status plate_only", row(U[6])[col("status")], "plate_only");
 chk("...flagged as interpolated", row(U[6])[col("plate_interpolated")], "1");
+chk("...with the spacing it was made with", row(U[6])[col("interp_spacing")], "even");
 chk("...and nothing written to the store", X.hasPlateWork(X.S[U[6]]), false);
 chk("a favourite in the gap goes out on its suggested plate",
     row(U[3])[col("plate_id")], X.PLATES[X.interpPlate(U[3])].id);

@@ -771,6 +771,7 @@ The full table, generated from the code:
 | `import_curation` | 04q Import the curator's exports | Normalisation and curation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
 | `export_outlines` | 04s Export tissue outlines | Normalisation and curation | `04s_export_outlines.py` | roi_curator | `outlines/outlines.csv` | none |  | yes |
 | `share_training` | 04t Share with the training dataset | Normalisation and curation | `04t_share_training.py` | export_outlines | `training/shared.csv` | none |  | yes |
+| `split_scenes` | 04y Cut scenes in two | Normalisation and curation | `04y_split_scenes.py` | roi_curator | `manifest/scene_splits.json` | none |  | yes |
 | `roi_pictures` | 04u ROI pictures for articles (favourites only) | Normalisation and curation | `04u_roi_pictures.py` | roi_curator | `roi_pictures/index.csv` | pylibCZIrw |  | yes |
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
@@ -1753,6 +1754,24 @@ Stage `roi_pictures`. ROI pictures for articles: FAVOURITE sections only, before
   pooled histogram percentiles 1 / 99.8 (counterstain across all favourites, marker per marker) unless
   `roi_pictures.range.*` gives `lo,hi`. A picture whose fingerprint is unchanged is not redrawn.
 
+### `04y_split_scenes.py`
+
+Stage `split_scenes`. Makes the ROI curator's cuts and joins (a scene holding two sections → two sections).
+
+- **Reads:** `curation/ls_roi_curator_v1_cuts.json` (`{parent: {"ask": "cut", "clicks": [[u, v]...]}}`
+  in the curator's canonical frame, or `{"ask": "join"}`), 05a's frame tables, the parent's overview PNGs
+  and `qc/censor_raw/<parent>_clipped.png`.
+- **Writes:** `<parent>-1` / `-2` in place of the parent in `manifest/manifest_scenes.csv` (plus the
+  `split_of`, `split_part` columns), `qc/focus.csv` and `qc/saturation_raw.csv` (the parent's measured
+  rows, copied); each half's `overviews/<animal>/<marker>/<half>_{DAPI,MARK,RGB}.png` and clipped mask
+  (the parent's, other side set to 0, full size); `manifest/scene_splits.json` last (line in parent
+  overview pixels, overview size, halves, clicks, the parent's three rows, and `refused` reasons).
+- **How:** the clicks are mapped through `05a.curator_to_grid` and `grid_to_overview` on a reformat rebuilt
+  as `section_frame` does, refused when the angle no longer matches the index (0.06°); the line is
+  extended to the overview edges (`ls_split.extend_to_edges`); a half with < 5 % of the scene's tissue (04a's
+  mask) is refused. A join restores the three tables byte for byte and removes the halves' pictures.
+  Never writes a curator key. 00 and 01 honour the record (`00.apply_splits`, `01.write_halves`).
+
 ### `04q_import_curation.py`
 
 Stage `import_curation`. Turns the ROI curator's exported CSVs back into its saved state.
@@ -2354,6 +2373,15 @@ Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file
 and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>` block in one pass. Section
 5.6.
 
+### `ls_split.py`
+
+Scenes cut in two: the geometry (`extend_to_edges`, `half_polygons`, `half_mask` - both halves from one
+point-in-polygon test, so no pixel is in both or neither, at any raster), the record
+(`manifest/scene_splits.json`: `load`, `save`, `cuts`, `halves_of`, `line_of`), names (`parent_of`,
+`part_of`, `half_uid`) and rows (`expand_scene_rows`, `collapse_rows`; a study with no cuts gets the
+same rows back). Half 1 is the upper half, or the left one when the line runs top to bottom. Reads no
+config.
+
 ### `ls_roi_pictures.py`
 
 Shared module for 04u: `settings` (the `roi_pictures` block with defaults, checked), `region_colours`
@@ -2769,6 +2797,8 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04x_wullimann_polygons.py` | `--review` | off | write the review page (polygon_review.html) into the plate set |
 | `04x_wullimann_polygons.py` | `--legends` |  | legends.csv for the review page (default: <repo>/atlas/wullimann1996/legends.csv) |
 | `04x_wullimann_polygons.py` | `--import-review` |  | merge an exported polygons_review.csv into polygons.csv |
+| `04y_split_scenes.py` | `--apply` | off | make every cut and join the ROI curator asked for |
+| `04y_split_scenes.py` | `--list` | off | list the cut scenes |
 | `05a_roi_geometry.py` | `regions` |  | roi_regions.csv from the curator |
 | `05a_roi_geometry.py` | `--plates` |  | roi_plates.csv, for the excluded flag (default: the sibling of the regions file) |
 | `05a_roi_geometry.py` | `--all-sections` | off | skip the analysis-set rule and take every section with an ROI, background disc or not |
@@ -2885,6 +2915,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_segment.py` | (none) |  |  |
 | `ls_settings_io.py` | (none) |  |  |
 | `ls_sources.py` | (none) |  |  |
+| `ls_split.py` | (none) |  |  |
 | `ls_steps.py` | (none) |  |  |
 | `ls_training.py` | (none) |  |  |
 | `ls_tune.py` | (none) |  |  |
@@ -3242,7 +3273,7 @@ One row per CZI file: what the header says about the scan. Read by every stage t
 One row per scene, which is one section: where it sits on the slide and its place along the brain.
 
 - **Written by:** 00_manifest.py
-- **Read by:** 01_overviews.groovy, 01_overviews.py, 01b_pick_sections.py, 01l_scene_renders.py, 01m_reagent_screen.py, 02_pair_passes.py, 04c_atlas_match.py, 04m_sections_dataset.py, 04n_roi_worklist.py, 04o_section_rgb.py, 04p_section_provenance.py, 05a_roi_geometry.py, 05c_detect_rois.py, ls_reagent_controls.py
+- **Read by:** 01_overviews.groovy, 01_overviews.py, 01b_pick_sections.py, 01l_scene_renders.py, 01m_reagent_screen.py, 02_pair_passes.py, 04c_atlas_match.py, 04m_sections_dataset.py, 04n_roi_worklist.py, 04o_section_rgb.py, 04p_section_provenance.py, 04y_split_scenes.py, 05a_roi_geometry.py, 05c_detect_rois.py, ls_reagent_controls.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -3396,7 +3427,7 @@ One row per file: the four assumptions every reading stage makes, and the measur
 One row per exported section: the quality numbers every later stage reads. Measured on the 5.20 µm overview after the tile correction.
 
 - **Written by:** 01_overviews.py
-- **Read by:** 00c_channel_identity.py, 01_overviews.groovy, 01d_contactsheets.py, 01g_saturation_map.py, 01i_multisection_review.py, 01m_reagent_screen.py, 04a_reformat.py, 04b_atlas_match.py, 04f_exclusion_candidates.py, 04g_artifact_mask.py, 04i_propagate_to_perk.py, 04j_censor_clipped.py, 04o_section_rgb.py, 04p_section_provenance.py, 05a_roi_geometry.py
+- **Read by:** 00c_channel_identity.py, 01_overviews.groovy, 01d_contactsheets.py, 01g_saturation_map.py, 01i_multisection_review.py, 01m_reagent_screen.py, 04a_reformat.py, 04b_atlas_match.py, 04f_exclusion_candidates.py, 04g_artifact_mask.py, 04i_propagate_to_perk.py, 04j_censor_clipped.py, 04o_section_rgb.py, 04p_section_provenance.py, 04y_split_scenes.py, 05a_roi_geometry.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -3430,7 +3461,7 @@ One row per exported section: the quality numbers every later stage reads. Measu
 One row per section: clipping on the raw plane, and where its mask is. 04j censors from these masks.
 
 - **Written by:** 01_overviews.py (01k_saturation_raw.py backfills)
-- **Read by:** 01k_saturation_raw.py, 06f_recensor_nuclei.py
+- **Read by:** 01k_saturation_raw.py, 04y_split_scenes.py, 06f_recensor_nuclei.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|

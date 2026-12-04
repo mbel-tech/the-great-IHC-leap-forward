@@ -398,7 +398,8 @@ def refresh_identity(by_uid, scenes, label):
     return refreshed, len(dropped)
 
 
-def write_halves(parent_uid, halves, out_dir, d8, m8, rgb, clipped, qc_row, sat_row):
+def write_halves(parent_uid, halves, out_dir, d8, m8, rgb, clipped, qc_row, sat_row,
+                 line=None):
     """Write the two halves of a scene cut in two (ls_split), from its pictures.
 
     Each half's overview PNGs (`_DAPI`, `_MARK`, `_RGB`) and its raw clipping
@@ -409,9 +410,12 @@ def write_halves(parent_uid, halves, out_dir, d8, m8, rgb, clipped, qc_row, sat_
     own uid and section_order: an 8-bit picture cannot be measured again, and
     copying keeps a re-run of 01 identical to what 04y wrote.
 
+    `line` = (points, (w, h)) in overview pixels; read from the record when
+    not given (04y passes it before the record is written).
+
     Returns ({uid: focus row}, {uid: saturation row}).
     """
-    line = SP.line_of(SP.load(OUT_ROOT), parent_uid)
+    line = line or SP.line_of(SP.load(OUT_ROOT), parent_uid)
     if line is None:
         raise RuntimeError(f"{parent_uid} has halves in the manifest but no cut in "
                            f"{SP.SPLITS_JSON} - re-run 04y or 00")
@@ -426,15 +430,15 @@ def write_halves(parent_uid, halves, out_dir, d8, m8, rgb, clipped, qc_row, sat_
             out = img.copy()
             out[~keep] = 0
             IO.save_image(out, os.path.join(out_dir, f"{u}_{kind}.png"))
-        if sat_row.get("mask_path"):
+        if sat_row.get("mask_path") and clipped is not None:
             mask_path = os.path.join(CENSOR_RAW_DIR, u + "_clipped.png")
             with IO.atomic_save(mask_path) as tmp:
                 Image.fromarray(((clipped & keep) * 255).astype(np.uint8)).save(tmp, format="PNG")
         qc[u] = dict(qc_row, scene_uid=u, section_order=half["section_order"])
         t = dict(sat_row, scene_uid=u, section_order=half["section_order"])
         if t.get("mask_path"):
-            t["mask_path"] = os.path.relpath(
-                os.path.join(CENSOR_RAW_DIR, u + "_clipped.png"), OUT_ROOT)
+            t["mask_path"] = (os.path.relpath(os.path.join(CENSOR_RAW_DIR, u + "_clipped.png"),
+                                              OUT_ROOT) if clipped is not None else "")
         sat[u] = t
     return qc, sat
 

@@ -74,6 +74,7 @@ import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
 import ls_roi_pictures as RP  # noqa: E402
 import ls_sampling as SAMPLING  # noqa: E402
+import ls_split as SP  # noqa: E402
 
 
 def _load(name, file):
@@ -426,6 +427,16 @@ def _paste(dst, patch, top, left, mask=False, alpha=None):
         dst[r0:r1, c0:c1] = src
 
 
+def blank_other_half(band, uid, rect, x0, y0):
+    """Set to 0, in place, the pixels of `band` (an RGB area whose top-left is
+    CZI (x0, y0)) lying in the other half of a scene cut in two (ls_split).
+    A section that was never cut is left exactly as it is."""
+    keep = SP.czi_band_mask(SP.load(OUT_ROOT), uid, rect, x0, y0,
+                            band.shape[1], band.shape[0])
+    if keep is not None:
+        band[~keep] = 0
+
+
 def write_picture(path, job, area, chans, ranges, colours_by_channel, drawn, s,
                   lines):
     """Read `area` (x, y, w, h CZI px) band by band, draw, write `path`.
@@ -474,6 +485,7 @@ def write_picture(path, job, area, chans, ranges, colours_by_channel, drawn, s,
                 else:
                     band = RP.combine(greys, colours_by_channel)
                 del greys
+                blank_other_half(band, job["uid"], job["rect"], ax, ay + r0)
                 drawn.paint(band, ax, ay + r0)
                 if corner is not None:
                     _paste(band, corner[2], corner[0] - r0, corner[1], mask=True)

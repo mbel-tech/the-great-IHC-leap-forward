@@ -298,6 +298,24 @@ def half_offset(rec, uid):
     return (cx / w - 0.5, cy / h - 0.5)
 
 
+def czi_band_mask(rec, uid, rect, x0, y0, w, h):
+    """bool (h, w): which CZI pixels of the area (x0, y0, w, h) belong to half
+    `uid`, for a scene whose rectangle is `rect` (x, y, w, h); None when `uid`
+    is not a half (nothing to blank). The overview is the scene rectangle at a
+    smaller scale, so a CZI pixel centre maps to it by scale and origin alone.
+    """
+    if part_of(uid) is None:
+        return None
+    lo = line_of(rec, uid)
+    if lo is None:
+        return None
+    pts, (W, H) = lo
+    rx, ry, rw, rh = rect
+    return half_mask(pts, (W, H), part_of(uid), shape=(h, w),
+                     to_overview=lambda xx, yy: ((x0 - rx + xx) * W / rw,
+                                                 (y0 - ry + yy) * H / rh))
+
+
 # ------------------------------------------------------------------ rows
 
 def expand_scene_rows(rows, rec):

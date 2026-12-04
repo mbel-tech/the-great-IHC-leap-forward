@@ -43,6 +43,24 @@ in the app does this today:
    the same in every section; a tick for the region's label on the image.
 6. Brightness: one display range per channel shared by every favourite, so
    panels compare directly.
+7. Treatment folders: a tick that sorts the pictures into one folder per
+   treatment, with a drop-down of the sampling sheet's treatment columns
+   (`sampling.group_columns`). Folder names are the blinded Shotgun letters
+   (Group A, Group B...) by default, with a tick to use the real names.
+
+### Treatment folders and blinding
+
+With the tick on, the path becomes
+`roi_pictures/<marker>/<group>/<animal>/`. The group comes from the chosen
+column via the same sheet matching Set up > Slides already does
+(ls_sampling). Blinded names use `shotgun.labels` (dealt by
+`ls_sampling.complete_labels` when absent). Like the Shotgun deck this reads
+the group key before 06b: a declared, opt-in exception that reaches folder
+names only, never a count or a curation decision. An animal with no group in
+the sheet goes in `ungrouped/` and is listed at the end of the run. The
+strip shows the folder's group name (blinded or real, matching the folder).
+Switching the tick or the column moves nothing: the next run writes the new
+tree and index.csv records which grouping each picture was written under.
 
 ## Design
 
@@ -90,7 +108,7 @@ read the physical scale.
   pixels.
 - Strip (tick): black strip stacked ABOVE the picture, never over it, with
   section name, plate, colour key of the regions shown, and scale bar.
-- Scale bar (tick): in the strip if the strip is on; otherwise a white bar in
+- Scale bar (tick, on by default; white, length from the CZI pixel size): in the strip if the strip is on; otherwise a white bar in
   the bottom-right corner (drawn over image pixels), labelled only when
   labels are on. Length from ls_scalebar's steps.
 
@@ -108,13 +126,16 @@ a changed colour is stored as `roi_pictures.region_colours.<region>`.
     roi_pictures.whole_section     tick (on)
     roi_pictures.roi_closeups      tick (off)
     roi_pictures.strip             tick (on)
-    roi_pictures.scale_bar         tick (on)
+    roi_pictures.scale_bar         tick (ON by default, owner asked 2026-12-04)
     roi_pictures.labels            tick (on)
     roi_pictures.tissue            colour | off (green)
     roi_pictures.line_um           number (3)
     roi_pictures.closeup_margin_um number (50)
     roi_pictures.range.<channel>   auto | "lo,hi"
     roi_pictures.region_colours.*  pickers
+    roi_pictures.by_group          tick (off)
+    roi_pictures.group_column      drop-down: sampling sheet treatment columns
+    roi_pictures.real_group_names  tick (off = blinded letters)
 
 ### Running it
 

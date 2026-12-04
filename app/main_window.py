@@ -29,8 +29,9 @@ import workflow as W
 from crash_log import crash_log_path
 from curator_view import CuratorView, LocalServer
 from import_slides import ImportScreen
-from project_session import ProjectSession, now_iso
+from project_session import ProjectSession, now_iso, resolve_copy
 from runner import Runner
+import run_marker as RM
 from study_picker import reveal
 import updates as UP
 from update_ui import Updater
@@ -206,7 +207,11 @@ class MainWindow(QMainWindow):
         self.runner = Runner(self.scripts_dir, self.config_path)
         # The open project: the study config plus the app's record of working on it.
         # Held in memory; stages read the saved file, so a run saves it first.
-        self.session = ProjectSession(LP.Project.open(self.config_path), self)
+        project = LP.Project.open(self.config_path)
+        # Before anything is rooted at out_root: a copied study folder must not
+        # go on writing into the folder it was copied from without a word.
+        resolve_copy(project, self)
+        self.session = ProjectSession(project, self)
         self.session.log.connect(self._log)
         self.session.idle_for = self._idle_for     # Save As / a moved out_root wait for a running stage
         self._pending_log = []
@@ -235,6 +240,10 @@ class MainWindow(QMainWindow):
         # A dropped slides drive: flagged (banner, notification, Stop now) once
         # it has been gone for _drive.after seconds; see _drive_line.
         self._drive = PR.DriveFlag()
+        # The note in the output folder that a step runs here (run_marker), kept fresh.
+        self._busy_timer = QTimer(self)
+        self._busy_timer.setInterval(RM.HEARTBEAT * 1000)
+        self._busy_timer.timeout.connect(self._busy_beat)
         self._drive_timer = QTimer(self)
         self._drive_timer.setSingleShot(True)
         self._drive_timer.timeout.connect(self._drive_due)
@@ -1131,6 +1140,8 @@ class MainWindow(QMainWindow):
             return False
         if any(st.sid == "share_training" for st in stages) and not self._confirm_share():
             return False
+        if not self._confirm_not_busy():
+            return False
         if not self.session.ensure_saved_for_run(self, auto=True):
             return False
         line = self.session.sync_curation(self)
@@ -1149,6 +1160,22 @@ class MainWindow(QMainWindow):
         self.drawer.stop_btn.setEnabled(True)
         self._run_next()
         return True
+
+    def _confirm_not_busy(self):
+        """Warn when this study is already running in another window or on another computer."""
+        note = RM.elsewhere(self.out_root)
+        if note is None:
+            return True
+        box = QMessageBox(QMessageBox.Warning, "This study is running elsewhere",
+                          RM.warning_text(note), parent=self)
+        anyway = box.addButton("Run anyway", QMessageBox.AcceptRole)
+        wait = box.addButton("Wait", QMessageBox.RejectRole)
+        box.setDefaultButton(wait)
+        box.exec()
+        return box.clickedButton() is anyway
+
+    def _busy_beat(self):
+        RM.touch(self.out_root)
 
     def _confirm_share(self):
         """Say what would be sent, and where, and ask once. 04t runs with --yes."""
@@ -1245,6 +1272,8 @@ class MainWindow(QMainWindow):
         self._run_started = now_iso()
         self._run_values = values
         self._running[sid] = "running"
+        RM.claim(self.out_root, W.display_title(base, study), self.config_path)
+        self._busy_timer.start()
         self._thread = QThread(self)
         self.refresh()
         title = W.display_title(base, self.study())
@@ -1378,6 +1407,8 @@ class MainWindow(QMainWindow):
                 row.bar.setToolTip(self.drawer.count.text() or PR.words(p))
 
     def _done(self, st, res):
+        self._busy_timer.stop()
+        RM.release(self.out_root)
         self._thread.quit()
         self._thread.wait()
         self._thread = None

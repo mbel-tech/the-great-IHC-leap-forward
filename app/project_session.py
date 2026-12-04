@@ -23,6 +23,55 @@ import ls_project as LP
 BTN = QMessageBox
 
 
+def copy_question(project, original):
+    """The title and text of the copied-study question, for `resolve_copy` and its tests."""
+    here = project.folder()
+    return ("This study was copied",
+            "This study's file is in\n  %s\n\nbut its settings still write into the folder it "
+            "was copied from:\n  %s\n\nRun from here as it is, every step would add to or "
+            "replace the results in that original folder.\n\nUse this copy: steps write into "
+            "the folder this file is in (the copy carries on from the curation and results it "
+            "was copied with).\nKeep the original: this file goes on writing into the original "
+            "folder, as before." % (here, original))
+
+
+def resolve_copy(project, parent=None, ask=None):
+    """Ask once, on open, which folder a copied study writes into; save the answer.
+
+    Returns "copy", "original" or None (not a copy, read-only, or the box closed: then
+    nothing changes and the question comes back at the next open). `ask(title, text)`
+    stands in for the box in tests and returns "copy", "original" or None.
+    """
+    if project.read_only:
+        return None
+    original = project.copied_from()
+    if not original:
+        return None
+    title, text = copy_question(project, original)
+    if ask is None:
+        box = QMessageBox(QMessageBox.Warning, title, text, parent=parent)
+        use_copy = box.addButton("Use this copy", QMessageBox.AcceptRole)
+        keep = box.addButton("Keep the original", QMessageBox.RejectRole)
+        box.addButton(QMessageBox.Cancel)
+        box.setDefaultButton(use_copy)
+        box.exec()
+        clicked = box.clickedButton()
+        answer = "copy" if clicked is use_copy else "original" if clicked is keep else None
+    else:
+        answer = ask(title, text)
+    if answer is None:
+        return None
+    if answer == "copy":
+        project.follow_copy()
+    try:
+        # The save restamps the portable record, so the question is not asked again.
+        project.save()
+    except LP.ProjectError as exc:
+        BTN.warning(parent, "Not saved", "The choice could not be saved, so it will be asked "
+                    "again next time:\n\n%s" % exc)
+    return answer
+
+
 #: How often runs waiting for a disconnected drive are tried again.
 RETRY_MS = 2000
 
@@ -284,6 +333,7 @@ class ProjectSession(QObject):
                             "the project file, so these settings now point there:\n\n"
                             + "\n".join("  %s: %s" % (k, new) for k, _old, new in project.reanchored)
                             + "\n\nChoose File > Save to keep this.")
+        resolve_copy(project, parent)
         if project.read_only:
             BTN.information(parent, "Read-only",
                             "This project was written by a newer version of the app. You can look "

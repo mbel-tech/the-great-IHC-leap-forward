@@ -1,4 +1,4 @@
-"""04u: ROI pictures for figures, favourites only, on a synthetic study.
+"""04u: ROI pictures for articles, favourites only, on a synthetic study.
 
 A stand-in CZI (pixels a function of position and channel) and 05a's
 section_frame replaced by a fixed map, as tests/test_export_outlines.py does.

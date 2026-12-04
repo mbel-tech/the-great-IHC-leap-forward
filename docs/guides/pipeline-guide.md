@@ -1337,6 +1337,32 @@ reviews them before they are added, and nothing already there can be changed or 
 recorded only once it arrived, so a failed upload is simply sent again next time. Never part of Run all
 remaining.
 
+## 04u  ROI pictures for articles (favourites only) {#stage-roi_pictures}
+
+*`scripts/04u_roi_pictures.py` → `roi_pictures/<marker>/[<group>/]<animal>/`, `roi_pictures/index.csv`*
+
+**Favourite sections only.** Draws each section you marked **f** in the ROI curator, from the newest
+curator export, with its ROIs drawn as outlines (no fill), before any cell detection: pictures to put in an
+article or on a poster. Every other section is skipped, and a section that is no longer a favourite has its
+pictures removed on the next run. It is on **Results**, above *Check detection*, and runs only when you
+press its Run button.
+
+The pictures are the scan's own pixels (nothing resampled), lossless PNG with the pixel size stored in
+the file, so Fiji or a drawing program reads the true scale. Each ROI is drawn where 05a will measure it,
+in its region's colour, which is the same in every section. **Set up > ROI pictures for articles** chooses
+what goes in: the counterstain and/or the marker, in colour or in grey (one picture per channel); the
+whole section and/or a close-up of each ROI; a black strip above the picture (never over it) with the
+section's name, plate, colour key and scale bar; the scale bar on its own in the bottom-right corner when
+the strip is off (on by default); region labels; the tissue outline; outline width; each region's colour;
+and folders by treatment group. Folders by treatment read the sampling sheet's chosen column, like the
+Shotgun deck, and are named Group A, Group B... unless *Real treatment names* is ticked.
+
+Brightness is one range per channel shared by every favourite (the counterstain over all of them, each
+marker over its own), the 1st to 99.8th percentile of the scan pixels inside the favourites' tissue
+outlines, so panels can be compared side by side. The range used is written in `roi_pictures/index.csv`
+for the methods. For the figure legend: the display range was linear and identical for all panels of a
+channel; ROIs are the regions as placed in the ROI curator on the matched atlas plate.
+
 ## 04k  Level curator (superseded) {#stage-level_curator}
 
 *`scripts/04k_level_curator.py` → `reformatted/level_curator.html`* · **an operator decides here**

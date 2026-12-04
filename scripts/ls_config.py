@@ -202,7 +202,7 @@ _RC_WARNS = (" 05b and 05c read it only to print a warning, which changes no out
 
 #: The note every roi_pictures key carries: what the step is, and that it is
 #: for favourites only (the owner asked for that to be clearly stated).
-_RP_NOTE = ("ROI pictures for figures (04u) only, which draws FAVOURITE sections "
+_RP_NOTE = ("ROI pictures for articles (04u) only, which draws FAVOURITE sections "
             "only (marked f in the ROI curator), from the newest curator export. "
             "Pictures only: nothing counted changes.")
 
@@ -500,10 +500,10 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
 
-    # ---- ROI pictures for figures (04u, ls_roi_pictures) --------------------
+    # ---- ROI pictures for articles (04u, ls_roi_pictures) --------------------
     # FAVOURITES ONLY: 04u draws the sections marked f in the ROI curator, at the
     # scan's own resolution, with outline-only ROIs. Pictures only: nothing here
-    # reaches a count. Not in the run order (Results > ROI pictures for figures).
+    # reaches a count. Not in the run order (Results > ROI pictures for articles).
     Key("roi_pictures.channels.counterstain", "bool",
         "Put the nuclear counterstain (DAPI) in the ROI pictures.",
         default=True, label="Counterstain in the picture",
@@ -556,14 +556,14 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     Key("roi_pictures.line_um", "float",
         "Width of the ROI and tissue outlines, in micrometres.",
-        default=3.0, label="Outline width (um)", minimum=0.1,
+        default=3.0, label="Outline width µm", minimum=0.1,
         note=_RP_NOTE + " Set in micrometres, not pixels, so the line stays "
              "visible when a full-resolution picture is shrunk for a figure.",
         consumers=["04u"]),
 
     Key("roi_pictures.closeup_margin_um", "float",
         "How much tissue around an ROI its close-up shows, in micrometres.",
-        default=50.0, label="Close-up margin (um)", minimum=0.0,
+        default=50.0, label="Close-up margin µm", minimum=0.0,
         note=_RP_NOTE, consumers=["04u"]),
 
     Key("roi_pictures.range.counterstain", "str_opt",

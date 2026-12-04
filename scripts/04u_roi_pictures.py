@@ -1,4 +1,4 @@
-"""Stage 4u - ROI pictures for figures. FAVOURITE SECTIONS ONLY.
+"""Stage 4u - ROI pictures for articles. FAVOURITE SECTIONS ONLY.
 
 Pictures of the sections marked as favourites (`f`) in the ROI curator, with
 each ROI drawn as an outline, before any cell detection: for an article, a
@@ -31,7 +31,7 @@ WRITES under <out_root>/roi_pictures/:
   .ranges/       per-section brightness histograms, so a rerun reads no scan
                  twice for them
 
-What is drawn is Set up > ROI pictures for figures (`roi_pictures.*`):
+What is drawn is Set up > ROI pictures for articles (`roi_pictures.*`):
 channels and colour or grey, whole section and/or ROI close-ups, the strip
 ABOVE the picture (name, plate, colour key, scale bar), the scale bar (in the
 strip, else in the bottom-right corner), region labels, the tissue outline,
@@ -49,7 +49,7 @@ deck does: a declared exception to blinding that reaches folder names only.
 Folders are the Shotgun letters (Group A, Group B...) unless real names are
 ticked. An animal with no group goes in ungrouped/.
 
-Not in the run order: Results > ROI pictures for figures.
+Not in the run order: Results > ROI pictures for articles.
 
 Run:  python 04u_roi_pictures.py [--marker M] [--animal A] [--force]
 """
@@ -491,10 +491,10 @@ def main(argv=None):
     try:
         s = RP.settings(CONFIG)
     except ValueError as exc:
-        print(f"Set up > ROI pictures for figures: {exc}")
+        print(f"Set up > ROI pictures for articles: {exc}")
         return 2
     chans = RP.channels_on(s)
-    print("ROI pictures for figures: FAVOURITE sections only (marked f in the ROI "
+    print("ROI pictures for articles: FAVOURITE sections only (marked f in the ROI "
           "curator); every other section is skipped.")
     files = Q.resolve_inputs(args)
     plates = read_csv(files["plates"])

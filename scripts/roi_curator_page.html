@@ -2441,8 +2441,15 @@ let SEL = (() => {
   try { const raw = ownOr(SEL_KEY); if(raw !== undefined) v = parseSel(raw); } catch(e){}
   return v || parseSel(SEL_SEED);
 })();
-const isSel     = h => SEL === null || SEL.includes(h.region);
-const selRank   = h => SEL === null ? 0 : SEL.indexOf(h.region) + 1;
+// A REGION GROUP's outline (TN, ls_regions) also answers to the atlas names it
+// pools, so a choice saved before the group was switched on still selects it.
+const hullNames = h => [h.region, ...(h.members || [])];
+const isSel     = h => SEL === null || hullNames(h).some(n => SEL.includes(n));
+const selRank   = h => {
+  if(SEL === null) return 0;
+  const r = hullNames(h).map(n => SEL.indexOf(n)).filter(i => i >= 0);
+  return r.length ? Math.min(...r) + 1 : 0;
+};
 const selColour = h => !h ? "#4da3ff"
   : SEL === null ? (h.hex || "#4da3ff")
   : isSel(h) ? SEL_PALETTE[(selRank(h) - 1) % SEL_PALETTE.length] : SEL_GREY;
@@ -2600,9 +2607,15 @@ const roisOf = s => selectedHulls(allHullsOf(s));
 // is the region it names - the most that can be said for it.
 const usedRois = s => {
   const P = plateAt(s);
+  // A polygon drawn under one of a REGION GROUP's own atlas names (before TN
+  // was switched on) answers the group's outline: 06a counts it as TN, so
+  // asking for TN again would measure the same tissue twice.
+  const grouped = new Map();
+  for(const h of (P.hulls || [])) for(const n of (h.members || [])) grouped.set(n, h.roi);
   return new Set(polysOf(s).filter(pg => pg.pl ? pg.pl === P.id
-      : (P.hulls || []).some(h => h.roi === pg.roi && h.region === pg.region))
-    .map(pg => pg.roi).filter(n => n));
+      : grouped.has(pg.region)
+        || (P.hulls || []).some(h => h.roi === pg.roi && h.region === pg.region))
+    .map(pg => grouped.has(pg.region) ? grouped.get(pg.region) : pg.roi).filter(n => n));
 };
 // Resume where the section was left off.
 function firstUnusedRoi(s){

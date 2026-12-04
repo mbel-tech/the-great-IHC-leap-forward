@@ -4049,10 +4049,12 @@ function status(){
 // precedence (Background, then Rotate, then Guided), so the line cannot claim a
 // mode the section is not in. The canvas outline follows the same state.
 function coach(){
-  const mode = bgMode ? "bg" : rotMode ? "rot" : guided ? "guide" : "lm";
+  const mode = cutMode ? "cut" : bgMode ? "bg" : rotMode ? "rot" : guided ? "guide" : "lm";
   const tgt = guided ? gRoi() : null;
   const words = {
     bg:    ["Background", "Click tissue with no signal to place a disc. Two or three per section."],
+    cut:   ["Scissors", "Click a line between the two sections, from one edge of the picture to"
+                    + " the other. Then Cut in two, or Enter."],
     rot:   ["Rotate", "Drag the section left or right to turn it upright. Shift for fine steps."
                     + " This is the only rotation step."],
     guide: ["Guided", tgt

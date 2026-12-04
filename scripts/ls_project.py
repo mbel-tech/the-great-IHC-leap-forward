@@ -686,6 +686,58 @@ class Project:
         if record or "portable" in block:
             block["portable"] = record
 
+    # ---- a copied study folder ----------------------------------------------------
+
+    def copied_from(self):
+        """The output folder this study still writes into although its file was copied away, or None.
+
+        A study made by New study keeps its file in its output folder, and the portable
+        record says so (`out_root` is "."). Copy that folder to rerun the study and the
+        copy's settings still name the ORIGINAL output folder; `reanchor` leaves a path
+        that exists alone, so as long as the original is there every stage run from the
+        copy writes into it. That is what this spots: the record says the output folder
+        was this file's own folder, the setting names another one, and that one exists.
+
+        A study whose file lives elsewhere (the studies folder, an older layout) has no
+        such record and is never flagged, and a study pointed at another output folder
+        on purpose loses the record at its next save. Either answer the app offers
+        (follow_copy, or keep the original) ends with a save, which restamps the record,
+        so the question is asked once.
+        """
+        folder = self.folder()
+        record = self.block.get("portable")
+        if not folder or not isinstance(record, dict) or record.get("out_root") != ".":
+            return None
+        out = self.get("out_root")
+        if not isinstance(out, str) or not out.strip() or _norm(out) == _norm(folder):
+            return None
+        return out if os.path.isdir(out) else None
+
+    def follow_copy(self):
+        """Point every path setting the record places inside the study's folder at this copy.
+
+        Returns [(key, old, new)], each a recorded decision; unsaved until saved. Paths
+        outside the folder (the slides, a backup folder on the computer) are not touched.
+        """
+        self._check_writable()
+        folder = self.folder()
+        record = self.block.get("portable")
+        moved = []
+        if not folder or not isinstance(record, dict):
+            return moved
+        for key, rel in record.items():
+            if key not in path_keys() or not isinstance(rel, str) or os.path.isabs(rel):
+                continue
+            candidate = os.path.normpath(os.path.join(folder, rel))
+            if not _inside(candidate, folder):
+                continue
+            current = self.get(key)
+            if isinstance(current, str) and current and _norm(current) == _norm(candidate):
+                continue
+            self.set(key, candidate, by="copied study")
+            moved.append((key, current, candidate))
+        return moved
+
     # ---- saving ---------------------------------------------------------------
 
     def _disk_if_moved(self):

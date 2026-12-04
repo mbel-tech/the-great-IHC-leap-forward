@@ -135,13 +135,38 @@ def read_asks(out_root):
     return data if isinstance(data, dict) else {}
 
 
+def frame_id(index_row):
+    """The reformat a curator picture was drawn from, as one string.
+
+    The page stamps a cut with it and 04y refuses a cut whose stamp is no longer
+    the index's: the clicks would then belong to a different picture.
+    """
+    r = index_row or {}
+    return "|".join(str(r.get(k) or "0").strip()
+                    for k in ("angle", "manual_rotation", "manual_flip"))
+
+
 def _clicks(a):
     return [[float(v) for v in c] for c in ((a or {}).get("clicks") or [])]
 
 
 def pending(out_root):
-    """Whether the curator asked for a cut or a join that 04y has not made yet."""
+    """Whether the curator holds a cut or a join not carried all the way through.
+
+    An ask 04y has not made yet; or a cut 04y made whose page was never
+    rebuilt - the curator still lists the parent (a refusal elsewhere, a
+    failed or stopped run after 04y). Pressing Apply cuts again finishes it.
+    """
     made = cuts(load(out_root))
+    shown = os.path.join(out_root, "curation", "curator_sections.json")
+    if made and os.path.exists(shown):
+        try:
+            with open(shown, encoding="utf-8") as fh:
+                on_page = {s.get("uid") for s in json.load(fh).get("sections") or []}
+        except (OSError, ValueError, AttributeError):
+            on_page = set()
+        if any(p in on_page for p in made):
+            return True
     for parent, a in read_asks(out_root).items():
         ask = (a or {}).get("ask")
         if ask == "cut" and (parent not in made or made[parent].get("clicks") != _clicks(a)):
@@ -184,19 +209,76 @@ def _on_border(p, w, h, eps=1e-9):
             or abs(p[1]) < eps or abs(p[1] - h) < eps)
 
 
+def _clip(p, q, w, h):
+    """(t0, t1) of segment p->q inside [0,w] x [0,h] (Liang-Barsky), or None."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for pk, qk in ((-dx, p[0]), (dx, w - p[0]), (-dy, p[1]), (dy, h - p[1])):
+        if pk == 0:
+            if qk < 0:
+                return None
+            continue
+        t = qk / pk
+        if pk < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    return t0, t1
+
+
+def _at(p, q, t):
+    return (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+
+
 def extend_to_edges(points, w, h):
     """The polyline with its ends carried to the border of the w x h rectangle.
 
-    Points are first held inside the rectangle; the first and last segments
-    are then extended as rays, so a line that stops short of the edge still
-    cuts the whole picture. Refuses fewer than two distinct points and a line
-    that crosses itself.
+    Where the drawn line leaves the rectangle it is cut where the SEGMENT
+    crosses the border, not where its outside point would be held to: the
+    curator's frame is a rotated, padded crop of the overview, so a click on
+    the picture's edge often lies outside it. A vertex outside between two
+    inside ones is held to the border. The first and last segments are then
+    extended as rays, so a line that stops short of the edge still cuts the
+    whole picture. Refuses fewer than two distinct points and a line that
+    crosses itself.
     """
-    pts = []
+    w, h = float(w), float(h)
+    raw = []
     for x, y in points or []:
-        p = (min(max(float(x), 0.0), float(w)), min(max(float(y), 0.0), float(h)))
-        if not pts or p != pts[-1]:
-            pts.append(p)
+        p = (float(x), float(y))
+        if not raw or p != raw[-1]:
+            raw.append(p)
+    if len(raw) < 2:
+        raise SplitError("a cut needs at least two points, from one edge of the "
+                         "picture to the other")
+    inside = [0.0 <= p[0] <= w and 0.0 <= p[1] <= h for p in raw]
+    if any(inside):
+        i = inside.index(True)
+        j = len(raw) - 1 - inside[::-1].index(True)
+        pts = []
+        if i > 0:
+            c = _clip(raw[i - 1], raw[i], w, h)
+            pts.append(_at(raw[i - 1], raw[i], c[0]) if c else raw[i])
+        pts += [(min(max(p[0], 0.0), w), min(max(p[1], 0.0), h)) for p in raw[i:j + 1]]
+        if j < len(raw) - 1:
+            c = _clip(raw[j], raw[j + 1], w, h)
+            pts.append(_at(raw[j], raw[j + 1], c[1]) if c else raw[j])
+    else:
+        pts = []
+        for p, q in zip(raw, raw[1:]):
+            c = _clip(p, q, w, h)
+            if c and c[1] > c[0]:
+                pts = [_at(p, q, c[0]), _at(p, q, c[1])]
+                break
+        if not pts:
+            raise SplitError("the cut line does not cross the picture")
+    dedup = []
+    for p in pts:
+        if not dedup or p != dedup[-1]:
+            dedup.append(p)
+    pts = dedup
     if len(pts) < 2:
         raise SplitError("a cut needs at least two points, from one edge of the "
                          "picture to the other")

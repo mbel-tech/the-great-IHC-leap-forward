@@ -2192,6 +2192,9 @@ function cutOff(){
 }
 function toggleCutMode(){
   if(!active || D_BY[active]?.sp) return;       // a half is not cut again
+  // One cut at a time per section: a pending or refused one is undone first,
+  // which is what puts its backed-up curation back.
+  if(!cutMode && cutAsks()[active]?.ask === "cut" && !(active in SPLITS.cuts)) return;
   const on = !cutMode;
   cutOff();
   if(on){
@@ -2247,14 +2250,18 @@ function cutApply(){
   const k = imgK();
   const clicks = cutPts.map(p => [+(p[0] / k).toFixed(3), +(p[1] / k).toFixed(3)]);
   try {
-    // The backup is written BEFORE the curation is removed, so no order of
-    // failure loses it.
-    if(S[uid] && hasRoiWork(S[uid])){
-      saveStudy(CUT_BACKUPS_KEY, Object.assign({}, cutBackups(), {[uid]: S[uid]}));
+    // The backup and the ask are written BEFORE the curation is removed, so no
+    // order of failure loses it: with the ask saved, Undo cut is on offer.
+    // Any record at all is kept (a tilt, an outline, a Review mark are curation
+    // too), and a backup already there is never written over.
+    if(S[uid]){
+      const bk = Object.assign({}, cutBackups());
+      bk[bk[uid] ? uid + "@" + Date.now() : uid] = S[uid];
+      saveStudy(CUT_BACKUPS_KEY, bk);
     }
+    saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[uid]: Object.assign({ask: "cut", clicks}, D_BY[uid] && D_BY[uid].fr ? {frame: D_BY[uid].fr} : {})}));
     delete S[uid];
     save();
-    saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[uid]: {ask: "cut", clicks}}));
   } catch(e){ saveFailed(e); return; }
   cutOff();
   select(uid, true); paintCell(uid); drawSec(); status();
@@ -2265,8 +2272,8 @@ function undoCut(){
   if(!active) return;
   const uid = active, asks = Object.assign({}, cutAsks()), bk = Object.assign({}, cutBackups());
   delete asks[uid];
-  if(bk[uid] && !(S[uid] && hasRoiWork(S[uid]))){ S[uid] = bk[uid]; }
-  delete bk[uid];
+  // Put back only over nothing; curation done since stays, and so does the backup.
+  if(bk[uid] && !(S[uid] && hasRoiWork(S[uid]))){ S[uid] = bk[uid]; delete bk[uid]; }
   try { saveStudy(CUT_BACKUPS_KEY, bk); saveStudy(CUTS_KEY, asks); save(); }
   catch(e){ saveFailed(e); return; }
   select(uid, true); paintCell(uid); drawSec(); status();
@@ -5259,6 +5266,11 @@ try {
   for(const [u, a] of Object.entries(asks)){
     if(!a || a.ask !== "join" || (u in SPLITS.cuts) || !MY_UIDS.has(u)) continue;
     if(bk[u] && !(S[u] && hasRoiWork(S[u]))){ S[u] = bk[u]; delete bk[u]; }
+    // The halves are gone; their curation is set aside under their own names,
+    // so a later cut of this scene starts blank rather than inheriting it.
+    for(const h of [u + "-1", u + "-2"]) if(S[h]){
+      bk[bk[h] ? h + "@" + Date.now() : h] = S[h]; delete S[h];
+    }
     delete asks[u]; moved = true;
   }
   if(moved){ saveStudy(CUT_BACKUPS_KEY, bk); saveStudy(CUTS_KEY, asks); save(); }

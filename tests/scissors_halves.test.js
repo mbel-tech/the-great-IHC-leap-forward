@@ -32,6 +32,8 @@ fs.writeFileSync(path.join(__dirname, "build", "curator_halves.js"), patched);
 const filedVal = v => JSON.stringify({_studies: {[STUDY]: v}, _tokens: {}});
 store[CUTS] = filedVal({[JOINED]: {ask: "join"}});
 store[BACKUPS] = filedVal({[JOINED]: {plate: 0, pairs: [], fav: true}});
+// ...and its halves were curated while it was cut.
+store["ls_roi_curator_v1"] = filedVal({[JOINED + "-1"]: {plate: 0, pairs: [], fav: true}});
 
 const X = load(`{KEY, S, st, rows, select, save, exportCsv, status, cutJoin,
   toggleCutMode, HAS_SPLITS, get cutMode(){return cutMode},
@@ -43,6 +45,9 @@ chk("its curation is restored", X.S[JOINED] && X.S[JOINED].fav, true);
 chk("...saved", filed(X.KEY)[JOINED].fav, true);
 chk("...and out of the backup", filed(BACKUPS)[JOINED], undefined);
 chk("the join is no longer asked for", filed(CUTS)[JOINED], undefined);
+chk("the halves' curation is set aside, not left for a later cut",
+    [filed(X.KEY)[JOINED + "-1"], filed(BACKUPS)[JOINED + "-1"] && filed(BACKUPS)[JOINED + "-1"].fav].join(),
+    ",true");
 
 note("--- the strip ---");
 const order = X.rows().map(r => r.uid);

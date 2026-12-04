@@ -1155,6 +1155,8 @@ def main():
         CONFIG, MARKERS if (CONFIG.get("acquisition") or {}).get(
             "layout", CH.LAYOUT_MULTIPLEX) == CH.LAYOUT_MULTIPLEX else ())
 
+    import ls_split as SP
+
     def build(marker):
         index_csv, img_dir = marker_paths(marker)
         rgb_dir = rgb_dirs()[marker]["rgb"]
@@ -1215,7 +1217,9 @@ def main():
                         # A badge on the page only: which sections are reagent
                         # controls comes from config (ls_reagent_controls).
                         "reagent_control": (entry.get("kind") or "other") if entry else "",
-                        "img": (rgb_dir if has else img_dir) + "/" + r["id"] + ".png"})
+                        "img": (rgb_dir if has else img_dir) + "/" + r["id"] + ".png",
+                        # which reformat the picture is; Scissors stamps a cut with it
+                        "fr": SP.frame_id(r)})
         return out, subset, before
 
     per_marker, markers = {}, []

@@ -35,6 +35,8 @@ import re
 
 import numpy as np
 
+import ls_curation as CU
+
 #: The record, relative to out_root. Derived: the curator key is the source.
 SPLITS_JSON = os.path.join("manifest", "scene_splits.json")
 #: The ROI curator's key for drawn, applied and refused cuts (filed per study).
@@ -111,6 +113,42 @@ def line_of(rec, uid):
     if not c:
         return None
     return [tuple(p) for p in c["line_overview_px"]], tuple(c["overview_size"])
+
+
+def read_asks(out_root):
+    """What the ROI curator asked for: {parent uid: {"ask": "cut", "clicks"} | {"ask": "join"}}.
+
+    The page files the key per study like every curator key ({"_studies":
+    {study: ...}}), so this study's entry is taken: another study's asks
+    sharing the curation folder are not this one's to carry out.
+    """
+    path = os.path.join(out_root, "curation", CURATOR_KEY + ".json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read().strip()
+    data = json.loads(text) if text else {}
+    if isinstance(data, str):            # a localStorage value saved as a JSON string
+        data = json.loads(data or "{}")
+    if isinstance(data, dict):
+        data = CU.own(data, CU.study_id(out_root), CU.study_token(out_root))
+    return data if isinstance(data, dict) else {}
+
+
+def _clicks(a):
+    return [[float(v) for v in c] for c in ((a or {}).get("clicks") or [])]
+
+
+def pending(out_root):
+    """Whether the curator asked for a cut or a join that 04y has not made yet."""
+    made = cuts(load(out_root))
+    for parent, a in read_asks(out_root).items():
+        ask = (a or {}).get("ask")
+        if ask == "cut" and (parent not in made or made[parent].get("clicks") != _clicks(a)):
+            return True
+        if ask == "join" and parent in made:
+            return True
+    return False
 
 
 # ------------------------------------------------------------------ geometry

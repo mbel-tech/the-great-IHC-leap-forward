@@ -47,7 +47,6 @@ import argparse
 import csv
 import datetime
 import importlib.util
-import json
 import os
 import sys
 
@@ -58,7 +57,6 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 from ls_config import CONFIG  # noqa: E402
-import ls_curation as CU  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_split as SP  # noqa: E402
 
@@ -79,7 +77,6 @@ FOCUS_CSV = os.path.join(OUT_ROOT, "qc", "focus.csv")
 SAT_CSV = os.path.join(OUT_ROOT, "qc", "saturation_raw.csv")
 OVERVIEW_DIR = os.path.join(OUT_ROOT, "overviews")
 CENSOR_RAW_DIR = os.path.join(OUT_ROOT, "qc", "censor_raw")
-ASKS_JSON = os.path.join(OUT_ROOT, "curation", SP.CURATOR_KEY + ".json")
 KINDS = ("DAPI", "MARK", "RGB")
 #: Each half must hold at least this share of the scene's tissue; less means
 #: the line ran along the tissue rather than through the gap between sections.
@@ -112,22 +109,8 @@ def write_table(path, keys, rows):
 
 
 def asks():
-    """What the curator asked for: {parent uid: {"ask": ..., "clicks": ...}}.
-
-    The page files the key per study like every curator key ({"_studies": {study:
-    ...}}), so this study's entry is taken - another study's asks sharing the
-    curation folder are not this one's to carry out.
-    """
-    if not os.path.exists(ASKS_JSON):
-        return {}
-    with open(ASKS_JSON, encoding="utf-8") as fh:
-        text = fh.read().strip()
-    data = json.loads(text) if text else {}
-    if isinstance(data, str):            # a localStorage value saved as a JSON string
-        data = json.loads(data or "{}")
-    if isinstance(data, dict):
-        data = CU.own(data, CU.study_id(OUT_ROOT), CU.study_token(OUT_ROOT))
-    return data if isinstance(data, dict) else {}
+    """What the curator asked for, this study's entry (ls_split.read_asks)."""
+    return SP.read_asks(OUT_ROOT)
 
 
 # ------------------------------------------------------------------ geometry
@@ -350,7 +333,7 @@ def main(argv=None):
         cut = SP.cuts(rec).get(parent)
         try:
             if ask == "cut":
-                clicks = [list(map(float, c)) for c in (a.get("clicks") or [])]
+                clicks = SP._clicks(a)
                 if cut and cut.get("clicks") == clicks:
                     continue                       # already made
                 if cut:

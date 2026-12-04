@@ -26,6 +26,8 @@ import stages as S
 
 #: The optional steps and whether a study has each on (scripts/ls_steps.py).
 ST = S._sibling("ls_steps.py", "_app_ls_steps")
+#: Scenes cut in two (scripts/ls_split.py): whether Apply cuts has work to do.
+SPLIT = S._sibling("ls_split.py", "_app_ls_split")
 
 
 # ---------------------------------------------------------------------------
@@ -1714,6 +1716,38 @@ def state(stage, study, running=None):
     if outdated(stage, study):
         return "outdated"
     return "todo" if incomplete(stage, study) else "done"
+
+
+#: Prepare's parts Apply cuts runs again after 04y: everything that works one
+#: section at a time from the slide pictures on. Reading the slides (and
+#: measuring saturation) is not among them - 04y writes the halves' rows and
+#: pictures from the parent's, with no CZI read - nor is building the atlas.
+SPLIT_PARTS = ("Make the section images", "Final images", "Get ready for the ROI curator")
+
+
+def split_chain(study):
+    """The stages Apply cuts runs, in order: 04y, then pairing (a paired study)
+    and the Prepare parts in SPLIT_PARTS that this study uses, then the ROI
+    curator page and the tissue outlines, so the halves are sections of their own."""
+    ids = ["pair"] + [sid for heading, _t, part in PREPARE.visible_parts()
+                      if heading in SPLIT_PARTS for sid in part]
+    ids += ["roi_curator", "tissue_outlines"]
+    out = ["split_scenes"]
+    for sid in ids:
+        st = S.BY_ID.get(sid)
+        if st is None or sid in out or st.cli_reason():
+            continue
+        if applies(st, study)[0]:
+            out.append(sid)
+    return out
+
+
+def cuts_pending(out_root):
+    """Whether the ROI curator holds a cut or a join 04y has not made yet."""
+    try:
+        return SPLIT.pending(out_root)
+    except Exception:                                  # noqa: BLE001
+        return False
 
 
 def screen_stages(screen_sid, include_curator_pages=True):

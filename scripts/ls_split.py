@@ -356,6 +356,19 @@ def czi_band_mask(rec, uid, rect, x0, y0, w, h):
 
 # ------------------------------------------------------------------ rows
 
+def orphan_halves(uids, rec):
+    """The halves among `uids` whose cut this record no longer holds (joined back).
+
+    An export or a stored record written while a scene was cut names its
+    halves; after a join they are sections no stage knows. Importers refuse
+    them by name rather than bringing back curation for a section that is gone.
+    """
+    made = cuts(rec)
+    return sorted(u for u in uids
+                  if parent_of(u) is not None
+                  and u not in ((made.get(parent_of(u)) or {}).get("halves") or ()))
+
+
 def expand_scene_rows(rows, rec):
     """Each cut parent's row replaced by its two halves, in place of it.
 

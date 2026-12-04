@@ -6189,7 +6189,7 @@ function revList(){
     .filter(p => want === "both" || !want || p.animal === want)
     .filter(p => f === "all" ? true
                : f === "excluded" ? p.status === "excluded"
-               : f === "analysis" ? p.status !== "excluded"
+               : f === "analysis" ? p.status !== "excluded" && p.status !== "cut"
                : f === "measured" ? p.status === "measured"
                : f === "masked"   ? !!p.has_mask : true)
     .sort((a, b) => (a.animal + a.slide + a.marker).localeCompare(

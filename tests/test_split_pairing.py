@@ -142,6 +142,21 @@ chk("partner kept its scene", by["LS1_sec002"]["af488_scene_uid"], pb)
 chk("others unchanged", [by[u] for u in ("LS1_sec001", "LS1_sec003", "LS1_sec004")],
     [r for r in plain if r["section_uid"] in ("LS1_sec001", "LS1_sec003", "LS1_sec004")])
 
+print("--- one pass cut: the uncut partner keeps what 04i derived for it ---")
+PI = load_stage("04i_propagate_to_perk.py")
+held_rows = [{"section_uid": "LS1_sec002-1", PI.SOURCE_UID_COL: pa + "-1", PI.TARGET_UID_COL: ""},
+             {"section_uid": "LS1_sec002", PI.SOURCE_UID_COL: "", PI.TARGET_UID_COL: pb},
+             {"section_uid": "LS1_sec003", PI.SOURCE_UID_COL: "x", PI.TARGET_UID_COL: "y"}]
+chk("the partner waiting for its cut is found", PI.partner_cut_targets(held_rows), {pb})
+old_row = {k: "" for k in PI.OVERRIDE_KEYS}
+old_row.update(perk_scene_uid=pb, pcna_scene_uid=pa, extra_rotation="12.5",
+               source="derived")
+old_row["derived_as"] = PI.decision_of(old_row)
+m = PI.merge_hand_rows([], [dict(old_row)], held={pb})
+chk("its derived row is kept while it waits", [r["extra_rotation"] for r in m["rows"]], ["12.5"])
+m = PI.merge_hand_rows([], [dict(old_row)])
+chk("...where without a cut it would be dropped", m["rows"], [])
+
 print("--- reagent controls ---")
 lookup = RC.expand(STUDY.config, SP.expand_scene_rows(
     [dict(r) for r in BASE], {"version": 1, "cuts": {"LS1_s01a_sc02": {

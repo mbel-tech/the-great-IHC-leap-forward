@@ -150,5 +150,19 @@ def test_record_roundtrip(tmp_path):
     assert os.path.exists(os.path.join(out_root, "manifest", "scene_splits.json"))
 
 
+
+def test_points_outside_are_clipped_along_their_segment():
+    # The curator's square frame is a rotated, padded crop, so a click on the
+    # picture's edge can land outside the overview. The line must cross the
+    # border where the drawn segment does, not where the point is clamped to.
+    line = SP.extend_to_edges([(-40, 0), (60, 100)], 100, 100)
+    assert line[0] == (0.0, 40.0), line
+    line = SP.extend_to_edges([(10, 20), (50, 50), (150, 50 + 100 * 0.3)], 100, 100)
+    assert abs(line[-1][0] - 100) < 1e-9 and abs(line[-1][1] - 65) < 1e-9, line
+    # wholly outside apart from one crossing segment
+    line = SP.extend_to_edges([(-50, 50), (150, 50)], 100, 100)
+    assert line == [(0.0, 50.0), (100.0, 50.0)], line
+
+
 if __name__ == "__main__":
     _plainrun.main(globals())

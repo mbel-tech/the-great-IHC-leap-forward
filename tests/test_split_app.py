@@ -94,6 +94,15 @@ with tempfile.TemporaryDirectory() as root:
         "clicks": [[0.0, 1.0], [256.0, 1.0]], "halves": ["LS1_s01a_sc01-1", "LS1_s01a_sc01-2"],
         "line_overview_px": [[0, 1], [9, 1]], "overview_size": [9, 9]}}})
     check("the same cut made: nothing to apply", W.cuts_pending(root), False)
+    def page_has(uids):
+        with open(os.path.join(root, "curation", "curator_sections.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"version": 1, "sections": [{"uid": u, "marker": "AF568"}
+                                                  for u in uids]}, fh)
+    page_has(["LS1_s01a_sc01"])
+    check("made, but the page was never rebuilt with the halves", W.cuts_pending(root), True)
+    page_has(["LS1_s01a_sc01-1", "LS1_s01a_sc01-2"])
+    check("made and on the page: nothing", W.cuts_pending(root), False)
     asks({"LS1_s01a_sc01": {"ask": "join"}})
     check("a join of a cut scene", W.cuts_pending(root), True)
     SP.save(root, {"version": 1, "cuts": {}})

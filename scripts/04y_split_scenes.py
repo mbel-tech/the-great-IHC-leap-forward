@@ -227,7 +227,9 @@ def apply_cut(parent, clicks):
            "parent_rows": {"manifest": mrow, "focus": frow, "sat": srow}}
     one = {"version": 1, "cuts": {parent: cut}}
 
-    # Pictures first: they are new files under new names and harm nothing.
+    # Anything left under these names by an earlier cut of the same scene goes
+    # first (purge_derived), then the pictures: new files that harm nothing.
+    purge_derived(halves)
     m8 = (np.asarray(Image.open(pics["MARK"]).convert("L"))
           if os.path.exists(pics["MARK"]) else np.zeros_like(d8))
     rgb = (np.asarray(Image.open(pics["RGB"]).convert("RGB"))
@@ -259,6 +261,37 @@ def apply_cut(parent, clicks):
     rec.setdefault("refused", {}).pop(parent, None)
     SP.save(OUT_ROOT, rec)
     return halves
+
+
+#: Folders under out_root a purge never touches: the operator's curation and
+#: exports, and the record of the cuts itself.
+KEEP_DIRS = ("curation", "exports", "manifest")
+
+
+def purge_derived(halves):
+    """Delete every file a stage made for `halves`, by name, under out_root.
+
+    A half's name is reused when the same scene is cut again, and the stages
+    after 04a keep a file that is already there (04o's composites, 04r's
+    outlines, the scene and ROI pictures...). Pictures from an earlier cut
+    would then show under the new halves while 04a maps their ROIs with the
+    new frame - ROIs placed on the wrong tissue. So a join, and a cut, clear
+    them. Matched as `<half>.` or `<half>_` so `-1` never takes `-10`.
+    The curation, the exports and the manifest folder are never touched.
+    """
+    heads = tuple(h + "." for h in halves) + tuple(h + "_" for h in halves)
+    gone = 0
+    for root, dirs, files in os.walk(OUT_ROOT):
+        if os.path.normpath(root) == os.path.normpath(OUT_ROOT):
+            dirs[:] = [d for d in dirs if d not in KEEP_DIRS]
+        for f in files:
+            if f.startswith(heads):
+                try:
+                    os.remove(os.path.join(root, f))
+                    gone += 1
+                except OSError as exc:
+                    print(f"  !! could not remove {os.path.join(root, f)}: {exc}")
+    return gone
 
 
 def join_back(uid):
@@ -296,6 +329,7 @@ def join_back(uid):
             c = os.path.join(CENSOR_RAW_DIR, h + "_clipped.png")
             if os.path.exists(c):
                 os.remove(c)
+    purge_derived(halves)
     del rec["cuts"][parent]
     rec.setdefault("refused", {}).pop(parent, None)
     SP.save(OUT_ROOT, rec)
@@ -336,6 +370,11 @@ def main(argv=None):
                 clicks = SP._clicks(a)
                 if cut and cut.get("clicks") == clicks:
                     continue                       # already made
+                drawn_on = a.get("frame")
+                if drawn_on and drawn_on != SP.frame_id(GEO.frame_tables()[2].get(parent)):
+                    raise SP.SplitError(
+                        f"{parent}: its picture changed since the cut was drawn - "
+                        f"Undo cut and draw it again")
                 if cut:
                     join_back(parent)
                 halves = apply_cut(parent, clicks)
@@ -357,7 +396,10 @@ def main(argv=None):
     if done:
         print("Now run the preparation stages again (the app's Apply cuts does this), "
               "so the halves get their own pictures in the ROI curator.")
-    return 1 if refused else 0
+    # A refusal does not fail the run: the cuts that were made still need the
+    # preparation stages after this one, and the page they rebuild is where the
+    # operator reads why the other was refused (04l passes it on).
+    return 0
 
 
 if __name__ == "__main__":

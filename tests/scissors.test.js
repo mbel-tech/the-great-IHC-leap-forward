@@ -70,7 +70,8 @@ X.save();
 chk("the section had curation", filed(X.KEY)[uid].fav, true);
 X.cutApply();
 chk("the clicks are saved, in the canonical frame",
-    JSON.stringify(filed(CUTS)[uid]), JSON.stringify({ask: "cut", clicks: [[0, 100], [256, 110]]}));
+    JSON.stringify(filed(CUTS)[uid]), JSON.stringify({ask: "cut", clicks: [[0, 100], [256, 110]], frame: "0|0|0"}));
+// 04l's "fr" for the section: 04y refuses the cut if the picture's reformat changes.
 chk("the curation went to the backup", filed(BACKUPS)[uid].fav, true);
 chk("...and out of the curation", filed(X.KEY)[uid], undefined);
 chk("the mode ends", X.cutMode, false);
@@ -85,6 +86,21 @@ X.undoCut();
 chk("the ask is gone", filed(CUTS)[uid], undefined);
 chk("the curation is back", filed(X.KEY)[uid].fav, true);
 chk("...and out of the backup", filed(BACKUPS)[uid], undefined);
+
+note("--- no order of actions loses curation ---");
+const u2 = uids[1];
+X.select(u2, true);
+Object.assign(X.st(u2), {rot: 12});          // a tilt only: not "ROI work", still curation
+X.save();
+X.toggleCutMode(); X.cutAdd(0, 300); X.cutAdd(W, 330); X.cutApply();
+chk("a record with only a tilt is backed up too", filed(BACKUPS)[u2] && filed(BACKUPS)[u2].rot, 12);
+X.toggleCutMode();
+chk("no second cut while one is pending", X.cutMode, false);
+Object.assign(X.st(u2), {fav: true}); X.save();   // curated again while pending
+X.undoCut();
+chk("Undo cut keeps the backup it could not put back",
+    filed(BACKUPS)[u2] && filed(BACKUPS)[u2].rot, 12);
+chk("...and the new curation", filed(X.KEY)[u2].fav, true);
 
 note("--- exports of a study with no cut ---");
 chk("this study has no cut", X.HAS_SPLITS, false);

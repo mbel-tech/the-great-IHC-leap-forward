@@ -173,8 +173,25 @@ chk("...still two halves", [r["scene_uid"] for r in rows("manifest", "manifest_s
     [PARENT + "-1", PARENT + "-2", OTHER])
 
 print("--- join back ---")
+# What later stages made for the halves, keyed by their names: a later cut of
+# the same scene must not find any of it (04o, 04r and friends skip a file that
+# is there). Curation and exports are the operator's, and are kept.
+derived = [os.path.join(OUT, "reformatted", "sections_X_rgb", PARENT + "-1.png"),
+           os.path.join(OUT, "outlines", "auto", PARENT + "-2.json"),
+           os.path.join(OUT, "artifacts", PARENT + "-1_artifact.png")]
+kept = [os.path.join(OUT, "exports", "x", PARENT + "-1.csv"),
+        os.path.join(OUT, "curation", PARENT + "-1.json"),
+        os.path.join(OUT, "reformatted", "sections_X_rgb", OTHER + ".png"),
+        os.path.join(OUT, "reformatted", "sections_X_rgb", PARENT + "-10.png")]
+for f in derived + kept:
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    open(f, "w").close()
 ask({PARENT: {"ask": "join"}})
 chk("04y --apply exits 0", SY.main(["--apply"]), 0)
+chk("what stages made for the halves is gone", [os.path.exists(f) for f in derived],
+    [False] * len(derived))
+chk("curation, exports and other sections' files are kept",
+    [os.path.exists(f) for f in kept], [True] * len(kept))
 after = tables()
 for n in before:
     chk(f"{n} table byte-identical to before the cut", after[n], before[n])
@@ -190,7 +207,7 @@ idx = rows(os.path.relpath(idx_path, OUT))
 idx[0]["angle"] = str(float(idx[0]["angle"]) + 2.0)
 write_csv(idx_path, idx)
 ask({PARENT: {"ask": "cut", "clicks": HALF_LINE}})
-chk("04y --apply exits 1 on a refused cut", SY.main(["--apply"]), 1)
+chk("a refused cut does not stop the run (the page says why)", SY.main(["--apply"]), 0)
 chk("nothing written", tables(), before)
 rec = SP.load(OUT)
 chk("refusal recorded for the page", PARENT in rec.get("refused", {}))
@@ -199,10 +216,20 @@ idx[0]["angle"] = str(float(idx[0]["angle"]) - 2.0)
 write_csv(idx_path, idx)
 
 ask({PARENT: {"ask": "cut", "clicks": [[0, 2], [256, 2]]}})
-chk("a cut along the edge is refused", SY.main(["--apply"]), 1)
+chk("a cut along the edge is refused", SY.main(["--apply"]), 0)
 chk("...nothing written", tables(), before)
 chk("...the reason says a half is empty",
     "no tissue" in SP.load(OUT).get("refused", {}).get(PARENT, {}).get("why", ""))
+
+print("--- a cut drawn on a picture that has changed since ---")
+ix_row = {r["id"]: r for r in rows(os.path.relpath(idx_path, OUT))}[PARENT]
+ask({PARENT: {"ask": "cut", "clicks": HALF_LINE, "frame": "999.0|0|0"}})
+SY.main(["--apply"])
+chk("is refused", PARENT in SP.cuts(SP.load(OUT)), False)
+chk("...saying the picture changed",
+    "changed" in SP.load(OUT).get("refused", {}).get(PARENT, {}).get("why", ""))
+chk("the page's frame stamp is the index's", SP.frame_id(ix_row).split("|")[0],
+    str(ix_row["angle"]))
 
 print("--- asks filed per study, as the app stores the key ---")
 import ls_curation as CU  # noqa: E402

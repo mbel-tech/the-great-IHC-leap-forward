@@ -1,4 +1,4 @@
-# ROI pictures for figures (stage 04u) - design
+# ROI pictures for articles (stage 04u) - design
 
 Date: 2026-12-04. Asked for by the study owner in the project thread
 "Export ROI outline pictures for articles".
@@ -139,10 +139,10 @@ a changed colour is stored as `roi_pictures.region_colours.<region>`.
 
 ### Running it
 
-- Stage `04u  ROI pictures for figures (favourites only)`, reader pylibCZIrw,
+- Stage `04u  ROI pictures for articles (favourites only)`, reader pylibCZIrw,
   view-only, not in run order.
 - Placed in Results as its own part, **before** "Check detection" (the
-  renderings of cell detection), titled "ROI pictures for figures -
+  renderings of cell detection), titled "ROI pictures for articles -
   favourites only". Owner's words (2026-12-04): "runs for favourites only
   has to be clearly stated; this whole thing will be in export before the
   detection outlines".

@@ -1,4 +1,4 @@
-"""ROI pictures for figures (stage 04u): settings, colours and drawing.
+"""ROI pictures for articles (stage 04u): settings, colours and drawing.
 
 The pieces of 04u that need no CZI and no study, so they can be tested on
 their own: what the study's `roi_pictures.*` settings say, which colour each

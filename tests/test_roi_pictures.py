@@ -1,4 +1,4 @@
-"""ls_roi_pictures: the settings, colours and drawing 04u (ROI pictures for figures) uses."""
+"""ls_roi_pictures: the settings, colours and drawing 04u (ROI pictures for articles) uses."""
 
 import os
 import sys

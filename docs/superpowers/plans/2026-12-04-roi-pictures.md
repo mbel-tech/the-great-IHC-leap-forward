@@ -1,4 +1,4 @@
-# ROI pictures for figures (04u) Implementation Plan
+# ROI pictures for articles (04u) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -47,7 +47,7 @@
 - [ ] implement; pass; commit.
 
 ### Task 4: app wiring
-**Files:** `app/stages.py` (Stage roi_pictures), `app/workflow.py` (RESULTS part before Check detection, VIEW_ONLY, Set up card "ROI pictures for figures", Open pictures), `app/config_dialog.py` (group_column choices from cfg sampling.group_columns; region colour rows from the newest export).
+**Files:** `app/stages.py` (Stage roi_pictures), `app/workflow.py` (RESULTS part before Check detection, VIEW_ONLY, Set up card "ROI pictures for articles", Open pictures), `app/config_dialog.py` (group_column choices from cfg sampling.group_columns; region colour rows from the newest export).
 - [ ] existing app tests (stages/workflow consistency, technical-guide drift) pass; commit.
 
 ### Task 5: docs + review

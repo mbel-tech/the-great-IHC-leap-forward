@@ -58,6 +58,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 from ls_config import CONFIG  # noqa: E402
+import ls_curation as CU  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_split as SP  # noqa: E402
 
@@ -111,7 +112,12 @@ def write_table(path, keys, rows):
 
 
 def asks():
-    """What the curator asked for: {parent uid: {"ask": ..., "clicks": ...}}."""
+    """What the curator asked for: {parent uid: {"ask": ..., "clicks": ...}}.
+
+    The page files the key per study like every curator key ({"_studies": {study:
+    ...}}), so this study's entry is taken - another study's asks sharing the
+    curation folder are not this one's to carry out.
+    """
     if not os.path.exists(ASKS_JSON):
         return {}
     with open(ASKS_JSON, encoding="utf-8") as fh:
@@ -119,6 +125,8 @@ def asks():
     data = json.loads(text) if text else {}
     if isinstance(data, str):            # a localStorage value saved as a JSON string
         data = json.loads(data or "{}")
+    if isinstance(data, dict):
+        data = CU.own(data, CU.study_id(OUT_ROOT), CU.study_token(OUT_ROOT))
     return data if isinstance(data, dict) else {}
 
 
@@ -159,6 +167,28 @@ def clicks_to_overview(uid, clicks):
     u, v = GEO.curator_to_grid([c[0] for c in clicks], [c[1] for c in clicks])
     x, y = g2o(np.asarray(u, float), np.asarray(v, float))
     return [(float(a), float(b)) for a, b in zip(np.ravel(x), np.ravel(y))]
+
+
+def line_in_frame(uid):
+    """The cut line through half `uid`, in that half's own curator frame.
+
+    [[u, v], ...] in curator pixels (the frame its ROIs are drawn and exported
+    in), the line carried to the overview's edges first; None for a section
+    that is not a half. 04l hands it to the page, which warns about a region
+    drawn across it. The points may lie outside 0..256: the half's frame is
+    cropped to its own tissue, and the line runs beside it.
+    """
+    lo = SP.line_of(SP.load(OUT_ROOT), uid)
+    if SP.parent_of(uid) is None or lo is None:
+        return None
+    pts, (w, h) = lo
+    ext = SP.extend_to_edges(pts, w, h)
+    rep, _src = parent_frame(uid)
+    inv = GEO.invert_affine(GEO.affine_from(GEO.grid_to_overview(rep)))
+    u, v = GEO.apply_affine(inv, [p[0] for p in ext], [p[1] for p in ext])
+    off = GEO.CURATOR_PX_OFFSET
+    return [[round(float(a) + off, 3), round(float(b) + off, 3)]
+            for a, b in zip(np.ravel(u), np.ravel(v))]
 
 
 def tissue_shares(dapi, line, size):

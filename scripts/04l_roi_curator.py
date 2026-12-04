@@ -1045,6 +1045,84 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
 CURATOR_SECTIONS_JSON = os.path.join(OUT_ROOT, "curation", "curator_sections.json")
 
 
+def half_line(uid):
+    """The cut line through half `uid` in its own curator frame, or None.
+
+    04y does the mapping (the same reformat it refuses a cut over), loaded only
+    when the page carries a half. A line it cannot rebuild is left out rather
+    than guessed: the page then gives no crossing warning, and 05a still
+    refuses an ROI that reaches over the cut.
+    """
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "_split4l", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                     "04y_split_scenes.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.line_in_frame(uid)
+    except Exception as exc:                          # noqa: BLE001
+        print(f"  !! {uid}: no cut line for the page ({exc})")
+        return None
+
+
+def _partner_uncut():
+    """(halves, whole scans) 02 left unpaired because only one scan of a section is cut.
+
+    02 then lists the halves as <section>-1/-2 and the uncut partner under the
+    bare <section> (paired studies only; anything else has no partner scan).
+    """
+    path = os.path.join(OUT_ROOT, "pairs.csv")
+    if LAYOUT != "paired" or not os.path.exists(path):
+        return set(), set()
+    with open(path, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    scans = lambda r: {v for k, v in r.items() if k.endswith("_scene_uid") and v}  # noqa: E731
+    by_sec = {r.get("section_uid", ""): r for r in rows}
+    halves, whole = set(), set()
+    for r in rows:
+        base, dash, part = r.get("section_uid", "").rpartition("-")
+        if dash and part.isdigit() and base in by_sec:
+            halves |= scans(r)
+            whole |= scans(by_sec[base])
+    return halves, whole
+
+
+def split_info(data):
+    """What the page needs about scenes cut in two (ls_split); `sp` on each half.
+
+    Returns {"has", "cuts": {parent: [halves]}, "refused": {parent: why}}. A
+    study that never cut a scene gets has=False and no row changes, so its page
+    exports exactly what it did before. A half's row gets
+    sp = {"of": parent, "part": n, "partner_uncut": bool[, "line": [[u, v]...]]};
+    the uncut scan of a section whose other scan was cut gets partner_cut=True.
+    """
+    import ls_split as SP
+    rec = SP.load(OUT_ROOT)
+    cuts = SP.cuts(rec)
+    info = {"has": bool(cuts),
+            "cuts": {p: list(c.get("halves") or []) for p, c in sorted(cuts.items())},
+            "refused": {p: (r or {}).get("why", "")
+                        for p, r in sorted((rec.get("refused") or {}).items())}}
+    halves = [d for d in data if SP.parent_of(d["uid"]) in cuts]
+    if not halves:
+        return info
+    uncut, whole = _partner_uncut()
+    for d in data:
+        if d["uid"] in whole:
+            d["partner_cut"] = True
+    lines = {}
+    for d in halves:
+        uid = d["uid"]
+        if uid not in lines:
+            lines[uid] = half_line(uid)
+        sp = {"of": SP.parent_of(uid), "part": SP.part_of(uid),
+              "partner_uncut": uid in uncut}
+        if lines[uid]:
+            sp["line"] = lines[uid]
+        d["sp"] = sp
+    return info
+
+
 def write_curator_sections(data, page_path):
     """Record which sections this page carries (uid, marker, picture). Only for
     the study's own page: a page built elsewhere with --out (a test, a copy to
@@ -1154,6 +1232,7 @@ def main():
                         "colour": MARKER_COLOUR_NAMES.get(mk)})
     data = [row for mk in MARKERS for row in per_marker[mk][0]]
     write_curator_sections(data, args.out)
+    splits = split_info(data)
 
     pl = plate_rows(polygon_statuses=("reviewed", "auto") if args.use_auto_polygons else ("reviewed",))
     gaps = [p for p in pl if p["missing"]]
@@ -1242,6 +1321,7 @@ def main():
     page = IO.fill(PAGE, {
         "__ATLASSCOPE__": scope,
         "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__PROV__": load_provenance(), "__DATA__": data,
+        "__SPLITS__": splits,
         "__PLATES__": pl, "__PLATESET__": PLATE_SET, "__MARKERS__": markers, "__ACQLAYOUT__": LAYOUT, "__CARRIED__": sorted(carried),
         "__STUDY__": STUDY_ID, "__TOKEN__": token,
         # The page compares aspect ratios exactly as `ls_atlas.plate_status`

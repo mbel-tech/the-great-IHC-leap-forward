@@ -1245,6 +1245,20 @@ def main():
         except (OSError, ValueError):
             custom = None
 
+    # The section order set by hand in the strip ({scene_uid: section number}),
+    # the same way again: only fills a browser that holds none.
+    order = None
+    if not args.no_seed:
+        try:
+            with open(os.path.join(OUT_ROOT, "curation", "ls_roi_curator_v1_order.json"),
+                      encoding="utf-8") as fh:
+                stored = json.load(fh)
+            order = CU.own(stored, STUDY_ID, token)
+            if order is None:
+                order = CU.legacy(stored)
+        except (OSError, ValueError):
+            order = None
+
     # The study's atlas_scope, as the page wants it. Reported against what this
     # atlas really carries, so a typo or the wrong atlas shows at build time.
     scope_cfg = CONFIG.get("atlas_scope") or {}
@@ -1265,7 +1279,7 @@ def main():
 
     page = IO.fill(PAGE, {
         "__ATLASSCOPE__": scope,
-        "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__PROV__": load_provenance(), "__DATA__": data,
+        "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__ORDER__": order, "__PROV__": load_provenance(), "__DATA__": data,
         "__PLATES__": pl, "__PLATESET__": PLATE_SET, "__MARKERS__": markers, "__ACQLAYOUT__": LAYOUT, "__CARRIED__": sorted(carried),
         "__STUDY__": STUDY_ID, "__TOKEN__": token,
         # The page compares aspect ratios exactly as `ls_atlas.plate_status`

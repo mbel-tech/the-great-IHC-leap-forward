@@ -301,7 +301,8 @@ chk("no label is left as a bare leaf name",
     [k.path for k in fields if k.label.lower() in ("dir", "enabled", "name")], [])
 chk("every widget kind is one the dialog can build",
     sorted({k.ui for k in fields}) ,
-    ["bool", "choice", "colour_toggle", "dir", "file", "int", "number", "outdir", "text"])
+    ["bool", "choice", "colour_toggle", "dir", "file", "int", "number", "outdir",
+     "region_colours", "sampling_column", "text"])
 chk("a choice field actually has choices",
     [k.path for k in fields if k.ui == "choice" and not k.choices], [])
 chk("nothing the pipeline does not read is offered",

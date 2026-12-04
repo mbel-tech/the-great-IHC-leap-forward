@@ -754,6 +754,31 @@ STAGES = [
                 "reviews; it cannot change or delete anything. Never part of Run "
                 "all remaining."),
 
+    Stage("roi_pictures", "04u  ROI pictures for articles (favourites only)",
+          "Normalisation and curation",
+          script="04u_roi_pictures.py", reader="pylibCZIrw",
+          outputs=["roi_pictures/index.csv"],
+          needs=["roi_curator"],
+          made_from=["roi_curator"],
+          settings=["roi_pictures.channels.counterstain", "roi_pictures.channels.marker",
+                    "roi_pictures.mode", "roi_pictures.whole_section",
+                    "roi_pictures.roi_closeups", "roi_pictures.strip",
+                    "roi_pictures.scale_bar", "roi_pictures.labels", "roi_pictures.tissue",
+                    "roi_pictures.line_um", "roi_pictures.closeup_margin_um",
+                    "roi_pictures.range.counterstain", "roi_pictures.range.marker",
+                    "roi_pictures.region_colours", "roi_pictures.by_group",
+                    "roi_pictures.group_column", "roi_pictures.real_group_names"],
+          blurb="FAVOURITE SECTIONS ONLY (marked f in the ROI curator). Pictures of "
+                "each favourite with its ROIs drawn as outlines, before any cell "
+                "detection, for articles and posters: the scan's own pixels, "
+                "lossless PNG with the pixel size in the file. What is drawn is Set "
+                "up > ROI pictures for articles: channels, colour or grey, whole "
+                "section and/or ROI close-ups, a strip above the picture with name, "
+                "colour key and scale bar, region labels, the tissue outline, and "
+                "folders by treatment. One brightness range per channel for every "
+                "favourite, written in roi_pictures/index.csv. Measures nothing; "
+                "run on request only."),
+
     Stage("level_curator", "04k  Level curator (superseded)", "Normalisation and curation",
           script="04k_level_curator.py",
           outputs=[REF + "level_curator.html"],

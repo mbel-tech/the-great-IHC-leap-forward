@@ -134,6 +134,8 @@ class CuratorView(QWidget):
     done_requested = Signal()
     #: "Share with the dataset" was pressed (the window asks before sending).
     share_requested = Signal()
+    #: "ROI pictures (favourites)" was pressed.
+    pictures_requested = Signal()
     #: A folder on this computer the exports were saved to, because the output
     #: folder could not be written. The window records it in the study.
     backup_chosen = Signal(str)
@@ -184,6 +186,17 @@ class CuratorView(QWidget):
         self.share_btn.setObjectName("curatorShare")
         self.share_btn.setVisible(False)
         self.share_btn.clicked.connect(self.share_requested.emit)
+        # The ROI curator only (set_pictures). Draws the favourites of the
+        # newest export with their ROIs outlined, for articles (stage 04u).
+        self.pictures_btn = QPushButton("ROI pictures (favourites)", self)
+        self.pictures_btn.setObjectName("curatorPictures")
+        self.pictures_btn.setVisible(False)
+        self.pictures_btn.setToolTip(
+            "Draw the FAVOURITE sections only (marked f) with their ROIs outlined, at "
+            "full scan resolution, for an article or poster. Uses your newest export: "
+            "press Done: export first to include changes made since. What is drawn: "
+            "Set up > ROI pictures for articles.")
+        self.pictures_btn.clicked.connect(self.pictures_requested.emit)
 
         # A curation save that failed. It stays up until a save succeeds, in this widget so it
         # goes with the page into its own window: the operator is looking at the page, not at
@@ -220,6 +233,7 @@ class CuratorView(QWidget):
 
         bar = QHBoxLayout()
         bar.addWidget(self.title, 1)
+        bar.addWidget(self.pictures_btn)
         bar.addWidget(self.share_btn)
         bar.addWidget(self.done_btn)
         bar.addWidget(self.window_btn)
@@ -312,6 +326,10 @@ class CuratorView(QWidget):
         self.share_btn.setToolTip(reason or (
             "Send the training examples saved since the last share to the shared "
             "dataset. You are asked first; its owner reviews them before they are added."))
+
+    def set_pictures(self, visible):
+        """Show "ROI pictures (favourites)" (the ROI curator only)."""
+        self.pictures_btn.setVisible(bool(visible))
 
     def set_done(self, label, tip=""):
         """Offer the Done button with this label, or hide it for an empty one."""

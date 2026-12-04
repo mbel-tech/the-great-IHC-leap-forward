@@ -200,6 +200,12 @@ _RC_CONSUMERS = ["00", "01", "01b", "01d", "01m", "02", "04b", "04c", "04k", "04
 #: hours of detection from going out of date when one changes.
 _RC_WARNS = (" 05b and 05c read it only to print a warning, which changes no output.")
 
+#: The note every roi_pictures key carries: what the step is, and that it is
+#: for favourites only (the owner asked for that to be clearly stated).
+_RP_NOTE = ("ROI pictures for articles (04u) only, which draws FAVOURITE sections "
+            "only (marked f in the ROI curator), from the newest curator export. "
+            "Pictures only: nothing counted changes.")
+
 SPEC = [
     Key("schema_version", "int",
         "Config format version. Written by the app; do not edit by hand.",
@@ -493,6 +499,120 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "changes. 05c draws its ROI pictures with it as it measures; 06i "
              "redraws every picture drawn in other colours.",
         consumers=["05c", "06i"]),
+
+    # ---- ROI pictures for articles (04u, ls_roi_pictures) --------------------
+    # FAVOURITES ONLY: 04u draws the sections marked f in the ROI curator, at the
+    # scan's own resolution, with outline-only ROIs. Pictures only: nothing here
+    # reaches a count. Not in the run order (Results > ROI pictures for articles).
+    Key("roi_pictures.channels.counterstain", "bool",
+        "Put the nuclear counterstain (DAPI) in the ROI pictures.",
+        default=True, label="Counterstain in the picture",
+        note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.channels.marker", "bool",
+        "Put the section's marker channel in the ROI pictures.",
+        default=True, label="Marker in the picture",
+        note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.mode", "str",
+        "colour: each ticked channel in its display colour, in one picture. grey: "
+        "one grey picture per ticked channel.",
+        default="colour", label="Colour or grey", choices=["colour", "grey"],
+        note=_RP_NOTE + " Colour uses display.nuclear_colour and display.colours, "
+             "combined as the curator's pictures are (brightest wins).",
+        consumers=["04u"]),
+
+    Key("roi_pictures.whole_section", "bool",
+        "Write one picture of each whole favourite section.",
+        default=True, label="Whole section", note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.roi_closeups", "bool",
+        "Also write one close-up per ROI: its outline plus a margin, at scan pixels.",
+        default=False, label="ROI close-ups", note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.strip", "bool",
+        "Put a black strip ABOVE each picture with the section's name, its plate, "
+        "the colour key and the scale bar. The picture itself is not covered.",
+        default=True, label="Name and colour key strip", note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.scale_bar", "bool",
+        "Draw a white scale bar: in the strip when the strip is on, else in the "
+        "picture's bottom-right corner.",
+        default=True, label="Scale bar",
+        note=_RP_NOTE + " Its length comes from the study's scan pixel size "
+             "(pixel_size_um). The pixel size is also written into every PNG.",
+        consumers=["04u"]),
+
+    Key("roi_pictures.labels", "bool",
+        "Write each region's name beside its outline, in its colour.",
+        default=True, label="Region labels on the picture", note=_RP_NOTE,
+        consumers=["04u"]),
+
+    Key("roi_pictures.tissue", "overlay_colour",
+        "The tissue outline (checked in the ROI curator, else the automatic one).",
+        default="#00ff00", label="Tissue outline",
+        note=_RP_NOTE + " A colour as #rrggbb, or off to leave it out.",
+        consumers=["04u"]),
+
+    Key("roi_pictures.line_um", "float",
+        "Width of the ROI and tissue outlines, in micrometres.",
+        default=3.0, label="Outline width µm", minimum=0.1,
+        note=_RP_NOTE + " Set in micrometres, not pixels, so the line stays "
+             "visible when a full-resolution picture is shrunk for a figure.",
+        consumers=["04u"]),
+
+    Key("roi_pictures.closeup_margin_um", "float",
+        "How much tissue around an ROI its close-up shows, in micrometres.",
+        default=50.0, label="Close-up margin µm", minimum=0.0,
+        note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.range.counterstain", "str_opt",
+        "Display range of the counterstain: empty or auto for the same range "
+        "across all favourites (1st to 99.8th percentile of their tissue), or "
+        "two numbers 'low,high'.",
+        default="", label="Counterstain brightness",
+        note=_RP_NOTE + " One range for every favourite, so panels compare "
+             "directly. The range used is written in roi_pictures/index.csv for "
+             "the methods.",
+        consumers=["04u"]),
+
+    Key("roi_pictures.range.marker", "str_opt",
+        "Display range of the marker, per marker: empty or auto for the same "
+        "range across all favourites of that marker, or 'low,high'.",
+        default="", label="Marker brightness",
+        note=_RP_NOTE + " One range for every favourite of a marker, so panels "
+             "compare directly. Written in roi_pictures/index.csv.",
+        consumers=["04u"]),
+
+    Key("roi_pictures.region_colours", "raw",
+        "Each region's outline colour, region -> #rrggbb. A region with none gets "
+        "a colour-blind-safe colour, the same in every section.",
+        default=None, label="Region colours", ui="region_colours", in_example=False,
+        note=_RP_NOTE, consumers=["04u"]),
+
+    Key("roi_pictures.by_group", "bool",
+        "Sort the pictures into one folder per treatment group.",
+        default=False, label="Folders by treatment",
+        note=_RP_NOTE + " Reads the treatment key from the sampling sheet: like "
+             "the Shotgun deck, a declared exception to blinding that reaches "
+             "folder names only. Folders are named Group A, Group B... unless "
+             "real names are ticked.",
+        consumers=["04u"]),
+
+    Key("roi_pictures.group_column", "str_opt",
+        "Which treatment column of the sampling sheet the folders are split by.",
+        default="", label="Treatment column", ui="sampling_column",
+        note=_RP_NOTE + " One of sampling.group_columns (Set up > Slides > Match "
+             "the sheet).",
+        consumers=["04u"]),
+
+    Key("roi_pictures.real_group_names", "bool",
+        "Name the treatment folders with the real treatment names instead of "
+        "Group A, Group B...",
+        default=False, label="Real treatment names",
+        note=_RP_NOTE + " Off keeps the study blind: the letters are the "
+             "Shotgun deck's.",
+        consumers=["04u"]),
 
     # ---- Optional steps (ls_steps) -----------------------------------------
     # The three that change what is measured have NO default here: unset is

@@ -531,6 +531,32 @@ def verified(outcome):
 STATE_FIELDS = ("plate", "plate_id", "plate_fp", "plate_px", "verified")
 
 
+#: The plate columns of a roi_plates row, which an interpolated row fills.
+PLATE_COLUMNS = ("plate_id", "plate_index", "plate_fp", "plate_px", "plate_verified")
+
+
+def without_suggestion(row):
+    """The row as an importer should read it: an interpolated plate removed.
+
+    The ROI curator exports a plate it SUGGESTED between two anchor sections as
+    an ordinary assignment (status plate_only, plate columns filled) so every
+    reader downstream treats it as the section's plate, and flags it with
+    `plate_interpolated` = 1. Brought back in as an assignment it would become
+    a hand-made anchor and stop following the anchors around it; brought back
+    as nothing, the page suggests it again from those same anchors. So both
+    importers read the row through this. Every other column - favourite,
+    exclusion, rotation - is the operator's and is kept. A row without the
+    column (every export before suggestions existed) is returned unchanged.
+    """
+    if (row.get("plate_interpolated") or "").strip() != "1":
+        return row
+    out = dict(row)
+    for k in PLATE_COLUMNS:
+        if k in out:
+            out[k] = ""
+    return out
+
+
 def restore_plate(row, index_value):
     """The plate fields for one restored section, from one exported row.
 

@@ -211,6 +211,9 @@ def rebuild(plates_csv, landmarks_csv=None, k=None, regions_csv=None, frame_of=N
             if not uid:
                 continue
             e = _blank()
+            # A suggested plate is not restored as a choice - the same rule
+            # 04q follows, through the same function.
+            r = AT.without_suggestion(r)
             idx = (r.get("plate_index") or "").strip()
             # THE ID DECIDES WHICH PLATE, through the same ls_atlas rule
             # 04q_import_curation calls. This file and that one are mirrors,

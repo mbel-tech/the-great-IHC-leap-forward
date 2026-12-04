@@ -53,7 +53,7 @@ A key marked *required* has to be present before any stage will run.
 | `roi_pictures.closeup_margin_um` | float | `50.0` | `04u` | How much tissue around an ROI its close-up shows, in micrometres. |
 | `roi_pictures.range.counterstain` | str_opt | `""` | `04u` | Display range of the counterstain: empty or auto for the same range across all favourites (1st to 99.8th percentile of their tissue), or two numbers 'low,high'. |
 | `roi_pictures.range.marker` | str_opt | `""` | `04u` | Display range of the marker, per marker: empty or auto for the same range across all favourites of that marker, or 'low,high'. |
-| `roi_pictures.region_colours` | raw | `{}` | `04u` | Each region's outline colour, region -> #rrggbb. A region with none gets a colour-blind-safe colour, the same in every section. |
+| `roi_pictures.region_colours` | raw |  | `04u` | Each region's outline colour, region -> #rrggbb. A region with none gets a colour-blind-safe colour, the same in every section. |
 | `roi_pictures.by_group` | bool | `false` | `04u` | Sort the pictures into one folder per treatment group. |
 | `roi_pictures.group_column` | str_opt | `""` | `04u` | Which treatment column of the sampling sheet the folders are split by. |
 | `roi_pictures.real_group_names` | bool | `false` | `04u` | Name the treatment folders with the real treatment names instead of Group A, Group B... |

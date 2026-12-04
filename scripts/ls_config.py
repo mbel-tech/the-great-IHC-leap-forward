@@ -587,7 +587,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
     Key("roi_pictures.region_colours", "raw",
         "Each region's outline colour, region -> #rrggbb. A region with none gets "
         "a colour-blind-safe colour, the same in every section.",
-        default={}, label="Region colours", ui="region_colours", in_example=False,
+        default=None, label="Region colours", ui="region_colours", in_example=False,
         note=_RP_NOTE, consumers=["04u"]),
 
     Key("roi_pictures.by_group", "bool",

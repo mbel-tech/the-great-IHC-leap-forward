@@ -255,6 +255,75 @@ class _ColourRow(QWidget):
         return self.colour if self.show_box.isChecked() else "off"
 
 
+class _RegionColours(QWidget):
+    """One colour button per region, for roi_pictures.region_colours: the
+    regions the favourites of the newest curator export carry. A region keeps
+    its palette colour (ls_roi_pictures.PALETTE) until a colour is picked; only
+    picked colours are stored, and entries for regions not listed now are kept.
+    `changed` fires when a colour is picked or reset."""
+
+    changed = Signal()
+
+    def __init__(self, value, regions, parent=None):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QGridLayout, QPushButton
+        import ls_roi_pictures as RP
+        self.RP = RP
+        self.saved = dict(value) if isinstance(value, dict) else {}
+        self.regions = list(regions)
+        self.palette = {r: RP.hex_of(c) for r, c in RP.region_colours(self.regions, {}).items()}
+        self.picked = {r: str(self.saved[r]).lower() for r in self.regions if r in self.saved}
+        lay = QGridLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.buttons = {}
+        if not self.regions:
+            note = QLabel("No regions yet: export from the ROI curator with some sections "
+                          "marked f (favourite), then open this card again.")
+            note.setWordWrap(True)
+            lay.addWidget(note, 0, 0)
+        for i, r in enumerate(self.regions):
+            b = QPushButton()
+            b.setFixedWidth(90)
+            b.setAccessibleName(f"Colour of {r}")
+            b.clicked.connect(lambda _=False, r=r: self._pick(r))
+            self.buttons[r] = b
+            lay.addWidget(QLabel(r), i // 3, (i % 3) * 2)
+            lay.addWidget(b, i // 3, (i % 3) * 2 + 1)
+            self._paint(r)
+
+    def colour(self, r):
+        return self.picked.get(r) or self.palette[r]
+
+    def _paint(self, r):
+        c = self.colour(r)
+        red, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+        ink = "#000000" if (0.299 * red + 0.587 * g + 0.114 * b) > 140 else "#ffffff"
+        self.buttons[r].setText(c)
+        self.buttons[r].setStyleSheet(f"background:{c};color:{ink};border:1px solid #888")
+
+    def _pick(self, r):
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QColorDialog
+        got = QColorDialog.getColor(QColor(self.colour(r)), self, f"Colour of {r}")
+        if got.isValid():
+            self.picked[r] = got.name().lower()
+            self._paint(r)
+            self.changed.emit()
+
+    def set(self, value):
+        """Reset: every listed region back to its palette colour."""
+        self.saved = dict(value) if isinstance(value, dict) else {}
+        self.picked = {r: str(self.saved[r]).lower() for r in self.regions if r in self.saved}
+        for r in self.regions:
+            self._paint(r)
+        self.changed.emit()
+
+    def value(self):
+        out = {r: c for r, c in self.saved.items() if r not in self.regions}
+        out.update({r: c for r, c in self.picked.items() if c != self.palette.get(r)})
+        return out
+
+
 def _widget_for(key, value, choices=None):
     """The editor for one spec key, and a callable giving its typed value.
 
@@ -300,7 +369,7 @@ def _set_widget(widget, value):
     """Put `value` into an editor made by `_widget_for` - the Reset button's half."""
     if isinstance(widget, _SegmentationRow):
         widget.reset()
-    elif isinstance(widget, _ColourRow):
+    elif isinstance(widget, (_ColourRow, _RegionColours)):
         widget.set(value)
     elif isinstance(widget, (_PathRow, _PatternRow)):
         widget.edit.setText("" if value is None else str(value))
@@ -406,6 +475,25 @@ class SettingsForm(QWidget):
                 widget, getter = _widget_for(key, value if found else key.default,
                                              self._atlas_names(cfg))
                 self.atlas_combo = widget
+            elif key.path == "roi_pictures.group_column":
+                # The treatment columns Match the sheet chose: the folders can
+                # only be split by one of those.
+                cols = [c for c in ((cfg.get("sampling") or {}).get("group_columns") or [])
+                        if isinstance(c, str) and c]
+                current = value if found and value else ""
+                widget, getter = _widget_for(
+                    key, current, [""] + cols + ([current] if current and current not in cols
+                                                 else []))
+                widget.setToolTip("" if cols else "Match the sampling sheet first (Set up > "
+                                  "Slides > Match the sheet): its treatment columns are "
+                                  "listed here.")
+                getter = (lambda w=widget: w.currentText() or None)
+            elif key.ui == "region_colours":
+                import ls_roi_pictures as RP
+                widget = _RegionColours(value if found else {},
+                                        RP.export_regions(self._export_places(cfg)))
+                # Nothing picked is the key left out, not an empty block.
+                getter = (lambda w=widget: w.value() or None)
             elif key.path.startswith("steps."):
                 # A switch shows what the study DOES, not what its file says: a
                 # study that ran the step before the switch existed has it on
@@ -476,7 +564,7 @@ class SettingsForm(QWidget):
                 w.toggled.connect(self._edited)
             elif isinstance(w, QComboBox):
                 w.currentTextChanged.connect(self._edited)
-            elif isinstance(w, _ColourRow):
+            elif isinstance(w, (_ColourRow, _RegionColours)):
                 w.changed.connect(self._edited)
             else:
                 continue
@@ -506,6 +594,17 @@ class SettingsForm(QWidget):
                        if not (key == "project" or key.startswith("project.")))
         except Exception:                                   # noqa: BLE001
             return True
+
+    def _export_places(self, cfg):
+        """The folders a curator export may be in (04q's export_places)."""
+        out = cfg.get("out_root") or ""
+        places = [os.path.join(out, "reformatted")] if out else []
+        for fn in ("export_dir", "backup_dir"):
+            try:
+                places.append(getattr(LC, fn)(cfg))
+            except Exception:                               # noqa: BLE001
+                pass
+        return [p for p in places if p]
 
     def _mirror_allowed(self, name):
         """Whether `name`'s outlines cover one side and so can be mirrored."""

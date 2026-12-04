@@ -52,6 +52,7 @@ import ls_sources as SRC  # noqa: E402
 import ls_naming as NM  # noqa: E402
 import ls_progress as PG  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_split as SP  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then this stage
 # behaves as it did before it existed): an archive or header read that fails
@@ -1037,6 +1038,10 @@ def main():
           + (f"; {n_rc} negative reagent control scene x marker(s) numbered in their own series"
              if n_rc else ""))
 
+    # A scene cut in two in the ROI curator (04y) stays cut: its two halves
+    # take its place, with its section_order. Nothing changes without a cut.
+    scene_rows = apply_splits(scene_rows, OUT_ROOT)
+
     _write_csv(os.path.join(MANIFEST_DIR, "manifest_files.csv"), file_rows)
     _write_csv(os.path.join(MANIFEST_DIR, "manifest_scenes.csv"), scene_rows)
     _write_csv(os.path.join(QC_DIR, "slide_layout_summary.csv"), layout_rows, LAYOUT_KEYS)
@@ -1078,6 +1083,21 @@ def failure_line(failures, shown=3):
 LAYOUT_KEYS = ["file", "animal", "slide", "variant", "n_scenes", "n_rows", "n_cols",
                "row_counts", "row_spread_ratio", "rows_forced", "suggested_rows",
                "needs_review"]
+
+
+def apply_splits(scene_rows, out_root):
+    """The scene rows with every cut scene replaced by its two halves.
+
+    The record is manifest/scene_splits.json (ls_split, written by 04y). A
+    study that has never been cut gets the very same list back.
+    """
+    rec = SP.load(out_root)
+    out = SP.expand_scene_rows(scene_rows, rec)
+    if out is not scene_rows:
+        n = sum(1 for r in out if r.get("split_of"))
+        print(f"  {n // 2} scene(s) cut in two in the ROI curator: their halves "
+              f"replace them ({SP.SPLITS_JSON})")
+    return out
 
 
 def _write_csv(path, rows, keys=()):

@@ -9,6 +9,25 @@ where things landed, not which plausible-looking route was tried and abandoned, 
 
 ---
 
+## 2026-12-04 - Rerunning one study: a copied folder, and two runs at once
+
+**Changed:** opening a study whose `study.json` was copied with its output folder, while the original
+folder still exists, now asks *Use this copy* or *Keep the original*, and saves the answer
+(`Project.copied_from`, `Project.follow_copy`, `project_session.resolve_copy`). While a step runs the
+window keeps `.running.json` in the output folder (`app/run_marker.py`), touched every minute; a run
+started while another window or computer holds a fresh note (under 10 minutes old) is asked about first.
+
+**Why:** a copy's settings still named the original output folder, and `reanchor` only re-points
+paths that no longer exist, so every step run from the copy wrote into the original without a word.
+Nothing warned about two runs writing into one folder at once.
+
+**Compatibility:** studies whose file lives outside the output folder (older layout) carry no `out_root`
+in the portable record and are never asked; a study pointed at another output folder on purpose loses
+that record at its next save. A stale note (crash, closed laptop) is ignored. Command-line runs
+(`python -m app --run/--stage`) neither write nor check the note.
+
+---
+
 ## 2026-12-03 - Tissue outlines, checked in the curator, kept as training data
 
 **Changed:** a new stage, 04r, draws an outline of the tissue on every section the ROI curator carries,

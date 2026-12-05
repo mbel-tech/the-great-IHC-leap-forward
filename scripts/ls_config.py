@@ -310,8 +310,10 @@ SPEC = [
         "Camera pixel size at the objective used, in micrometres.",
         required=True, materialise=True, example=0.65,
         note="The CZI carries this too - czi_meta.py reads it from "
-             "Scaling/Items/Distance[@Id='X'] - so a future revision should "
-             "check this value against the files rather than trust it.",
+             "Scaling/Items/Distance[@Id='X'] - and 00_manifest checks every "
+             "file's X scale against this value (0.5% tolerance) and refuses "
+             "to write the manifest when one disagrees or has none. Later "
+             "stages measure at this value and do not read the scale again.",
         consumers=["01c", "01e", "01f", "01_overviews", "05a", "05c", "06a"]),
 
     Key("section_thickness_um", "float",
@@ -395,8 +397,10 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "pixel values differ slightly from `scan` and the edges of "
              "saturated (clipped) patches can look a little softer. Only the "
              "scene pictures change. Nothing is measured from them: detection "
-             "and counting (05c), clipping masks, the overviews and the curator "
-             "pictures always read the scan's own pixels, whatever this says. "
+             "and counting (05c) and the curator pictures read the scan's own "
+             "full-resolution pixels, whatever this says; the overviews and "
+             "the section clipping masks (01) are read at 5.2 um/px and so "
+             "come from Zeiss's stored 1/8 copy, also whatever this says. "
              "Fastest at 1.3, 2.6 or 5.2 um/px, where Zeiss stored a copy; at "
              "0.65 both choices read the scan itself. Changing it redraws the "
              "pictures on the next run.",

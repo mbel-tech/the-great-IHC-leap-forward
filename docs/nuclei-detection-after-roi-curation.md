@@ -915,8 +915,10 @@ fall.
   arrive looking like that. This is deliberately *not* the frozen dataset-wide display
   range used for the overviews — those exist for cross-animal visual comparison, this
   exists to put the network in its trained regime.
-- **DAPI only.** The marker channel is never normalised, because it is never segmented on.
-  Its raw 16-bit values go straight into the output table, which is what makes the
+- **DAPI only on the nuclear route.** There the marker channel is not normalised, because it
+  is not segmented on. A marker segmented on its own channel (4.8) is normalised for the
+  network's input with one range per section, recorded in `results/roi_normalisation.csv`.
+  On both routes the marker's raw 16-bit values go into the output table, which is what makes the
   positivity cut a decision about real intensities rather than about a rescaling.
 
 ### 10.3 StarDist 0.9.2 — the segmentation
@@ -940,9 +942,12 @@ The pretrained model actually loaded, `2D_versatile_fluo`, as read from its own 
 | probability threshold | 0.479 |
 | NMS threshold | 0.3 |
 
-Both thresholds are the model's own optimised defaults, shipped in `thresholds.json`, and
-05c does not override them. `predict_instances` returns a label image; nothing is
-retrained, and no per-dataset tuning is applied.
+Both thresholds are the model's own optimised defaults, shipped in `thresholds.json`. 05c
+uses them unless overridden: a value set in `detection.stardist.prob_thresh` /
+`nms_thresh` wins, and otherwise, with `detection.stardist.use_auto` on (the default), the
+probability threshold stage 05b chose for the marker is used (05b never tunes the NMS
+threshold). The values used are written to `results/detection_settings.json`.
+`predict_instances` returns a label image; nothing is retrained.
 
 **Why not threshold-and-watershed.** Not a general preference — a specific bias argument.
 Watershed under-segments where nuclei touch, and Vv, Vd and POA are periventricular, so the

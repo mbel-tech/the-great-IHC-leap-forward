@@ -516,8 +516,13 @@ each source install needs.
     off them) is refused rather than stretched to absurd values (`ls_segment.stardist_labels`).
 - **Versions and citations:** StarDist 0.9.2, csbdeep 0.8.2, TensorFlow 2.21.0, Keras 3.15.1. Schmidt U,
   Weigert M, Broaddus C, Myers G (2018), Cell detection with star-convex polygons, *MICCAI 2018*, LNCS
-  11071:265–273; Weigert M et al. (2018), Content-aware image restoration, *Nature Methods* 15:1090–1097
-  (csbdeep); Abadi M et al. (2016), TensorFlow, arXiv:1603.04467.
+  11071:265–273, https://doi.org/10.1007/978-3-030-00934-2_30; Weigert M, Schmidt U, Haase R, Sugawara K,
+  Myers G (2020), Star-convex polyhedra for 3D object detection and segmentation in microscopy, *WACV 2020*,
+  https://doi.org/10.1109/WACV45572.2020.9093435 (the StarDist paper its authors ask to be cited with the
+  2018 one); Caicedo JC et al. (2019), Nucleus segmentation across imaging experiments: the 2018 Data
+  Science Bowl, *Nature Methods* 16:1247–1253, https://doi.org/10.1038/s41592-019-0612-7 (the data the
+  `2D_versatile_fluo` model was trained on); Weigert M et al. (2018), Content-aware image restoration,
+  *Nature Methods* 15:1090–1097 (csbdeep); Abadi M et al. (2016), TensorFlow, arXiv:1603.04467.
 
 ### 4.4 Registration: itk-elastix
 

@@ -1548,7 +1548,7 @@ The measurement step. For each region, it reads that region's box out of the ori
 resolution — a few hundred kilobytes out of a one-to-two gigabyte file, which is what makes several
 thousand regions tractable at all — finds the nuclei, and measures the marker in each one.
 
-**Nuclei are found on DAPI and never on the marker.** This is the single most important choice in the
+**By default nuclei are found on DAPI, not on the marker.** This is the single most important choice in the
 step. Detecting on the marker channel would define the number of marker-positive cells by a
 threshold twice over: once to find the object, and again to call it positive. The count and the cut
 could then never be varied independently, and any apparent difference between groups would be

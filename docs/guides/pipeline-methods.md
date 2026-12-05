@@ -533,11 +533,19 @@ region — rather than against any radius in slide pixels, which would assume th
 similarity. The QC overlay draws the kept nuclei in green and the rejected ones in red, so a box
 that is mostly red says the shape is misplaced relative to what was segmented.
 
-**Nuclei are segmented on DAPI and never on the marker.** Detecting on the marker channel would
-define the number of marker-positive cells by the threshold twice over — once to find the object
-and again to call it positive — so the count and the cut could never be varied independently.
-The counterstain finds the objects; the marker is measured afterwards; positivity is decided
-last, in a later stage, and can be changed without re-reading a single CZI.
+**By default nuclei are segmented on DAPI, not on the marker.** Detecting on the marker channel
+would define the number of marker-positive cells by the threshold twice over — once to find the
+object and again to call it positive — so the count and the cut could never be varied
+independently. On this default (nuclear) route the counterstain finds the objects; the marker is
+measured afterwards; positivity is decided last, in a later stage, and can be changed without
+re-reading a single CZI. The exception is a marker that `acquisition.marker_segmentation`
+declares `segment: own`: it is segmented on its own channel. The LS configuration documents this
+for PCNA (AF488), whose DAPI plane is noise at native resolution, with StarDist, defensible only
+because PCNA is a nuclear antigen. For such a marker the object count and the positivity cut
+come off the same channel, there is no count of all cells, and 06a withholds the fraction
+positive and the total cell density and reports positive density. Each row records the route it
+took (`segmented_on`, `backend`, `nucleus_shaped`); which markers took which route must be
+stated from the study's configuration.
 
 **Normalisation.** The DAPI crop is normalised with csbdeep (Weigert et al., 2018) by mapping
 its 1st percentile to 0 and its 99.8th to 1, linearly, leaving values outside that range where
@@ -545,22 +553,34 @@ they fall. Percentiles rather than min and max, because one hot or dead pixel wo
 set the whole scale; and per ROI rather than per section or per dataset, because the pretrained
 network expects input in roughly this range and a disc in dim tissue and a disc in bright tissue
 must both arrive looking like that. This is deliberately not the frozen dataset-wide display
-range of §4, which exists for visual comparison. **The marker channel is never normalised**,
-because it is never segmented on; its raw 16-bit values go straight into the output table, which
-is what makes the positivity cut a decision about real intensities rather than about a
-rescaling.
+range of §4, which exists for visual comparison. **On the nuclear route the marker channel is
+not normalised**, because it is not segmented on. A marker segmented on its own channel is
+normalised only for the network's input, and not per crop: every crop of a section is scaled by
+one range, the 1st and 99.8th percentiles of all that marker's boxes in the section pooled,
+recorded in `results/roi_normalisation.csv`. On both routes the marker's raw 16-bit values go
+into the output table, which is what makes the positivity cut a decision about real intensities
+rather than about a rescaling.
 
 **Segmentation.** Nuclei are segmented with StarDist (Schmidt et al., 2018) running on
 TensorFlow (Abadi et al., 2016), using the pretrained `2D_versatile_fluo` model without
-retraining or per-dataset tuning. StarDist predicts, for every pixel, an object probability and
+retraining. That model was trained on a subset of the 2018 Data Science Bowl nuclei images
+(Caicedo et al., 2019); the StarDist method is described by Schmidt et al. (2018) and Weigert
+et al. (2020). StarDist predicts, for every pixel, an object probability and
 the distances to the object boundary along a fixed set of radial directions — a star-convex
 polygon — and non-maximum suppression keeps the best non-overlapping polygons. The decisive
 property for this dataset is that each nucleus is proposed as a whole shape, so two nuclei in
 contact become two polygons rather than one region a watershed has to guess how to split. The
 model's own parameters, read from its shipped configuration, are 32 rays per object, a U-Net
 backbone of depth 3, a 2 × 2 prediction grid, single-channel input, 256 × 256 training patches,
-a probability threshold of 0.479 and a non-maximum-suppression threshold of 0.3. Both thresholds
-are the model's optimised defaults and are not overridden. Large ROIs are processed in tiles,
+a probability threshold of 0.479 and a non-maximum-suppression threshold of 0.3. These are the
+model's optimised defaults, but the probability threshold actually used per marker can differ:
+05c takes a value set in `detection.stardist.prob_thresh`; else, with
+`detection.stardist.use_auto` on (the default), the value stage 05b chose for that marker from a
+sample of sections (05b keeps the model's 0.479 unless another cut is clearly flatter on the
+count-versus-threshold curve); else the model's 0.479. The non-maximum-suppression threshold is
+the model's 0.3 unless set in `detection.stardist.nms_thresh`; 05b never tunes it. The values
+used, and where each came from, are written to `results/detection_settings.json`, and these are
+the numbers to report. Large ROIs are processed in tiles,
 with the tile count chosen as the smallest square grid keeping each tile near 300,000 pixels;
 tiling changes runtime by more than an order of magnitude and does not change the result.
 

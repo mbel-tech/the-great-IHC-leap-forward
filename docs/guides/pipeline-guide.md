@@ -581,9 +581,10 @@ grid is exactly regular and the stitched image starts at the mosaic origin, tile
 exact multiples of the pitch. So the section can be cut into pitch-sized cells and stacked — folded
 — and **every cell in that stack sees the same illumination pattern, whatever the stitcher did.**
 
-Taking the middle value at each position across thousands of such cells, drawn from sections whose
-tissue falls at random positions relative to the grid, leaves the anatomy behind and recovers the
-illumination alone. Anatomy varies far too slowly to survive being averaged across cells that
+Each section is first divided by a smooth estimate of its anatomy, and at each position of the
+stack the code takes the mean of those ratios (dropping any outside 0.4-2.5), across many cells
+drawn from sections whose tissue falls at random positions relative to the grid. That leaves the
+anatomy behind and recovers the illumination alone. Anatomy varies far too slowly to survive being averaged across cells that
 sampled it at random offsets; the lamp's pattern, being identical in every cell, survives intact.
 
 > **In the code** — `scripts/01f_tilefield.py`

@@ -111,8 +111,11 @@ through Fiji (Schindelin et al., 2012), whose Memoizer caches reader state keyed
 alone. A reader saved in tile mode by another script was therefore handed back in tile mode
 here, and 238 sections were silently exported as single 2040 × 2040 tiles instead of whole
 sections. The failure produced plausible images and no error, which is why the rule above is a
-rule rather than a preference. Bio-Formats survives only for registration utilities that operate
-on exported PNGs, never on CZIs.
+rule rather than a preference. Bio-Formats survives off the data path in two places: the
+registration utilities, which operate on exported PNGs, and the one-time instrument
+characterisation export (`01b_export_section.groovy`, §5), which reads the CZIs through Fiji to
+export a sample of sections at a stored pyramid level for building the tile field. Neither
+reaches a measured value.
 
 Every stage records which reader it used in a `reader` column, so provenance is auditable in the
 output rather than remembered.
@@ -134,8 +137,9 @@ size alone, so a truncated or partially written file is caught before it is meas
 **Stage 00c — channel identity.** The CZI records fluorophores, not antibodies, so nothing in
 the metadata says which channel carries which marker. The two markers are separated by two
 scale-free spatial statistics computed on detected objects, neither of which requires either
-marker to be named in advance: a clustering index — mean nearest-neighbour distance divided by
-the value expected for the same number of objects scattered at random over the same tissue area
+marker to be named in advance: a clustering index — the Clark-Evans nearest-neighbour ratio
+(Clark & Evans, 1954), mean nearest-neighbour distance divided by the value expected for the
+same number of objects scattered at random over the same tissue area, without edge correction
 — and an edge affinity, the median distance from an object to the nearest tissue boundary as a
 fraction of the tissue half-width. Proliferating cells sit in the periventricular germinal zones
 and therefore score low on both; activity-dependent signal is distributed through the parenchyma
@@ -146,9 +150,13 @@ was confirmed by the operator and recorded in the configuration.
 # 4. Overview export
 
 **Stage 01.** Every section is exported once as a browsable overview at exactly 5.20 µm/px,
-using pylibCZIrw with a continuous zoom rather than snapping to the nearest stored pyramid
-level. The exactness matters: with pyramid snapping, measured tissue area ranged from 0.18 to
-28.83 mm² within a single brain, which is a resolution artefact and not anatomy.
+read with pylibCZIrw at zoom 1/8. That zoom lands exactly on a pyramid level the scanner stored,
+so the overview pixels are the scanner's own 1/8 copy, at an exact pixel size. The exactness
+matters: when the export snapped to a level of another pixel size, measured tissue area
+ranged from 0.18 to 28.83 mm² within a single brain, which is a resolution artefact and not anatomy. The section
+clipping masks and clipped fractions are computed on these same 1/8-level planes, before the
+tile field, so they undercount clipping relative to native pixels (stage 01k measures the
+native / overview ratio on a sample); nuclei are measured at native resolution.
 
 **The display range is computed once and frozen across the whole dataset.** Per-image
 auto-contrast would make every section look equally bright and destroy the cross-animal
@@ -161,8 +169,10 @@ leaving real tissue rendering at around 20/255.
 extremely skewed — DAPI runs a median near 500 against a 99.9th percentile near 30,000 — and
 plain Otsu maximises between-class variance by chasing that tail, returning a threshold above
 nearly every pixel. Thresholding `log1p` of the intensity and mapping back with `expm1` gives a
-mask of the actual section. The same log-space Otsu is used for every tissue mask in the
-pipeline.
+mask of the actual section. The same log-space Otsu is used for the overview tissue masks and
+the stages built on them; the exception is the channel-identity check (00c, §3), which masks
+tissue as the Gaussian-smoothed (sigma 3 px) 8-bit DAPI overview above max(8, its 60th
+percentile).
 
 Per-section quality control is written alongside each overview: tissue area, focus, and the
 fraction of pixels at the sensor ceiling.
@@ -172,8 +182,10 @@ fraction of pixels at the sensor ceiling.
 Because no shading reference was acquired and tiles were never blended, the illumination profile
 repeats at the tile pitch across every section. Uncorrected, a fixed threshold detects
 materially more objects near tile centres than near tile edges. Four stages measure this and
-build a correction; all of them read raw tiles with czifile and none of them touch a measured
-value.
+build a correction, and none of them touch a measured value. They read different sources: 01e
+parses the CZI subblock directory itself; 01f and 01c read the sample sections that Fiji
+(Bio-Formats) exported from a stored pyramid level (`01b_export_section.groovy`); only 01h reads
+raw tiles, with czifile.
 
 **Tile geometry is read from the file, not estimated from the image.** The 2040 px tile on an
 1836 px pitch was confirmed independently by pylibCZIrw's subblock enumeration and by parsing
@@ -186,9 +198,13 @@ pyramid level the scanner already stored, and would still leave undetermined whi
 stitcher kept in each overlap region. Because the tile grid is exactly regular and the stitched
 image starts at the mosaic origin, tile boundaries fall at exact multiples of the pitch in
 stitched coordinates, and every pitch × pitch cell sees the same illumination pattern whatever
-the stitcher did. Taking the per-pixel median across thousands of such cells, spanning sections
-whose tissue falls at random positions relative to the grid, leaves anatomy alone and recovers
-illumination.
+the stitcher did. Each section is first divided by a smooth baseline estimated from tissue
+pixels only (normalised Gaussian convolution, sigma 1.5 pitches), and the ratios inside tissue
+are folded onto a 153 x 153 field grid. Ratios outside 0.4-2.5 are dropped, and each field cell
+is the mean of the ratios that remain; averaged over many cells, spanning sections whose tissue
+falls at random positions relative to the grid, this leaves anatomy alone and recovers
+illumination. Cells with fewer than 30 samples are filled with the median of the other cells,
+and the field is smoothed (Gaussian, sigma 1.5 cells) and normalised to mean 1.
 
 **The artifact is measured before and after correction.** It is multiplicative and periodic at
 the tile pitch, so it appears as a single sharp peak in the spatial-frequency spectrum of the
@@ -909,7 +925,7 @@ transcribed.
 ## Methods and prior work
 
 Abercrombie M (1946). Estimation of nuclear population from microtome sections. *Anatomical
-Record* 94(2):239–247.
+Record* 94(2):239–247. https://doi.org/10.1002/ar.1090940210
 
 Andhari MD, Rinaldi G, Nazari P, Vets J, Shankar G, Dubroja N, Ostyn T, Vanmechelen M, Decraene
 B, Arnould A, Mestdagh W, De Moor B, De Smet F, Bosisio F, Antoranz A (2024). Quality control of
@@ -922,6 +938,10 @@ Bookstein FL (1989). Principal warps: thin-plate splines and the decomposition o
 Burry RW (2011). Controls for immunocytochemistry: an update. *Journal of Histochemistry and
 Cytochemistry* 59(1):6–12. https://doi.org/10.1369/jhc.2010.956920
 
+Caicedo JC, Goodman A, Karhohs KW, et al. (2019). Nucleus segmentation across imaging
+experiments: the 2018 Data Science Bowl. *Nature Methods* 16(12):1247–1253.
+https://doi.org/10.1038/s41592-019-0612-7
+
 Carey H, Pegios M, Martin L, Saleeba C, Turner AJ, Everett NA, Bjerke IE, Puchades MA, Bjaalie
 JG, McMullan S (2023). DeepSlice: rapid fully automatic registration of mouse brain imaging to a
 volumetric atlas. *Nature Communications* 14:5884. https://doi.org/10.1038/s41467-023-41645-4
@@ -929,11 +949,15 @@ volumetric atlas. *Nature Communications* 14:5884. https://doi.org/10.1038/s4146
 Crouse DF (2016). On implementing 2D rectangular assignment algorithms. *IEEE Transactions on
 Aerospace and Electronic Systems* 52(4):1679–1696.
 
+Clark PJ, Evans FC (1954). Distance to nearest neighbor as a measure of spatial relationships in
+populations. *Ecology* 35(4):445–453. https://doi.org/10.2307/1931034
+
 Hammond L. *Automated Imaging and BrainJ Analysis Pipeline*, guide v9.3. Cellular Imaging
 Platform. ImageJ/Fiji plugin.
 
 Klein S, Staring M, Murphy K, Viergever MA, Pluim JPW (2010). elastix: a toolbox for
 intensity-based medical image registration. *IEEE Transactions on Medical Imaging* 29(1):196–205.
+https://doi.org/10.1109/TMI.2009.2035616
 
 Hewitt SM, Baskin DG, Frevert CW, Stahl WL, Rosa-Molinar E (2014). Controls for
 immunohistochemistry: the Histochemical Society's standards of practice for validation of
@@ -966,6 +990,7 @@ American Statistical Association* 88(424):1273–1283.
 
 Schmidt U, Weigert M, Broaddus C, Myers G (2018). Cell detection with star-convex polygons.
 *Medical Image Computing and Computer Assisted Intervention (MICCAI) 2018*, LNCS 11071:265–273.
+https://doi.org/10.1007/978-3-030-00934-2_30
 
 Torlakovic EE, et al. (2014). Standardization of negative controls in diagnostic
 immunohistochemistry: recommendations from the international ad hoc expert panel. *Applied
@@ -976,6 +1001,11 @@ Weigert M, Schmidt U, Boothe T, Müller A, Dibrov A, Jain A, Wilhelm B, Schmidt 
 Culley S, Rocha-Martins M, Segovia-Miranda F, Norden C, Henriques R, Zerial M, Solimena M, Rink
 J, Tomancak P, Royer L, Jug F, Myers EW (2018). Content-aware image restoration: pushing the
 limits of fluorescence microscopy. *Nature Methods* 15:1090–1097.
+https://doi.org/10.1038/s41592-018-0216-7
+
+Weigert M, Schmidt U, Haase R, Sugawara K, Myers G (2020). Star-convex polyhedra for 3D object
+detection and segmentation in microscopy. *2020 IEEE Winter Conference on Applications of
+Computer Vision (WACV)*. https://doi.org/10.1109/WACV45572.2020.9093435
 
 Wizenty J, et al. (2018). Autofluorescence: a potential pitfall in immunofluorescence-based
 inflammation grading. *Journal of Immunological Methods*.
@@ -989,19 +1019,20 @@ Abadi M, Agarwal A, Barham P, et al. (2016). TensorFlow: large-scale machine lea
 heterogeneous distributed systems. arXiv:1603.04467.
 
 Bates D, Mächler M, Bolker B, Walker S (2015). Fitting linear mixed-effects models using lme4.
-*Journal of Statistical Software* 67(1):1–48.
+*Journal of Statistical Software* 67(1):1–48. https://doi.org/10.18637/jss.v067.i01
 
 Harris CR, Millman KJ, van der Walt SJ, et al. (2020). Array programming with NumPy. *Nature*
-585:357–362.
+585:357–362. https://doi.org/10.1038/s41586-020-2649-2
 
 Hothorn T, Bretz F, Westfall P (2008). Simultaneous inference in general parametric models.
-*Biometrical Journal* 50(3):346–363.
+*Biometrical Journal* 50(3):346–363. https://doi.org/10.1002/bimj.200810425
 
 Hunter JD (2007). Matplotlib: a 2D graphics environment. *Computing in Science & Engineering*
 9(3):90–95.
 
 Kuznetsova A, Brockhoff PB, Christensen RHB (2017). lmerTest package: tests in linear mixed
 effects models. *Journal of Statistical Software* 82(13):1–26.
+https://doi.org/10.18637/jss.v082.i13
 
 Linkert M, Rueden CT, Allan C, et al. (2010). Metadata matters: access to image data in the real
 world. *Journal of Cell Biology* 189(5):777–782.
@@ -1010,13 +1041,15 @@ R Core Team (2026). *R: A Language and Environment for Statistical Computing*. R
 Statistical Computing, Vienna, Austria.
 
 Schindelin J, Arganda-Carreras I, Frise E, et al. (2012). Fiji: an open-source platform for
-biological-image analysis. *Nature Methods* 9:676–682.
+biological-image analysis. *Nature Methods* 9:676–682. https://doi.org/10.1038/nmeth.2019
 
 van der Walt S, Schönberger JL, Nunez-Iglesias J, Boulogne F, Warner JD, Yager N, Gouillart E,
 Yu T (2014). scikit-image: image processing in Python. *PeerJ* 2:e453.
+https://doi.org/10.7717/peerj.453
 
 Virtanen P, Gommers R, Oliphant TE, et al. (2020). SciPy 1.0: fundamental algorithms for
 scientific computing in Python. *Nature Methods* 17:261–272.
+https://doi.org/10.1038/s41592-019-0686-2
 
 Wickham H (2016). *ggplot2: Elegant Graphics for Data Analysis*. Springer-Verlag, New York.
 

@@ -42,7 +42,9 @@ about 393 GB, holding 2,572 brain sections. The file has four layers that matter
   marker each dye carries (`marker_identity`).
 - **Pyramid levels.** Besides the full-resolution tiles, the scanner stored smaller copies of every scene
   at 1/2, 1/4, 1/8 … of the size, for quick viewing. They are averages, so a clipped pixel in a small copy
-  is diluted by its neighbours. The pipeline reads a pyramid level only to draw pictures, never to measure.
+  is diluted by its neighbours. Nuclei are detected and measured at full resolution. The overviews of
+  stage 01, and the section clipping masks and clipped fractions written from them (01, 01k), come from
+  the stored 1/8 level, so they undercount clipping (01k's `--native-sample` measures by how much).
 
 ### Pixels and their values
 
@@ -133,13 +135,14 @@ small picture of every section, and a record of which scan of which section belo
   file opens, and there are files at all. It stops the run (exit code 2) if any file breaks one. It also
   reports, without stopping, how much the scenes overlap and how high the pixel values reach.
 - **01 Export section overviews** reads every section at **5.20 µm per pixel** and saves a small picture
-  of each channel. It reads continuously, not the nearest stored pyramid level, so every overview has
-  exactly that pixel size and tissue areas compare between sections. The brightness of the pictures is set
+  of each channel. 5.20 µm per pixel is exactly 1/8 of the native 0.65, which is a level the scanner
+  stored, so the pixels are that stored 1/8 copy; every overview has exactly that pixel size and tissue
+  areas compare between sections. The brightness of the pictures is set
   once for the whole dataset from tissue pixels and then frozen in `qc/display_ranges.json`, so a brighter
   overview means more signal, not a different stretch. Where the tile correction has been built (section 3.2)
   it is applied here. 01 also writes the quality table `qc/focus.csv` (a focus score, tissue area, the
-  fraction of clipped pixels) and the mask of clipped pixels on the raw plane, before any correction,
-  which censoring uses later.
+  fraction of clipped pixels) and the mask of clipped pixels on the 16-bit 1/8-level plane, before any
+  correction, which censoring uses later.
 - **01d Contact sheets** lays each animal's overviews out in brain order on a few pages, so a gradient
   along the brain reads as a gradient across the page.
 - **01l Pictures of every scene** draws each scene at 2.6 µm per pixel (or finer) for looking at, by
@@ -162,8 +165,9 @@ scanner.
 - **Uneven lighting.** Each tile is brighter in the middle than at the edges. 01e reads the exact tile grid
   from the file's directory (an estimate from the image would drift by a whole tile across a section). 01b
   picks a sample of sections from every animal and both markers, 01b's Fiji script exports them, and 01f
-  folds every section onto one tile-sized cell and takes the **median** across thousands of cells: tissue
-  falls at random places relative to the grid, so it averages out and the lighting pattern is left. The
+  divides each section by a smooth anatomy baseline, folds it onto one tile-sized cell and takes the
+  **mean** of the ratios (those between 0.4 and 2.5) in each field cell: tissue falls at random places
+  relative to the grid, so it averages out and the lighting pattern is left. The
   result is a gain for every position in a tile (`tilefield_c0.npy`, `tilefield_c1.npy`). 01c measures how
   strong the pattern is before and after, from the frequency spectrum of the tissue brightness. 01h measures
   the same pattern directly from raw tiles with czifile, as a check.
@@ -363,7 +367,8 @@ each source install needs.
   compressed tiles. To read a rectangle, libCZI looks up the tiles that cover it in the directory, decodes
   only those (JPEG-XR here), and places them on the output by their mosaic coordinates; where tiles overlap,
   the one stored last wins. With `zoom` below 1 it picks the stored pyramid level nearest above the request
-  and scales it, which is why measuring stages never read below full resolution.
+  and scales it, which is why the nucleus measurements read at full resolution. The section clipping
+  masks and fractions of 01 and 01k are read at zoom 1/8 and so come from the stored 1/8 level.
 - **Version and citation:** pylibCZIrw 6.1.0. Carl Zeiss Microscopy GmbH, *pylibCZIrw*,
   <https://pypi.org/project/pylibCZIrw/>.
 
@@ -1026,9 +1031,10 @@ one, so a person can name the channels from evidence.
 - **Writes:** `qc/channel_identity/channel_identity.csv` and `channel_identity.png` beside it;
   with `--accept`, the call into the study's `marker_identity` block.
 - **How:** bright objects are found as thresholded connected regions inside the tissue, then two
-  scale-free ratios are computed per section and channel. The **clustering index** is the mean
+  scale-free ratios are computed per section and channel. The **clustering index** is the Clark-Evans
+  nearest-neighbour ratio (Clark & Evans 1954, https://doi.org/10.2307/1931034): the mean
   nearest-neighbour distance between objects over the value expected for the same number of objects at
-  random over the same tissue area (below 1 is clustered). The **edge affinity** is the median distance
+  random over the same tissue area, 0.5 / sqrt(density), with no edge correction (below 1 is clustered). The **edge affinity** is the median distance
   from an object to the tissue boundary over the tissue's half-width (low for periventricular signal).
   Neither depends on section size or brightness. No marker name is in the code; the names come from the
   study's `marker_identity`.
@@ -1179,8 +1185,11 @@ and checks it.
 - **Writes:** `qc/flatfield/tilefield_c<channel>.npy`, with a `.tif` and a `.png` beside it (`build`);
   corrected copies in `qc/test_sections_corrected/` (`verify`), which 01c then re-measures.
 - **How:** cuts each section into pitch-by-pitch cells starting at the mosaic origin, divides out the
-  anatomy, and takes the per-pixel median across thousands of cells. Tissue falls at random positions
-  relative to the grid, so the median keeps only illumination. Normalised to mean 1 and smoothed.
+  anatomy (divides by a tissue-only Gaussian baseline, sigma 1.5 pitches), and folds the ratios onto a
+  153 x 153 field grid. Ratios outside 0.4-2.5 are dropped and each field cell is the **mean** of the
+  rest (not a median). Tissue falls at random positions relative to the grid, so the mean keeps only
+  illumination. Cells with fewer than 30 samples are filled with the median of the others; the field
+  is then smoothed and normalised to mean 1.
 - **Settings:** `pixel_size_um`.
 - **Failure and re-run:** stops when there are no sections; `build` exits 1 naming any channel with no
   usable section (the other channels' fields are still written), and `verify` exits 1 counting the
@@ -1208,7 +1217,9 @@ stitched domain.
 
 - **Reads:** raw per-tile pixels through czifile (instrument characterisation only).
 - **Writes:** `qc/flatfield/tilefield_raw_<name>.npy` and figures.
-- **How:** the per-pixel median over thousands of raw 2040 px tiles is the illumination profile. Because
+- **How:** the per-pixel median over the sampled raw 2040 px tiles is the illumination profile (by
+  default 16 files x 60 tiles: up to 960 tiles for DAPI and, with two markers, up to 480 per marker
+  channel). Because
   the stitched image repeats every 1836 px, it reads each tile's rectangle and M index and applies the
   documented rule (within a scene, the subblock with the highest M index wins) to derive exactly which
   part of each tile survives stitching. `--files` and `--tiles` set the sample.

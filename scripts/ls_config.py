@@ -883,7 +883,9 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     # ---- detection -------------------------------------------------------
     Key("detection.nucleus_diameter_um", "float",
-        "Expected nucleus diameter, the scale StarDist is run at.",
+        "Expected nucleus diameter. A recorded value, not a detection "
+        "setting: 05c reads it but nothing uses it, and StarDist runs at the "
+        "native pixel size whatever it says.",
         required=True, default=7.0, consumers=["05c"]),
 
     Key("detection.abercrombie.enabled", "bool",
@@ -897,7 +899,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "h=7 the factor is 0.667 - uncorrected counts are 50% too high. "
              "h is MEASURED per marker and region from the nuclear-counterstain "
              "segmentation, not taken from nucleus_diameter_um above: that "
-             "value is a detection-scale assumption, and the factor moves from "
+             "value is a recorded assumption nothing measures with, and the factor moves from "
              "0.737 to 0.583 across a plausible 5-10 um range, so using it "
              "would bury an unmeasured constant in every density. Abercrombie "
              "assumes spherical, randomly positioned objects and applies no "

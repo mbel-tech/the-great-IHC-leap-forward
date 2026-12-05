@@ -39,6 +39,7 @@ PY_PACKAGES = [
     ("matplotlib",       "matplotlib",     "QC figures and the workflow diagram"),
     ("openpyxl",         "openpyxl",       "the output workbooks"),
     ("PySide6",          "PySide6",        "the desktop application shell"),
+    ("pytesseract",      "pytesseract",    "OCR of Wullimann plate labels (04x; Wullimann atlas only)"),
 ]
 
 R_PACKAGES = [
@@ -50,6 +51,7 @@ R_PACKAGES = [
     ("multcomp", "multiplicity adjustment across contrasts"),
     ("officer",  "writing the figure deck"),
     ("readxl",   "reading the workbooks back in"),
+    ("jsonlite", "reading the study configuration (optional: without it the R layer uses its defaults)"),
 ]
 
 

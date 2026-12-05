@@ -40,11 +40,12 @@ import threading
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import (
-    QWebEngineDownloadRequest, QWebEngineScript, QWebEngineProfile)
+    QWebEngineDownloadRequest, QWebEnginePage, QWebEngineScript, QWebEngineProfile)
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
     QFileDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout, QHBoxLayout, QWidget)
 
+import citations as CIT
 import export_backup as EB
 import state as ST
 import theme as T
@@ -124,6 +125,66 @@ class LocalServer:
             pass
 
 
+def outside(url, port=None):
+    """True for a web link that leaves the app's own local server.
+
+    Only http and https count: blob: and data: are the page's own exports
+    (handled as downloads), about: and file: are not links anyone clicks."""
+    if url.scheme() not in ("http", "https"):
+        return False
+    if url.host() in ("127.0.0.1", "localhost"):
+        return port is not None and url.port() != port
+    return True
+
+
+class CuratorPage(QWebEnginePage):
+    """The curator's page: a link that leaves it opens in the system browser.
+
+    Left to QWebEnginePage's defaults, a plain link to doi.org would navigate
+    the curator itself away - unsaved curation and all, and the save guard
+    reads any navigation as a new page load - and a target="_blank" link would
+    do nothing, as there is no window to open it in. Here an outside link is
+    handed to citations.open_link (https only, the same allowlist as the (i)
+    cards) and the page stays where it is.
+    """
+
+    def __init__(self, profile, parent=None, port=None):
+        super().__init__(profile, parent)
+        self.port = port
+        #: Every outside URL handed on, for a test to read.
+        self.opened = []
+        self._popups = []
+
+    def _open_outside(self, url):
+        self.opened.append(url.toString())
+        CIT.open_link(url)
+
+    def acceptNavigationRequest(self, url, kind, is_main_frame):
+        if (kind == QWebEnginePage.NavigationType.NavigationTypeLinkClicked
+                and outside(url, self.port)):
+            self._open_outside(url)
+            return False
+        return super().acceptNavigationRequest(url, kind, is_main_frame)
+
+    def createWindow(self, _type):
+        """target="_blank" and window.open: a throwaway page whose first URL goes
+        to the system browser; it is never shown."""
+        page = QWebEnginePage(self.profile(), self)
+        self._popups.append(page)
+
+        def go(url, p=page):
+            if url.isEmpty():
+                return
+            if outside(url, self.port):
+                self._open_outside(url)
+            if p in self._popups:
+                self._popups.remove(p)
+            p.deleteLater()
+
+        page.urlChanged.connect(go)
+        return page
+
+
 class CuratorView(QWidget):
     """One curator page, with a reload and a note of where exports land."""
 
@@ -156,6 +217,11 @@ class CuratorView(QWidget):
         self.guard = ST.SaveGuard()
 
         self.view = QWebEngineView(self)
+        # Outside links open in the system browser; the curator never navigates
+        # away (CuratorPage). Same profile as the view's own page, so storage,
+        # scripts and downloads are what they were.
+        self.view.setPage(CuratorPage(self.view.page().profile(), self.view,
+                                      port=getattr(server, "port", None)))
         self.title = QLabel("", self)
         self.title.setStyleSheet(f"{T.QUIET};padding:2px 6px")
 

@@ -36,6 +36,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PATH = os.path.join(HERE, "ls_citations.json")
 GUIDES = os.path.join(os.path.dirname(HERE), "docs", "guides")
 
+#: The GitHub copy of docs/guides/, for a guide link where there is no in-app
+#: viewer (the curator page in a browser). The repository is app/updates.py's
+#: REPO_SLUG; tests/test_citations_ui.py checks the two agree.
+GUIDE_BASE = "https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/"
+
 #: How many citations one card lists before "and N more, see Help > References".
 MAX_PER_CARD = 3
 
@@ -192,13 +197,18 @@ def slug(heading):
     return text.replace(" ", "-")
 
 
-def guide_anchors(name):
-    """The anchors the headings of docs/guides/<name> produce (GitHub's rule,
-    with -1, -2 for repeats), or None when the file is not there."""
+_headings = {}
+
+
+def _guide_headings(name):
+    """{anchor: heading text} for docs/guides/<name> (GitHub's rule, with -1,
+    -2 for repeats), or None when the file is not there. Cached."""
+    if name in _headings:
+        return _headings[name]
     path = os.path.join(GUIDES, name)
     if not os.path.isfile(path):
         return None
-    seen, out, fenced = {}, set(), False
+    seen, out, fenced = {}, {}, False
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             if line.lstrip().startswith("```"):
@@ -210,8 +220,20 @@ def guide_anchors(name):
             s = slug(m.group(1))
             n = seen.get(s, 0)
             seen[s] = n + 1
-            out.add(s if n == 0 else f"{s}-{n}")
+            out[s if n == 0 else f"{s}-{n}"] = m.group(1)
+    _headings[name] = out
     return out
+
+
+def guide_anchors(name):
+    """The anchors the headings of docs/guides/<name> produce, or None."""
+    h = _guide_headings(name)
+    return None if h is None else set(h)
+
+
+def guide_heading(name, anchor):
+    """The heading text an anchor in docs/guides/<name> belongs to, or None."""
+    return (_guide_headings(name) or {}).get(anchor)
 
 
 def _target_problem(t, stages, keys, options):

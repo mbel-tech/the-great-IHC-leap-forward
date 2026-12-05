@@ -40,7 +40,9 @@ from PySide6.QtWidgets import (
 import ls_channels as CH
 import ls_naming as NM
 import ls_reagent_controls as RC
+import citations as CIT
 import theme as T
+from widgets import InfoButton
 import window_fit  # noqa: E402
 
 BY = "negative reagent controls"
@@ -314,6 +316,9 @@ class _Row(QFrame):
         self.kind.setCurrentIndex(max(0, self.kind.findData(kind)))
         top.addWidget(QLabel("Kind"))
         top.addWidget(self.kind, 1)
+        self.kind_info = InfoButton("Kind of negative reagent control", self._kind_info)
+        self.kind_info.setObjectName("info_reagent_kind")
+        top.addWidget(self.kind_info)
         lay.addLayout(top)
         self.kind_help = QLabel()
         self.kind_help.setWordWrap(True)
@@ -413,6 +418,15 @@ class _Row(QFrame):
 
     def _show_kind_help(self, *_):
         self.kind_help.setText(KIND_HELP.get(self.kind.currentData(), ""))
+
+    def _kind_info(self):
+        """The (i) beside Kind: what each kind tests, and the evidence for it."""
+        rows = "".join(f"<li><b>{html.escape(KIND_WORDS[k])}</b>: {html.escape(KIND_HELP[k])}</li>"
+                       for k in RC.KINDS if k in KIND_HELP)
+        return (f"<p>What kind of control this section is decides what the positivity "
+                f"check may use it for.</p><ul>{rows}</ul>"
+                + CIT.evidence_html("key:reagent_controls.files",
+                                    "key:reagent_controls.scenes"))
 
     def chosen_markers(self):
         """[] when every marker is ticked (the config's "all")."""

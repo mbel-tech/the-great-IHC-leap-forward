@@ -244,8 +244,9 @@ The **ROI curator** (04l) is a web page the app shows. For each section a person
    transform (a turn, a stretch, a shear and a shift) by least squares; from six pairs the curator switches
    to a **thin-plate spline**, which can follow the local warping that cutting and mounting put into a
    section;
-3. sees the atlas regions carried onto the section through that transform, and draws or adjusts each
-   region's outline, plus **background discs** on tissue with no real signal.
+3. draws each region's outline on the section by hand, with the plate's regions shown on the plate as
+   the reference, plus **background discs** on tissue with no real signal. Nothing is carried onto the
+   section through the transform: it is used only to report a residual per landmark.
 
 Exporting writes three tables: `roi_plates.csv` (the plate and flags per section), `roi_landmarks.csv`
 (every point pair) and `roi_regions.csv` (every region and disc, in the 256-pixel frame). 04q reads such an
@@ -521,8 +522,9 @@ each source install needs.
 ### 4.4 Registration: itk-elastix
 
 - **Used by:** `04e_register_elastix.py`, an optional automatic refinement that was assessed on this data
-  and is kept for checking. It is not a stage, and no count passes through it: the curator's landmark
-  transform (section 3.5) is what places regions.
+  and is kept for checking. It is not a stage, and no count passes through it: the operator draws each
+  region on the section in the curator (section 3.5); the curator's landmark transform only reports a
+  residual per landmark.
 - **What we call:** a parameter ladder of three maps, each with `AdvancedMattesMutualInformation` as the
   metric and at most 512 iterations: `rigid`, then `affine`, then `bspline` with a
   `TransformBendingEnergyPenalty` and a coarse final grid spacing. The atlas plate is the **fixed** image
@@ -1595,7 +1597,8 @@ interpolating the rest.
 ### `04l_roi_curator.py`
 
 Stage `roi_curator`. Builds the ROI curator, the page where a person picks the plate for each section,
-places landmark pairs, and the atlas regions are warped onto the section. The largest file in the
+places landmark pairs (used only to report a residual per landmark), and draws each region on the
+section by hand; nothing is warped onto the section. The largest file in the
 repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 describes the page.
 
 - **Reads:** the reformat index and section pictures (the 768 px colour composite from 04o where it

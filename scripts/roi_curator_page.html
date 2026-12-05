@@ -1998,7 +1998,8 @@ const st = uid => S[uid] || (S[uid] = {plate: 0, pairs: [], assigned: false,
 const secImg = new Image();
 secImg.onload = ()=>{ markerCache=null; nuclearCache=null; drawSec(); };   // caches belong to one section
 
-// All 101 plates preloaded - 7.4 MB total, median 71 KB. Setting plImg.src on
+// All plates preloaded (the shipped salmon set has 64; 7.4 MB total, median
+// 71 KB, as measured when this was written). Setting plImg.src on
 // every slider step made each step wait on a disk read and a JPEG decode, which
 // is what made scrubbing feel heavy. Held as decoded Image objects instead, so
 // changing plate is just a canvas draw.

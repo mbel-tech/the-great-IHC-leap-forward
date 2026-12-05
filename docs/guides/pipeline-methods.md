@@ -404,9 +404,10 @@ experimental group at unblinding.
 
 # 9. Regional ROI curation
 
-Anatomical regions are placed on sections by an operator, following the workflow of SHARCQ
-(Lauridsen et al., 2022) rebuilt for this atlas. SHARCQ itself cannot be used here — it is
-MATLAB and is bound to the Allen or Franklin–Paxinos 3D atlases, and no digital atlas exists for
+Anatomical regions are delineated by hand on each section by an operator, guided by the atlas
+(manual atlas-guided delineation); the plate is chosen by eye, as in SHARCQ (Lauridsen et al.,
+2022). Unlike SHARCQ, no registration warps the atlas onto the section or places a region.
+SHARCQ itself cannot be used here — it is MATLAB and is bound to the Allen or Franklin–Paxinos 3D atlases, and no digital atlas exists for
 a salmonid — but its division of labour is the right one, and the important thing about it is
 what it does *not* automate: its user scrolls to the correct antero-posterior level by eye and
 clicks numbered corresponding points between the slice and the atlas. What it automates is the
@@ -470,8 +471,9 @@ paralleling AnNoBrainer's registration stage, is implemented and was evaluated, 
 variant seeded and constrained by the operator's own landmarks. It registers the plate as fixed
 and the section as moving, so that the resulting transform carries atlas seed points into
 section space rather than the reverse. **It is not on the data path.** Its outputs are quality
-control only and nothing downstream reads them; the region seeds that reach the measurements
-come from the curator's landmark transform.
+control only and nothing downstream reads them. The regions that reach the measurements are the
+outlines the operator drew on the section; the curator's landmark transform only reports a
+residual per landmark.
 
 **The curation queue is ordered so that stopping early still yields a usable dataset.** Worked
 through in animal order, curating half the queue would finish five animals entirely and leave
@@ -870,9 +872,11 @@ revision (§7.1).
 **Counts are Abercrombie-corrected, not stereological.** See §12.
 
 **Automatic atlas-level assignment is not solved here.** It is done by hand, and the level
-assigned to a section is an expert judgement. That is worth stating plainly, because
-expert-versus-expert agreement on brain-section annotation has been measured at Cohen's
-κ = 0.17 (Peter et al., 2024) — which is the argument for the propose-then-adjudicate design
+assigned to a section is an expert judgement. That is worth stating plainly, because expert
+judgement on brain annotation is far from unanimous: two experts rating the quality of
+automatic region annotations agreed only slightly (Cohen's κ = 0.17 on a five-point scale,
+0.38 on two categories; Peter et al., 2024). This pipeline has not measured its own
+inter-rater agreement for plate choice or region drawing. That is the argument for the propose-then-adjudicate design
 used throughout this pipeline, and against treating any single expert pass as ground truth.
 
 # 16. Software

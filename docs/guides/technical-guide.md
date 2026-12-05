@@ -2327,6 +2327,14 @@ every member path (no path may leave the target folder). Importing into an exist
 copies each file it would replace into `curation/_backup_<stamp>/`. `shotgun_manifest*.csv` and
 `roi_curator.html` are never included, because they carry or embed the key.
 
+### `ls_citations.py`
+
+Shared module: the published methods behind each stage, setting and option, as shown in the app's (i)
+cards. It loads `ls_citations.json` (one entry per paper or in-house method: short citation, DOI, how the
+DOI was verified, one "why this method" line, and the `stage:`, `key:`, `option:` or `page:` targets it
+supports) and checks it. Standard library only, reads no config. `for_target` returns only entries with a
+DOI and a `verified_by`, in-house entries first; `problems` and `coverage_gaps` feed `tests/test_citations.py`.
+
 ### `ls_channel_edit.py`
 
 Shared module, no Qt. The rules behind the app's channel table: `load_rows`, `edits` (the study keys the
@@ -2911,6 +2919,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_channel_edit.py` | (none) |  |  |
 | `ls_channel_guess.py` | (none) |  |  |
 | `ls_channels.py` | (none) |  |  |
+| `ls_citations.py` | (none) |  |  |
 | `ls_coloc.py` | (none) |  |  |
 | `ls_config.py` | (none) |  |  |
 | `ls_curation.py` | (none) |  |  |

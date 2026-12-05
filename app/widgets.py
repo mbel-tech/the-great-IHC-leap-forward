@@ -12,8 +12,10 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
     QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QProgressBar, QPushButton,
-    QSizePolicy, QSpinBox, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout, QWidget)
+    QApplication, QScrollArea, QSizePolicy, QSpinBox, QStyle, QStyledItemDelegate, QToolButton,
+    QVBoxLayout, QWidget)
 
+import citations as CIT
 import theme as T
 
 #: Status colours, shared by every screen so one state is one colour everywhere.
@@ -33,24 +35,62 @@ def esc(text):
 
 
 class InfoPopup(QFrame):
-    """A small card that closes when you click anywhere else."""
+    """A small card that closes when you click anywhere else.
 
-    def __init__(self, title, body_html, parent=None):
+    Its links go through citations.open_link (https to the browser, guide: to
+    the technical guide, nothing else). A long card scrolls rather than run off
+    the screen: `max_height` caps it. Focus goes into the text on open, so one
+    Tab reaches the first link, and back to the button that opened it on close.
+    """
+
+    def __init__(self, title, body_html, parent=None, max_height=None):
         super().__init__(parent, Qt.Popup)
         self.setFrameShape(QFrame.StyledPanel)
         self.setObjectName("infoPopup")
+        self.opener = parent
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 12, 14, 12)
         head = QLabel(f"<b>{esc(title)}</b>")
         lay.addWidget(head)
         self.body = QLabel(body_html)
+        self.body.setObjectName("infoBody")
         self.body.setTextFormat(Qt.RichText)
         self.body.setWordWrap(True)
-        self.body.setOpenExternalLinks(True)
+        self.body.setOpenExternalLinks(False)
+        self.body.linkActivated.connect(CIT.open_link)
         self.body.setTextInteractionFlags(Qt.TextBrowserInteraction)
         self.body.setMinimumWidth(320)
         self.body.setMaximumWidth(460)
-        lay.addWidget(self.body)
+        self.scroll = QScrollArea(self)
+        self.scroll.setObjectName("infoScroll")
+        self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setFocusPolicy(Qt.NoFocus)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setWidget(self.body)
+        self.scroll.setWidgetResizable(True)
+        lay.addWidget(self.scroll)
+        self._fit(max_height)
+
+    def _fit(self, max_height):
+        """Size the text for its width, and the scroll area to it, up to `max_height`."""
+        width = max(320, min(460, self.body.sizeHint().width()))
+        self.body.setFixedWidth(width)
+        height = self.body.heightForWidth(width)
+        if height <= 0:
+            height = self.body.sizeHint().height()
+        cap = max(120, int(max_height)) if max_height else height
+        bar = self.scroll.verticalScrollBar().sizeHint().width() if height > cap else 0
+        self.scroll.setFixedSize(width + bar, min(height, cap))
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self.body.setFocus(Qt.PopupFocusReason)
+
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        opener = self.opener
+        if opener is not None and opener.isVisible():
+            opener.setFocus(Qt.PopupFocusReason)
 
 
 class InfoButton(QToolButton):
@@ -76,18 +116,42 @@ class InfoButton(QToolButton):
         self.title, self._body = title, body
         self.popup = None
         self.clicked.connect(self.show_info)
+        self._describe(body)
 
     def body(self):
         return self._body() if callable(self._body) else self._body
 
     def set_body(self, body):
         self._body = body
+        self._describe(body)
+
+    def _describe(self, body):
+        if isinstance(body, str):
+            self.setAccessibleDescription("Explanation and references"
+                                          if "doi.org/" in body else "")
 
     def show_info(self):
-        self.popup = InfoPopup(self.title, self.body(), self)
+        screen = self.screen() or QApplication.primaryScreen()
+        avail = screen.availableGeometry()
+        body = self.body()
+        self._describe(body)
+        self.popup = InfoPopup(self.title, body, self, max_height=avail.height() * 0.7)
         self.popup.adjustSize()
-        self.popup.move(self.mapToGlobal(QPoint(0, self.height() + 4)))
+        self.popup.move(place_popup(self.popup.size(), self.mapToGlobal(QPoint(0, 0)),
+                                    self.height(), avail))
         self.popup.show()
+
+
+def place_popup(size, anchor, anchor_height, avail, gap=4):
+    """Where a popup of `size` goes for a button at global `anchor`: below it,
+    above it when there is no room below, and always inside `avail`."""
+    x = min(max(anchor.x(), avail.left()), avail.right() + 1 - size.width())
+    x = max(x, avail.left())
+    y = anchor.y() + anchor_height + gap
+    if y + size.height() > avail.bottom() + 1:
+        above = anchor.y() - gap - size.height()
+        y = above if above >= avail.top() else avail.bottom() + 1 - size.height()
+    return QPoint(x, max(y, avail.top()))
 
 
 class ScreenHeader(QWidget):
@@ -228,9 +292,10 @@ class OptionsPanel(QFrame):
 
     changed = Signal(dict)          # {flag: value}, everything on screen
 
-    def __init__(self, options, values, parent=None):
+    def __init__(self, options, values, parent=None, sid=None):
         super().__init__(parent)
         self.options = options
+        self.sid = sid
         self.setObjectName("optionsPanel")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 4, 4, 4)
@@ -242,7 +307,7 @@ class OptionsPanel(QFrame):
             self.widgets[opt.flag], self.getters[opt.flag] = w, get
             row = QHBoxLayout()
             row.addWidget(w)
-            row.addWidget(InfoButton(opt.label, self._info(opt)))
+            row.addWidget(InfoButton(opt.label, self._info(opt, sid)))
             row.addStretch(1)
             holder = QWidget()
             holder.setLayout(row)
@@ -263,11 +328,12 @@ class OptionsPanel(QFrame):
         lay.addLayout(foot)
 
     @staticmethod
-    def _info(opt):
+    def _info(opt, sid=None):
         default = opt.default
         if opt.kind == "bool":
             default = "on" if default else "off"
-        return (f"<p>{esc(opt.help)}</p><p style='{QUIET}'>Default: {esc(default)}"
+        evidence = CIT.evidence_html(f"option:{sid}.{opt.flag.lstrip('-')}") if sid else ""
+        return (f"<p>{esc(opt.help)}</p>{evidence}<p style='{QUIET}'>Default: {esc(default)}"
                 f" &nbsp;·&nbsp; command-line flag <code>{esc(opt.flag)}</code></p>")
 
     def values(self):
@@ -408,7 +474,7 @@ class StageRow(QFrame):
 
         self.options = None
         if options:
-            self.options = OptionsPanel(list(options), {})
+            self.options = OptionsPanel(list(options), {}, sid=stage.sid)
             self.options.setVisible(False)
             self.options.changed.connect(lambda v: self.options_changed.emit(stage.sid, v))
             outer.addWidget(self.options)

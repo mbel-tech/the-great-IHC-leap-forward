@@ -1,7 +1,9 @@
 """Stage 5c - count nuclei in every placed ROI, and measure the marker in them.
 
-Reads the CZI at native 0.65 um/px over the boxes `05a` computed, segments
-nuclei on DAPI, and measures the marker channel inside each nuclear mask.
+Reads the CZI at native resolution (pixel_size_um; 0.65 um/px on LS) over the
+boxes `05a` computed, segments nuclei on DAPI, and measures the marker channel
+inside each nuclear mask (a marker declared `segment: own` is the exception;
+see below).
 
 **Segment on DAPI, never on the marker.** Detecting on the marker channel would
 define "number of pERK+ cells" by the threshold twice over: once to find the

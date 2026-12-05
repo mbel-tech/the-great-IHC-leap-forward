@@ -310,8 +310,10 @@ SPEC = [
         "Camera pixel size at the objective used, in micrometres.",
         required=True, materialise=True, example=0.65,
         note="The CZI carries this too - czi_meta.py reads it from "
-             "Scaling/Items/Distance[@Id='X'] - so a future revision should "
-             "check this value against the files rather than trust it.",
+             "Scaling/Items/Distance[@Id='X'] - and 00_manifest checks every "
+             "file's X scale against this value (0.5% tolerance) and refuses "
+             "to write the manifest when one disagrees or has none. Later "
+             "stages measure at this value and do not read the scale again.",
         consumers=["01c", "01e", "01f", "01_overviews", "05a", "05c", "06a"]),
 
     Key("section_thickness_um", "float",
@@ -395,8 +397,10 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "pixel values differ slightly from `scan` and the edges of "
              "saturated (clipped) patches can look a little softer. Only the "
              "scene pictures change. Nothing is measured from them: detection "
-             "and counting (05c), clipping masks, the overviews and the curator "
-             "pictures always read the scan's own pixels, whatever this says. "
+             "and counting (05c) and the curator pictures read the scan's own "
+             "full-resolution pixels, whatever this says; the overviews and "
+             "the section clipping masks (01) are read at 5.2 um/px and so "
+             "come from Zeiss's stored 1/8 copy, also whatever this says. "
              "Fastest at 1.3, 2.6 or 5.2 um/px, where Zeiss stored a copy; at "
              "0.65 both choices read the scan itself. Changing it redraws the "
              "pictures on the next run.",
@@ -637,9 +641,14 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         note="Off unless switched on. With it off 04j is not part of the study: "
              "no section is set aside, the ROI queue holds every reformatted "
              "section and 05c writes censored = 0 for every nucleus. A clipped "
-             "pixel has lost its value, so with this off intensity statistics "
-             "include values that are lower bounds; counts and positivity are "
-             "not affected. A study that ran 04j before this switch existed "
+             "pixel has lost its value, so with this off the mean and 90th-"
+             "percentile intensities include values that are lower bounds. "
+             "Positivity can differ too: with this on, a nucleus holding a "
+             "clipped pixel counts as positive whatever its median and is left "
+             "out of the cut; with it off no nucleus is forced positive and the "
+             "nuclear median decides for every nucleus. So counts and positive "
+             "counts can differ slightly from a run with it on, as well as "
+             "through the sections it sets aside. A study that ran 04j before this switch existed "
              "keeps it on until this is set to false.",
         consumers=["04a", "04l", "04m", "04n", "04p", "05a", "05c", "app"]),
 
@@ -879,7 +888,9 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     # ---- detection -------------------------------------------------------
     Key("detection.nucleus_diameter_um", "float",
-        "Expected nucleus diameter, the scale StarDist is run at.",
+        "Expected nucleus diameter. A recorded value, not a detection "
+        "setting: 05c reads it but nothing uses it, and StarDist runs at the "
+        "native pixel size whatever it says.",
         required=True, default=7.0, consumers=["05c"]),
 
     Key("detection.abercrombie.enabled", "bool",
@@ -893,18 +904,18 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "h=7 the factor is 0.667 - uncorrected counts are 50% too high. "
              "h is MEASURED per marker and region from the nuclear-counterstain "
              "segmentation, not taken from nucleus_diameter_um above: that "
-             "value is a detection-scale assumption, and the factor moves from "
+             "value is a recorded assumption nothing measures with, and the factor moves from "
              "0.737 to 0.583 across a plausible 5-10 um range, so using it "
              "would bury an unmeasured constant in every density. Abercrombie "
              "assumes spherical, randomly positioned objects and applies no "
              "lost-caps correction; the unbiased alternative is the optical or "
              "physical disector, which needs z-stacks a single-plane dataset "
              "does not have. Report raw and corrected counts side by side and "
-             "say which is which. This is also why it is enabled rather than "
-             "optional: where sections are cut consecutively, adjacent "
-             "sections are not independent tissue - a nucleus cut by the "
-             "boundary appears in both - so summing or averaging raw profile "
-             "counts across neighbours double-counts it.",
+             "say which is which. It is enabled by default because the "
+             "overcount is a property of every section, consecutive or not: "
+             "a section of thickness T contains profiles of every nucleus "
+             "whose centre lies within T + h, so profile counts overestimate "
+             "nuclei by (T + h)/T.",
         consumers=["06a"]),
 
     Key("detection.threshold.mad_k", "float",

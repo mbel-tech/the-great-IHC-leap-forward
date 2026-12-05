@@ -28,10 +28,10 @@ identifiers:
     value: 10.5281/zenodo.24305481
     description: Zenodo concept DOI (all versions).
   - type: doi
-    value: 10.5281/zenodo.24305482
-    description: Zenodo DOI of version 2.3.
-version: "2.3"
-date-released: "2026-11-17"
+    value: 10.5281/zenodo.24818520
+    description: Zenodo DOI of version 2.9.
+version: "2.9"
+date-released: "2026-12-04"
 keywords:
   - immunohistochemistry
   - immunofluorescence
@@ -74,3 +74,43 @@ references:
     year: 2018
     collection-title: "MICCAI 2018"
     doi: 10.1007/978-3-030-00934-2_30
+  - type: conference-paper
+    title: Star-convex polyhedra for 3D object detection and segmentation in microscopy
+    authors:
+      - family-names: Weigert
+        given-names: Martin
+      - family-names: Schmidt
+        given-names: Uwe
+      - family-names: Haase
+        given-names: Robert
+      - family-names: Sugawara
+        given-names: Ko
+      - family-names: Myers
+        given-names: Gene
+    year: 2020
+    collection-title: "2020 IEEE Winter Conference on Applications of Computer Vision (WACV)"
+    doi: 10.1109/WACV45572.2020.9093435
+  - type: article
+    title: "Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl"
+    authors:
+      - family-names: Caicedo
+        given-names: Juan C.
+      - name: "et al."
+    year: 2019
+    journal: Nature Methods
+    volume: 16
+    start: 1247
+    end: 1253
+    doi: 10.1038/s41592-019-0612-7
+  - type: article
+    title: "Content-aware image restoration: pushing the limits of fluorescence microscopy"
+    authors:
+      - family-names: Weigert
+        given-names: Martin
+      - name: "et al."
+    year: 2018
+    journal: Nature Methods
+    volume: 15
+    start: 1090
+    end: 1097
+    doi: 10.1038/s41592-018-0216-7

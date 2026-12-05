@@ -12,9 +12,13 @@ Port of 01_overviews.groovy from Bio-Formats/Fiji to pylibCZIrw. Motivation:
                single 2040x2040 tiles instead of whole sections. pylibCZIrw has
                no such cache and no autostitch flag to get restored wrongly.
 
-  exactness    `zoom` is continuous, so sections come out at exactly 5.20 um/px
-               instead of "nearest stored pyramid level", which is why
-               tissue_area_mm2 previously ranged 0.18-28.83 mm2 within one brain.
+  exactness    sections come out at exactly 5.20 um/px. At zoom < 1 pylibCZIrw
+               reads the stored ZEISS pyramid level and scales it; 5.2 um/px
+               (zoom 1/8) lands exactly on a stored level, so these pixels ARE
+               the 1/8 pyramid level (docs/czi-reading-audit.md, finding 2).
+               The pixel SIZE is exact; snapping to the nearest stored level
+               without that guarantee is why tissue_area_mm2 previously
+               ranged 0.18-28.83 mm2 within one brain.
 
 Display ranges are computed once from TISSUE pixels and then frozen dataset-wide.
 Sampling the whole frame let the AF568 background - brighter than the brain on
@@ -300,7 +304,11 @@ def raw_clip_record(r, fname, rect, s, zoom, dapi_raw, mark_raw, mark_corrected,
 
     Shared with 01k_saturation_raw.py, so the export and the backfill write the
     same row and the same mask from the same arrays: the 16-bit planes as read,
-    before the tile field. Nothing here is resampled or rescaled.
+    before the tile field. Nothing here is resampled or rescaled further - but
+    the planes are the stored 1/8 pyramid level (zoom 0.125), not native
+    pixels, so a pixel counts as clipped only where the pyramid value reached
+    the ceiling (docs/czi-reading-audit.md, finding 2; 01k measures the
+    native/overview ratio).
     """
     clipped = mark_raw >= ceiling
     raw = float(clipped.mean())
@@ -851,7 +859,7 @@ def main():
     args = ap.parse_args()
 
     zoom = BASE_PX_UM / TARGET_UM
-    print(f"target {TARGET_UM} um/px -> zoom {zoom:.4f} (exact, not a pyramid level)")
+    print(f"target {TARGET_UM} um/px -> zoom {zoom:.4f} (exact pixel size; read from the stored pyramid level)")
 
     scenes = load_manifest()
     print(f"manifest: {len(scenes)} sections")

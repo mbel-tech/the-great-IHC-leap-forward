@@ -4350,6 +4350,7 @@ One row per section with any curation work: the plate it was matched to and how 
 | `not_carried` | 0/1 |  | 1 for a section exported from the saved curation (subset `outside_build`) that no reformat_index carried when the page was built: 04a has excluded it or never reformatted it. 05a leaves it out ("not carried by the pipeline"); it is NOT an operator exclusion, and the importers do not read it. |
 | `scan_section_order` | int |  | The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip. |
 | `plate_interpolated` | 0/1 |  | 1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated. |
+| `interp_spacing` | text |  | On an interpolated row, the atlas spacing the suggestion was made with: `atlas` (the plate set's own section levels), `learned` (gaps between plates learned from the anchors of every fish in the page) or `even`. Blank on other rows; present only with `plate_interpolated`. |
 
 #### `roi_landmarks.csv (curator export)`
 

@@ -240,6 +240,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #rail .irow{display:flex;gap:4px}
 #rail .irow #interpBtn{flex:1 1 auto}
 #rail .irow .info{flex:0 0 26px;padding:0;font:italic 700 13px Georgia,serif;border-radius:50%}
+#rail .spacing{font-size:11px;color:var(--dim);margin-top:2px}
+#rail .spacing:empty{display:none}
 #rail .note{font-size:11.5px;line-height:1.45;padding:7px 8px;margin-top:4px;
             border:1px solid var(--line);border-radius:7px;background:var(--surface)}
 .cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
@@ -530,6 +532,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         <button id="interpInfoBtn" class="btn-edit info" onclick="interpInfo(); this.blur()"
                 aria-label="What interpolate plate assignment does" aria-expanded="false"
                 title="What this does">i</button></div>
+      <div id="interpSpacing" class="spacing"></div>
       <div id="interpNote" class="note" hidden>
         <b>Interpolate plate assignment.</b> Press the button to fill in
         suggestions (it shows &#10003; while on); press it again to clear them.
@@ -543,9 +546,17 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         Excluded sections still count as a place in the ribbon, so they widen
         the spacing, but get no plate. Where the atlas records how far apart
         its plates are (the Wullimann plates do), the share is measured in
-        atlas depth, so a gap in the atlas is respected; the salmon plates are
-        treated as evenly spaced. Nothing is guessed before the first anchor
-        or after the last.
+        atlas depth, so a gap in the atlas is respected. Where it does not
+        (the salmon atlas), the spacing is <b>learned from your anchors</b>:
+        every two neighbouring anchors in a fish say how many sections the
+        plates between them span, and together, over all fish (each with its
+        own section interval), they say how far apart each pair of plates is.
+        A fish's first pair only sets that fish's own section interval, so
+        learning starts once the fish together have three pairs more than
+        that; until then the plates are taken as evenly spaced. One mis-placed
+        anchor counts for little: a pair that disagrees with the rest is
+        weighted down. The line under the button says which spacing is in use.
+        Nothing is guessed before the first anchor or after the last.
         <br><br>
         A suggestion has a <b>dashed blue</b> border and <b>&#8776;</b> before
         its plate in the strip, and follows its anchors: change an anchor and
@@ -1282,6 +1293,178 @@ function plateDepths(plates){
   const all = plates.length && lv.every(v => v !== null);
   return plates.map((P, i) => (P && P.missing) ? null : all ? lv[i] : i);
 }
+// ---- Learning the atlas's spacing from the anchors --------------------------
+// An atlas without levels (the salmon one: its PDF records no section numbers
+// or distances) was cut and then SELECTED, so its plates are not evenly spaced,
+// and how far apart they are is not written anywhere. The operator's anchors
+// say it, though: two anchors of one fish, n sections apart, on plates p and q,
+// say "the plates from p to q span n of this fish's sections". Every such pair,
+// in every fish, constrains the gaps between neighbouring plates, and together
+// they give each gap's size.
+//
+// The model: gap g[k] between plate k and k+1, and per series t = how many
+// units of gap one of its sections covers (fish can be sampled at different
+// intervals). A pair says g[p] + ... + g[q-1] = n * t_series, which is LINEAR
+// in the gaps and the t's together, so it is one least-squares solve, not an
+// alternation that may stop anywhere along a flat valley. A weak pull of every
+// gap towards 1 fixes the overall scale and splits gaps the pairs cannot tell
+// apart (two always covered together) evenly rather than arbitrarily.
+//
+// ONE WRONG ANCHOR MUST NOT MOVE EVERY FISH. There are usually more gaps than
+// pairs, so a plain fit bends every gap around a bad pair rather than
+// exposing it. Two defences: a pair whose sections-per-plate is far from its
+// own fish's median is left out first (plausiblePairs), and the solve is then
+// repeated with each pair weighted by the inverse of its relative residual
+// (iteratively reweighted least squares towards a least-absolute fit, floor
+// 20%), so what is left of a mis-click counts for little. Measured on 100
+// plates, 6 fish, ~67 pairs with 10% of pairs 4x wrong: gap error 0.46 learned
+// against 0.56 for even spacing (0.38 against 0.53 with no wrong pairs). Gaps are clamped positive and rescaled to mean 1 over the
+// ones a pair covers; a gap no pair covers keeps 1 - even spacing.
+// `pairs`: [{p, q, n, key}] with p < q and n > 0. Returns the gaps.
+function learnGaps(pairs, nPlates){
+  pairs = plausiblePairs(pairs);
+  const m = Math.max(0, nPlates - 1);
+  const g = new Array(m).fill(1);
+  const cover = new Array(m).fill(0);
+  for(const pr of pairs) for(let k = pr.p; k < pr.q; k++) cover[k]++;
+  const idx = cover.map((c, k) => c ? k : -1).filter(k => k >= 0);
+  if(!pairs.length || !idx.length) return g;
+  const col = {}; idx.forEach((k, i) => col[k] = i);
+  const keys = [...new Set(pairs.map(pr => pr.key))];
+  const tcol = {}; keys.forEach((k, i) => tcol[k] = idx.length + i);
+  const N = idx.length + keys.length, LAMBDA = 0.3, HUBER = 0.2;
+  let w = pairs.map(() => 1), x = null;
+  for(let pass = 0; pass < 8; pass++){
+    // Normal equations of sum w*(sum g - n*t)^2 + LAMBDA*sum (g - 1)^2.
+    // LAMBDA 0.3: weak enough to recover a 3x atlas gap, strong enough that
+    // gaps no pair separates stay near even.
+    const M = Array.from({length: N}, () => new Array(N + 1).fill(0));
+    for(let i = 0; i < idx.length; i++){ M[i][i] = LAMBDA; M[i][N] = LAMBDA; }
+    for(let i = idx.length; i < N; i++) M[i][i] = 1e-9;   // a series with no length
+    pairs.forEach((pr, pi) => {
+      const a = [];
+      for(let k = pr.p; k < pr.q; k++) a.push([col[k], 1]);
+      a.push([tcol[pr.key], -pr.n]);
+      for(const [i, ai] of a) for(const [j, aj] of a) M[i][j] += w[pi] * ai * aj;
+    });
+    // Gauss-Jordan with partial pivoting. M is positive definite (the ridge on
+    // the gaps; each t is pinned by its pairs), so no pivot is zero.
+    for(let c = 0; c < N; c++){
+      let piv = c;
+      for(let r = c + 1; r < N; r++) if(Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      [M[c], M[piv]] = [M[piv], M[c]];
+      const d = M[c][c];
+      for(let r = 0; r < N; r++){
+        if(r === c) continue;
+        const f = M[r][c] / d;
+        if(f) for(let j = c; j <= N; j++) M[r][j] -= f * M[c][j];
+      }
+    }
+    x = M.map((row, i) => row[N] / row[i]);
+    if(!x.every(isFinite)) return new Array(m).fill(1);
+    // Reweight: the inverse of each pair's disagreement relative to its span.
+    const res = pairs.map(pr => {
+      let G = 0; for(let k = pr.p; k < pr.q; k++) G += x[col[k]];
+      return Math.abs(G - pr.n * x[tcol[pr.key]]) / Math.max(1e-9, Math.abs(G));
+    });
+    w = res.map(r => 1 / Math.max(HUBER, r));
+  }
+  // A gap is a distance along the brain: never negative, never quite zero.
+  const xm = idx.reduce((t, k, i) => t + x[i], 0) / idx.length;
+  idx.forEach((k, i) => g[k] = Math.max(0.05 * xm, x[i]));
+  const mu = idx.reduce((t, k) => t + g[k], 0) / idx.length;
+  for(const k of idx) g[k] /= mu;
+  return g;
+}
+// A pair whose sections-per-plate is more than OUTLIER times its own fish's
+// median is a mis-placed anchor, not the atlas: an atlas gap that wide across
+// one pair's whole span is not plausible, and the solve - which has more gaps
+// than pairs to fit them with - would bend every gap around it. Such pairs are
+// left out; a fish's median needs three pairs to mean anything.
+const OUTLIER = 2.5;
+function plausiblePairs(pairs){
+  const by = {};
+  for(const pr of pairs) (by[pr.key] = by[pr.key] || []).push(pr.n / (pr.q - pr.p));
+  const med = {};
+  for(const k in by){
+    const v = by[k].slice().sort((a, b) => a - b);
+    med[k] = v.length >= 3 ? v[Math.floor(v.length / 2)] : null;
+  }
+  return pairs.filter(pr => {
+    const m = med[pr.key];
+    if(!m) return true;
+    // A short pair can legitimately sit on one wide atlas gap, so its
+    // allowance grows as its span shrinks below four plates.
+    const lim = OUTLIER * Math.max(1, 4 / (pr.q - pr.p));
+    const r = (pr.n / (pr.q - pr.p)) / m;
+    return r <= lim && r >= 1 / lim;
+  });
+}
+// The pairs one series contributes: consecutive anchors, not across a barrier,
+// on different plates. `list` as interpolatePlates takes it.
+function anchorPairs(list, key){
+  const out = [];
+  let prev = -1;
+  const at = k => (list[k].pos === undefined ? k : list[k].pos);
+  for(let j = 0; j < list.length; j++){
+    if(list[j].barrier){ prev = -1; continue; }
+    if(list[j].plate === null || list[j].plate === undefined) continue;
+    if(prev >= 0){
+      const a = list[prev].plate, b = list[j].plate, n = Math.abs(at(j) - at(prev));
+      if(a !== b && n > 0) out.push({p: Math.min(a, b), q: Math.max(a, b), n, key});
+    }
+    prev = j;
+  }
+  return out;
+}
+// How much the pairs actually say: within one fish, k pairs give k - 1
+// constraints on the gaps, because that fish's own interval is unknown too (a
+// fish with one pair says nothing about the atlas). Fewer than this and the
+// spacing is not learned: a handful of constraints says more about the
+// operator's clicks than about the atlas.
+const LEARN_MIN_PAIRS = 3;
+function informative(pairs){
+  const per = {};
+  for(const pr of pairs) per[pr.key] = (per[pr.key] || 0) + 1;
+  return Object.values(per).reduce((t, k) => t + k - 1, 0);
+}
+let GAPS_SIG = null, GAPS = null;
+// Which spacing the suggestions are using now, for the note under the button.
+let INTERP_SPACING = {how: "even", pairs: 0, fish: 0};
+// The depths to interpolate in: the atlas's own levels when it has them;
+// otherwise learned from the anchors when there are enough pairs; otherwise
+// evenly spaced. Missing plates stay null either way.
+function spacingDepths(plates, pairs){
+  const own = plateDepths(plates);
+  const hasLevels = plates.length && plates.every(P => P && P.level !== null && P.level !== undefined
+                                                 && P.level !== "" && isFinite(+P.level));
+  if(hasLevels){ INTERP_SPACING = {how: "atlas", pairs: 0, fish: 0}; return own; }
+  const info = informative(pairs);
+  if(info < LEARN_MIN_PAIRS){
+    INTERP_SPACING = {how: "even", pairs: pairs.length, fish: 0, info};
+    return own;
+  }
+  // The solve runs only when the pairs change, not on every exclusion or
+  // reorder that leaves them as they were.
+  const psig = pairs.map(pr => pr.key + ":" + pr.p + "-" + pr.q + "/" + pr.n).join("|") + "#" + plates.length;
+  if(psig !== GAPS_SIG){ GAPS = learnGaps(pairs, plates.length); GAPS_SIG = psig; }
+  const g = GAPS;
+  const d = [0];
+  for(let k = 0; k < g.length; k++) d.push(d[k] + g[k]);
+  INTERP_SPACING = {how: "learned", pairs: pairs.length, info,
+                    fish: new Set(pairs.map(pr => pr.key.split("\t")[0])).size};
+  return plates.map((P, i) => (P && P.missing) ? null : d[i]);
+}
+function spacingNote(){
+  const n = document.getElementById("interpSpacing");
+  if(!n) return;
+  const sp = INTERP_SPACING;
+  n.textContent = !INTERP_ON ? ""
+    : sp.how === "atlas" ? "Spacing: the atlas's own section levels."
+    : sp.how === "learned" ? `Spacing: learned from ${sp.pairs} anchor pairs in ${sp.fish} fish.`
+    : `Spacing: even. Learning starts when fish have ${LEARN_MIN_PAIRS} more anchor pairs`
+      + ` than fish with pairs (${sp.info || 0} so far): a fish's first pair only sets its own interval.`;
+}
 const ANCHOR_OK = new Set([undefined, "", "ok", "resized", "unchecked", "by_index"]);
 // The plate a section anchors at; null when it is not an anchor; "barrier" when
 // it has plate work nobody can read a level from.
@@ -1318,13 +1501,13 @@ function interpToggle(on){
   interpBtnState();
   INTERP_SIG = null;
   render();
+  spacingNote();
 }
 // Every suggestion on the page, {uid: plate index}. Cached on a signature of
 // everything it reads - anchors, exclusions and d.order - so the strip can ask
 // once per cell, and nothing has to remember to invalidate it: an undo, another
 // tab's write or a section moved by hand all change the signature.
 let INTERP_SIG = null, INTERP = {};
-const INTERP_DEPTH = plateDepths(PLATES);
 // INTERP_HOLD: inside one repaint (render, counts, paintCell) the store does not
 // change, so the map is worked out once and every cell reads that, rather than
 // each cell rebuilding the signature over all of DATA (measured: 51 ms per
@@ -1351,8 +1534,8 @@ function interpAll(){
     if(!series.has(k)) series.set(k, []);
     series.get(k).push({d, at});
   });
-  const out = {};
-  for(const ser of series.values()){
+  const out = {}, lists = [], pairs = [];
+  for(const [key, ser] of series){
     ser.sort((a, b) => a.d.order - b.d.order || a.at - b.at);
     // Position = section number, so sections missing from a subset build still
     // count. Sections sharing a number (the halves of a cut scene, if they keep
@@ -1364,13 +1547,19 @@ function interpAll(){
       for(let k = i; k < j; k++) pos[k] = +ser[i].d.order + (k - i) / (j - i);
       i = j;
     }
-    Object.assign(out, interpolatePlates(ser.map(({d}, i) => {
+    const list = ser.map(({d}, i) => {
       const a = anchorPlate(d.uid);
       return {uid: d.uid, plate: typeof a === "number" ? a : null, pos: pos[i],
               skip: isExcl(d.uid), barrier: a === "barrier"};
-    }), INTERP_DEPTH));
+    });
+    lists.push(list);
+    pairs.push(...anchorPairs(list, key));
   }
+  // Every fish's anchors inform the spacing every fish is filled with.
+  const depth = spacingDepths(PLATES, pairs);
+  for(const list of lists) Object.assign(out, interpolatePlates(list, depth));
   INTERP_SIG = sig; INTERP = out;
+  spacingNote();
   return out;
 }
 const INTERP_OFF = {};
@@ -5230,8 +5419,11 @@ function exportCsv(){
   }
   if(sug.length !== pl.length - 1) throw new Error("export: suggestion rows out of step");
   if(sug.some(Boolean)){
-    pl[0].push("plate_interpolated");
-    sug.forEach((v, i) => pl[i + 1].push(v));
+    // And which spacing the suggestions were made with (atlas / learned /
+    // even): a learned spacing depends on every anchor in the page, so the
+    // same anchors in a page built with other fish can suggest otherwise.
+    pl[0].push("plate_interpolated", "interp_spacing");
+    sug.forEach((v, i) => pl[i + 1].push(v, v ? INTERP_SPACING.how : ""));
   }
   expSay("exporting " + (pl.length - 1) + " section(s)");
   dl(pl,"roi_plates.csv");

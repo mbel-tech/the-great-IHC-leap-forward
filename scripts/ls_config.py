@@ -641,9 +641,14 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         note="Off unless switched on. With it off 04j is not part of the study: "
              "no section is set aside, the ROI queue holds every reformatted "
              "section and 05c writes censored = 0 for every nucleus. A clipped "
-             "pixel has lost its value, so with this off intensity statistics "
-             "include values that are lower bounds; counts and positivity are "
-             "not affected. A study that ran 04j before this switch existed "
+             "pixel has lost its value, so with this off the mean and 90th-"
+             "percentile intensities include values that are lower bounds. "
+             "Positivity can differ too: with this on, a nucleus holding a "
+             "clipped pixel counts as positive whatever its median and is left "
+             "out of the cut; with it off no nucleus is forced positive and the "
+             "nuclear median decides for every nucleus. So counts and positive "
+             "counts can differ slightly from a run with it on, as well as "
+             "through the sections it sets aside. A study that ran 04j before this switch existed "
              "keeps it on until this is set to false.",
         consumers=["04a", "04l", "04m", "04n", "04p", "05a", "05c", "app"]),
 
@@ -906,11 +911,11 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "lost-caps correction; the unbiased alternative is the optical or "
              "physical disector, which needs z-stacks a single-plane dataset "
              "does not have. Report raw and corrected counts side by side and "
-             "say which is which. This is also why it is enabled rather than "
-             "optional: where sections are cut consecutively, adjacent "
-             "sections are not independent tissue - a nucleus cut by the "
-             "boundary appears in both - so summing or averaging raw profile "
-             "counts across neighbours double-counts it.",
+             "say which is which. It is enabled by default because the "
+             "overcount is a property of every section, consecutive or not: "
+             "a section of thickness T contains profiles of every nucleus "
+             "whose centre lies within T + h, so profile counts overestimate "
+             "nuclei by (T + h)/T.",
         consumers=["06a"]),
 
     Key("detection.threshold.mad_k", "float",

@@ -1712,9 +1712,9 @@ survives does not reach the curated regions. The rule is stated because it gover
 has acted.
 
 **The Abercrombie correction.** These are single-plane images of a 14 µm section, so what is counted
-is nuclear *profiles*, not nuclei: a nucleus cut by the blade appears in the section it falls into,
-and because sections here are consecutive rather than sampled at intervals, the same nucleus can be
-counted twice. The correction scales the count by the section thickness divided by the thickness
+is nuclear *profiles*, not nuclei: a section contains a profile of every nucleus whose centre lies
+within the section thickness plus one nuclear diameter of it, so profile counts overestimate nuclei
+in every section, whether or not its neighbours are counted. The correction scales the count by the section thickness divided by the thickness
 plus the object's mean diameter.
 
 That diameter is **measured, not assumed** — taken per marker and region from the segmentation

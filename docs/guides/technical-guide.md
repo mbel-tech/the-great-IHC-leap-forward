@@ -317,10 +317,13 @@ Detection takes hours; finished sections are kept, so a stopped run resumes.
 - **The false-positive rate.** How many background-disc nuclei land above the cut is then a measurement,
   not a choice, and is reported in `results/detector_specificity.csv`. It is not a negative control: the
   antibody is on that tissue too.
-- **The Abercrombie correction.** A 14 µm section imaged in one plane shows nuclear profiles, and a nucleus
-  cut across two consecutive sections appears in both. Counts are corrected by N = n × T / (T + h), with
+- **The Abercrombie correction.** A 14 µm section imaged in one plane shows nuclear profiles: a section of
+  thickness T contains profiles of every nucleus whose centre lies within T + h, so profile counts
+  overestimate nuclei by (T + h)/T, in every section. Counts are corrected by N = n × T / (T + h), with
   T the section thickness and h the mean nucleus diameter measured per marker and region.
-- **Densities** are per mm² of region on the slide. For a marker counted on its own channel there is no
+- **Densities** are per mm² of region on the slide: an areal density through one section of thickness T
+  (14 µm on LS), not a density per mm³, so they compare directly only with counts from sections of the
+  same thickness. For a marker counted on its own channel there is no
   count of all cells, so the fraction positive and the total density are left blank with
   `denominator_withheld_reason` saying why; positive density is reported.
 
@@ -4931,13 +4934,13 @@ One row per region and background disc per section: counts, positives and densit
 | `n_nuclei` | int |  | Nuclei kept (not on an artifact, not off tissue). |
 | `n_positive` | int |  | Of those, positive: marker_median above the cut, or censored. Blank with no cut. |
 | `frac_positive` | float |  | n_positive / n_nuclei; blank where withheld. |
-| `profile_density_per_mm2` | float | per mm² | Nuclear profiles per mm², uncorrected. |
+| `profile_density_per_mm2` | float | per mm² | Nuclear profiles per mm², uncorrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `abercrombie_factor` | float |  | T / (T + h); 1.0 where withheld. |
 | `abercrombie_withheld_reason` | text |  | Why the correction was not applied, blank where it was. |
 | `mean_nucleus_diam_um` | float | µm | h: mean nucleus diameter for this marker and region. |
-| `cell_density_per_mm2` | float | per mm² | Corrected cells per mm²; blank where the denominator is withheld. |
+| `cell_density_per_mm2` | float | per mm² | Corrected cells per mm²; blank where the denominator is withheld. Per mm² of section area through one section of thickness T, not per mm³. |
 | `denominator_withheld_reason` | text |  | Why there is no count of all cells (a marker counted on its own channel). |
-| `positive_density_per_mm2` | float | per mm² | Corrected positive cells per mm². |
+| `positive_density_per_mm2` | float | per mm² | Corrected positive cells per mm². Per mm² of section area through one section of thickness T, not per mm³. |
 | `marker_median_of_roi` | float | grey value | Median of the nuclei's marker medians. |
 | `section_bg_level` | float | grey value | Median marker of the section's background nuclei. |
 | `section_bg_spread` | float | grey value | Their MAD × 1.4826. |
@@ -5137,13 +5140,13 @@ The analysis table: sheet `by_roi`, one row per region per animal (the animal is
 | `total_tissue_area_mm2` | float | mm² | Summed area of the regions those nuclei came from. |
 | `n_positive` | int |  | Positive nuclei. |
 | `frac_positive` | float |  | n_positive / n_nuclei. |
-| `positive_cells_per_mm2` | float | per mm² | Corrected. |
+| `positive_cells_per_mm2` | float | per mm² | Corrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `n_discs` | int |  | Regions summed. |
 | `n_sections` | int |  | Sections they came from. |
-| `profiles_per_mm2` | float | per mm² | Uncorrected. |
+| `profiles_per_mm2` | float | per mm² | Uncorrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `mean_nucleus_diam_um` | float | µm | h. |
 | `abercrombie_factor` | float |  | T / (T + h). |
-| `cells_per_mm2` | float | per mm² | Corrected. |
+| `cells_per_mm2` | float | per mm² | Corrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `abercrombie_withheld_reason` | text |  | Carried from 06a. |
 | `denominator_withheld_reason` | text |  | Carried from 06a. |
 

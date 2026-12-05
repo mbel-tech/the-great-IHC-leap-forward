@@ -145,6 +145,7 @@ from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_config as LC  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_io as IO  # noqa: E402
+import ls_split as SP  # noqa: E402
 import czi_read as CR  # noqa: E402
 import ls_scalebar as SB  # noqa: E402
 import ls_progress as PG  # noqa: E402
@@ -406,6 +407,20 @@ def _axis(n_out, b, n_native, n_ov):
     i0 = np.floor(f).astype(np.int64)
     i1 = np.minimum(i0 + 1, n_ov - 1)
     return i0, i1, (f - i0).astype(np.float32)
+
+
+def blank_half(uid, planes):
+    """Zero, in place, the other section of a half of a cut scene in each of
+    `planes` (same-shaped arrays covering the scene rectangle). True if `uid`
+    is a half; a scene that was never cut is left alone."""
+    lo = SP.line_of(SP.load(OUT_ROOT), uid) if SP.part_of(uid) else None
+    if lo is None:
+        return False
+    pts, size = lo
+    keep = SP.half_mask(pts, size, SP.part_of(uid), shape=planes[0].shape[:2])
+    for p in planes:
+        p[~keep] = 0
+    return True
 
 
 def blank_outside(planes, mask, rect, b):
@@ -1099,6 +1114,9 @@ def main():
                                 bg = "no silhouette"
                             else:
                                 blank_outside((rgb, only), sil, rects[si], b)
+                        # A half of a scene cut in two (ls_split): the other
+                        # section is black even when the background is kept.
+                        blank_half(uid, (rgb, only))
                         facts["background"] = bg
                         rgb, bar = with_bar(rgb, args.scale_bar, czi_px, b)
                         only, _ = with_bar(only, args.scale_bar, czi_px, b)

@@ -125,6 +125,7 @@ if _HERE not in sys.path:
 import ls_config as LC  # noqa: E402
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
+import ls_split as SP  # noqa: E402
 import czi_read as CR  # noqa: E402
 OUT_ROOT = RF.OUT_ROOT
 REFORMAT_DIR = RF.REFORMAT_DIR
@@ -782,8 +783,38 @@ def section_frame(uid, focus, man, index, rect_cache):
             "czi": czi, "si": si, "rect": (rx, ry, rw, rh), "M": M}, None
 
 
+#: The most of an ROI's area, on a half of a scene cut in two (ls_split), that
+#: may lie over the cut line. 05c reads every ROI box whole for the section's
+#: brightness range, so more would pull the neighbour section into the half.
+SPLIT_SPILL_MAX = 0.05
+
+
+def spill_fraction(uid, rep, U, V, rec):
+    """The share of the ROI outline (U, V) on half `uid` lying in the other half.
+
+    None for a section that was never cut, without looking at the record. The
+    ROI's inside is sampled on a 48 x 48 grid over its bounding box in the
+    curator frame, mapped to the overview with the section's own reformat.
+    """
+    if SP.parent_of(uid) is None:
+        return None
+    lo = SP.line_of(rec, uid)
+    if lo is None:
+        return None
+    pts, size = lo
+    U, V = np.asarray(U, float), np.asarray(V, float)
+    gu, gv = np.meshgrid(np.linspace(U.min(), U.max(), 48),
+                         np.linspace(V.min(), V.max(), 48))
+    ring = list(zip(U.tolist(), V.tolist()))
+    keep = SP._inside(ring, gu, gv)
+    if not keep.any():
+        return 0.0
+    x, y = grid_to_overview(rep)(*curator_to_grid(gu[keep], gv[keep]))
+    return float((~SP.in_half(pts, size, SP.part_of(uid), x, y)).mean())
+
+
 def build(regions_csv, limit=None, plates_csv=None, require_background=True,
-          marker=None, refused=None, no_shape=None):
+          marker=None, refused=None, no_shape=None, spilled=None):
     regions = load_csv(regions_csv)
     # One marker's rows of an export that carries several - see main(). The
     # paired markers' uids are disjoint, so the plates' `excluded` flags need no
@@ -831,6 +862,9 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
     # passes one (`refused`), so _place_marker can fail the run on them without
     # build() changing what it returns to every other caller.
     crossed = refused if refused is not None else []
+    # ROIs on a half of a cut scene reaching over the cut line (spill_fraction).
+    over_cut = spilled if spilled is not None else []
+    split_rec = SP.load(OUT_ROOT)
     rect_cache = {}
 
     for n, uid in enumerate(uids, 1):
@@ -915,6 +949,10 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
                 # measured perfectly well.
                 shapeless.append((uid, r.get("region", "")))
                 continue
+            spill = spill_fraction(uid, rep, U, V, split_rec)
+            if spill is not None and spill > SPLIT_SPILL_MAX:
+                over_cut.append((uid, r.get("region", ""), spill))
+                continue
             X, Y = apply_affine(M, *curator_to_grid(U, V))
             cx, cy = apply_affine(M, *curator_to_grid(sx, sy))
             x0, x1 = int(np.floor(X.min())), int(np.ceil(X.max()))
@@ -962,6 +1000,13 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
             print(f"    {_u} {_reg}")
         if len(shapeless) > 10:
             print(f"    ... and {len(shapeless) - 10} more")
+    if over_cut:
+        print(f"  REFUSED {len(over_cut)} ROI row(s) on a cut scene reaching more than "
+              f"{100 * SPLIT_SPILL_MAX:.0f}% over the cut line into the other section:")
+        for _u, _reg, _f in over_cut[:10]:
+            print(f"    {_u} {_reg} ({100 * _f:.0f}% over the line)")
+        if len(over_cut) > 10:
+            print(f"    ... and {len(over_cut) - 10} more")
     if crossed:
         print(f"  REFUSED {len(crossed)} polygon ROI row(s) whose outline crosses or touches "
               f"itself - no single area, so not placed:")
@@ -1300,16 +1345,17 @@ def _place_marker(marker, regions, plates, args, only=None):
     """Place one marker's ROIs and write that marker's files. 1 on failure."""
     use_marker(marker)
     print(f"marker: {marker}")
-    crossed, shapeless = [], []
+    crossed, shapeless, spilled = [], [], []
     geom, boxes, skipped = build(regions, limit=args.limit, plates_csv=plates,
                                  require_background=not args.all_sections,
-                                 marker=only, refused=crossed, no_shape=shapeless)
+                                 marker=only, refused=crossed, no_shape=shapeless,
+                                 spilled=spilled)
     if not geom:
         print(f"no {marker} section could be placed")
         if skipped:
             for uid, why in skipped[:10]:
                 print(f"    {uid}: {why}")
-        not_placed(marker, skipped, crossed, shapeless)
+        not_placed(marker, skipped, crossed, shapeless, spilled)
         return 1
 
     # Written to the SUFFIXED pair always, even when the legacy unsuffixed file
@@ -1338,7 +1384,7 @@ def _place_marker(marker, regions, plates, args, only=None):
         print("=" * 72)
         # Only the N sections the trial was told to place can be skipped
         # here; the rest were never asked for, and are no failure.
-        return not_placed(marker, skipped, crossed, shapeless)
+        return not_placed(marker, skipped, crossed, shapeless, spilled)
 
     # Keep the export these boxes were built from, beside them.
     #
@@ -1389,10 +1435,10 @@ def _place_marker(marker, regions, plates, args, only=None):
         for uid, why in skipped[:10]:
             print(f"    {uid}: {why}")
     print("=" * 72)
-    return not_placed(marker, skipped, crossed, shapeless)
+    return not_placed(marker, skipped, crossed, shapeless, spilled)
 
 
-def not_placed(marker, skipped, crossed=(), shapeless=()):
+def not_placed(marker, skipped, crossed=(), shapeless=(), spilled=()):
     """1, with the reason as the last line printed, when sections were skipped.
 
     A section in `skipped` has ROIs the operator drew and no box: its angle
@@ -1427,7 +1473,11 @@ def not_placed(marker, skipped, crossed=(), shapeless=()):
         print(f"!! {len(shapeless)} {marker} ROI row(s) REFUSED (no shape: neither "
               f"sec_r nor sec_poly; see REFUSED above) - their regions will not be "
               f"measured. Redraw them in the curator and export again.")
-    return 1 if (skipped or crossed or shapeless) else 0
+    if spilled:
+        print(f"!! {len(spilled)} {marker} ROI(s) REFUSED (on a scene cut in two, reaching "
+              f"over the cut line; see REFUSED above) - redraw them inside their own "
+              f"section in the curator and export again.")
+    return 1 if (skipped or crossed or shapeless or spilled) else 0
 
 
 if __name__ == "__main__":

@@ -1337,6 +1337,21 @@ reviews them before they are added, and nothing already there can be changed or 
 recorded only once it arrived, so a failed upload is simply sent again next time. Never part of Run all
 remaining.
 
+## 04y  Cut scenes in two {#stage-split_scenes}
+
+*`scripts/04y_split_scenes.py --apply` → `manifest/scene_splits.json`*
+
+For a scan region that holds two tissue sections. In the ROI curator, press **Scissors** (key **c**) and
+click from one edge of the section picture to the other, around anything that hangs into the other
+section; then **Cut in two**. The section's regions, plate and flags are set aside in a backup and both
+halves start blank. **Apply cuts** above the curator runs this stage and then the preparation stages for
+the new sections: `<scene>-1` (the upper one, or the left one when the cut runs top to bottom) and
+`<scene>-2`. Each is curated, measured and reported on its own, and its regions are placed on the same CZI
+scene as before, at full resolution. **Join back** undoes a cut and brings the backed-up curation back.
+
+In a paired study each scan is cut by hand; the halves are paired once both scans of that section are cut.
+A study with no cuts is not changed in any way. Never part of Run all remaining.
+
 ## 04u  ROI pictures for articles (favourites only) {#stage-roi_pictures}
 
 *`scripts/04u_roi_pictures.py` → `roi_pictures/<marker>/[<group>/]<animal>/`, `roi_pictures/index.csv`*

@@ -138,6 +138,7 @@ if _HERE not in sys.path:
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
+import ls_split as SP  # noqa: E402
 LO.apply_style(CONFIG)      # the study's colours (cell_detection_renderings.style)
 import czi_read as CR  # noqa: E402
 
@@ -595,6 +596,7 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
     sx, sy, sw, sh = scene_rect(g)
     scene = int(g["scene_index"])
     _, Minv = affine_of(g)
+    split_rec = SP.load(OUT_ROOT)
     channel = D5.plane_index_for(marker)
     if "tissue" in LO.HIDDEN:
         tissue = None
@@ -629,6 +631,11 @@ def draw_scene(doc, g, marker, boxes, outlines, kinds_by_roi, lo, hi, path,
                                f"{plane.shape}, not {(n, sw)}")
             band = np.repeat(LO.grey(plane, lo, hi)[:, :, None], 3, axis=2)
             del plane
+            # A half of a scene cut in two: the other section is black.
+            keep = SP.czi_band_mask(split_rec, g.get("scene_uid"), (sx, sy, sw, sh),
+                                    sx, sy + r0, sw, n)
+            if keep is not None:
+                band[~keep] = 0
             if tissue is not None:
                 band[LO.tissue_edge(tissue, sx, sy + r0, n, sw)] = LO.TISSUE_COLOUR
             code = np.zeros((n, sw), np.uint8)

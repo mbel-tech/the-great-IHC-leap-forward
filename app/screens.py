@@ -617,12 +617,21 @@ class CurateScreen(QWidget):
             lambda: self.run_requested.emit(["share_training"]))
         self.curator.pictures_requested.connect(
             lambda: self.run_requested.emit(["roi_pictures"]))
+        # Scissors: Apply cuts runs 04y and the preparation after it (split_chain);
+        # the button follows the cuts key as the page saves it.
+        self.curator.cuts_requested.connect(
+            lambda: self._study and self.run_requested.emit(W.split_chain(self._study)))
+        self.curator.key_saved.connect(self._cuts_saved)
         self.curator.exported.connect(self._landed)
         self._waiting = False
         self._timeout = QTimer(self)
         self._timeout.setSingleShot(True)
         self._timeout.setInterval(20000)
         self._timeout.timeout.connect(self._export_timed_out)
+
+    def _cuts_saved(self, key):
+        if key == W.SPLIT.CURATOR_KEY and self.current == "roi_curator" and self._study:
+            self.curator.set_cuts(W.cuts_pending(self._study.out_root))
 
     # ---- finishing ----------------------------------------------------------
 
@@ -731,6 +740,7 @@ class CurateScreen(QWidget):
         T.mark(self.continue_btn, kind="primary" if latest else "")
         self.curator.set_share(*share_state(study) if sid == "roi_curator" else (False,))
         self.curator.set_pictures(sid == "roi_curator")
+        self.curator.set_cuts(sid == "roi_curator" and W.cuts_pending(study.out_root))
         if sid == "roi_curator":
             self.curator.set_done(
                 "Done: export and go to Measure",

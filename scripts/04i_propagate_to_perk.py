@@ -435,8 +435,22 @@ def _flag(v):
     return 1 if _norm(v) == "1" else 0
 
 
+def partner_cut_targets(pair_rows):
+    """Second-pass scans whose first-pass partner was cut in two (ls_split).
+
+    02 leaves such a scan unpaired, under its bare section uid, until its own
+    scan is cut too (the owner cuts each scan by hand). Its rotation and
+    exclusion carried from the partner are then not derived this run - and
+    must not be lost meanwhile: see `held` in merge_hand_rows.
+    """
+    secs = {r.get("section_uid", "") for r in pair_rows}
+    return {r[TARGET_UID_COL] for r in pair_rows
+            if r.get(TARGET_UID_COL) and not r.get(SOURCE_UID_COL)
+            and (r.get("section_uid", "") + "-1") in secs}
+
+
 def merge_hand_rows(derived, existing, partner_of=None, excluded_sources=(),
-                    rederive_legacy=False):
+                    rederive_legacy=False, held=()):
     """This run's derived rows with the existing file's hand rows kept.
 
     An existing row is MANUAL when it says so, when its decision differs from
@@ -490,6 +504,12 @@ def merge_hand_rows(derived, existing, partner_of=None, excluded_sources=(),
         mark = (r.get("derived_as") or "").strip()
         fresh = by_uid.get(uid)
         legacy = src not in ("manual", "derived")
+        if src == "derived" and fresh is None and uid in held:
+            # Its partner scan was cut and this one not yet: the row stays as
+            # it was derived, until both are cut and pair again.
+            row = {k: r.get(k, "") for k in OVERRIDE_KEYS}
+            manual.setdefault(uid, []).append(row)
+            continue
         if src == "manual":
             hand = True
         elif src == "derived" and mark:
@@ -594,8 +614,9 @@ def main():
     args = ap.parse_args()
 
     with open(PAIRS_CSV, newline="", encoding="utf-8") as fh:
-        pairs = [r for r in csv.DictReader(fh)
-                 if r.get(SOURCE_UID_COL) and r.get(TARGET_UID_COL)]
+        all_pairs = list(csv.DictReader(fh))
+    held = partner_cut_targets(all_pairs)
+    pairs = [r for r in all_pairs if r.get(SOURCE_UID_COL) and r.get(TARGET_UID_COL)]
     target_of = {r[SOURCE_UID_COL]: r[TARGET_UID_COL] for r in pairs}
 
     # Curated state of the SOURCE pass: what survived, and what was excluded.
@@ -715,7 +736,7 @@ def main():
                       for s, t in target_of.items()}
         derived = rows
         merged = merge_hand_rows(derived, existing, partner_of, excluded,
-                                 rederive_legacy=args.rederive_legacy)
+                                 rederive_legacy=args.rederive_legacy, held=held)
         rows = merged["rows"]
         written, bak = write_overrides(OUT_CSV, rows)
         # Header-only when there are none: an absent file reads as "never

@@ -108,6 +108,7 @@ import ls_curation as CU  # noqa: E402
 # truncated file where the operator's curation had been.
 import ls_jsonio  # noqa: E402
 import ls_io as IO  # noqa: E402
+import ls_split as SP  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 STUDY_ID = CU.study_id(OUT_ROOT)
@@ -583,6 +584,19 @@ def with_outlines(mine, found):
     return mine
 
 
+def drop_orphan_halves(state, rec):
+    """(state without them, [uid]) - rows for a half of a scene no longer cut.
+
+    A scene cut in two (ls_split, 04y) exports its halves as <uid>-1/-2, with
+    split_of / split_part beside them. Those columns are informative only: the
+    uid is the key, and the halves import like any section. But a join since
+    the export means the halves are gone, and their curation would sit on
+    sections no stage knows - so they are refused by name instead.
+    """
+    gone = SP.orphan_halves(state, rec)
+    return {u: v for u, v in state.items() if u not in gone}, gone
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -605,6 +619,10 @@ def main(argv=None):
     files = resolve_inputs(args)
     state, skipped = build(load(files["plates"]), load(files["landmarks"]),
                            load(files["regions"]), k_of)
+    state, orphans = drop_orphan_halves(state, SP.load(OUT_ROOT))
+    for uid in orphans:
+        print("  REFUSED: %s is a half of %s, which is not cut any more (joined back) "
+              "- not imported" % (uid, SP.parent_of(uid)))
     ofile = outlines_file(files)
     found_outlines = outlines(load(ofile)) if ofile else {}
     if found_outlines:

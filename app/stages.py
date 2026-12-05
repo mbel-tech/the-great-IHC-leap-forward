@@ -754,6 +754,18 @@ STAGES = [
                 "reviews; it cannot change or delete anything. Never part of Run "
                 "all remaining."),
 
+    Stage("split_scenes", "04y  Cut scenes in two", "Normalisation and curation",
+          script="04y_split_scenes.py",
+          argv=["--apply"],
+          outputs=["manifest/scene_splits.json"],
+          needs=["roi_curator"],
+          blurb="Makes the cuts you drew with the ROI curator's Scissors: a scan "
+                "region that holds two tissue sections becomes two sections, "
+                "<scene>-1 and <scene>-2, each curated on its own and measured on "
+                "the same CZI scene. Also joins a cut scene back together. The "
+                "curator's Apply cuts button runs it, then the preparation stages "
+                "for the new sections. Never part of Run all remaining."),
+
     Stage("roi_pictures", "04u  ROI pictures for articles (favourites only)",
           "Normalisation and curation",
           script="04u_roi_pictures.py", reader="pylibCZIrw",

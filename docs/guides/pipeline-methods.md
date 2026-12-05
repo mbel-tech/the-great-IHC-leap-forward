@@ -656,9 +656,10 @@ clipping was severe and what survives does not reach the curated ROIs. The rule 
 because it governs, not because it acted.
 
 **Abercrombie correction.** These are single-plane images of a 14 µm section, so what is counted
-is nuclear *profiles*, not nuclei: a nucleus straddling the cut face appears in the section it is
-cut into, and since sections here are consecutive, the same nucleus can appear in two of them.
-The correction (Abercrombie, 1946) is
+is nuclear *profiles*, not nuclei: a section of thickness $T$ contains profiles of every nucleus
+whose centre lies within $T + h$ of it, so profile counts overestimate nuclei by $(T + h)/T$.
+This holds for each section on its own, whether or not neighbouring sections are counted. The
+correction (Abercrombie, 1946) is
 
 $$N = n \times \frac{T}{T + h}$$
 

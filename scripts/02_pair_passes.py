@@ -38,6 +38,7 @@ import ls_channels as CH  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_split as SP  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 MANIFEST_DIR = os.path.join(OUT_ROOT, "manifest")
@@ -278,8 +279,66 @@ def match_slide(a_rows, b_rows):
     return pairs, unmatched_a, unmatched_b, offset, diagnostics
 
 
+def _half_place(rec, row):
+    """A half's place in its scene in micrometres from the scene's centre."""
+    off = SP.half_offset(rec, row["scene_uid"])
+    if off is None:
+        return None
+    try:
+        return np.array([off[0] * float(row["width_um"]), off[1] * float(row["height_um"])])
+    except (KeyError, TypeError, ValueError):
+        return np.array(off, float)
+
+
+def expand_entry(e, halves_of, rec, marker_a, marker_b):
+    """[(suffix, entry)] for one numbered position: itself, or its halves.
+
+    02 pairs PARENT scenes; a scene cut in two (ls_split) is expanded only here,
+    so nothing about the matching, the variant choice or anybody else's
+    section_uid depends on a cut. Both passes cut: each half pairs with the
+    partner half at the same place in its scene. One pass cut: its halves and
+    the uncut partner are all unpaired - the owner cuts each scan by hand, and
+    pairing one half with the whole of the other scan's two sections would
+    carry its rotation onto the wrong tissue (04i).
+    """
+    a, b = e["a"], e["b"]
+    ha = halves_of.get(a["scene_uid"]) if a else None
+    hb = halves_of.get(b["scene_uid"]) if b else None
+    if not ha and not hb:
+        return [("", e)]
+    def part(r):
+        return SP.part_of(r["scene_uid"]) or 0
+    if ha and hb:
+        ha, hb = sorted(ha, key=part), sorted(hb, key=part)
+        pa = [_half_place(rec, r) for r in ha]
+        pb = [_half_place(rec, r) for r in hb]
+        swap = False
+        if len(ha) == 2 and len(hb) == 2 and all(p is not None for p in pa + pb):
+            same = np.linalg.norm(pa[0] - pb[0]) + np.linalg.norm(pa[1] - pb[1])
+            cross = np.linalg.norm(pa[0] - pb[1]) + np.linalg.norm(pa[1] - pb[0])
+            swap = cross < same
+        if swap:
+            hb = [hb[1], hb[0]]
+        return [(f"-{part(x)}", dict(e, a=x, b=y)) for x, y in zip(ha, hb)]
+    cut, other = (ha, b) if ha else (hb, a)
+    cut_marker, other_marker = (marker_a, marker_b) if ha else (marker_b, marker_a)
+    out = []
+    for r in sorted(cut, key=part):
+        status = f"unmatched_{cut_marker}" if other else e["status"]
+        out.append((f"-{part(r)}", dict(e, a=r if ha else None, b=None if ha else r,
+                                       dist="", status=status)))
+    if other:
+        out.append(("", dict(e, a=None if ha else other, b=other if ha else None,
+                             dist="", status=f"unmatched_{other_marker}")))
+    return out
+
+
 def main():
     rows = load_scenes()
+    # A scene cut in two in the ROI curator is paired as the one scene it is,
+    # and expanded into its halves only when the positions are numbered.
+    split_rec = SP.load(OUT_ROOT)
+    rows, halves_of = SP.collapse_rows(rows)
     chosen, variant_notes = choose_variants(rows)
 
     # THE TWO PASSES COME FROM THE STUDY. This was `marker_a, marker_b =
@@ -420,24 +479,25 @@ def main():
             ordered.extend(entries)
 
         # Canonical rostro-caudal numbering across the whole animal.
-        for position, e in enumerate(ordered, start=1):
-            a, b = e["a"], e["b"]
-            pair_rows.append({
-                "section_uid": f"{animal}_sec{position:03d}",
-                "animal": animal,
-                "slide": e["slide"],
-                "slide_serial": e["serial"],
-                "status": e["status"],
-                f"{a_slug}_file": a["file"] if a else "",
-                f"{a_slug}_scene": a["scene_index"] if a else "",
-                f"{a_slug}_scene_uid": a["scene_uid"] if a else "",
-                f"{b_slug}_file": b["file"] if b else "",
-                f"{b_slug}_scene": b["scene_index"] if b else "",
-                f"{b_slug}_scene_uid": b["scene_uid"] if b else "",
-                "match_distance_um": e["dist"],
-                "center_x_um": _um((a or b)["center_x_um"]),
-                "center_y_um": _um((a or b)["center_y_um"]),
-            })
+        for position, e0 in enumerate(ordered, start=1):
+            for suffix, e in expand_entry(e0, halves_of, split_rec, marker_a, marker_b):
+                a, b = e["a"], e["b"]
+                pair_rows.append({
+                    "section_uid": f"{animal}_sec{position:03d}{suffix}",
+                    "animal": animal,
+                    "slide": e["slide"],
+                    "slide_serial": e["serial"],
+                    "status": e["status"],
+                    f"{a_slug}_file": a["file"] if a else "",
+                    f"{a_slug}_scene": a["scene_index"] if a else "",
+                    f"{a_slug}_scene_uid": a["scene_uid"] if a else "",
+                    f"{b_slug}_file": b["file"] if b else "",
+                    f"{b_slug}_scene": b["scene_index"] if b else "",
+                    f"{b_slug}_scene_uid": b["scene_uid"] if b else "",
+                    "match_distance_um": e["dist"],
+                    "center_x_um": _um((a or b)["center_x_um"]),
+                    "center_y_um": _um((a or b)["center_y_um"]),
+                })
 
     # Named, not just counted: the fix is in the manifest (stage 00), and the
     # operator needs to know which scenes to look at.

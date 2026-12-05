@@ -136,6 +136,10 @@ class CuratorView(QWidget):
     share_requested = Signal()
     #: "ROI pictures (favourites)" was pressed.
     pictures_requested = Signal()
+    #: "Apply cuts" was pressed: make the cuts and joins the Scissors asked for.
+    cuts_requested = Signal()
+    #: A curator key reached disk (its name), for the screen to follow.
+    key_saved = Signal(str)
     #: A folder on this computer the exports were saved to, because the output
     #: folder could not be written. The window records it in the study.
     backup_chosen = Signal(str)
@@ -197,6 +201,17 @@ class CuratorView(QWidget):
             "press Done: export first to include changes made since. What is drawn: "
             "Set up > ROI pictures for articles.")
         self.pictures_btn.clicked.connect(self.pictures_requested.emit)
+        # The ROI curator only, and only while the page holds a cut or a join not
+        # made yet (set_cuts). Runs 04y and the preparation stages after it.
+        self.cuts_btn = QPushButton("Apply cuts", self)
+        self.cuts_btn.setObjectName("curatorCuts")
+        T.mark(self.cuts_btn, kind="primary")
+        self.cuts_btn.setVisible(False)
+        self.cuts_btn.setToolTip(
+            "Cut the sections you drew a Scissors line on into two (and join back any "
+            "you asked to), then make their pictures again so each half is a section "
+            "of its own here. Takes a few minutes; the page reloads at the end.")
+        self.cuts_btn.clicked.connect(self.cuts_requested.emit)
 
         # A curation save that failed. It stays up until a save succeeds, in this widget so it
         # goes with the page into its own window: the operator is looking at the page, not at
@@ -233,6 +248,7 @@ class CuratorView(QWidget):
 
         bar = QHBoxLayout()
         bar.addWidget(self.title, 1)
+        bar.addWidget(self.cuts_btn)
         bar.addWidget(self.pictures_btn)
         bar.addWidget(self.share_btn)
         bar.addWidget(self.done_btn)
@@ -327,6 +343,10 @@ class CuratorView(QWidget):
             "Send the training examples saved since the last share to the shared "
             "dataset. You are asked first; its owner reviews them before they are added."))
 
+    def set_cuts(self, visible):
+        """Show "Apply cuts" (the ROI curator, with a cut or join to make)."""
+        self.cuts_btn.setVisible(bool(visible))
+
     def set_pictures(self, visible):
         """Show "ROI pictures (favourites)" (the ROI curator only)."""
         self.pictures_btn.setVisible(bool(visible))
@@ -408,6 +428,7 @@ class CuratorView(QWidget):
 
     def _saved(self, key, n):
         self.logged.emit(f"saved   {key}  ({n/1024:.1f} KB)")
+        self.key_saved.emit(key)
         self._failing_keys.discard(key)
         # A failed disk write of a key saved only when its own control is used (the
         # radius, the ROI choice, the added ROIs) would otherwise hold the warning up

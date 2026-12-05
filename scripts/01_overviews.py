@@ -51,6 +51,7 @@ import ls_channels as CH  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_jsonio as JS  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_split as SP  # noqa: E402
 
 # The one shared ls_drive (None when it cannot be loaded, and then every
 # helper below behaves as this stage did before it existed): a slide read that
@@ -397,6 +398,51 @@ def refresh_identity(by_uid, scenes, label):
     return refreshed, len(dropped)
 
 
+def write_halves(parent_uid, halves, out_dir, d8, m8, rgb, clipped, qc_row, sat_row,
+                 line=None):
+    """Write the two halves of a scene cut in two (ls_split), from its pictures.
+
+    Each half's overview PNGs (`_DAPI`, `_MARK`, `_RGB`) and its raw clipping
+    mask are the parent's with the other side set to 0, at the parent's full
+    size - 05a and 04o check an overview against the scene rectangle, and a
+    cropped one would be refused. Nothing is resampled. Each half's focus.csv
+    and saturation_raw.csv rows are the parent's measurement, copied with its
+    own uid and section_order: an 8-bit picture cannot be measured again, and
+    copying keeps a re-run of 01 identical to what 04y wrote.
+
+    `line` = (points, (w, h)) in overview pixels; read from the record when
+    not given (04y passes it before the record is written).
+
+    Returns ({uid: focus row}, {uid: saturation row}).
+    """
+    line = line or SP.line_of(SP.load(OUT_ROOT), parent_uid)
+    if line is None:
+        raise RuntimeError(f"{parent_uid} has halves in the manifest but no cut in "
+                           f"{SP.SPLITS_JSON} - re-run 04y or 00")
+    pts, size = line
+    h, w = d8.shape[:2]
+    qc, sat = {}, {}
+    for half in halves:
+        u = half["scene_uid"]
+        part = int(half.get("split_part") or SP.part_of(u))
+        keep = SP.half_mask(pts, size, part, shape=(h, w))
+        for img, kind in ((d8, "DAPI"), (m8, "MARK"), (rgb, "RGB")):
+            out = img.copy()
+            out[~keep] = 0
+            IO.save_image(out, os.path.join(out_dir, f"{u}_{kind}.png"))
+        if sat_row.get("mask_path") and clipped is not None:
+            mask_path = os.path.join(CENSOR_RAW_DIR, u + "_clipped.png")
+            with IO.atomic_save(mask_path) as tmp:
+                Image.fromarray(((clipped & keep) * 255).astype(np.uint8)).save(tmp, format="PNG")
+        qc[u] = dict(qc_row, scene_uid=u, section_order=half["section_order"])
+        t = dict(sat_row, scene_uid=u, section_order=half["section_order"])
+        if t.get("mask_path"):
+            t["mask_path"] = (os.path.relpath(os.path.join(CENSOR_RAW_DIR, u + "_clipped.png"),
+                                              OUT_ROOT) if clipped is not None else "")
+        sat[u] = t
+    return qc, sat
+
+
 def write_sat_raw(by_uid):
     if by_uid:
         IO.atomic_write_csv(SAT_RAW_CSV, list(by_uid.values()), SAT_RAW_KEYS)
@@ -414,6 +460,9 @@ def display_sample(scenes, lookup):
     (ls_reagent_controls.expand), per scene and marker: a multiplex scene that
     is a control for one marker is still drawn for the other.
     """
+    # A scene cut in two (ls_split) is drawn as the one scene it is, so a cut
+    # never changes which sections set every other section's range.
+    scenes = SP.collapse_rows(scenes)[0]
     pool = [r for r in scenes
             if not RC.is_control(lookup, r["scene_uid"], r["marker_channel"])]
     if scenes and not pool:
@@ -662,14 +711,18 @@ def export(scenes, fields, ranges, ceilings, zoom, limit, force):
                  out_dir=out_dir, d_lo=d_lo, d_hi=d_hi, m_lo=m_lo, m_hi=m_hi):
             acc.clear()
             acc.update(qc={}, sat={}, missing=[])
+            # A scene cut in two is read once, as its parent, and written as
+            # its two halves (write_halves).
+            parents, halves_of = SP.collapse_rows(rows)
             with pyczi.open_czi(path) as czidoc:
                 rects = czidoc.scenes_bounding_rectangle
-                for r in rows:
+                for r in parents:
                     if limit and exported + len(acc["qc"]) >= limit:
                         break
                     s = int(r["scene_index"])
+                    halves = halves_of.get(r["scene_uid"])
                     if s not in rects:
-                        acc["missing"].append(r)
+                        acc["missing"].extend(halves or [r])
                         continue
 
                     dapi_raw = read_scene(czidoc, rects[s], 0, zoom, scene=s)
@@ -687,8 +740,14 @@ def export(scenes, fields, ranges, ceilings, zoom, limit, force):
                     # The raw clipping mask 04j censors from, written here from
                     # the planes just read rather than by a second pass over
                     # every CZI in 01k.
-                    acc["sat"][r["scene_uid"]] = raw_clip_record(
-                        r, fname, rects[s], s, zoom, dapi_raw, mark_raw, mark, ceiling)
+                    # For a cut scene the mask is written under half 1's name
+                    # and then replaced, blanked, by write_halves - so no file
+                    # is left under the parent's uid.
+                    sat_row = raw_clip_record(
+                        halves[0] if halves else r, fname, rects[s], s, zoom,
+                        dapi_raw, mark_raw, mark, ceiling)
+                    if not halves:
+                        acc["sat"][r["scene_uid"]] = sat_row
                     h, w = dapi.shape
                     um_px = BASE_PX_UM / zoom
 
@@ -708,11 +767,12 @@ def export(scenes, fields, ranges, ceilings, zoom, limit, force):
                     # Blue nuclei, yellow marker: the most separable pairing and
                     # it survives the common forms of colour blindness.
                     rgb = np.dstack([m8, m8, d8])
-                    IO.save_image(d8, os.path.join(out_dir, f"{uid}_DAPI.png"))
-                    IO.save_image(m8, os.path.join(out_dir, f"{uid}_MARK.png"))
-                    IO.save_image(rgb, os.path.join(out_dir, f"{uid}_RGB.png"))
+                    if not halves:
+                        IO.save_image(d8, os.path.join(out_dir, f"{uid}_DAPI.png"))
+                        IO.save_image(m8, os.path.join(out_dir, f"{uid}_MARK.png"))
+                        IO.save_image(rgb, os.path.join(out_dir, f"{uid}_RGB.png"))
 
-                    acc["qc"][uid] = {
+                    qc_row = {
                         "scene_uid": uid, "file": fname, "animal": r["animal"],
                         "slide": r["slide"], "variant": r["variant"],
                         "marker_channel": marker, "scene_index": s,
@@ -737,6 +797,13 @@ def export(scenes, fields, ranges, ceilings, zoom, limit, force):
                         "reader": "pylibCZIrw",
                         "display_ranges_id": rid,
                     }
+                    if halves:
+                        q, t = write_halves(uid, halves, out_dir, d8, m8, rgb,
+                                            mark_raw >= ceiling, qc_row, sat_row)
+                        acc["qc"].update(q)
+                        acc["sat"].update(t)
+                    else:
+                        acc["qc"][uid] = qc_row
 
         error = None
         try:

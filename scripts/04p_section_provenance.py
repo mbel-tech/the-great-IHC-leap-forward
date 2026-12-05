@@ -59,6 +59,7 @@ from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_steps as ST  # noqa: E402
+import ls_split as SP  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 REFORMAT_DIR = os.path.join(OUT_ROOT, "reformatted")
@@ -351,6 +352,31 @@ def count_rois():
     return out
 
 
+def cut_rows(rec):
+    """One row per scene cut in two (ls_split): status "cut", and what it became.
+
+    The manifest lists the halves in the parent's place, so without this the
+    parent would vanish from the table without a word. Built from the parent's
+    own manifest row as 04y kept it; everything downstream is the halves'.
+    """
+    out = []
+    for parent, c in sorted(SP.cuts(rec).items()):
+        m = (c.get("parent_rows") or {}).get("manifest") or {}
+        row = {k: "" for k in COLUMNS}
+        row.update({"scene_uid": parent, "animal": m.get("animal", ""),
+                    "marker": m.get("marker_channel", ""), "slide": m.get("slide", ""),
+                    "variant": m.get("variant", ""), "scene_index": m.get("scene_index", ""),
+                    "section_order": m.get("section_order", ""), "czi_file": m.get("file", ""),
+                    "status": "cut", "decision": "cut",
+                    "decision_reason": "cut into " + " and ".join(c.get("halves") or []),
+                    "reformatted": 0, "n_rois": 0, "n_nuclei": 0})
+        if os.path.exists(os.path.join(OVERVIEW_DIR, row["animal"], row["marker"],
+                                       parent + "_RGB.png")):
+            row["overview_img"] = f"../overviews/{row['animal']}/{row['marker']}/{parent}_RGB.png"
+        out.append(row)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tissue-masks", action="store_true",
@@ -546,6 +572,7 @@ def main():
             "n_rois": roi_here, "n_nuclei": nuc_here,
         })
 
+    rows += cut_rows(SP.load(OUT_ROOT))
     rows.sort(key=lambda r: (r["animal"], r["marker"],
                              int(r["section_order"] or 0)))
 

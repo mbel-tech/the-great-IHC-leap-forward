@@ -376,6 +376,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .revWhy{width:100%;box-sizing:border-box;margin:6px 0;padding:5px;border-radius:4px;
         border:1px solid var(--line);background:var(--surface);color:var(--fg);font:11px ui-monospace,monospace}
 .rcbadge{background:#a05a00;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600}
+.cutbadge{background:#6e40c9;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600}
+#cutInfo .warn{color:var(--warn,#d29922)} #cutInfo .bad{color:#f85149}
+#cutBar button{margin:4px 4px 0 0}
 </style>
 <header>
   <h1>ROI curator</h1>
@@ -520,7 +523,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       <button id="hardBtn" class="btn-hard" data-k="q" onclick="toggleHard()"
               title="Flag this section as hard to attribute (q)">Hard to attribute</button>
       <button id="noroiBtn" class="btn-excl" onclick="toggleNoRoi()">No ROI here</button>
-      <button id="exclBtn" class="btn-kill" data-k="x" onclick="toggleExcl()">Exclude</button></div>
+      <button id="exclBtn" class="btn-kill" data-k="x" onclick="toggleExcl()">Exclude</button>
+      <button id="cutBtn" class="btn-edit" data-k="c" onclick="toggleCutMode()"
+              title="this picture holds two sections: draw a line between them, edge to edge (c)">Scissors</button></div>
     <div class="grp"><h3>Atlas plate</h3>
       <button id="assignBtn" class="btn-plate" data-k="a" onclick="markAssigned()">Assign plate</button>
       <!-- Interpolation: on/off for this browser, and an (i) that opens the
@@ -647,6 +652,14 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
   <aside id="side" aria-label="About this section">
     <div class="card"><h3>SECTION</h3><div class="kv" id="secInfo">-</div>
       <div class="kv" id="rotInfo"></div>
+      <div class="kv" id="cutInfo"></div>
+      <div id="cutBar">
+        <button id="cutApply" class="btn-kill" style="display:none" onclick="cutApply()"
+                title="cut this section in two along the line (Enter)">Cut in two</button>
+        <button id="cutUndoBtn" class="btn-edit" style="display:none" onclick="undoCut()"
+                title="forget the cut and bring this section's curation back">Undo cut</button>
+        <button id="cutJoin" class="btn-edit" style="display:none" onclick="cutJoin()"
+                title="put the two halves back together as one section">Join back</button></div>
       <!-- Moving a section in the strip, for a slide whose scan regions were
            drawn out of turn. See "Section order, by hand" in the script. -->
       <div class="ordbar" id="ordBar">
@@ -700,7 +713,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         <kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous / next section<br>
         <kbd>,</kbd> <kbd>.</kbd> move the section earlier / later in the strip<br>
         <kbd>r</kbd> restore the original tilt<br>
-        <kbd>t</kbd> tissue outline mode</div>
+        <kbd>t</kbd> tissue outline mode<br>
+        <kbd>c</kbd> scissors: two sections in one picture</div>
     </div>
     <p><b>Drawing a region.</b> In guided mode click each corner of the region on
       the section, then <kbd>Enter</kbd>, a double-click or the first corner closes
@@ -712,6 +726,10 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       fine steps); it is kept on release. <b>Background</b> discs mark tissue with
       NO signal, 2-3 per section: they are measured by the same detector, so they
       report its false-positive rate.</p>
+    <p><b>Scissors</b> (<kbd>c</kbd>), for a picture that holds two sections: click from
+      one edge of the picture to the other, between them (more clicks go round a
+      bend), then <b>Cut in two</b> or <kbd>Enter</kbd>. <kbd>Backspace</kbd> takes a
+      point back, <kbd>Escape</kbd> leaves.</p>
     <p><b>Outline</b> (<kbd>t</kbd>) shows the tissue outline. <kbd>Enter</kbd> says it
       is right. <kbd>drag</kbd> a corner to move it, or click an edge's midpoint for a
       new one. To <b>redraw a stretch</b>, click on the outline, click the new edge, and
@@ -752,6 +770,12 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 </div>
 <script>
 const DATA = __DATA__;      // [{uid, animal, order, img}]
+// Scenes cut in two (04y_split_scenes.py, ls_split). {has, cuts: {parent: [halves]},
+// refused: {parent: why}}; a half's DATA row carries sp = {of, part, partner_uncut,
+// line}. has is false for a study that never cut a scene, and then nothing below
+// changes what the page shows or exports.
+const SPLITS = __SPLITS__;
+const HAS_SPLITS = !!SPLITS.has;
 const PLATES = __PLATES__;  // [{id, img, w, h, labelled, seeds:[{region,xf,yf,hex}],
                            //   hulls:[{region,part,n_parts,hex,amb,unk,seeds,v:[[xf,yf]]}]}]
 // A hull is what a REGION is on a plate, as opposed to where its seeds are:
@@ -920,8 +944,13 @@ function parseOrder(raw){
     const o = typeof raw === "string" ? JSON.parse(raw) : raw;
     if(!o || typeof o !== "object" || Array.isArray(o)) return null;
     const out = {};
-    for(const [u, n] of Object.entries(o))
-      if(MY_UIDS.has(u) && Number.isInteger(n) && n > 0) out[u] = n;
+    for(const [u, n] of Object.entries(o)){
+      if(!Number.isInteger(n) || n <= 0) continue;
+      if(MY_UIDS.has(u)) out[u] = n;
+      // A scene cut in two since its place was set: both halves take that place.
+      else for(const h of [u + "-1", u + "-2"])
+        if(MY_UIDS.has(h) && !(h in o)) out[h] = n;
+    }
     return out;
   } catch(e){ return null; }
 }
@@ -941,8 +970,13 @@ for(const d of DATA) d.scan = d.order;
     done.add(k);
     const ser = seriesOf(d);
     if(!ser.some(x => x.uid in ORD)) continue;
-    const want = ser.map(x => x.scan).sort((a, b) => a - b).join(",");
-    const got = ser.map(x => ORD[x.uid] || x.scan).sort((a, b) => a - b).join(",");
+    // The two halves of a cut scene share its scanner number; while they share a
+    // place too they count as the one section they were.
+    const at = x => ORD[x.uid] || x.scan;
+    const one = ser.filter(x => !(x.sp && x.sp.part === 2 && ser.some(y =>
+      y.sp && y.sp.of === x.sp.of && y.sp.part === 1 && at(y) === at(x))));
+    const want = one.map(x => x.scan).sort((a, b) => a - b).join(",");
+    const got = one.map(at).sort((a, b) => a - b).join(",");
     if(want === got) for(const x of ser) x.order = ORD[x.uid] || x.scan;
     else { for(const x of ser) delete ORD[x.uid]; stale.push(d.animal); }
   }
@@ -1953,7 +1987,7 @@ const rows = () => inScope()
   .filter(d => !el("favOnly").checked || S[d.uid]?.fav)
   .filter(d => !el("hardOnly")?.checked || S[d.uid]?.hard)
   .filter(d => !el("hideExcl").checked || !isExcl(d.uid))
-  .sort((a,b)=>a.order-b.order);
+  .sort((a,b)=>(a.order-b.order) || ((a.sp?.part||0) - (b.sp?.part||0)));
 // `assigned` is set only by a real slider move or an explicit button, never by
 // merely selecting a section - otherwise clicking through the strip would record
 // a plate_001 assignment for everything it touched.
@@ -2409,6 +2443,7 @@ function drawSec(){
       x.beginPath(); x.arc(X,Y,2.5*u,0,6.284); x.fillStyle=col; x.fill();
     }
   }
+  drawCut(x, g, u);
   // A landmark is a point now, not a disc. Nothing anatomical is measured by a
   // radius any more, so the ring shrinks to a marker and the number is the whole
   // of what it says. Background discs keep their radius: theirs is the area the
@@ -2676,7 +2711,7 @@ const effRot = () => (rotMode && draftRot!==null) ? draftRot : (st(active).rot||
 function toggleRotMode(){
   if(!active) return;
   rotMode = !rotMode;
-  if(rotMode) outlineQuit();
+  if(rotMode){ outlineQuit(); cutOff(); }
   draftRot = null;            // nothing is ever left uncommitted; this is belt and braces
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -2688,12 +2723,215 @@ function restoreTilt(){
   if(!active) return;
   draftRot = null; st(active).rot = 0; save(); drawSec(); status(); paintCell(active);
 }
+
+// ---- scissors: a picture that holds two sections, cut in two ----------------
+//
+// Some scan regions caught two tissue sections lying close together. The
+// operator draws a line between them, from one edge of the picture to the
+// other (two clicks for a straight cut, more to go round a pituitary), and
+// presses Cut in two. The page only RECORDS the ask - the clicks, in the
+// canonical frame every ROI is exported in - under CUTS_KEY, and sets the
+// section's curation aside under CUT_BACKUPS_KEY: both halves start blank (the
+// owner's choice), and a Join back puts the curation back. 04y_split_scenes.py
+// makes the cut on disk; the halves arrive on the next build of this page as
+// <uid>-1 and <uid>-2, half 1 the upper one (the left one for an upright cut).
+const CUTS_KEY = KEY + "_cuts", CUT_BACKUPS_KEY = KEY + "_cut_backups";
+let cutMode = false, cutPts = [];             // the line being drawn, section image px
+const cutAsks = () => { const v = ownOr(CUTS_KEY);
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
+const cutBackups = () => { const v = ownOr(CUT_BACKUPS_KEY);
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
+const cutBadge = d => d && d.sp
+  ? ` <span class="cutbadge" title="cut from ${esc(d.sp.of)}">cut from ${
+      esc((/_(sc\d+)$/.exec(d.sp.of) || [, d.sp.of])[1])}</span>` : "";
+const cutSize = () => [secImg.naturalWidth || SEC_GRID, secImg.naturalHeight || SEC_GRID];
+function cutOff(){
+  if(!cutMode) return;
+  cutMode = false; cutPts = [];
+  el("cSec").classList.toggle("cutmode", false);
+}
+function toggleCutMode(){
+  if(!active || D_BY[active]?.sp) return;       // a half is not cut again
+  // One cut at a time per section: a pending or refused one is undone first,
+  // which is what puts its backed-up curation back.
+  if(!cutMode && cutAsks()[active]?.ask === "cut" && !(active in SPLITS.cuts)) return;
+  const on = !cutMode;
+  cutOff();
+  if(on){
+    outlineQuit(); rotMode = false; bgMode = false; draft = null;
+    cutMode = true;
+    el("cSec").classList.toggle("rotmode", false);
+    el("cSec").classList.toggle("bgmode", false);
+    el("cSec").classList.toggle("cutmode", true);
+  }
+  drawSec(); status();
+}
+// A point within a few screen pixels of the picture's edge goes ON the edge, and
+// a click outside the picture is held to it: a cut has to start and end there.
+function cutAdd(ix, iy){
+  if(!cutMode) return;
+  const [W, H] = cutSize();
+  const tol = Math.max(8 * uiScale(el("cSec")), 2 * imgK());
+  let x = Math.min(Math.max(ix, 0), W), y = Math.min(Math.max(iy, 0), H);
+  const d = [x, W - x, y, H - y], i = d.indexOf(Math.min(...d));
+  if(d[i] <= tol){ if(i === 0) x = 0; else if(i === 1) x = W; else if(i === 2) y = 0; else y = H; }
+  const last = cutPts[cutPts.length - 1];
+  if(!last || last[0] !== x || last[1] !== y) cutPts.push([x, y]);
+  drawSec(); status();
+}
+function cutUndo(){ cutPts.pop(); drawSec(); status(); }
+function cutCancel(){ cutOff(); drawSec(); status(); }
+const segCross = (a, b, c, d) => {
+  const o = (p, q, r) => Math.sign((q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0]));
+  const on = (p, q, r) => Math.min(p[0], q[0]) <= r[0] && r[0] <= Math.max(p[0], q[0])
+                       && Math.min(p[1], q[1]) <= r[1] && r[1] <= Math.max(p[1], q[1]);
+  const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+  if(d1 * d2 < 0 && d3 * d4 < 0) return true;
+  return (d1 === 0 && on(c, d, a)) || (d2 === 0 && on(c, d, b))
+      || (d3 === 0 && on(a, b, c)) || (d4 === 0 && on(a, b, d));
+};
+function cutValid(){
+  const p = cutPts, n = p.length;
+  if(n < 2) return false;
+  const [W, H] = cutSize();
+  const edge = q => q[0] === 0 || q[1] === 0 || q[0] === W || q[1] === H;
+  if(!edge(p[0]) || !edge(p[n - 1])) return false;
+  if(p[0][0] === p[n - 1][0] && p[0][1] === p[n - 1][1]) return false;
+  for(let i = 0; i < n - 1; i++)
+    for(let j = i + 2; j < n - 1; j++)
+      if(segCross(p[i], p[i + 1], p[j], p[j + 1])) return false;
+  return true;
+}
+function cutApply(){
+  if(!active || !cutMode || !cutValid()) return;
+  const uid = active;
+  if(!confirm(`Cut ${uid} into two sections? Its regions, plate and flags will be set aside`
+              + " in a backup and both halves start blank.")) return;
+  const k = imgK();
+  const clicks = cutPts.map(p => [+(p[0] / k).toFixed(3), +(p[1] / k).toFixed(3)]);
+  try {
+    // The backup and the ask are written BEFORE the curation is removed, so no
+    // order of failure loses it: with the ask saved, Undo cut is on offer.
+    // Any record at all is kept (a tilt, an outline, a Review mark are curation
+    // too), and a backup already there is never written over.
+    if(S[uid]){
+      const bk = Object.assign({}, cutBackups());
+      bk[bk[uid] ? uid + "@" + Date.now() : uid] = S[uid];
+      saveStudy(CUT_BACKUPS_KEY, bk);
+    }
+    saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[uid]: Object.assign({ask: "cut", clicks}, D_BY[uid] && D_BY[uid].fr ? {frame: D_BY[uid].fr} : {})}));
+    delete S[uid];
+    save();
+  } catch(e){ saveFailed(e); return; }
+  cutOff();
+  select(uid, true); paintCell(uid); drawSec(); status();
+}
+// Before 04y has made the cut (or when it refused it): forget the ask and put
+// the curation back.
+function undoCut(){
+  if(!active) return;
+  const uid = active, asks = Object.assign({}, cutAsks()), bk = Object.assign({}, cutBackups());
+  delete asks[uid];
+  // Put back only over nothing; curation done since stays, and so does the backup.
+  if(bk[uid] && !(S[uid] && hasRoiWork(S[uid]))){ S[uid] = bk[uid]; delete bk[uid]; }
+  try { saveStudy(CUT_BACKUPS_KEY, bk); saveStudy(CUTS_KEY, asks); save(); }
+  catch(e){ saveFailed(e); return; }
+  select(uid, true); paintCell(uid); drawSec(); status();
+}
+function cutJoin(){
+  const sp = active && D_BY[active]?.sp;
+  if(!sp) return;
+  if(!confirm(`Join ${sp.of} back into one section? Both halves' regions, plates and flags`
+              + " are dropped and its curation from before the cut comes back.")) return;
+  try { saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[sp.of]: {ask: "join"}})); }
+  catch(e){ saveFailed(e); return; }
+  status();
+}
+// The regions of half `uid` drawn across its cut line. 05a refuses them (over 5%
+// of the area in the other half), so they are said here, where they can be redrawn.
+function cutCrossings(uid){
+  const sp = D_BY[uid]?.sp, s = S[uid];
+  if(!sp || !sp.line || !s) return [];
+  const K = frameIn(s, uid) / SEC_GRID, L = sp.line;
+  return polysOf(s).filter(pg => {
+    const v = pg.v, n = v.length / 2;
+    for(let i = 0; i < n; i++){
+      const a = [v[2*i] / K, v[2*i+1] / K], j = (i + 1) % n, b = [v[2*j] / K, v[2*j+1] / K];
+      for(let m = 0; m < L.length - 1; m++) if(segCross(a, b, L[m], L[m + 1])) return true;
+    }
+    return false;
+  }).map(pg => pg.region || "?");
+}
+function cutState(){
+  if(!active) return;
+  const d = D_BY[active], sp = d && d.sp, asks = cutAsks();
+  const how = window.__lsbridge
+    ? "press <b>Apply cuts</b> in the curator bar"
+    : "run <code>python scripts/04y_split_scenes.py --apply</code>, then the preparation"
+      + " stages, and rebuild this page";
+  const lines = [];
+  let undo = false, join = false;
+  if(cutMode){
+    lines.push(`<b>Scissors</b>: click from one edge of the picture to the other, between the`
+      + ` two sections (${cutPts.length} point${cutPts.length === 1 ? "" : "s"}) &middot;`
+      + ` Backspace takes one back &middot; Esc leaves`);
+  }
+  if(sp){
+    if(sp.partner_uncut) lines.push(`<span class="warn">partner scan not cut yet</span> -`
+      + " these halves are paired once the other scan of this section is cut too");
+    if(asks[sp.of] && asks[sp.of].ask === "join") lines.push(`join pending - ${how}`);
+    else join = true;
+    for(const r of cutCrossings(active))
+      lines.push(`<span class="bad">Region ${esc(r)} crosses the cut line - it will not be measured</span>`);
+  } else {
+    if(d && d.partner_cut) lines.push(`<span class="warn">the other scan of this section was`
+      + " cut in two</span> - cut this one as well, so the halves can be paired");
+    const a = asks[active];
+    if(a && a.ask === "cut" && !(active in SPLITS.cuts)){
+      const why = SPLITS.refused[active];
+      lines.push(why ? `<span class="bad">Cut refused: ${esc(why)}</span> - Undo cut, then draw it again`
+                     : `cut pending - ${how}`);
+      undo = true;
+    }
+  }
+  el("cutInfo").innerHTML = lines.join("<br>");
+  el("cutBtn").textContent = cutMode ? "Scissors ✓" : "Scissors";
+  el("cutBtn").classList.toggle("mode-on", cutMode);
+  el("cutBtn").disabled = !!sp;
+  el("cutApply").style.display = cutMode ? "" : "none";
+  el("cutApply").disabled = !cutValid();
+  el("cutUndoBtn").style.display = undo ? "" : "none";
+  el("cutJoin").style.display = join ? "" : "none";
+}
+function drawCut(x, g, u){
+  const line = (pts, col, dash) => {
+    if(pts.length < 1) return;
+    x.save(); x.setLineDash(dash);
+    x.beginPath();
+    pts.forEach((p, i) => { const [X, Y] = img2can(p[0], p[1], g); i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
+    x.lineWidth = 2.5 * u; x.strokeStyle = col; x.stroke(); x.restore();
+    for(const p of pts){ const [X, Y] = img2can(p[0], p[1], g);
+      x.beginPath(); x.arc(X, Y, 3 * u, 0, 6.284); x.fillStyle = col; x.fill(); }
+  };
+  if(cutMode) line(cutPts, "#f85149", [8 * u, 5 * u]);
+  const sp = D_BY[active]?.sp;
+  if(sp && sp.line){
+    const k = imgK();
+    line(sp.line.map(p => [p[0] * k, p[1] * k]), "#a371f7", [3 * u, 4 * u]);
+  }
+}
 function secDown(e){
   if(!active || e.button!==0) return;
   // preventDefault below stops the browser moving focus here, so take it
   // explicitly - otherwise focus stays on whatever was clicked last and the
   // arrow keys keep going to that instead of the plate.
   el("cSec").focus();
+  if(cutMode){                               // so do the scissors
+    e.preventDefault();
+    const [ix, iy] = can2img(...canvasXY(el("cSec"), e), secGeom());
+    cutAdd(ix, iy);
+    return;
+  }
   if(rotMode){                               // the rotate tool owns the mouse
     rotDrag={x:e.clientX, rot:effRot(), live:false}; e.preventDefault();
     return;
@@ -3250,7 +3488,7 @@ function toggleBgMode(){
   if(!active) return;
   bgMode = !bgMode;
   if(bgMode) rotMode = false;          // two modes owning the mouse is one too many
-  if(bgMode) outlineQuit();
+  if(bgMode){ outlineQuit(); cutOff(); }
   el("cSec").classList.toggle("bgmode", bgMode);
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -3613,7 +3851,7 @@ function toggleOutlineMode(){
   if(!active) return;
   outlineMode = !outlineMode;
   oDrag = oStretch = oNew = null; oSwap = false;
-  if(outlineMode){ rotMode = false; bgMode = false; draft = null; }
+  if(outlineMode){ rotMode = false; bgMode = false; draft = null; cutOff(); }
   el("cSec").classList.toggle("outlinemode", outlineMode);
   el("cSec").classList.toggle("rotmode", rotMode);
   el("cSec").classList.toggle("bgmode", bgMode);
@@ -4384,6 +4622,7 @@ function status(){
     : rotMode ? `tilt <b>${saved.toFixed(1)}&deg;</b> ` + dim("drag left/right &middot; shift = fine &middot; kept on release")
     : saved   ? `tilted <b>${saved.toFixed(1)}&deg;</b> ` + dim("view only, landmarks unaffected")
     : dim("press Rotate to tilt the view");
+  cutState();
 }
 
 // The coach line names the mode the mouse is in and what a click does there.
@@ -4391,10 +4630,12 @@ function status(){
 // precedence (Background, then Rotate, then Guided), so the line cannot claim a
 // mode the section is not in. The canvas outline follows the same state.
 function coach(){
-  const mode = bgMode ? "bg" : rotMode ? "rot" : guided ? "guide" : "lm";
+  const mode = cutMode ? "cut" : bgMode ? "bg" : rotMode ? "rot" : guided ? "guide" : "lm";
   const tgt = guided ? gRoi() : null;
   const words = {
     bg:    ["Background", "Click tissue with no signal to place a disc. Two or three per section."],
+    cut:   ["Scissors", "Click a line between the two sections, from one edge of the picture to"
+                    + " the other. Then Cut in two, or Enter."],
     rot:   ["Rotate", "Drag the section left or right to turn it upright. Shift for fine steps."
                     + " This is the only rotation step."],
     guide: ["Guided", tgt
@@ -4602,7 +4843,8 @@ function select(uid, keep){
   if(!d) return;                  // not a section this page has at all
   active = uid; pending = null; gSync();
   const s = st(uid);
-  el("secInfo").innerHTML = `<b>${esc(d.uid)}</b>${rcBadge(d)}<br>section ${esc(d.order)}`
+  cutPts = [];                // a line drawn on one section is not another's
+  el("secInfo").innerHTML = `<b>${esc(d.uid)}</b>${rcBadge(d)}${cutBadge(d)}<br>section ${esc(d.order)}`
     + (isMoved(d) ? ` <span style="color:#bc4c00">(moved by hand; scanned as ${esc(d.scan)})</span>` : "")
     + ` &middot; `
     + (i >= 0 ? `${i + 1} of ${list.length}`
@@ -4979,6 +5221,15 @@ addEventListener("keydown", e=>{
     return;
   }
   if(!active) return;
+  // c is the Scissors, on and off. Inside them Backspace takes back a point,
+  // Enter cuts and Escape leaves.
+  if(e.key==="c" || e.key==="C"){ toggleCutMode(); e.preventDefault(); return; }
+  if(cutMode){
+    if(e.key==="Escape"){ cutCancel(); e.preventDefault(); return; }
+    if(e.key==="Backspace" || e.key==="Delete" || e.key==="z" || e.key==="Z"){
+      cutUndo(); e.preventDefault(); return; }
+    if(e.key==="Enter"){ cutApply(); e.preventDefault(); return; }
+  }
   // t is Outline mode, on and off. Inside it the drawing keys are the
   // outline's: Enter accepts it, Tab swaps the side a redrawn stretch replaces.
   if(e.key==="t" || e.key==="T"){ toggleOutlineMode(); e.preventDefault(); return; }
@@ -5425,6 +5676,16 @@ function exportCsv(){
     pl[0].push("plate_interpolated", "interp_spacing");
     sug.forEach((v, i) => pl[i + 1].push(v, v ? INTERP_SPACING.how : ""));
   }
+  // A study that cut a scene in two says, on every row, which scene a half came
+  // from, so a reader can regroup the halves by physical scan. Appended, and only
+  // then: a study with no cut exports the same columns it always did.
+  if(HAS_SPLITS) for(const t of [pl, lm, rg]){
+    t[0].push("split_of", "split_part");
+    for(let i = 1; i < t.length; i++){
+      const m = /^(.+_sc\d+)-(\d+)$/.exec(t[i][0]);
+      t[i].push(m ? m[1] : "", m ? m[2] : "");
+    }
+  }
   expSay("exporting " + (pl.length - 1) + " section(s)");
   dl(pl,"roi_plates.csv");
   dl(lm,"roi_landmarks.csv");
@@ -5666,6 +5927,25 @@ function dl(rowsArr,name){
 // decision rather than depending on the page it came from.
 // "Holds" means holds for THIS study: another study's entry in the same key is not it.
 try { if(!(STUDY in openStudy(KEY)._studies) && Object.keys(S).length) save(); } catch(e){}
+// A scene joined back since the last build: 04y applied the join, the parent is a
+// section of this page again, and its curation from before the cut comes back
+// out of the backup - unless it has been curated again meanwhile, when the
+// backup is kept rather than written over that.
+try {
+  const asks = Object.assign({}, cutAsks()), bk = Object.assign({}, cutBackups());
+  let moved = false;
+  for(const [u, a] of Object.entries(asks)){
+    if(!a || a.ask !== "join" || (u in SPLITS.cuts) || !MY_UIDS.has(u)) continue;
+    if(bk[u] && !(S[u] && hasRoiWork(S[u]))){ S[u] = bk[u]; delete bk[u]; }
+    // The halves are gone; their curation is set aside under their own names,
+    // so a later cut of this scene starts blank rather than inheriting it.
+    for(const h of [u + "-1", u + "-2"]) if(S[h]){
+      bk[bk[h] ? h + "@" + Date.now() : h] = S[h]; delete S[h];
+    }
+    delete asks[u]; moved = true;
+  }
+  if(moved){ saveStudy(CUT_BACKUPS_KEY, bk); saveStudy(CUTS_KEY, asks); save(); }
+} catch(e){ console.warn("cut backups:", e); }
 
 // When this browser already holds something, it wins - but silence is wrong when
 // what it holds is one stale section and the page is carrying 257. Neither
@@ -6598,7 +6878,7 @@ function revList(){
     .filter(p => want === "both" || !want || p.animal === want)
     .filter(p => f === "all" ? true
                : f === "excluded" ? p.status === "excluded"
-               : f === "analysis" ? p.status !== "excluded"
+               : f === "analysis" ? p.status !== "excluded" && p.status !== "cut"
                : f === "measured" ? p.status === "measured"
                : f === "masked"   ? !!p.has_mask : true)
     .sort((a, b) => (a.animal + a.slide + a.marker).localeCompare(

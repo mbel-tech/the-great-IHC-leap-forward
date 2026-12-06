@@ -1838,15 +1838,13 @@ built without. Leaving the key empty in the configuration disables both.
 The first step permitted to read a group label. It joins each animal identifier to the experimental
 sampling workbook.
 
-The join validates itself rather than trusting the spreadsheet: the cohort it produces is checked
-against an independent column in the workbook recording which animals were sliced for this
-experiment, and a disagreement is reported loudly. A run that mis-assigns animals to groups should
-fail obviously rather than produce a plausible and wrong result. An animal with no row in the
+The join validates itself rather than trusting the spreadsheet. A run that mis-assigns animals to
+groups should fail obviously rather than produce a plausible and wrong result. An animal with no row in the
 workbook stops the join, and so does one row that two animals match (by number, AN1 and AN01 are
 both row 1); both animals are named. Only a cell holding a single number is read as one, so "Tank 3
-fish 1" is not fish 31. A blank treatment is filled only by a fill rule: in the older sheet format the tanks
-partition cleanly (303/304/307/308 exercise, 305/306/309/310 control) and only the control side was
-typed at timepoint 1, so the older-format choice carries those tanks as rules. A blank no rule fills stops the
+fish 1" is not fish 31. A blank treatment is filled only by a fill rule, which the study saves with its choice of
+columns (for example, when the tanks partition the groups cleanly and only one side was typed). A
+blank no rule fills stops the
 join and names the animals, unless `groups.by_animal` gives them a group or the study has no groups at
 all (no animal has one in the sheet and `groups.by_animal` is empty). Re-running this step, or
 changing the workbook, puts the results built from it out of date, and they stay out of date
@@ -1855,15 +1853,13 @@ until this step has run on the new workbook. `groups.by_animal` is a setting of 
 **Which columns.** The study says which sheet column names the animal and which column (or
 columns) hold the treatment; two or more make one group, such as "exercise · 1". The person chooses
 them in Set up under **Match the sheet**, which also lets them add a rule for a blank treatment
-cell ("when 'brackish Tank' is 303, 304, 'treatment' is exercise") and mark other columns to carry
+cell ("when 'Tank' is 21, 22, 'treatment' is exercise") and mark other columns to carry
 into the results or ignore. The choice is saved in the study but the sheet itself is read only when
-this step runs. A study with no choice whose sheet has the older-format headers is read as before (Fish ID
-matched by number, so AN14 is fish 14, `treatment`, and the tank rules); any other sheet stops and
-says to choose the columns. Each row records where its group came from (`treatment_source`: sheet, rule
+this step runs. A study with no choice stops and says to choose the columns. Each row records where its group came from (`treatment_source`: sheet, rule
 or unresolved).
 
-The workbook is `large scale exp sampling data.xlsx` in the slides folder unless the study names
-another (`--xlsx`, which can be set when the study is created or later in Set up). The sheet can be
+The workbook is the one the study names (`--xlsx`, which can be set when the study is created or
+later in Set up); with none named, this step stops and says to choose it. The sheet can be
 an Excel workbook (.xlsx) or a text table (.csv, .tsv or .txt, separated by tabs, commas or
 semicolons). Set up's **Paste from clipboard** takes cells copied from Excel, header row included,
 saves them as `sampling sheet (pasted).tsv` in the study folder and chooses that file. It used to be

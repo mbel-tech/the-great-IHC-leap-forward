@@ -154,12 +154,11 @@ print("--- Set up > Slides: Check workbook ---")
 import openpyxl                                                 # noqa: E402
 import workbook_check as WC                                     # noqa: E402
 
-LIVE = ["Fish ID", "timepoint", "enviroment", "brackish Tank", "sea water  tank", "treatment",
-        "Body weight(g)", "Fork Length (cm)", "Sex", "Brain for", "slicing IHC July 2025"]
+LIVE = ["Fish ID", "timepoint", "environment", "Tank", "treatment", "Body weight(g)", "Sex"]
 good = os.path.join(STUDY.root, "groups.xlsx")
 wb = openpyxl.Workbook()
 wb.active.append(LIVE)
-wb.active.append([14, 1, "brackish", "305", None, "control", None, None, "f", "IHC", "x"])
+wb.active.append([14, 1, "env A", "23", "control", None, "f"])
 wb.save(good)
 
 import main_window as MW                                        # noqa: E402
@@ -178,6 +177,9 @@ s.workbook_field.setValue(good)
 s.workbook_field.valueChanged.emit(good)
 chk("...and keeps it as 06b's own option", project.stage_options("join_sampling"),
     {"--xlsx": good})
+# The study's saved choice of columns (Set up > Slides > Match the sheet).
+project.set("sampling", {"id_column": "Fish ID", "group_columns": ["treatment"],
+                         "match": "number", "fill": []}, by="test")
 before = sorted(os.listdir(STUDY.root))
 s.check_workbook_btn.click()
 chk("...the check runs off the window's thread", s.workbook_check.busy, True)
@@ -433,7 +435,7 @@ print("--- a sheet row two animals match: refused in red, left out by name ---")
 import screens as SC                                             # noqa: E402
 shared_book = os.path.join(STUDY.root, "shared.xlsx")
 wb = openpyxl.Workbook()
-for r in (["Fish", "Group", "Tank", "Sex"], [1, "control", 305, "F"], [5, "exercise", 303, "M"]):
+for r in (["Fish", "Group", "Tank", "Sex"], [1, "control", 23, "F"], [5, "exercise", 21, "M"]):
     wb.active.append(r)
 wb.save(shared_book)
 _h, _r = SAMPLING.table(shared_book)
@@ -479,7 +481,8 @@ print("--- the Shotgun question, from the places a study is really opened ---")
 import copy as _copy                                            # noqa: E402
 s.workbook_field.setValue(good)
 s.workbook_field.valueChanged.emit(good)
-project.set("sampling", None, by="test")
+project.set("sampling", {"id_column": "Fish ID", "group_columns": ["treatment"],
+                         "match": "number", "fill": []}, by="test")
 project.cfg.pop("shotgun", None)
 _asked.clear()
 _answer["do"] = lambda dlg: dlg.decline()
@@ -539,6 +542,7 @@ chk("...while the deck gets its own choice from the sheet",
 project.cfg.pop("shotgun", None)
 project.set("groups.order", [], by="test")
 project.set("groups.by_animal", {}, by="test")
+project.set("sampling", None, by="test")
 s.workbook_field.setValue("")
 project.set_stage_options("join_sampling", {})
 _asked.clear()

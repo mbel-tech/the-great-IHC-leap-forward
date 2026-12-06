@@ -255,8 +255,8 @@ def _workbook(path):
     wb = Workbook()
     ws = wb.active
     ws.append(["Fish ID", "Tank", "Treatment", "Weight (g)", "Sampled on"])
-    for n, tank, treat, weight in ((1, 301, "control", 41.2), (2, 303, "exercise", 44.8),
-                                   (3, 304, "", 39.5)):
+    for n, tank, treat, weight in ((1, 20, "control", 41.2), (2, 21, "exercise", 44.8),
+                                   (3, 22, "", 39.5)):
         ws.append([n, tank, treat, weight, "2025-11-04"])
     wb.save(path)
 

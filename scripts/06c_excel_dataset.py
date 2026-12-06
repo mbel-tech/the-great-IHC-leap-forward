@@ -140,7 +140,7 @@ MEAS_CSV = os.path.join(RESULTS, "roi_measurements.csv")
 XLSX = os.path.join(RESULTS, "roi_dataset.xlsx")
 
 def animal_environment(meta_csv=None):
-    """animal -> sea / brackish, from 06b's results/animal_metadata.csv.
+    """animal -> environment, from 06b's results/animal_metadata.csv.
 
     Joined by animal, so it follows exactly the sheet, ID column, matching rule
     and `--xlsx` 06b joined the groups by. It used to re-read the DEFAULT
@@ -150,12 +150,11 @@ def animal_environment(meta_csv=None):
     be the one 06b matched.
 
     The column is the one carried from the sheet whose header starts "enviro"
-    (ls_sampling.COLUMN_PREFIX, which also catches the live sheet's
-    "enviroment"). Absent file or absent column is SAID, never filled from the
-    default workbook behind 06b's back.
+    (ls_sampling.ENVIRONMENT_PREFIX, which also catches a misspelt
+    "enviroment"). Absent file or absent column is SAID, never filled from a
+    workbook behind 06b's back.
 
-    NOTE that environment is perfectly confounded with timepoint in this design
-    - brackish IS timepoint 1 and sea IS timepoint 2 - so anything reported by
+    If environment and timepoint coincide in a design, anything reported by
     environment is equally a statement about time.
     """
     meta_csv = meta_csv or G6B.META_CSV
@@ -165,7 +164,7 @@ def animal_environment(meta_csv=None):
         return {}
     rows = G5.load_csv(meta_csv)
     cols = list(rows[0]) if rows else []
-    prefix = G6B.SAMPLING.COLUMN_PREFIX["environment"]
+    prefix = G6B.SAMPLING.ENVIRONMENT_PREFIX
     hits = [c for c in cols if c.startswith(prefix)]
     if len(hits) != 1:
         print(f"  (no environment: {os.path.basename(meta_csv)} has "

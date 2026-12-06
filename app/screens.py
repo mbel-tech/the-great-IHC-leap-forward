@@ -1114,7 +1114,7 @@ class SetupScreen(QWidget):
         from widgets import SHEET_FILTER
         book.addWidget(QLabel("Sampling sheet"))
         self.workbook_field = FileField("", button="Choose…", filter=SHEET_FILTER)
-        self.workbook_field.edit.setPlaceholderText("(the workbook in the slide folder)")
+        self.workbook_field.edit.setPlaceholderText("(choose the sampling sheet)")
         self.workbook_field.valueChanged.connect(self._workbook_chosen)
         book.addWidget(self.workbook_field, 1)
         self.paste_sheet_btn = QPushButton("Paste from clipboard")

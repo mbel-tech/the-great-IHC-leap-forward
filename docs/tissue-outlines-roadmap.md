@@ -36,7 +36,7 @@ exported as GeoJSON (slide um) and ImageJ ROIs (CZI pixels). When switched
 on, each checked outline is saved as a training example together with the
 section's rotation, atlas plate and ROIs, per study, and sent to the shared
 dataset with one button. Design:
-`docs/superpowers/specs/2026-12-03-tissue-outlines-design.md`.
+the design notes kept outside the repository.
 
 ### 2. An outline model of our own
 

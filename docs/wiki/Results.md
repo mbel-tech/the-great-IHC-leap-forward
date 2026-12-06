@@ -7,7 +7,7 @@ Results joins the measurements to the treatment groups and writes the spreadshee
 Do this once the regions and detection settings are final. If the study has no-primary negative reagent controls, first **settle the positivity multiplier**: apply the suggestion, or decide not to (see [Should I use the suggested multiplier?](#should-i-use-the-suggested-multiplier)).
 
 1. Press **Run…** on *Join the experiment* (marked ⚠ unblinds).
-2. A box titled **Unblind the analysis?** opens. The **Sampling sheet (.xlsx, .csv or .tsv)** field shows which workbook will be read. Leave it empty to use `large scale exp sampling data.xlsx` in the slides folder, or press **Choose…** to pick another.
+2. A box titled **Unblind the analysis?** opens. The **Sampling sheet (.xlsx, .csv or .tsv)** field shows which workbook will be read. It is the workbook chosen in Set up > Slides; press **Choose…** to pick another.
 3. Press **Unblind and run**.
 
 ![The Unblind the analysis? box, with the sampling workbook field](images/09-unblind-dialog.png)

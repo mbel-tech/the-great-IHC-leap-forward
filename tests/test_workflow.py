@@ -1067,10 +1067,13 @@ if MW:
     MW.UnblindDialog.exec = _unblind_exec
     # A sampling sheet on disk, so the Unblind row is part of this study
     # (without one, 06b is Not used - see the no-groups checks above).
-    import ls_sampling as _LSS
-    _src = json.load(open(PATH))["source_dir"]
-    os.makedirs(_src, exist_ok=True)
-    open(os.path.join(_src, _LSS.DEFAULT_NAME), "a").close()
+    _cfg = json.load(open(PATH, encoding="utf-8"))
+    os.makedirs(_cfg["source_dir"], exist_ok=True)
+    _book = os.path.join(_cfg["source_dir"], "sampling.xlsx")
+    open(_book, "a").close()
+    _cfg.setdefault("project", {}).setdefault("stage_options", {})["join_sampling"] = {"--xlsx": _book}
+    with open(PATH, "w", encoding="utf-8") as _fh:
+        json.dump(_cfg, _fh, indent=2)
     w = MW.MainWindow(REPO, config_path=PATH)
     chk("the step bar has the six steps", w.nav.count(), 6)
     import widgets as WG

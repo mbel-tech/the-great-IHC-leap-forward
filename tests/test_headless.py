@@ -112,10 +112,13 @@ def fresh(name):
     one it is Not used, and refused for that instead of for --unblind)."""
     path = write_study(os.path.join(TMP, name))
     with open(path, encoding="utf-8") as fh:
-        src = json.load(fh)["source_dir"]
-    os.makedirs(src, exist_ok=True)
-    import ls_sampling
-    open(os.path.join(src, ls_sampling.DEFAULT_NAME), "a").close()
+        cfg = json.load(fh)
+    os.makedirs(cfg["source_dir"], exist_ok=True)
+    book = os.path.join(cfg["source_dir"], "sampling.xlsx")
+    open(book, "a").close()
+    cfg.setdefault("project", {}).setdefault("stage_options", {})["join_sampling"] = {"--xlsx": book}
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
     return path
 
 

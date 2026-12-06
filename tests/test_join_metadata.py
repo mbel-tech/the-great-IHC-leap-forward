@@ -45,17 +45,13 @@ def chk(label, got, want):
 
 
 B = load("b", "06b_join_sampling.py")
-# The live header, typos and double space included.
-LIVE = {0: "Fish ID", 1: "timepoint", 2: "enviroment", 3: "brackish Tank", 4: "sea water  tank",
-        5: "treatment", 6: "freshwater to brackish trasfer date", 7: "brackish to sea trasfer date",
-        8: "Heart ID", 9: "Body weight(g)", 10: "Fork Length (cm)", 11: "Sex", 12: "Hearts in PFA",
-        13: "Brain for", 14: "Stress test", 15: "notes", 16: "date", 17: "slicing IHC July 2025",
-        18: "slicing MD MARCH 2026"}
-col = B.resolve_columns(LIVE)
-chk("live header resolves to the old indices",
-    col, {"fish": 0, "timepoint": 1, "environment": 2, "brackish_tank": 3, "sea_tank": 4,
-          "treatment": 5, "body_weight_g": 9, "fork_length_cm": 10, "sex": 11, "brain_for": 13,
-          "sliced_july_2025": 17})
+# A sampling sheet header, and the choice a study saves for it in config.json.
+LIVE = {0: "Fish ID", 1: "timepoint", 2: "environment", 3: "Tank", 4: "treatment",
+        5: "Body weight(g)", 6: "notes"}
+SAVED = {"id_column": "Fish ID", "group_columns": ["treatment"], "ignore_columns": [],
+         "match": "number", "lowercase": True,
+         "fill": [{"when": "Tank", "is": ["21", "22"], "set": "treatment", "to": "exercise"},
+                  {"when": "Tank", "is": ["23", "24"], "set": "treatment", "to": "control"}]}
 # Excel writes a formatted blank cell, and an empty row, as self-closing tags.
 # Read as an open tag, the blank cell swallowed its neighbour's value (a blank
 # treatment took the tank number) and the empty row swallowed the next row.
@@ -66,30 +62,22 @@ with tempfile.TemporaryDirectory() as tmp:
         '<worksheet><sheetData>'
         '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>'
         '<c r="C1" t="s"><v>2</v></c></row>'
-        '<row r="2"><c r="A2"><v>7</v></c><c r="B2" s="3"/><c r="C2"><v>303</v></c></row>'
+        '<row r="2"><c r="A2"><v>7</v></c><c r="B2" s="3"/><c r="C2"><v>21</v></c></row>'
         '<row r="3" spans="1:3"/>'
         '<row r="4"><c r="A4"><v>8</v></c><c r="B4" t="inlineStr"><is><t>EX</t></is></c>'
-        '<c r="C4"><v>404</v></c></row>'
+        '<c r="C4"><v>31</v></c></row>'
         '</sheetData></worksheet>')
     with zipfile.ZipFile(book, "w") as z:
         z.writestr("xl/sharedStrings.xml",
                    "<sst><si><t>Fish ID</t></si><si><t>treatment</t></si>"
-                   "<si><t>brackish Tank</t></si></sst>")
+                   "<si><t>Tank</t></si></sst>")
         z.writestr("xl/worksheets/sheet1.xml", sheet_xml)
     rows = B.read_sheet(book)
     chk("a styled blank cell stays blank", rows[1].get(1, ""), "")
-    chk("...and its neighbour keeps its value", rows[1].get(2), "303")
+    chk("...and its neighbour keeps its value", rows[1].get(2), "21")
     chk("an empty row is its own (empty) row", rows[2], {})
-    chk("...and the row after it is read whole", rows[3], {0: "8", 1: "EX", 2: "404"})
+    chk("...and the row after it is read whole", rows[3], {0: "8", 1: "EX", 2: "31"})
 
-shifted = {0: "Fish ID", 1: "new column", **{k + 1: v for k, v in LIVE.items() if k > 0}}
-chk("an inserted column moves every index", B.resolve_columns(shifted)["treatment"], 6)
-msg = ""
-try:
-    B.resolve_columns({k: v for k, v in LIVE.items() if k != 5})
-except SystemExit as exc:
-    msg = str(exc)
-chk("a missing column stops and is named", "treatment" in msg, True)
 
 C = load("c", "06c_excel_dataset.py")
 tmp = tempfile.mkdtemp(prefix="meta_")
@@ -145,10 +133,8 @@ def _where(fn):
 
 chk("06b reads the sheet with the shared reader",
     _where(B.read_sheet), _where(S.read_sheet))
-chk("...resolves its header with it",
-    _where(B.resolve_columns), _where(S.resolve_columns))
 chk("...and 06c's reader is the same one",
-    _where(C.G6B.read_table), _where(S.read_table))
+    _where(C.G6B.read_sheet), _where(S.read_sheet))
 
 import openpyxl  # noqa: E402
 with tempfile.TemporaryDirectory() as tmp:
@@ -159,17 +145,17 @@ with tempfile.TemporaryDirectory() as tmp:
 
     def fish_row(fid, treatment, tank, sliced="x"):
         row = [None] * len(LIVE)
-        row[0], row[1], row[3], row[5], row[17] = fid, 1, tank, treatment, sliced
+        row[0], row[1], row[3], row[4] = fid, 1, tank, treatment
         return row
-    ws.append(fish_row(1, "control", "305"))
-    ws.append(fish_row(2, "exercise", "303"))
-    ws.append(fish_row(3, None, "307"))          # blank, the tank recovers it
-    ws.append(fish_row(4, None, "999"))          # blank, and no tank says
+    ws.append(fish_row(1, "control", "23"))
+    ws.append(fish_row(2, "exercise", "21"))
+    ws.append(fish_row(3, None, "22"))           # blank, the tank recovers it
+    ws.append(fish_row(4, None, "99"))           # blank, and no tank says
     wb.save(book)
     before = sorted(os.listdir(tmp))
-    rep = S.check(book, {"AN1": 2, "AN2": 2, "AN3": 1, "AN4": 1, "AN9": 3})
+    rep = S.check(book, {"AN1": 2, "AN2": 2, "AN3": 1, "AN4": 1, "AN9": 3}, SAVED)
     chk("check: no error on a readable workbook", rep["error"], None)
-    chk("check: a sheet with no choice saved reads as before", rep["rule"], "number")
+    chk("check: the saved choice's matching rule", rep["rule"], "number")
     chk("check: fish matched to a group", sorted(rep["matched"]), ["AN1", "AN2", "AN3"])
     chk("check: ...and the slides they cover", rep["slides_matched"], 5)
     chk("check: a fish with no row is named", rep["missing"], ["AN9"])
@@ -187,16 +173,18 @@ with tempfile.TemporaryDirectory() as tmp:
         {"order": [], "by_animal": {}})
     lines = S.words(rep)
     chk("check: the words name the missing fish", any("AN9" in ln for ln in lines), True)
+    rep = S.check(book, {"AN1": 1})
+    chk("check: no choice saved says to choose the columns",
+        "Match the sheet" in (rep["error"] or ""), True)
     # 06b's own join of the same rows gives the same groups, with sources.
     headers, rows = S.table(book)
-    m = S.legacy_mapping(headers)
-    j = S.join(["AN1", "AN2", "AN3", "AN4"], headers, rows, m)
+    j = S.join(["AN1", "AN2", "AN3", "AN4"], headers, rows, SAVED)
     chk("06b's join and the check agree on every group",
         {a: (x["treatment"], x["treatment_source"]) for a, x in j["meta"].items()},
         {"AN1": ("control", "sheet"), "AN2": ("exercise", "sheet"),
          "AN3": ("exercise", "rule"), "AN4": ("", "unresolved")})
     chk("...every other column carried under its header",
-        {"timepoint", "brackish_tank", "slicing_ihc_july_2025"} <= set(j["meta"]["AN1"]), True)
+        {"timepoint", "tank", "environment"} <= set(j["meta"]["AN1"]), True)
     chk("...and the ID column as sheet_id", j["meta"]["AN1"]["sheet_id"], "1")
 
 print("--- any sheet: the columns are chosen ---")
@@ -218,9 +206,8 @@ with tempfile.TemporaryDirectory() as tmp:
         ["notes", "animals"])
     headers, rows = S.table(book, "animals")
     chk("table: the header row", headers, ["Animal", "Diet", "Week", "Weight", "Comment"])
-    chk("not an LS sheet: no legacy choice", S.legacy_mapping(headers), None)
     rep = S.check(book, {"AN1": 1, "AN2": 1})
-    chk("no choice and not LS: says to choose the columns",
+    chk("no choice saved: says to choose the columns",
         "Match the sheet" in (rep["error"] or ""), True)
     g = S.guess(headers, rows, ["AN1", "AN2", "AN3"])
     chk("guess: the column that matches the animals is the ID", g["id_column"], "Animal")
@@ -263,7 +250,7 @@ with tempfile.TemporaryDirectory() as tmp:
     odd = os.path.join(tmp, "odd.xlsx")
     wb.save(odd)
     rep = S.check(odd, {"AN1": 1})
-    chk("check: a sheet that is not LS asks for the columns",
+    chk("check: a sheet with no choice saved asks for the columns",
         "Match the sheet" in (rep["error"] or ""), True)
 
 print("--- 06b itself, end to end ---")
@@ -271,9 +258,9 @@ with tempfile.TemporaryDirectory() as tmp:
     book = os.path.join(tmp, "sampling.xlsx")
     wb = openpyxl.Workbook()
     wb.active.append([LIVE[i] for i in range(len(LIVE))])
-    for fid, tr, tank in ((1, "control", "305"), (2, None, "303")):
+    for fid, tr, tank in ((1, "control", "23"), (2, None, "21")):
         row = [None] * len(LIVE)
-        row[0], row[1], row[3], row[5], row[17] = fid, 1, tank, tr, "x"
+        row[0], row[1], row[3], row[4] = fid, 1, tank, tr
         wb.active.append(row)
     wb.save(book)
     os.makedirs(os.path.dirname(B.MEAS_CSV), exist_ok=True)
@@ -283,15 +270,23 @@ with tempfile.TemporaryDirectory() as tmp:
         w.writerows([{"animal": "AN1", "roi_kind": "roi", "value": "1"},
                      {"animal": "AN2", "roi_kind": "roi", "value": "2"}])
     argv = sys.argv
-    sys.argv = ["06b", "--xlsx", book]
+    sys.argv = ["06b"]
     try:
         code = B.main()
     finally:
         sys.argv = argv
-    chk("06b on an LS sheet with no choice saved runs", code, 0)
+    chk("06b with no workbook chosen stops", code, 1)
+    sys.argv = ["06b", "--xlsx", book]
+    B.CONFIG["sampling"] = SAVED
+    try:
+        code = B.main()
+    finally:
+        sys.argv = argv
+        B.CONFIG.pop("sampling", None)
+    chk("06b with the study's saved choice runs", code, 0)
     with open(B.META_CSV, newline="", encoding="utf-8") as fh:
         got = {r["animal"]: (r["treatment"], r["treatment_source"]) for r in csv.DictReader(fh)}
-    chk("...and writes the groups it wrote before", got,
+    chk("...and writes the groups, the blank one filled by its tank", got,
         {"AN1": ("control", "sheet"), "AN2": ("exercise", "rule")})
     with open(B.DATASET_CSV, newline="", encoding="utf-8") as fh:
         ds = list(csv.DictReader(fh))
@@ -338,8 +333,8 @@ with tempfile.TemporaryDirectory() as tmp:
                      for a in ("AN1", "AN01", "AN2")])
     book = os.path.join(tmp, "s.xlsx")
     wb = openpyxl.Workbook()
-    for r in (["Fish", "Group", "Tank", "Sex"], [1, "control", 305, "F"],
-              [2, "exercise", 303, "M"]):
+    for r in (["Fish", "Group", "Tank", "Sex"], [1, "control", 23, "F"],
+              [2, "exercise", 21, "M"]):
         wb.active.append(r)
     wb.save(book)
     choice = {"id_column": "Fish", "group_columns": ["Group"], "match": "number", "fill": []}
@@ -372,7 +367,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 print("--- 06c's environment follows 06b's join ---")
 # 06c read the environment from the DEFAULT workbook path itself, kept only
-# all-digit IDs and prefixed "LS": a workbook passed with --xlsx gave none, and
+# all-digit IDs and prefixed a fixed letter code: a workbook passed with --xlsx gave none, and
 # an "AN14" ID was dropped. It now reads 06b's animal_metadata.csv by animal.
 with tempfile.TemporaryDirectory() as tmp:
     with open(B.MEAS_CSV, "w", newline="", encoding="utf-8") as fh:
@@ -381,18 +376,17 @@ with tempfile.TemporaryDirectory() as tmp:
         w.writerows([{"animal": a, "roi_kind": "roi", "value": "1"}
                      for a in ("AN07", "AN14")])
     book = os.path.join(tmp, "not_the_default_name.xlsx")
-    chk("the workbook is not at the default path", book != B.DEFAULT_XLSX, True)
     wb = openpyxl.Workbook()
-    for r in (["Animal", "Group", "Environment"], ["07", "control", "sea"],
-              ["AN14", "exercise", "brackish"]):
+    for r in (["Animal", "Group", "Environment"], ["07", "control", "env A"],
+              ["AN14", "exercise", "env B"]):
         wb.active.append(r)
     wb.save(book)
     choice = {"id_column": "Animal", "group_columns": ["Group"], "match": "number",
               "fill": []}
     code, _last = run_06b(book, choice)
-    chk("06b joins a padded ID and an LS-prefixed one", code, 0)
+    chk("06b joins a padded ID and a prefixed one", code, 0)
     chk("06c's environment is 06b's, by animal",
-        C.animal_environment(), {"AN07": "sea", "AN14": "brackish"})
+        C.animal_environment(), {"AN07": "env A", "AN14": "env B"})
     wb = openpyxl.Workbook()
     for r in (["Animal", "Group"], ["07", "control"], ["AN14", "exercise"]):
         wb.active.append(r)

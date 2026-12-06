@@ -7,15 +7,13 @@ animal ID alone.
 **Which columns.** The study's `sampling` block says which sheet column is the
 animal and which hold the treatment; it is chosen in Set up > Slides > Match
 the sheet, and read here only when this stage runs. Two or more treatment
-columns make one group ("exercise \u00b7 1"). A study with no block whose sheet
-has the original headers gets the choice this stage made before there was one:
-Fish ID matched by number (AN14 is fish 14), `treatment`, and the tank rule
-below. Anything else stops and says to choose the columns.
+columns make one group ("exercise \u00b7 1"). A study with no block stops and
+says to choose the columns.
 
-**A blank treatment is filled only by a fill rule, never guessed.** In the
-older-format sheet the tanks partition cleanly - 303/304/307/308 exercise,
-305/306/309/310 control - and whoever filled the sheet typed only the control
-side at timepoint 1, so the older-format choice carries those as rules. Every row
+**A blank treatment is filled only by a fill rule, never guessed.** A fill
+rule says, for example, that a blank treatment on a row whose tank is 21 or 22
+is "exercise" - useful when whoever filled the sheet typed only one side and the
+tanks partition the groups cleanly. Every row
 carries `treatment_source` (sheet / rule / unresolved) so the inference stays
 visible and can be undone. A blank no rule fills stops the stage, naming the
 animals, unless config.groups.by_animal gives them a group or the study has no
@@ -69,11 +67,10 @@ DATASET_CSV = os.path.join(RESULTS, "roi_dataset.csv")
 # disagree. Re-exported under their old names: 06c and the tests reach them
 # through this module.
 import ls_sampling as SAMPLING  # noqa: E402
-from ls_sampling import (  # noqa: E402,F401
-    COLUMN_PREFIX, CONTROL_TANKS, EXERCISE_TANKS, _norm, read_sheet, read_table,
-    resolve_columns)
+from ls_sampling import _norm, read_sheet  # noqa: E402,F401
 
-DEFAULT_XLSX = os.path.join(CONFIG["source_dir"], SAMPLING.DEFAULT_NAME)
+#: No default workbook: the study names it (Set up > Slides, or --xlsx).
+DEFAULT_XLSX = ""
 
 
 def main():
@@ -83,6 +80,9 @@ def main():
 
     if not os.path.exists(MEAS_CSV):
         print(f"no {MEAS_CSV} - run 06a_roi_dataset.py first")
+        return 1
+    if not args.xlsx:
+        print("no sampling workbook chosen - choose it in Set up > Slides, or pass --xlsx")
         return 1
     if not os.path.exists(args.xlsx):
         print(f"no workbook at {args.xlsx}")

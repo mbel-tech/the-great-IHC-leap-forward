@@ -6062,7 +6062,7 @@
      "name": "profile_density_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Nuclear profiles per mm², uncorrected."
+     "meaning": "Nuclear profiles per mm², uncorrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "abercrombie_factor",
@@ -6086,7 +6086,7 @@
      "name": "cell_density_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected cells per mm²; blank where the denominator is withheld."
+     "meaning": "Corrected cells per mm²; blank where the denominator is withheld. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "denominator_withheld_reason",
@@ -6098,7 +6098,7 @@
      "name": "positive_density_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected positive cells per mm²."
+     "meaning": "Corrected positive cells per mm². Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "marker_median_of_roi",
@@ -6851,7 +6851,7 @@
      "name": "positive_cells_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected."
+     "meaning": "Corrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "n_discs",
@@ -6869,7 +6869,7 @@
      "name": "profiles_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Uncorrected."
+     "meaning": "Uncorrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "mean_nucleus_diam_um",
@@ -6887,7 +6887,7 @@
      "name": "cells_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected."
+     "meaning": "Corrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "abercrombie_withheld_reason",

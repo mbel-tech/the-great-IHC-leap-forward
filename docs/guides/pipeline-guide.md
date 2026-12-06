@@ -581,9 +581,10 @@ grid is exactly regular and the stitched image starts at the mosaic origin, tile
 exact multiples of the pitch. So the section can be cut into pitch-sized cells and stacked — folded
 — and **every cell in that stack sees the same illumination pattern, whatever the stitcher did.**
 
-Taking the middle value at each position across thousands of such cells, drawn from sections whose
-tissue falls at random positions relative to the grid, leaves the anatomy behind and recovers the
-illumination alone. Anatomy varies far too slowly to survive being averaged across cells that
+Each section is first divided by a smooth estimate of its anatomy, and at each position of the
+stack the code takes the mean of those ratios (dropping any outside 0.4-2.5), across many cells
+drawn from sections whose tissue falls at random positions relative to the grid. That leaves the
+anatomy behind and recovers the illumination alone. Anatomy varies far too slowly to survive being averaged across cells that
 sampled it at random offsets; the lamp's pattern, being identical in every cell, survives intact.
 
 > **In the code** — `scripts/01f_tilefield.py`
@@ -1547,7 +1548,7 @@ The measurement step. For each region, it reads that region's box out of the ori
 resolution — a few hundred kilobytes out of a one-to-two gigabyte file, which is what makes several
 thousand regions tractable at all — finds the nuclei, and measures the marker in each one.
 
-**Nuclei are found on DAPI and never on the marker.** This is the single most important choice in the
+**By default nuclei are found on DAPI, not on the marker.** This is the single most important choice in the
 step. Detecting on the marker channel would define the number of marker-positive cells by a
 threshold twice over: once to find the object, and again to call it positive. The count and the cut
 could then never be varied independently, and any apparent difference between groups would be
@@ -1711,9 +1712,9 @@ survives does not reach the curated regions. The rule is stated because it gover
 has acted.
 
 **The Abercrombie correction.** These are single-plane images of a 14 µm section, so what is counted
-is nuclear *profiles*, not nuclei: a nucleus cut by the blade appears in the section it falls into,
-and because sections here are consecutive rather than sampled at intervals, the same nucleus can be
-counted twice. The correction scales the count by the section thickness divided by the thickness
+is nuclear *profiles*, not nuclei: a section contains a profile of every nucleus whose centre lies
+within the section thickness plus one nuclear diameter of it, so profile counts overestimate nuclei
+in every section, whether or not its neighbours are counted. The correction scales the count by the section thickness divided by the thickness
 plus the object's mean diameter.
 
 That diameter is **measured, not assumed** — taken per marker and region from the segmentation

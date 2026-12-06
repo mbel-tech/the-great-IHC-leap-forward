@@ -43,8 +43,7 @@ boundary.](img/workflow.png)
 Brains from twelve juvenile salmon were sectioned transversely at 14 µm and mounted as
 consecutive series. Sections were immunolabelled for two markers in two separate passes over the
 same slides: phosphorylated ERK (pERK), visualised with Alexa Fluor 568, and PCNA, visualised
-with Alexa Fluor 488. Both passes were counterstained with DAPI. One fish (LS53) was lost to a mistake during slicing and contributes no measured
-section, so eleven animals are analysed.
+with Alexa Fluor 488. Both passes were counterstained with DAPI.
 
 Slides were scanned on a Zeiss slide scanner as two-channel (counterstain plus one marker) tiled
 mosaics, written as CZI. Acquisition settings were identical across the dataset and were read

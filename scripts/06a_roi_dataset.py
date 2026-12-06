@@ -40,9 +40,10 @@ antibody is on that tissue - so it measures non-specific binding plus
 autofluorescence, not zero.
 
 **Abercrombie.** Sections are 14 um and imaged in one plane, so what is counted
-is nuclear PROFILES: a nucleus straddling the cut face still appears in the
-section it is cut into, and neighbouring sections are consecutive, so pooling
-raw counts across them counts that cell twice. N = n * T/(T + h), with h MEASURED
+is nuclear PROFILES: a section of thickness T contains a profile of every
+nucleus whose centre lies within T + h of it, so profile counts overestimate
+nuclei by (T + h)/T (Abercrombie 1946). That holds for every single section,
+whether or not its neighbours are counted. N = n * T/(T + h), with h MEASURED
 here per region and marker from the segmentation rather than taken from the
 7.0 um in config - the factor moves from 0.74 to 0.58 across a plausible range,
 and an assumed h would bury that in every density.

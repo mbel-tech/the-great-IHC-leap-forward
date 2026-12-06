@@ -42,7 +42,9 @@ about 393 GB, holding 2,572 brain sections. The file has four layers that matter
   marker each dye carries (`marker_identity`).
 - **Pyramid levels.** Besides the full-resolution tiles, the scanner stored smaller copies of every scene
   at 1/2, 1/4, 1/8 … of the size, for quick viewing. They are averages, so a clipped pixel in a small copy
-  is diluted by its neighbours. The pipeline reads a pyramid level only to draw pictures, never to measure.
+  is diluted by its neighbours. Nuclei are detected and measured at full resolution. The overviews of
+  stage 01, and the section clipping masks and clipped fractions written from them (01, 01k), come from
+  the stored 1/8 level, so they undercount clipping (01k's `--native-sample` measures by how much).
 
 ### Pixels and their values
 
@@ -133,13 +135,14 @@ small picture of every section, and a record of which scan of which section belo
   file opens, and there are files at all. It stops the run (exit code 2) if any file breaks one. It also
   reports, without stopping, how much the scenes overlap and how high the pixel values reach.
 - **01 Export section overviews** reads every section at **5.20 µm per pixel** and saves a small picture
-  of each channel. It reads continuously, not the nearest stored pyramid level, so every overview has
-  exactly that pixel size and tissue areas compare between sections. The brightness of the pictures is set
+  of each channel. 5.20 µm per pixel is exactly 1/8 of the native 0.65, which is a level the scanner
+  stored, so the pixels are that stored 1/8 copy; every overview has exactly that pixel size and tissue
+  areas compare between sections. The brightness of the pictures is set
   once for the whole dataset from tissue pixels and then frozen in `qc/display_ranges.json`, so a brighter
   overview means more signal, not a different stretch. Where the tile correction has been built (section 3.2)
   it is applied here. 01 also writes the quality table `qc/focus.csv` (a focus score, tissue area, the
-  fraction of clipped pixels) and the mask of clipped pixels on the raw plane, before any correction,
-  which censoring uses later.
+  fraction of clipped pixels) and the mask of clipped pixels on the 16-bit 1/8-level plane, before any
+  correction, which censoring uses later.
 - **01d Contact sheets** lays each animal's overviews out in brain order on a few pages, so a gradient
   along the brain reads as a gradient across the page.
 - **01l Pictures of every scene** draws each scene at 2.6 µm per pixel (or finer) for looking at, by
@@ -162,8 +165,9 @@ scanner.
 - **Uneven lighting.** Each tile is brighter in the middle than at the edges. 01e reads the exact tile grid
   from the file's directory (an estimate from the image would drift by a whole tile across a section). 01b
   picks a sample of sections from every animal and both markers, 01b's Fiji script exports them, and 01f
-  folds every section onto one tile-sized cell and takes the **median** across thousands of cells: tissue
-  falls at random places relative to the grid, so it averages out and the lighting pattern is left. The
+  divides each section by a smooth anatomy baseline, folds it onto one tile-sized cell and takes the
+  **mean** of the ratios (those between 0.4 and 2.5) in each field cell: tissue falls at random places
+  relative to the grid, so it averages out and the lighting pattern is left. The
   result is a gain for every position in a tile (`tilefield_c0.npy`, `tilefield_c1.npy`). 01c measures how
   strong the pattern is before and after, from the frequency spectrum of the tissue brightness. 01h measures
   the same pattern directly from raw tiles with czifile, as a check.
@@ -240,8 +244,9 @@ The **ROI curator** (04l) is a web page the app shows. For each section a person
    transform (a turn, a stretch, a shear and a shift) by least squares; from six pairs the curator switches
    to a **thin-plate spline**, which can follow the local warping that cutting and mounting put into a
    section;
-3. sees the atlas regions carried onto the section through that transform, and draws or adjusts each
-   region's outline, plus **background discs** on tissue with no real signal.
+3. draws each region's outline on the section by hand, with the plate's regions shown on the plate as
+   the reference, plus **background discs** on tissue with no real signal. Nothing is carried onto the
+   section through the transform: it is used only to report a residual per landmark.
 
 Exporting writes three tables: `roi_plates.csv` (the plate and flags per section), `roi_landmarks.csv`
 (every point pair) and `roi_regions.csv` (every region and disc, in the 256-pixel frame). 04q reads such an
@@ -312,10 +317,13 @@ Detection takes hours; finished sections are kept, so a stopped run resumes.
 - **The false-positive rate.** How many background-disc nuclei land above the cut is then a measurement,
   not a choice, and is reported in `results/detector_specificity.csv`. It is not a negative control: the
   antibody is on that tissue too.
-- **The Abercrombie correction.** A 14 µm section imaged in one plane shows nuclear profiles, and a nucleus
-  cut across two consecutive sections appears in both. Counts are corrected by N = n × T / (T + h), with
+- **The Abercrombie correction.** A 14 µm section imaged in one plane shows nuclear profiles: a section of
+  thickness T contains profiles of every nucleus whose centre lies within T + h, so profile counts
+  overestimate nuclei by (T + h)/T, in every section. Counts are corrected by N = n × T / (T + h), with
   T the section thickness and h the mean nucleus diameter measured per marker and region.
-- **Densities** are per mm² of region on the slide. For a marker counted on its own channel there is no
+- **Densities** are per mm² of region on the slide: an areal density through one section of thickness T
+  (14 µm on LS), not a density per mm³, so they compare directly only with counts from sections of the
+  same thickness. For a marker counted on its own channel there is no
   count of all cells, so the fraction positive and the total density are left blank with
   `denominator_withheld_reason` saying why; positive density is reported.
 
@@ -363,7 +371,8 @@ each source install needs.
   compressed tiles. To read a rectangle, libCZI looks up the tiles that cover it in the directory, decodes
   only those (JPEG-XR here), and places them on the output by their mosaic coordinates; where tiles overlap,
   the one stored last wins. With `zoom` below 1 it picks the stored pyramid level nearest above the request
-  and scales it, which is why measuring stages never read below full resolution.
+  and scales it, which is why the nucleus measurements read at full resolution. The section clipping
+  masks and fractions of 01 and 01k are read at zoom 1/8 and so come from the stored 1/8 level.
 - **Version and citation:** pylibCZIrw 6.1.0. Carl Zeiss Microscopy GmbH, *pylibCZIrw*,
   <https://pypi.org/project/pylibCZIrw/>.
 
@@ -510,14 +519,20 @@ each source install needs.
     off them) is refused rather than stretched to absurd values (`ls_segment.stardist_labels`).
 - **Versions and citations:** StarDist 0.9.2, csbdeep 0.8.2, TensorFlow 2.21.0, Keras 3.15.1. Schmidt U,
   Weigert M, Broaddus C, Myers G (2018), Cell detection with star-convex polygons, *MICCAI 2018*, LNCS
-  11071:265–273; Weigert M et al. (2018), Content-aware image restoration, *Nature Methods* 15:1090–1097
-  (csbdeep); Abadi M et al. (2016), TensorFlow, arXiv:1603.04467.
+  11071:265–273, https://doi.org/10.1007/978-3-030-00934-2_30; Weigert M, Schmidt U, Haase R, Sugawara K,
+  Myers G (2020), Star-convex polyhedra for 3D object detection and segmentation in microscopy, *WACV 2020*,
+  https://doi.org/10.1109/WACV45572.2020.9093435 (the StarDist paper its authors ask to be cited with the
+  2018 one); Caicedo JC et al. (2019), Nucleus segmentation across imaging experiments: the 2018 Data
+  Science Bowl, *Nature Methods* 16:1247–1253, https://doi.org/10.1038/s41592-019-0612-7 (the data the
+  `2D_versatile_fluo` model was trained on); Weigert M et al. (2018), Content-aware image restoration,
+  *Nature Methods* 15:1090–1097 (csbdeep); Abadi M et al. (2016), TensorFlow, arXiv:1603.04467.
 
 ### 4.4 Registration: itk-elastix
 
 - **Used by:** `04e_register_elastix.py`, an optional automatic refinement that was assessed on this data
-  and is kept for checking. It is not a stage, and no count passes through it: the curator's landmark
-  transform (section 3.5) is what places regions.
+  and is kept for checking. It is not a stage, and no count passes through it: the operator draws each
+  region on the section in the curator (section 3.5); the curator's landmark transform only reports a
+  residual per landmark.
 - **What we call:** a parameter ladder of three maps, each with `AdvancedMattesMutualInformation` as the
   metric and at most 512 iterations: `rigid`, then `affine`, then `bspline` with a
   `TransformBendingEnergyPenalty` and a coarse final grid spacing. The atlas plate is the **fixed** image
@@ -1026,9 +1041,10 @@ one, so a person can name the channels from evidence.
 - **Writes:** `qc/channel_identity/channel_identity.csv` and `channel_identity.png` beside it;
   with `--accept`, the call into the study's `marker_identity` block.
 - **How:** bright objects are found as thresholded connected regions inside the tissue, then two
-  scale-free ratios are computed per section and channel. The **clustering index** is the mean
+  scale-free ratios are computed per section and channel. The **clustering index** is the Clark-Evans
+  nearest-neighbour ratio (Clark & Evans 1954, https://doi.org/10.2307/1931034): the mean
   nearest-neighbour distance between objects over the value expected for the same number of objects at
-  random over the same tissue area (below 1 is clustered). The **edge affinity** is the median distance
+  random over the same tissue area, 0.5 / sqrt(density), with no edge correction (below 1 is clustered). The **edge affinity** is the median distance
   from an object to the tissue boundary over the tissue's half-width (low for periventricular signal).
   Neither depends on section size or brightness. No marker name is in the code; the names come from the
   study's `marker_identity`.
@@ -1179,8 +1195,11 @@ and checks it.
 - **Writes:** `qc/flatfield/tilefield_c<channel>.npy`, with a `.tif` and a `.png` beside it (`build`);
   corrected copies in `qc/test_sections_corrected/` (`verify`), which 01c then re-measures.
 - **How:** cuts each section into pitch-by-pitch cells starting at the mosaic origin, divides out the
-  anatomy, and takes the per-pixel median across thousands of cells. Tissue falls at random positions
-  relative to the grid, so the median keeps only illumination. Normalised to mean 1 and smoothed.
+  anatomy (divides by a tissue-only Gaussian baseline, sigma 1.5 pitches), and folds the ratios onto a
+  153 x 153 field grid. Ratios outside 0.4-2.5 are dropped and each field cell is the **mean** of the
+  rest (not a median). Tissue falls at random positions relative to the grid, so the mean keeps only
+  illumination. Cells with fewer than 30 samples are filled with the median of the others; the field
+  is then smoothed and normalised to mean 1.
 - **Settings:** `pixel_size_um`.
 - **Failure and re-run:** stops when there are no sections; `build` exits 1 naming any channel with no
   usable section (the other channels' fields are still written), and `verify` exits 1 counting the
@@ -1208,7 +1227,9 @@ stitched domain.
 
 - **Reads:** raw per-tile pixels through czifile (instrument characterisation only).
 - **Writes:** `qc/flatfield/tilefield_raw_<name>.npy` and figures.
-- **How:** the per-pixel median over thousands of raw 2040 px tiles is the illumination profile. Because
+- **How:** the per-pixel median over the sampled raw 2040 px tiles is the illumination profile (by
+  default 16 files x 60 tiles: up to 960 tiles for DAPI and, with two markers, up to 480 per marker
+  channel). Because
   the stitched image repeats every 1836 px, it reads each tile's rectangle and M index and applies the
   documented rule (within a scene, the subblock with the highest M index wins) to derive exactly which
   part of each tile survives stitching. `--files` and `--tiles` set the sample.
@@ -1584,7 +1605,8 @@ interpolating the rest.
 ### `04l_roi_curator.py`
 
 Stage `roi_curator`. Builds the ROI curator, the page where a person picks the plate for each section,
-places landmark pairs, and the atlas regions are warped onto the section. The largest file in the
+places landmark pairs (used only to report a residual per landmark), and draws each region on the
+section by hand; nothing is warped onto the section. The largest file in the
 repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 describes the page.
 
 - **Reads:** the reformat index and section pictures (the 768 px colour composite from 04o where it
@@ -4921,13 +4943,13 @@ One row per region and background disc per section: counts, positives and densit
 | `n_nuclei` | int |  | Nuclei kept (not on an artifact, not off tissue). |
 | `n_positive` | int |  | Of those, positive: marker_median above the cut, or censored. Blank with no cut. |
 | `frac_positive` | float |  | n_positive / n_nuclei; blank where withheld. |
-| `profile_density_per_mm2` | float | per mm² | Nuclear profiles per mm², uncorrected. |
+| `profile_density_per_mm2` | float | per mm² | Nuclear profiles per mm², uncorrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `abercrombie_factor` | float |  | T / (T + h); 1.0 where withheld. |
 | `abercrombie_withheld_reason` | text |  | Why the correction was not applied, blank where it was. |
 | `mean_nucleus_diam_um` | float | µm | h: mean nucleus diameter for this marker and region. |
-| `cell_density_per_mm2` | float | per mm² | Corrected cells per mm²; blank where the denominator is withheld. |
+| `cell_density_per_mm2` | float | per mm² | Corrected cells per mm²; blank where the denominator is withheld. Per mm² of section area through one section of thickness T, not per mm³. |
 | `denominator_withheld_reason` | text |  | Why there is no count of all cells (a marker counted on its own channel). |
-| `positive_density_per_mm2` | float | per mm² | Corrected positive cells per mm². |
+| `positive_density_per_mm2` | float | per mm² | Corrected positive cells per mm². Per mm² of section area through one section of thickness T, not per mm³. |
 | `marker_median_of_roi` | float | grey value | Median of the nuclei's marker medians. |
 | `section_bg_level` | float | grey value | Median marker of the section's background nuclei. |
 | `section_bg_spread` | float | grey value | Their MAD × 1.4826. |
@@ -5127,13 +5149,13 @@ The analysis table: sheet `by_roi`, one row per region per animal (the animal is
 | `total_tissue_area_mm2` | float | mm² | Summed area of the regions those nuclei came from. |
 | `n_positive` | int |  | Positive nuclei. |
 | `frac_positive` | float |  | n_positive / n_nuclei. |
-| `positive_cells_per_mm2` | float | per mm² | Corrected. |
+| `positive_cells_per_mm2` | float | per mm² | Corrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `n_discs` | int |  | Regions summed. |
 | `n_sections` | int |  | Sections they came from. |
-| `profiles_per_mm2` | float | per mm² | Uncorrected. |
+| `profiles_per_mm2` | float | per mm² | Uncorrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `mean_nucleus_diam_um` | float | µm | h. |
 | `abercrombie_factor` | float |  | T / (T + h). |
-| `cells_per_mm2` | float | per mm² | Corrected. |
+| `cells_per_mm2` | float | per mm² | Corrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `abercrombie_withheld_reason` | text |  | Carried from 06a. |
 | `denominator_withheld_reason` | text |  | Carried from 06a. |
 

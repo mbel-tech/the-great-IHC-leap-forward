@@ -61,14 +61,15 @@ is also restricted to the z-range it was trained on (CP region).
 **Adopted**
 - **Synthetic training data generated from the template itself.** They rendered ~920k virtual
   sections through the Allen volumes at real and stochastically sampled cutting angles, with
-  added noise, pixel drop-out and warping. This is the answer to having only 101 salmon atlas
-  plates and no labelled sections: augment the plates into a training set rather than hand-label
+  added noise, pixel drop-out and warping. This is the answer to having only 64 salmon atlas
+  plates (`atlas/plates_final`, from the unpublished Vindas atlas) and no labelled sections: augment the plates into a training set rather than hand-label
   thousands of reals.
 - **Training-set decontamination by loss.** They ran the whole training set through a prototype
   model, sorted by MSE, and cut at the inflection point where error grew exponentially —
   discovering that many "ground truth" alignments were themselves wrong.
 - **Wisdom-of-the-crowd ground truth**: seven operators of varying experience, averaged. Given
-  the Kappa of 0.17 above, a single annotator's pass is not ground truth.
+  the Kappa of 0.17 above (two experts rating the quality of automatic annotations, not drawing
+  regions or choosing levels), a single annotator's pass is not ground truth.
 - **Ordering as post-processing**, which this pipeline implements as the monotonic dynamic
   program in `04b_atlas_match.py`.
 
@@ -323,7 +324,7 @@ the tile flat-field fixed (unresolved since Stage 1) and re-extraction at 0.65-1
 ### DeepSlice — already assessed
 
 See below. A CNN trained on ~920k virtual mouse sections rendered from a **volumetric** template.
-There is no salmon volume to render from - the atlas here is 101 discrete plates from a book - so
+There is no salmon volume to render from - the atlas here is 64 discrete plates from an unpublished atlas (`atlas/plates_final`) - so
 there is no training set to build, before considering that the network is mouse-specific.
 
 ---

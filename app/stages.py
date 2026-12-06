@@ -441,8 +441,10 @@ STAGES = [
           script="01f_tilefield.py", argv=["build"],
           outputs=["qc/flatfield/tilefield_c0.npy", "qc/flatfield/tilefield_c1.npy"],
           needs=["fiji_export", "tile_geometry"],
-          blurb="Folds the stitched sample at the tile pitch and takes the "
-                "per-pixel median: anatomy averages out, illumination remains. "
+          blurb="Divides each stitched sample section by a smooth anatomy "
+                "baseline, folds it at the tile pitch and takes the mean of the "
+                "ratios (0.4-2.5 kept) per field cell: anatomy averages out, "
+                "illumination remains. "
                 "01_overviews applies it, and works without it."),
 
     Stage("tilefield_verify", "01f  Apply the field to the sample",
@@ -479,7 +481,8 @@ STAGES = [
           # the folder ticked this the moment 01f ran.
           outputs=["qc/flatfield/tilefield_raw_DAPI.npy"],
           needs=["manifest"],
-          blurb="Per-pixel median across thousands of raw, unstitched tiles, "
+          blurb="Per-pixel median across up to 960 raw, unstitched tiles "
+                "(16 files x 60 tiles by default), "
                 "mapped to the stitched domain. Instrument only - no value "
                 "here reaches a result. Not promoted over 01f automatically."),
 

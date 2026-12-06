@@ -10,7 +10,9 @@ short of the target.
 This measures the thing directly. czifile exposes raw per-tile pixels, which
 pylibCZIrw deliberately abstracts away and which Bio-Formats only offered
 through the path that silently corrupted 238 sections. A per-pixel median across
-thousands of raw tiles *is* the illumination profile: tissue sits at a random
+many raw tiles (by default up to 16 files x 60 tiles = 960 for DAPI, and up to
+8 x 60 = 480 per marker channel when there are two markers) *is* the
+illumination profile: tissue sits at a random
 position relative to the tile frame, so it averages out with no baseline model,
 no detrending, and no folding assumption.
 

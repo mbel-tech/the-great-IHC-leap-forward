@@ -742,8 +742,10 @@ OPTIONS = {
     "saturation_raw": [
         _force("sections"),
         Opt("--native-sample", "int", "Full-resolution check on N sections",
-            "Also measures this many sections at full resolution, to confirm the overview "
-            "count is right. 0 skips the check.", default=30, cli_default=30, minimum=0,
+            "Also measures this many sections at full resolution and writes the ratio of "
+            "the native to the overview (1/8-level) clipped fraction, to show how much "
+            "the overview count understates clipping. Nothing is corrected with it. "
+            "0 skips the check.", default=30, cli_default=30, minimum=0,
             zero="skip"),
         _limit(),
     ],

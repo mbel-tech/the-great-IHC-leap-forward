@@ -1,7 +1,9 @@
 """Choose a spread of sections for building the tile-correction field.
 
-The field is the median of many folded tile cells, so what matters is that the
-tissue falls at unrelated positions relative to the tile grid across the sample.
+The field is the mean of many folded tile cells (01f_tilefield.py: per cell,
+the mean of the anatomy-divided ratios that fall within 0.4-2.5), so what
+matters is that the tissue falls at unrelated positions relative to the tile
+grid across the sample.
 Sections from one animal, or all from the same rostro-caudal level, share
 anatomy and would leave that anatomy baked into the "correction".
 

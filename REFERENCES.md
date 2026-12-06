@@ -74,8 +74,8 @@ is also restricted to the z-range it was trained on (CP region).
 
 **Validates a finding here:** DeepSlice *"tends to underperform on tissue in which
 neuroanatomical landmarks are obscured (e.g. low background staining, very high or very low
-signal contrast)."* That describes the AF568 channel measured here — contrast inverted on 93% of
-2,572 sections.
+signal contrast)."* That describes the AF568 channel measured here — contrast inverted on most
+sections.
 
 **Not usable:** the trained model regresses Allen CCF anchoring vectors. Mouse-only, and no
 retraining path without a volumetric salmonid atlas.
@@ -186,9 +186,8 @@ pipeline has refused to use since Stage 1.
 *It corrects a multiplicative factor, and the problem measured on AF568 is not multiplicative.*
 UniFORM applies linear normalisation factors — a shift in log space — and its own limitations
 section notes this suits IF but not chromogenic assays. Testing the AF568 batch split here on
-**clip-free sections only**, the two apparent groups turn out to be nearly identical: background
-10,844 vs 12,300, tissue 5,542 vs 5,494, tissue/background 0.52 vs 0.50. The 1.86x gap seen across
-all sections is an artefact of **ceiling clipping**, not a gain difference. There is no
+**clip-free sections only**, the two apparent groups turned out to be nearly identical in
+background, tissue and their ratio. The gap seen across all sections was an artefact of **ceiling clipping**, not a gain difference. There is no
 multiplicative factor to remove.
 
 *It needs raw intensities.* The overviews here are 8-bit with per-section display ranging applied,
@@ -247,15 +246,14 @@ which shifts clustering. This project's primary readouts are DAPI-normalised and
 metrics; those are precisely the machinery an artifact corrupts *globally* rather than locally. It
 is an argument for masking artifacts before normalising, not after.
 
-**Measured on this dataset before deciding:** in a random sample of 250 sections, **91% carry at
-least one bright, compact, texture-free object** inside the tissue — median 3 per section, up to
-15, median 0.028 mm² total. Present at 68–100% in all twelve animals, so not obviously a
-group-specific confound, but that must be re-checked at unblinding. These sit *inside* otherwise
+**Measured on real data before deciding:** in a random sample of sections, **most carry at
+least one bright, compact, texture-free object** inside the tissue, a few per section and a
+small area in total. Present in every animal, so not obviously a group-specific confound, but that must be re-checked at unblinding. These sit *inside* otherwise
 good tissue, so the geometric rules in `04f` cannot touch them; they are a detection-stage quality
 mask problem, not a section-exclusion one.
 
-**Cost of actually running it:** Keras/TensorFlow, which this stack does not have, and roughly
-730,000 tiles of 512 px at 0.65 µm/px for 1,381 sections. Infeasible on this CPU; a Colab GPU job,
+**Cost of actually running it:** Keras/TensorFlow, which this stack does not have, and hundreds of
+thousands of tiles of 512 px at 0.65 µm/px for a full study. Infeasible on this CPU; a Colab GPU job,
 which is what Stage 5b already earmarks Colab for.
 
 ---
@@ -303,16 +301,9 @@ our situation - and runs in about a minute per slice.
 image intensity* rather than silhouette overlap, so it was the one real untested idea. Built a
 regional cell-density map per section (rim eroded, interior re-stretched, smoothed to suppress
 pixel noise) and per plate, scored by normalised cross-correlation, and measured the same rank
-correlation between serial order and best-matching plate that condemned `04c`:
-
-| animal | n | direct | inverted |
-|---|---|---|---|
-| AN33 | 87 | −0.18 | −0.06 |
-| AN220 | 68 | 0.00 | −0.11 |
-| AN14 | 60 | −0.02 | 0.09 |
-
-Against `04c`'s silhouette figures of −0.05, 0.00, 0.17, −0.04. **No improvement, in either
-polarity.** Interior intensity carries no more level information here than shape does.
+correlation between serial order and best-matching plate that condemned `04c`. On three test
+animals it stayed between about −0.2 and 0.1 in either polarity, no better than `04c`'s
+silhouette figures. **No improvement, in either polarity.** Interior intensity carries no more level information here than shape does.
 
 Two reasons, both visible in `qc/atlasmatch/interior_structure.png`: the interior *does* carry real
 architecture - the periventricular cell layer is clear - but it is contaminated by the **uncorrected
@@ -414,7 +405,7 @@ annotations, four scanner manufacturers.
 **Adopted: the working resolution.** It runs at **4.0 µm/px** in 1024 px tiles with 256 px overlap.
 That is the single most useful fact in the repository, because this project's overviews are already
 at **5.20 µm/px** — essentially the same scale. Artifact detection does not need full resolution,
-so `04g_artifact_mask.py` runs on PNGs that already exist rather than re-reading ~730,000 tiles
+so `04g_artifact_mask.py` runs on PNGs that already exist rather than re-reading hundreds of thousands of tiles
 from the CZIs. That is the difference between a Colab job and a ten-minute local run.
 
 **Not adopted: the model.** Trained on brightfield H&E and chromogenic IHC (CD3, CD45RO, CD8, PAS,
@@ -432,7 +423,7 @@ technique.
 
 Two things are still worth taking. Its artifact vocabulary is the only one of the three that names
 **"uneven immunolabeling"** and **"fluorescence aberration"** as classes in their own right — and
-the AF568 contrast inversion measured across all twelve animals here is precisely an
+the AF568 contrast inversion measured across every animal here is precisely an
 uneven-immunolabelling problem, not a bubble or a fold. It belongs in the methods as a named
 artifact rather than an unexplained oddity.
 
@@ -473,7 +464,7 @@ weight:
    released weights and running them on salmonid fluorescence would be a much larger domain shift
    than the one that already failed.
 3. **Cost against benefit.** Reported gains are 0.01–0.10 AUROC, they used A100s, and this machine
-   has no CUDA. The geometric rules here already flag 154 of 1,381 sections with a montage that
+   has no CUDA. The geometric rules here already flag the doubtful sections with a montage that
    can be checked in minutes.
 
 **Corroborates a method already in use.** Synthesising training data by transforming a small

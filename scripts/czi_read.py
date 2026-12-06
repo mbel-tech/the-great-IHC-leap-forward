@@ -1,6 +1,6 @@
 """The one place this pipeline reads pixels out of a CZI.
 
-It exists because of two findings in docs/czi-reading-audit.md.
+It exists because of two findings of an audit of how the CZIs were read.
 
 **Finding 1, confirmed and widespread.** `scene=` was passed nowhere. Nearly every
 Axioscan file checked has at least one overlapping pair of scene rectangles, and
@@ -59,7 +59,7 @@ def read_planes(doc, rect, planes, *, scene, zoom=1.0):
 # ---------------------------------------------------------------- speed
 #
 # The scanner stores each channel as JPEG-XR tiles of 2040 x 2040 px on an
-# 1836 px pitch (docs/czi-reading-audit.md, probe A), and libCZI decodes a
+# 1836 px pitch (read from the subblock directory), and libCZI decodes a
 # whole tile for any read that touches it. A scene read in bands of 1024 rows
 # therefore decoded every tile about three times - once per band it crosses,
 # plus the 204 px overlap with the next tile row - and decoding is most of what

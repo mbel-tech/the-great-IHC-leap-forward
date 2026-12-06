@@ -33,7 +33,7 @@ You tell it. **New study** asks **Negative reagent controls in this folder?** (*
 **Does your lab mark controls its own way?** New study also asks **How does your lab mark negative reagent controls in file names?**, and the list has the same choice at its top:
 
 - **Nothing special** (the default): only the name scan above.
-- **A '-' at the end of the name**: `AN33_3a-.czi` or `AN41_2b-_A568.czi` is a clear no-primary match, ticked for you. It is off unless you choose it, because in the LS study a trailing `-` marks a re-scan, not a control.
+- **A '-' at the end of the name**: `AN33_3a-.czi` or `AN41_2b-_A568.czi` is a clear no-primary match, ticked for you. It is off unless you choose it, because in some labs a trailing `-` marks a re-scan, not a control.
 - **Other text…**: your lab's own mark (for example `NEG2`), matched as a whole part of the name.
 
 ## What is in the list?

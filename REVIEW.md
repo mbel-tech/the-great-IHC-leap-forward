@@ -33,7 +33,7 @@ change a result. Skip style unless it hides a bug.
    checking the file belongs to the study.
 7. **Windows first.** The user runs Windows. Watch for path separators, files held
    open by a viewer (`os.replace` fails), `cp1252` console output, and long paths.
-8. **Blinding.** Nothing committed or printed may reveal which fish is in which
+8. **Blinding.** Nothing committed or printed may reveal which animal is in which
    treatment group before the unblinding stage (06b).
 
 ## Tests

@@ -95,7 +95,7 @@ zeiss_preview` reads the copy at the picture's resolution in one call, so 15 of
 every 16 native pixels at 2.6 um/px are never decoded. Same size of picture,
 but Zeiss did the averaging and compressed that copy on its own, so values
 differ slightly from the default and clipped areas are diluted as
-docs/czi-reading-audit.md finding 2 describes - a block is drawn at the clip
+the second finding in scripts/czi_read.py describes - a block is drawn at the clip
 ceiling only if the copy says so. Only these pictures change; every stage that
 measures reads native pixels. At 0.65 um/px there is no copy to read and the
 scan itself is used. The index's `source` column says which route drew each

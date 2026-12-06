@@ -17,7 +17,7 @@ to everything the study produces: curation, pictures, results. The whole study
 is one folder you can move or back up.
 
 ```
-D:\LS-analysis\
+D:\MyStudy\output\
   study.json             the study (and project) file
   curation\  qc\  results\  ...
 
@@ -42,7 +42,7 @@ config…** in **Tools ▸ Switch study…** (enabled only when that file exists
 from a terminal:
 
 ```bash
-python scripts/ls_config.py --migrate "LS Dec 2025"
+python scripts/ls_config.py --migrate "Pilot Dec 2025"
 ```
 
 That **copies** it into `~/.ls-pipeline/studies/`. The original is left where
@@ -327,7 +327,7 @@ rather than as mistakes.
 
 Be aware of what this layer does and does not cover. The configuration,
 filename grammar and study store are general. Three things are still shaped
-around the LS salmon experiment and are being worked on separately:
+around the first experiment it was built for and are being worked on separately:
 
 - **Markers and channels.** `channels.dapi_index` / `marker_index` assume one
   nuclear channel and one marker, and the marker names `AF568`/`AF488` are

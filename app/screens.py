@@ -23,7 +23,7 @@ import workflow as W
 from widgets import (COLOUR, QUIET, WORD, InfoButton, PartHeader, ScreenHeader, StageRow,
                      esc, show_applied)
 
-#: Space around a screen's content (docs/ui-handoff.md 3.3).
+#: Space around a screen's content.
 PAGE_MARGINS = (24, 18, 24, 10)
 
 

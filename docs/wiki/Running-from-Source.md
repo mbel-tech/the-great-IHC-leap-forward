@@ -20,8 +20,8 @@ Every stage is a script in `scripts/`, numbered in pipeline order. The **(i)** p
 To run a whole screen without the window, for example overnight on a machine with no display:
 
 ```
-python -m app --run prepare  D:\LS-analysis\study.json
-python -m app --run measure  D:\LS-analysis\study.json
+python -m app --run prepare  D:\MyStudy\output\study.json
+python -m app --run measure  D:\MyStudy\output\study.json
 ```
 
 It makes the same plan as that screen's **Run all remaining**, with the Options saved in the study and Redo where a stage is out of date, and records each run in the study. It stops at the first failure or a *poor* signal check, never unblinds, and exits 0 when every planned stage ran, 1 when one failed or a hold stopped it, and 2 when the screen or study file is not there.
@@ -29,8 +29,8 @@ It makes the same plan as that screen's **Run all remaining**, with the Options 
 To run or list a single stage:
 
 ```
-python -m app --list  D:\LS-analysis\study.json
-python -m app --stage overviews D:\LS-analysis\study.json --opt limit=3
+python -m app --list  D:\MyStudy\output\study.json
+python -m app --stage overviews D:\MyStudy\output\study.json --opt limit=3
 ```
 
 `--list` prints every stage's id (the short name you type, such as `overviews` or `af_score`), group, title and state, as the window shows it. `--stage <id>` runs one stage exactly as its **Run** button does: with the Options saved in the study (plus Redo when the stage is out of date), `--opt key=value` on top, and the run recorded in the study's history. It also runs the stages Run all remaining leaves out, such as `nucleus_features` (06l) and `af_score` (06k). An on/off option takes `true` or `false` (`yes`/`no`, `on`/`off`, `1`/`0` work too); any other word is refused, so a typo cannot quietly switch an option off. It refuses a stage the window would hold, giving the window's reason and exit status 2. `--force` only overrides the window's waits (earlier stages not done, for example). A stage the study does not use, one the app does not run, a curator stage (its page path is printed, to open in a browser) and an unblinding without `--unblind` are refused whatever you add. Exit status: 0 ran, 1 failed or stopped, 2 refused, 130 Ctrl+C. In the installed Windows app, `ihc` does the same (`ihc --list study.json`). An app updated from inside itself writes `ihc.cmd` on its next start. Typing `ihc` from any folder needs *Add the ihc command to PATH* in the installer, or the install folder added to Path by hand; without it, type the full path, `"%LOCALAPPDATA%\Programs\The Great IHC Leap Forward\ihc.cmd"`. The Mac app has no `ihc`; the [command-line guide](https://github.com/mbel-tech/the-great-IHC-leap-forward/blob/main/docs/guides/command-line-guide.md) gives the line to type instead, with every option and the exit codes.
@@ -45,7 +45,7 @@ Common flags: `--limit N` (first N sections only), `--force` (redo finished work
 
 ## Instrument characterisation
 
-**Tools > Instrument characterisation** holds the once-per-microscope stages (tile geometry and illumination correction). They are already done for the LS scanner, so a new study on the same microscope can skip them. One of them needs Fiji and runs outside the app (`scripts/run_all.sh`, steps 3 to 8).
+**Tools > Instrument characterisation** holds the once-per-microscope stages (tile geometry and illumination correction). They are done once per microscope, so a new study on a scanner that has been characterised can skip them. One of them needs Fiji and runs outside the app (`scripts/run_all.sh`, steps 3 to 8).
 
 ## Tests
 

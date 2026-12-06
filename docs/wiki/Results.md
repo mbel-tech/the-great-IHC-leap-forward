@@ -63,7 +63,7 @@ The spreadsheets can be rebuilt any time, including while detection is still run
 
 - **Check measurement is finished**, or decide consciously to look at a partial result.
 - **Look at the coverage sheet** in `roi_dataset.xlsx`. Some animals may have few measurable sections because of saturation; note this before comparing groups.
-- **What not to claim.** The LS dataset has no no-primary controls, so absolute statements such as "30% of cells are positive" are not supported. Comparisons between groups at matched brain levels are. For your own study, the Results screen says the same in a line headed **What a positivity rate can claim.**, worded from the negative reagent controls it has measured.
+- **What not to claim.** Without no-primary controls, absolute statements such as "30% of cells are positive" are not supported. Comparisons between groups at matched brain levels are. For your own study, the Results screen says the same in a line headed **What a positivity rate can claim.**, worded from the negative reagent controls it has measured.
 - **Negative reagent controls are never in the group comparisons.** A background disc is not a negative control. See below.
 
 ## Should I use the suggested multiplier?

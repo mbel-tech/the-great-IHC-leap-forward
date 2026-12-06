@@ -23,21 +23,21 @@ table. Every one of them can be found with a search of the repository.
 
 ### What a CZI file holds
 
-Every slide is one **CZI** file, Zeiss's format for a whole-slide scan. On the LS study there are 222 files,
-about 393 GB, holding 2,572 brain sections. The file has four layers that matter here.
+Every slide is one **CZI** file, Zeiss's format for a whole-slide scan. A study can hold hundreds of files and
+hundreds of GB. The file has four layers that matter here.
 
 - **Scenes.** When the slide was scanned, someone drew a box around each brain section and told the scanner
   to image it. Each box is a **scene**, and in practice one scene is one section. A slide holds about ten.
-  The scenes' rectangles can overlap one another on the glass. On the LS study 219 of the 222 files have at
+  The scenes' rectangles can overlap one another on the glass. On real Axioscan data nearly every file has at
   least one overlapping pair, so a read that does not name its scene picks up a neighbour's tissue (see
-  `docs/czi-reading-audit.md`, finding 1). The pipeline never reads without naming the scene.
+  `scripts/czi_read.py`). The pipeline never reads without naming the scene.
 - **Tiles.** The camera sees one small field at a time, so a scene is a mosaic of **tiles**: 2040 × 2040
   pixels each, laid on a grid with a pitch of 1836 pixels, so neighbouring tiles overlap by about 10 %.
   The tiles were not blended when the scan was made, and the camera's field is not evenly lit, so a faint
   grid of brighter tile centres and darker tile edges runs across every section. Part of the pipeline
   exists to measure that pattern (section 3.2).
 - **Channels.** Each scan records two colours: the counterstain **DAPI**, which stains every nucleus, and
-  one **marker**. On the LS study the pERK pass used Alexa Fluor 568 (AF568, red) and the PCNA pass
+  one **marker**. For example, a pERK pass may use Alexa Fluor 568 (AF568, red) and a PCNA pass
   Alexa Fluor 488 (AF488, green). The file names the dye, never the antibody, so the study says which
   marker each dye carries (`marker_identity`).
 - **Pyramid levels.** Besides the full-resolution tiles, the scanner stored smaller copies of every scene
@@ -156,7 +156,7 @@ small picture of every section, and a record of which scan of which section belo
 
 ### 3.2 Instrument characterisation (01e, 01b, 01f, 01c, 01h, 01k, 01g)
 
-Done once per microscope. These stages measure the scanner, not the tissue, and are already done for the LS
+Done once per microscope. These stages measure the scanner, not the tissue, and are already done for the first
 scanner.
 
 - **Uneven lighting.** Each tile is brighter in the middle than at the edges. 01e reads the exact tile grid
@@ -169,8 +169,8 @@ scanner.
   the same pattern directly from raw tiles with czifile, as a check.
 - **Clipping.** 01k measures how much of each section is clipped on the **raw** 16-bit plane, before the
   tile correction (dividing by a gain above 1 lifts a clipped pixel off the ceiling but cannot give it back
-  its value), and 01g maps where in the tissue the clipping falls. On the LS study 35 % of AF568 sections
-  have more than 2 % of their pixels clipped, and some animals far more than others.
+  its value), and 01g maps where in the tissue the clipping falls. In a bright channel a large share of sections
+  can have more than 2 % of their pixels clipped, and some animals far more than others.
 
 None of these numbers reaches a result directly. The tile correction changes how the overviews look; the
 clipping masks decide which pixels are censored.
@@ -277,7 +277,7 @@ A *poor* verdict stops Run all remaining before detection.
 
 1. **Read** the region's box from the CZI at 0.65 µm, both channels, naming the scene.
 2. **Stretch** the detection plane to the range StarDist was trained on: each box to its own 1st and 99.8th
-   percentiles. For a marker counted on its own channel (PCNA on the LS study, whose DAPI plane is noise),
+   percentiles. For a marker counted on its own channel (e.g. PCNA, when the DAPI plane is noise),
    every box of a section shares one range instead, so a bright zone cannot hide dim nuclei and a
    background disc's noise does not look like signal; that range is kept in `results/roi_normalisation.csv`.
 3. **Find nuclei** with **StarDist** (section 4.3) on DAPI, or on the marker itself where the study says
@@ -907,7 +907,7 @@ exclusion lists. The **second** declared marker owns the unsuffixed names (`refo
 (`reformat_index_AF568.csv`, `sections_AF568/`). Code that assumes "first declared is unsuffixed" is
 inverted and still produces plausible names, which is why no stage builds these paths itself. Under
 `multiplex` one scan carries every marker and all answer with the unsuffixed names. `ls_paths.LEGACY`
-maps the files renamed out of the LS study's antibody names (`perk_overrides.csv`,
+maps the files renamed out of the first study's antibody names (`perk_overrides.csv`,
 `perk_sections_dataset.csv`, `perk_analysis_set.csv`, `pcna_analysis_set.csv`, `roi_geometry.csv`,
 `roi_boxes.csv`) to their new names, so an older drive is still read.
 
@@ -946,7 +946,7 @@ counters are read too.
 ### 5.7 Reading a CZI
 
 Every pixel that reaches a result is read by `czi_read.py` through pylibCZIrw, and the call **always names
-the scene**: 219 of the 222 LS files have overlapping scene rectangles, and a read without `scene=`
+the scene**: 219 of the 222 files have overlapping scene rectangles, and a read without `scene=`
 composites a neighbour's tissue into the array. `czi_meta.py` reads the metadata XML straight from the
 file's segments without decoding pixels, from a plain file or a stored zip member - but only the header:
 the pixel readers take extracted CZI files, so a zipped slide is extracted (and checked by 00b) before
@@ -1005,8 +1005,8 @@ came from.
 - **Reads:** the zips and the extracted files in `source_dir`.
 - **Writes:** `qc/extraction_status.csv`, one row per zip member.
 - **How:** the zips are stored, not compressed, so each member's size and CRC-32 are already in the
-  central directory. By default each extracted file is also read end to end and its CRC compared (about
-  420 GB on the LS study, once): the CRC is remembered in `qc/extraction_crc_cache.json` by size and
+  central directory. By default each extracted file is also read end to end and its CRC compared (hundreds of
+  GB for a large study, once): the CRC is remembered in `qc/extraction_crc_cache.json` by size and
   modification time, so a re-run reads only files that changed. `--size-only` compares sizes alone;
   `--crc` is still accepted and means the default. With no zips there is nothing to check against, and
   the run says so: loose CZIs are checked by `00d --deep`. `--watch` polls until extraction ends.
@@ -1166,8 +1166,8 @@ Stage `tile_geometry`. Reads the exact tile origins from the CZI subblock direct
 - **Reads:** the subblock directory segment of each CZI (no pixel data), about a second per file.
 - **Writes:** `qc/tile_geometry.csv`, one row per scene with the tile size and pitch.
 - **How:** parses `DirectoryEntryDV` records (32 bytes each) and their dimension entries (20 bytes each)
-  with `struct`, and takes the mosaic coordinates of each tile. The LS slides are 2040 px tiles on an
-  1836 px pitch in every scene checked. A pitch estimated from the spectrum would drift a whole tile
+  with `struct`, and takes the mosaic coordinates of each tile. Axioscan slides checked so far are 2040 px tiles on an
+  1836 px pitch in every scene. A pitch estimated from the spectrum would drift a whole tile
   across a section, which is why the exact value is read.
 
 ### `01f_tilefield.py`
@@ -1286,7 +1286,7 @@ the operator to confirm or reject in Set up. It never assigns one.
   512 native pixels drawn uniformly inside it, seeded by a hash of the scene uid.
 - **Writes:** `qc/reagent_screen.csv` (one row per section x marker), `qc/reagent_screen.png`, the
   resume checkpoint `qc/reagent_screen_features.csv`, `qc/reagent_screen_thumbs/<scene_uid>_<marker>.png`
-  (256 px, 2 x 2 block means; roughly 250-350 MB on LS) and, during a `--reread`,
+  (256 px, 2 x 2 block means; a few hundred MB for a large study) and, during a `--reread`,
   `qc/reagent_screen_reread.json`.
 - **How:** a tile touching a pixel at the clip ceiling in any plane, or under half tissue, is skipped;
   a tile position is never drawn twice. Every feature is taken over the tile's tissue pixels only (the
@@ -1480,7 +1480,7 @@ Stage `exclusion`. Proposes the sections that cannot be measured, conservatively
 (`--montage` sets how many, 32 by default).
 - **How:** two separate reasons. `no_tissue`: the largest connected tissue component is below 2.5 mm² on
   the overview, converted with that section's own `um_px` from `qc/focus.csv` (the config's
-  `overview_target_um_per_px` when the row has none; 5.20 µm on the LS study). `out_of_focus`: `focus_score` below 0.070, placed by looking at sections in
+  `overview_target_um_per_px` when the row has none; for example 5.20 µm). `out_of_focus`: `focus_score` below 0.070, placed by looking at sections in
   0.01-wide focus bands. Solidity was tried and rejected: it proposed excluding good telencephalon,
   because a section there is two lobes. Every proposal carries the number that produced it, is applied by
   `04a --apply-overrides`, and can be reinstated in the ROI curator's Review mode.
@@ -1501,8 +1501,8 @@ otherwise good tissue and masks them.
 - **Reads:** the DAPI overviews and `qc/focus.csv`.
 - **Writes:** `artifacts/<scene_uid>_artifact.png` and `artifacts/artifact_summary[_<marker>].csv`;
   previews in `qc/artifacts/`.
-- **How:** on the DAPI overview (artifacts that affect every channel equally), 5.20 µm per pixel on the
-  LS study. Every area (the object size gates, tissue and measurable mm²) is converted with the section's
+- **How:** on the DAPI overview (artifacts that affect every channel equally), for example 5.20 µm per
+  pixel. Every area (the object size gates, tissue and measurable mm²) is converted with the section's
   own `um_px` from `qc/focus.csv`, or the config's `overview_target_um_per_px` when the row has none
   (the run says how many sections took that fallback, as 04f and 04i do). The minimum tissue core
   is an area too (`MIN_CORE_MM2`, 500 px at 5.20 µm/px). The tissue rim is
@@ -1683,8 +1683,8 @@ Stage `provenance`. Every scanned section, both markers, and what each stage dec
   the analysis sets, the reformat indices and the results.
 - **Writes:** `reformatted/section_provenance.csv`; with `--tissue-masks`, tissue masks in the overview
   frame under `tissue/`.
-- **How:** a join over all 2,572 scenes on the LS study, reusing 04m's `classify()`. It is what makes the
-  1,066 excluded sections reviewable in the ROI curator, which otherwise loads only the survivors.
+- **How:** a join over every scene, reusing 04m's `classify()`. It is what makes the
+  excluded sections reviewable in the ROI curator, which otherwise loads only the survivors.
 
 ### `04r_tissue_outlines.py`
 
@@ -1924,7 +1924,7 @@ The longest-running stage (hours).
 - **How:** for each ROI box it reads the counterstain and the marker, segments nuclei on the
   counterstain with StarDist (`2D_versatile_fluo`, 1 to 99.8 percentile stretch, the cut from 05b), keeps
   objects whose centroid maps inside the drawn shape, and measures the marker inside each nuclear mask.
-  A marker declared `segment: own` (PCNA on the LS slides) is segmented on its own channel instead, with
+  A marker declared `segment: own` (e.g. PCNA with a noisy DAPI plane) is segmented on its own channel instead, with
   one intensity range per section. A `no_primary` negative reagent control of such a marker is detected at its
   paired stained section's range (operator, same file or same animal; the first in name order with
   boxes), not its own, which would stretch its noise to full scale; with no such pair it takes its own,
@@ -2023,7 +2023,7 @@ Stage `join_sampling`. The unblinding step: joins the per-ROI numbers to the exp
   slides), through `ls_sampling`.
 - **Writes:** `results/animal_metadata.csv` and `results/roi_dataset.csv`.
 - **How:** the study's `sampling` block says which column is the animal and which hold the treatment; two
-  treatment columns make one group. Without a block, a sheet with the LS headers gets the LS mapping
+  treatment columns make one group. Without a block, a sheet with the older-format headers gets the older-format mapping
   (Fish ID by number, `treatment`, and the tank fill rule). Each row carries `treatment_source`
   (`sheet`, `rule` or `unresolved`). Every other sheet column not marked Ignore is carried through.
 - **Settings:** `sampling`, `groups.by_animal` (an animal blank in the sheet passes only when it names it).
@@ -2112,8 +2112,8 @@ older 05c, from the raw clipping masks.
 
 Stage `off_tissue` (Repair older outputs). Backfills the `off_tissue` column onto a `roi_nuclei.csv`
 written before 05c recorded it, using the same DAPI tissue mask (`<uid>_mask.npy`) as the curator showed.
-Same `--dry-run`, `--no-backup` and `--verify` as 06f. On the LS data it found 2,576 of 895,548 nuclei
-(0.29 %) off the tissue, 429 of them in one background disc placed off the scan.
+Same `--dry-run`, `--no-backup` and `--verify` as 06f. Typically a fraction of a percent of nuclei are off the
+tissue, sometimes many of them in one background disc placed off the scan.
 
 ### `06h_backfill_provenance.py`
 
@@ -2261,7 +2261,7 @@ wavelengths. Used by `00_manifest.py`, `ls_channel_edit.py`, `make_demo_pack.py`
 
 ### `czi_probe.py`
 
-A timing probe kept from the pylibCZIrw evaluation in 2026-08, with a hard-coded path to one LS file. It
+A timing probe kept from the pylibCZIrw evaluation in 2026-08, with a hard-coded path to one real file. It
 opens the file, prints the bounding boxes and pixel types, and times reads at two zoom levels. No stage
 uses it, and it has no options.
 
@@ -2525,7 +2525,7 @@ reads file names relative to the slides folder (so a folder called `Negative con
 returns at most one `Match` per path, strong or weak; a weak token that is also a group label is never
 proposed, and `IgG`, dye names such as `AF488`, single letters and a trailing `-` never match by
 themselves. A lab's own mark is a per-study opt-in: `NAMING_PRESETS` (first `trailing_dash`, a `-` just
-before `.czi` or before a marker suffix such as `_A568`, kind `no_primary`; in LS a trailing `-` marks a
+before `.czi` or before a marker suffix such as `_A568`, kind `no_primary`; in one study a trailing `-` marks a
 re-scan, so it is not built in) or other text through `token_pattern(text)` (escaped, bounded like every
 built-in token). `naming_entry`, `naming_of` and `with_naming` write and read the one
 `extra_patterns` entry that carries `preset` or `token`, leaving hand-written entries as they are; New
@@ -2588,7 +2588,7 @@ filling the `positive_density_*` columns for a marker segmented on its own chann
 
 Shared module, numpy only: the signal screen's features and scoring, used by 01m. Every feature is
 invariant to an additive offset and a positive gain on any channel, because a ~2x background batch
-between animals exists (`LOGS.md`, 2026-08-12); nothing uses absolute level or tissue/background
+between animals is possible; nothing uses absolute level or tissue/background
 contrast. `f1_nuclear_enrichment(marker, dapi)`: spots are local maxima of the lightly smoothed marker
 above median + `SPOT_K` (5) x 1.4826 x MAD, nuclei are a plain Otsu on Gaussian-smoothed DAPI (not 01's
 log-space threshold, which an offset moves); returns (spots in nuclei / spots) / (nuclear area / tile
@@ -2606,7 +2606,7 @@ on a `confirmed` or `rejected` row). `file_rollup`, `exposure_ok`, `tissue_ok`, 
 
 Shared module: reads the sampling workbook (an `.xlsx`, parsed from its zip and XML with the standard
 library) and joins the study's animals to it. `sheet_names`, `table`, `mapping_for` (the saved choice, else
-the LS mapping, else none), `guess`, `join` (what 06b decides per animal), `check` (that join as a report,
+the older-format mapping, else none), `guess`, `join` (what 06b decides per animal), `check` (that join as a report,
 never raising) and `group_key`. Set up's "Match the sheet" and "Check workbook" use the same functions as
 06b, so the check cannot disagree with the real join. Reads no study file at import.
 
@@ -3280,7 +3280,7 @@ One row per CZI file: what the header says about the scan. Read by every stage t
 | `n_tiles_m` | int |  | Number of tiles (the M dimension). |
 | `n_scenes` | int |  | Number of scenes found in the metadata. |
 | `pixel_type` | text |  | The container type, for example Gray16. |
-| `component_bit_count` | int |  | Bits the sensor fills, from ComponentBitCount (16 on the LS study). |
+| `component_bit_count` | int |  | Bits the sensor fills, from ComponentBitCount (usually 16). |
 | `clip_ceiling` | int |  | The highest value a pixel can hold, 2^bits - 1; every clipping test reads this. |
 | `channel_pixel_types` | text |  | Each channel's pixel type, joined with `\|`. |
 | `channel_bit_counts` | text |  | Each channel's ComponentBitCount, joined with `\|`. |
@@ -3465,7 +3465,7 @@ One row per exported section: the quality numbers every later stage reads. Measu
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
 | `width` | int | px | Overview width. |
 | `height` | int | px | Overview height. |
-| `um_px` | float | µm | Overview pixel size (5.20 on the LS study). |
+| `um_px` | float | µm | Overview pixel size (for example 5.20). |
 | `tissue_threshold` | int | grey value | Otsu threshold on the DAPI overview that separates tissue from glass. |
 | `tissue_fraction` | float |  | Share of the overview that is tissue. |
 | `tissue_area_mm2` | float | mm² | Tissue area. |
@@ -4128,7 +4128,7 @@ Sections nobody excluded that still did not come through the reformat.
 
 #### `reformatted/rotation_overrides[_<marker>].csv`
 
-Per section: the rotation and exclusion carried onto the second scan. The LS study keeps its old name, `perk_overrides.csv`, through `ls_paths.LEGACY`.
+Per section: the rotation and exclusion carried onto the second scan. The first study keeps its old name, `perk_overrides.csv`, through `ls_paths.LEGACY`.
 
 - **Written by:** 04i_propagate_to_perk.py (the second scan of a paired study); older studies carry the removed rotation curator's export
 - **Read by:** ls_bundle.py
@@ -4194,7 +4194,7 @@ Per section: `<uid>.png` (the 256 picture), `<uid>_mask.npy` (tissue in the 256 
 
 #### `reformatted/<marker>_analysis_set.csv`
 
-Per section: its clipped share, and whether it stays in the analysis set (under 1 % of tissue pixels clipped). Named after each marker; the LS study keeps `pcna_`/`perk_` names.
+Per section: its clipped share, and whether it stays in the analysis set (under 1 % of tissue pixels clipped). Named after each marker; the first study keeps `pcna_`/`perk_` names.
 
 - **Written by:** 04j_censor_clipped.py
 - **Read by:** ls_paths.py
@@ -4455,7 +4455,7 @@ One row per region outline or background disc, in the section's 256 frame. 05a c
 
 #### `reformatted/roi_geometry_<marker>.csv`
 
-One row per curated section: the six reformat steps 04a took, and the one affine map they compose to. The LS study's AF568 file keeps its old name `roi_geometry.csv`.
+One row per curated section: the six reformat steps 04a took, and the one affine map they compose to. The first study's AF568 file keeps its old name `roi_geometry.csv`.
 
 - **Written by:** 05a_roi_geometry.py
 - **Read by:** 06a_roi_dataset.py
@@ -4568,7 +4568,7 @@ One row per sampled crop: the signal statistics 05b's verdict is made from (summ
 
 #### `results/roi_nuclei.csv`
 
-One row per detected nucleus in every region and background disc. About 900,000 rows on the LS study; appended section by section so a stopped run resumes.
+One row per detected nucleus in every region and background disc. Can run to about a million rows; appended section by section so a stopped run resumes.
 
 - **Written by:** 05c_detect_rois.py (06f, 06g and 06h repair it in place)
 - **Read by:** 04p_section_provenance.py, 06a_roi_dataset.py, 06c_excel_dataset.py, 06f_recensor_nuclei.py, 06g_flag_off_tissue.py, 06h_backfill_provenance.py, 06k_af_score.py
@@ -5114,7 +5114,7 @@ The analysis table: sheet `by_roi`, one row per region per animal (the animal is
 | `sample` | text |  | The animal. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `treatment` | text |  | The group. |
-| `environment` | text |  | From the sampling sheet (LS study). |
+| `environment` | text |  | From the sampling sheet (older sheet format). |
 | `total_tissue_area_mm2` | float | mm² | Summed area of the regions those nuclei came from. |
 | `n_positive` | int |  | Positive nuclei. |
 | `frac_positive` | float |  | n_positive / n_nuclei. |
@@ -5326,7 +5326,7 @@ A small picture of each section's first screened tile, per marker, so the contac
 
 - **Written by:** 01m_reagent_screen.py
 - **Read by:** 01m_reagent_screen.py
-- **Format:** 16-bit greyscale PNG, 256 x 256: the 512 px native tile as 2 x 2 block means, raw values (no display range). About 100-140 KB each, so roughly 250-350 MB for the ~2,500 LS sections.
+- **Format:** 16-bit greyscale PNG, 256 x 256: the 512 px native tile as 2 x 2 block means, raw values (no display range). About 100-140 KB each, so roughly 250-350 MB for a few thousand sections.
 
 #### `qc/reagent_screen_reread.json`
 

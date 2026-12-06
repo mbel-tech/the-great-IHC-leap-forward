@@ -792,8 +792,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "cost is real and 06a records it: with no counterstain there is "
              "no count of all cells, so the fraction positive and the total "
              "cell density are withheld for that marker and the readout is "
-             "positive density. See docs/nuclei-detection-after-roi-curation.md "
-             "section 4.8.",
+             "positive density. Pilot a few sections first (user guide, Measure).",
         example={},
         consumers=["05c", "06a"]),
 

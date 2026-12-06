@@ -17,7 +17,7 @@ GUIDES = os.path.join(DOCS, "guides")
 MOVED = ("user-guide", "pipeline-guide", "pipeline-methods")
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 # Dated records describe the repo as it was; rewriting them would falsify them.
-HISTORY = ("docs/superpowers/", "LOGS.md", "docs/czi-reading-audit.md", "docs/user-guide.md",
+HISTORY = ("docs/superpowers/", "LOGS.md", "docs/user-guide.md",
            "docs/pipeline-guide.md", "docs/pipeline-methods.md",
            "tests/test_guides_folder.py")
 

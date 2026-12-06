@@ -8,7 +8,7 @@ lang: en-GB
 # What this tool is for
 
 Every section in this study has to be matched to an **atlas plate**, and the
-atlas's **region seeds** have to be placed onto the tissue so that pERK and PCNA
+atlas's **region seeds** have to be placed onto the tissue so that each marker's
 signal can be counted per region.
 
 The ROI curator is where that is done by hand. It shows one section beside one
@@ -52,14 +52,14 @@ and **what acts on a section sits by Export**.
 
 | Control | Effect |
 |---|---|
-| **Animal** | Which fish. Twelve of them |
-| **Channel** | `pERK` (454 worklist sections), `PCNA` (788), or `both channels` (1242) |
+| **Animal** | Which animal |
+| **Channel** | One marker's worklist sections, or `both channels` |
 | **favourites only** | Show only the sections you flagged for quantification |
 | **hide excluded** | Hide rejected sections from the strip |
 
-**pERK and PCNA are independent.** They are separate physical sections cut at
-different times. The tool is shared; no judgement crosses between them. Nothing
-you decide about a pERK section reaches its PCNA partner, and every export row
+**In a paired study the two markers are independent.** Their scans are separate
+acquisitions. The tool is shared; no judgement crosses between them. Nothing
+you decide about one marker's section reaches its partner, and every export row
 records the channel it was made on.
 
 `hide excluded` is a **view, not a deletion**. Hidden sections keep their flag,
@@ -310,5 +310,4 @@ what you want when the useful matching feature is not a region centre.
 
 ---
 
-*Generated from the live tool. Screenshots are of animal AN207, section 53,
-matched to `plate_011`.*
+*Generated from the live tool.*

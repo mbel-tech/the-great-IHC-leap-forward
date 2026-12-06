@@ -1,7 +1,6 @@
 """The app's look: one set of colour tokens, one palette, one stylesheet.
 
-Every colour the app shows comes from the tokens below (docs/ui-handoff.md,
-section 3), so a later dark theme is a swap of this table rather than a hunt
+Every colour the app shows comes from the tokens below (the app's design spec), so a later dark theme is a swap of this table rather than a hunt
 through every widget. Widgets ask for a role (an object name, or the `kind`
 property on a button) and the stylesheet here decides what that looks like.
 

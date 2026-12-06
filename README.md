@@ -207,8 +207,8 @@ stage exactly as its Run button does and records it in the study (`--run <screen
 screen's Run all remaining). Exit status: 0 ran, 1 failed, 2 refused, 130 Ctrl+C.
 
 ```bash
-python -m app --list D:\LS-analysis\study.json
-python -m app --stage overviews D:\LS-analysis\study.json --opt limit=3
+python -m app --list D:\MyStudy\output\study.json
+python -m app --stage overviews D:\MyStudy\output\study.json --opt limit=3
 ```
 
 `--list` prints each stage's id, group, title and state. `--stage` refuses (exit 2, with the window's
@@ -394,7 +394,7 @@ reformatting, which otherwise have no image.
 
 ## Quantification
 
-What runs after a curation pass is exported. `docs/nuclei-detection-after-roi-curation.md` is
+What runs after a curation pass is exported. Part 5 of `docs/guides/pipeline-guide.md` is
 the full guide; this is the shape of it.
 
 | Stage | Script | What it does |

@@ -259,6 +259,7 @@ import atlas_polygons as AP  # noqa: E402
 # Whose curation a stored value holds - shared with 04q and app/import_exports.py,
 # which read and write the same keys' files and must agree with the page.
 import ls_curation as CU  # noqa: E402
+import ls_citations as CIT  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -922,6 +923,36 @@ with open(os.path.join(_HERE, "roi_curator_page.html"), encoding="utf-8") as _f:
     PAGE = _f.read()
 
 
+def page_citations():
+    """The published methods behind the ROI curator and its controls, for the
+    page's "?" card and its (i) notes: the shown entries for stage:roi_curator
+    and every page:roi_curator.* target, with only what the page renders.
+    Text, links and nothing else: no number on the page depends on it."""
+    targets = ["stage:roi_curator"] + ["page:" + t for t in CIT.PAGE_TARGETS
+                                        if t.startswith("roi_curator.")]
+    out, seen = [], set()
+    try:
+        for t in targets:
+            for e in CIT.for_target(t):
+                if e["id"] in seen:
+                    for o in out:
+                        if o["id"] == e["id"] and t not in o["targets"]:
+                            o["targets"].append(t)
+                    continue
+                seen.add(e["id"])
+                guide = e.get("guide") or ""
+                name, _, anchor = guide.partition("#")
+                out.append({"id": e["id"], "short": e["short"], "doi": e["doi"],
+                            "why": e.get("why") or "", "in_house": bool(e.get("in_house")),
+                            "guide": (CIT.GUIDE_BASE + name + ("#" + anchor if anchor else ""))
+                            if name else "",
+                            "targets": [t]})
+    except (OSError, ValueError) as exc:     # a broken registry costs the links only
+        print(f"  !! citations not embedded: {exc}")
+        return []
+    return out
+
+
 def build_parser():
     """The parser, built separately so a test can read the marker default and
     the flag help off the object argparse will actually use.
@@ -1405,7 +1436,8 @@ def main():
         "__EXPORTDIR__": args.export_dir,
         # Where 04r's automatic outlines are, relative to this page (fetched
         # when a section is opened, so building outlines needs no page rebuild).
-        "__OUTLINEDIR__": "../outlines/auto"},
+        "__OUTLINEDIR__": "../outlines/auto",
+        "__CITATIONS__": page_citations()},
         # The counterstain's name is the one value here that lands in HTML TEXT
         # rather than in the script: it is the label on the two toggle buttons.
         # Through the data argument it would arrive JSON-encoded, quote marks

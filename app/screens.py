@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QDialog, QFrame, QGridLayout, QMessageBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea,
     QTabBar, QTabWidget, QVBoxLayout, QWidget)
 
+import citations as CIT
 import progress as PR
 import stages as S
 import theme as T
@@ -71,6 +72,9 @@ def stage_info(st, study, block=None, values=None):
         parts.append(f"<p><b>Last run:</b> {'ok' if rec.get('ok') else 'failed'}, {when}"
                      + (f", {W.duration_words(rec)}" if W.duration_words(rec) else "")
                      + "</p>")
+    # The published methods behind the stage, between the plain words and the
+    # technical detail ("" when the registry has none for it).
+    parts.append(CIT.evidence_html("stage:" + st.sid))
     tech = [esc(st.blurb)]
     if st.reader != "none":
         tech.append(f"Pixels read by {esc(st.reader)}.")
@@ -80,6 +84,81 @@ def stage_info(st, study, block=None, values=None):
         tech.append(f"<code>{esc(st.script)} {esc(argv)}</code>")
     parts.append(f"<p style='{QUIET}'><b>Technical detail.</b> " + " ".join(tech) + "</p>")
     return "".join(parts)
+
+
+def setting_info(path):
+    """The (i) text of one setting, wherever it is asked (config_dialog.key_info)."""
+    import ls_config as LC
+    from config_dialog import key_info
+    return key_info(LC.BY_PATH[path])
+
+
+def _setting_paths():
+    import ls_config as LC
+    return LC.BY_PATH
+
+
+def cut_k_info(project):
+    """The (i) of the positivity cut multiplier: the k in force, where it came from,
+    the setting's own words and its evidence."""
+    pos = (project.get("positivity") if project is not None else None) or {}
+    rows = W.cut_k_rows({"positivity": pos,
+                         "acquisition": (project.get("acquisition") if project is not None
+                                         else None) or {}})
+    force = ", ".join(f"{esc(label)} {k:g}" for label, k in rows) or "3 (the default)"
+    source = pos.get("cut_k_source") or {"by": "default"}
+    if source.get("by") == "default":
+        came = "the default; no multiplier has been applied"
+    else:
+        came = "; ".join(f"{esc(m)}: by {esc((r or {}).get('by', '?'))}"
+                         + (f" on {esc(str((r or {}).get('at', ''))[:10])}"
+                            if (r or {}).get("at") else "")
+                         + (" (after unblinding)" if (r or {}).get("after_unblinding") else "")
+                         for m, r in source.items() if isinstance(r, dict))
+    return (f"<p>A nucleus counts as positive when its marker signal is more than k "
+            f"spreads above its section's own background median: the cut is median + "
+            f"k x 1.4826 x MAD of the nuclei in that section's background discs.</p>"
+            f"<p><b>In force:</b> {force}<br><b>Where it came from:</b> {came}</p>"
+            + setting_info("positivity.cut_k"))
+
+
+def cut_check_info():
+    """The (i) beside "Use the suggested multiplier"."""
+    return ("<p>The negative reagent controls (stained without the primary) should "
+            "have almost no positive nuclei. The check finds, for each marker, the "
+            "smallest k at which the controls' false-positive rate is at most "
+            "positivity.fp_target, and shows it beside the k in force. Nothing "
+            "changes until you press the button, and a change after unblinding is "
+            "recorded as such.</p>"
+            + CIT.evidence_html("key:positivity.cut_k", "key:positivity.fp_target"))
+
+
+def auto_tuned_words(project):
+    """One line on what detection.auto holds, per marker."""
+    det = (project.get("detection") if project is not None else None) or {}
+    auto = det.get("auto") if isinstance(det.get("auto"), dict) else {}
+    if not auto:
+        return "none yet (run Tune detection)."
+    out = []
+    for marker, e in auto.items():
+        if not isinstance(e, dict):
+            continue
+        chosen = e.get("chosen") or {}
+        bits = ", ".join(f"{k} {v}" for k, v in chosen.items()
+                         if isinstance(v, (int, float, str)))
+        out.append(f"{marker}: {bits or 'nothing chosen'}"
+                   + (f" ({e.get('verdict')}, {e.get('tuned')})" if e.get("verdict") else ""))
+    return "; ".join(out) + "." if out else "none yet (run Tune detection)."
+
+
+def auto_tuned_info(project):
+    """The (i) of the auto-tuned thresholds: the values, and the setting's own words."""
+    use = ((project.get("detection") if project is not None else None) or {}).get(
+        "stardist", {}).get("use_auto", True)
+    return (f"<p><b>Now:</b> {esc(auto_tuned_words(project))}</p>"
+            f"<p>Used by detection: {'yes' if use else 'no'} "
+            "(detection.stardist.use_auto).</p>"
+            + setting_info("detection.auto"))
 
 
 def stage_status(st, study, running, held=None):
@@ -363,6 +442,9 @@ class StageListScreen(QWidget):
         self.cut_btn.setObjectName("cut_apply")
         self.cut_btn.clicked.connect(lambda _checked=False: self.apply_cut_k())
         row.addWidget(self.cut_btn)
+        self.cut_info = InfoButton("Reagent k check", cut_check_info)
+        self.cut_info.setObjectName("info_cut_check")
+        row.addWidget(self.cut_info)
         self.cut_why = QLabel("")
         self.cut_why.setWordWrap(True)
         self.cut_why.setStyleSheet(QUIET)
@@ -708,7 +790,8 @@ class CurateScreen(QWidget):
         sid, study = self.current, self._study
         if not sid or study is None:
             return
-        self.help.set_body(W.CURATOR_HELP.get(sid, W.plain(S.BY_ID[sid], study)))
+        self.help.set_body(W.CURATOR_HELP.get(sid, W.plain(S.BY_ID[sid], study))
+                           + CIT.evidence_html("stage:" + sid))
         self.help.title = W.display_title(S.BY_ID[sid], study)
         latest = W.decision_file(sid, study)
         if sid in W.DECISION_FILES:
@@ -987,7 +1070,14 @@ class StepsDialog(QDialog):
             box = QCheckBox("Keep on: " + W.ST.label(name))
             box.setChecked(True)
             box.setToolTip(W.ST.STEPS[name][3])
-            lay.addWidget(box)
+            line = QHBoxLayout()
+            line.addWidget(box)
+            if "steps." + name in _setting_paths():
+                info = InfoButton(W.ST.label(name), lambda n=name: setting_info("steps." + n))
+                info.setObjectName(f"info_step_{name}")
+                line.addWidget(info)
+            line.addStretch(1)
+            lay.addLayout(line)
             hint = QLabel(W.ST.STEPS[name][3])
             hint.setWordWrap(True)
             hint.setStyleSheet(QUIET)
@@ -1250,6 +1340,7 @@ class SetupScreen(QWidget):
             if sid == "steps":
                 self._add_auto_steps(pl)
             if sid == "detection":
+                self._add_auto_tuned(pl, project)
                 self._add_cut_k_table(pl, project)
             foot = QHBoxLayout()
             status = QLabel("")
@@ -1842,7 +1933,13 @@ class SetupScreen(QWidget):
                        "of each section's own background discs)")
         title.setWordWrap(True)
         title.setStyleSheet(QUIET)
-        layout.addWidget(title)
+        head = QHBoxLayout()
+        head.addWidget(title, 1)
+        self.cut_k_info = InfoButton("Positivity cut multiplier",
+                                     lambda: cut_k_info(project))
+        self.cut_k_info.setObjectName("info_cut_k")
+        head.addWidget(self.cut_k_info, 0, Qt.AlignTop)
+        layout.addLayout(head)
         table = QTableWidget(len(rows), 2)
         table.setObjectName("cut_k_table")
         table.setHorizontalHeaderLabels(["Marker", "k"])
@@ -1855,6 +1952,22 @@ class SetupScreen(QWidget):
         table.setMaximumHeight(table.horizontalHeader().height()
                                + sum(table.rowHeight(i) for i in range(len(rows))) + 4)
         layout.addWidget(table)
+
+    def _add_auto_tuned(self, layout, project):
+        """The thresholds 05b tuned (detection.auto), read-only, with their (i).
+
+        They are what 05c uses when detection.stardist.use_auto is on, and are
+        not a form row, so without this the value in force is invisible."""
+        line = QLabel("Auto-tuned detection thresholds: " + auto_tuned_words(project))
+        line.setObjectName("detection_auto")
+        line.setWordWrap(True)
+        line.setStyleSheet(QUIET)
+        row = QHBoxLayout()
+        row.addWidget(line, 1)
+        btn = InfoButton("Auto-tuned detection thresholds", lambda: auto_tuned_info(project))
+        btn.setObjectName("info_detection_auto")
+        row.addWidget(btn, 0, Qt.AlignTop)
+        layout.addLayout(row)
 
     def show_tab(self, sid):
         """Bring one settings card to the front ("steps": Optional steps)."""

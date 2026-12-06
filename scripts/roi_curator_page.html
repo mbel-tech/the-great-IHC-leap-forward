@@ -244,6 +244,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #rail .spacing:empty{display:none}
 #rail .note{font-size:11.5px;line-height:1.45;padding:7px 8px;margin-top:4px;
             border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.evidence{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.evidence p{margin:4px 0}
+.evidence .inhouse{background:#fff8c5;color:#7d4e00;font-weight:600;padding:0 4px}
 .cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
 .cell.noroi{border-color:#bfc6ce;opacity:.55}
 .cell.fav{box-shadow:inset 0 0 0 2px #9a6700}
@@ -570,7 +573,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         place a landmark or draw a region on it. Your own plates are never
         changed. On Export a suggestion you left as it is counts as a normal
         plate assignment, flagged in a <code>plate_interpolated</code> column,
-        and a favourite goes into the Shotgun deck on its suggested plate.</div></div>
+        and a favourite goes into the Shotgun deck on its suggested plate.
+        <div id="interpEvidence" class="evidence" hidden></div></div></div>
     <div class="grp"><h3>Look</h3>
       <div class="two">
         <button id="dapiBtn" class="btn-plate" onclick="toggleDapi()">__NUCLEAR__</button>
@@ -747,6 +751,10 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       <span style="color:#bc4c00">dashed orange</span> hard to attribute &middot;
       <span style="color:#bf3989">pink</span> background disc &middot;
       faded = no ROI &middot; red = excluded. Everything autosaves.</p>
+    <!-- The published methods behind the curator, from scripts/ls_citations.json.
+         Links open in a new tab (in the app: the system browser), so the page
+         and its curation stay where they are. -->
+    <div id="evidence" class="evidence" hidden></div>
   </div>
 </div>
 <div id="selDlg" class="seldlg" onclick="if(event.target===this) selCancel()">
@@ -5187,6 +5195,9 @@ addEventListener("keydown", e=>{
     if(t.type==="range" && e.key.startsWith("Arrow")) return;
     if(t.type==="text" || t.type==="search" || t.type==="number") return;
   }
+  // A focused link (the Evidence links): Enter follows it, and no letter may
+  // act on the section behind it. The arrows still step, as from a checkbox.
+  if(tag==="A" && !e.key.startsWith("Arrow")) return;
   // ? opens the list of the others. Above the Review branch and the `active`
   // guard, because the list is wanted most exactly when nothing is selected.
   if(e.key === "?"){ keysOpen(); e.preventDefault(); return; }
@@ -5295,6 +5306,50 @@ addEventListener("keydown", e=>{
     el("roiSize").value = v; onRoiSize(v); e.preventDefault();
   }
 });
+
+// ---- evidence: the published methods behind the curator --------------------
+// [{id, short, doi, why, in_house, guide, targets}] from scripts/ls_citations.json
+// (only entries with a checked DOI). Text and links: no number depends on it.
+const CITATIONS = __CITATIONS__;
+function citeEsc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+}
+// Every link opens elsewhere: a new tab in a browser, the system browser in
+// the app (app/curator_view.py's CuratorPage). Never this page's own frame.
+function citeLink(href, text){
+  return '<a href="' + citeEsc(href) + '" target="_blank" rel="noopener noreferrer">'
+    + citeEsc(text) + "</a>";
+}
+function citationsHtml(targets, list){
+  const hits = (list || CITATIONS).filter(e => e.doi
+    && (e.targets || []).some(t => targets.includes(t)));
+  hits.sort((a, b) => (b.in_house ? 1 : 0) - (a.in_house ? 1 : 0));
+  if(!hits.length) return "";
+  return "<b>Evidence</b>" + hits.map(e => {
+    const doi = citeLink("https://doi.org/" + e.doi, "doi:" + e.doi);
+    const why = e.why ? "<br><i>Why this method:</i> " + citeEsc(e.why) : "";
+    if(!e.in_house) return "<p>" + citeEsc(e.short) + " " + doi + why + "</p>";
+    const how = /^https:\/\//.test(e.guide || "")
+      ? "<br>How it works: " + citeLink(e.guide, "technical guide") : "";
+    return '<p><span class="inhouse">In-house method</span> No published method does '
+      + "exactly this.<br>Nearest paper: " + citeEsc(e.short) + " " + doi + why + how + "</p>";
+  }).join("");
+}
+const CITE_BOXES = [
+  ["evidence", ["stage:roi_curator", "page:roi_curator.bg_disc", "page:roi_curator.sides",
+                "page:roi_curator.outline"]],
+  ["interpEvidence", ["page:roi_curator.interpolate"]]];
+function citationsRender(){
+  for(const [id, targets] of CITE_BOXES){
+    const box = document.getElementById(id);
+    if(!box) continue;
+    const h = citationsHtml(targets);
+    box.innerHTML = h;
+    box.hidden = !h;
+  }
+}
+citationsRender();
 
 function keysIsOpen(){ return el("keysDlg").style.display === "flex"; }
 function keysOpen(){

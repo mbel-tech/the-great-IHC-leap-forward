@@ -28,6 +28,7 @@ text): Create writes it to `reagent_controls.extra_patterns` before that scan.
 
 import os
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup, QDialog, QDialogButtonBox, QDoubleSpinBox,
     QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
@@ -41,7 +42,7 @@ import ls_reagent_controls as RC
 import reagent_dialog as RDLG
 import slide_read as SRD
 import theme as T
-from widgets import SHEET_FILTER, FileField
+from widgets import SHEET_FILTER, FileField, InfoButton
 import window_fit  # noqa: E402
 
 ATLASES = (
@@ -57,6 +58,23 @@ REAGENT_ANSWERS = (
     ("unsure", "Not sure, check for me"),
 )
 
+
+
+def _with_info(widget, title, path, name):
+    """`widget` with the (i) of setting `path` beside it: the same text, and the
+    same evidence, as that setting's row in Set up."""
+    def body():
+        import ls_config as LC
+        from config_dialog import key_info
+        return key_info(LC.BY_PATH[path])
+    holder = QWidget()
+    row = QHBoxLayout(holder)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.addWidget(widget, 1)
+    info = InfoButton(title, body)
+    info.setObjectName(name)
+    row.addWidget(info, 0, Qt.AlignTop)
+    return holder
 
 class _Folder(QWidget):
     def __init__(self, title, parent=None):
@@ -194,10 +212,13 @@ class NewStudyDialog(QDialog):
         form.addRow("", self.markers_note)
         form.addRow("<b>Output folder</b>", self.output)
         form.addRow("", out_note)
-        form.addRow("Section thickness", self.thickness)
+        form.addRow("Section thickness", _with_info(
+            self.thickness, "Section thickness", "section_thickness_um", "info_thickness"))
         form.addRow("", thick_note)
-        form.addRow("Atlas", atlas_box)
-        form.addRow("Negative reagent controls in this folder?", reagent_box)
+        form.addRow("Atlas", _with_info(atlas_box, "Atlas", "atlas_source", "info_atlas"))
+        form.addRow("Negative reagent controls in this folder?", _with_info(
+            reagent_box, "Negative reagent controls", "reagent_controls.declared",
+            "info_reagent_declared"))
         form.addRow("", reagent_note)
         form.addRow(RDLG.NAMING_QUESTION, self.naming)
         form.addRow("", naming_note)

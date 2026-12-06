@@ -143,7 +143,7 @@ def run_06a(pool_on):
              ("background", "__background__")]
     boxes, nuc, nid = [], [], 0
     for i, (kind, reg) in enumerate(discs, 1):
-        boxes.append({"scene_uid": "S1", "animal": "LS01", "marker": "AF568",
+        boxes.append({"scene_uid": "S1", "animal": "AN01", "marker": "AF568",
                       "roi_kind": kind, "region": reg, "seed_n": "1", "sec_x": 128,
                       "sec_y": 128, "sec_r": 20, "czi_file": "x.czi", "scene_index": 0,
                       "czi_cx": 0, "czi_cy": 0, "czi_x0": 0, "czi_y0": 0, "czi_w": 100,
@@ -151,7 +151,7 @@ def run_06a(pool_on):
         for v in ((80.0, 90.0, 100.0, 110.0, 120.0) if kind == "background"
                   else (100.0, 200.0)):
             nid += 1
-            nuc.append({"scene_uid": "S1", "animal": "LS01", "marker": "AF568",
+            nuc.append({"scene_uid": "S1", "animal": "AN01", "marker": "AF568",
                         "roi_kind": kind, "region": reg, "seed_n": "1", "roi_index": i,
                         "nucleus_id": nid, "czi_x": 0, "czi_y": 0, "sec_x": 128,
                         "sec_y": 128, "area_um2": 50, "equiv_diam_um": 10.0,

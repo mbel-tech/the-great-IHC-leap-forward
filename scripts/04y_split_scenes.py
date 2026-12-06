@@ -3,8 +3,8 @@
 The ROI curator's Scissors save what the operator asked for under the curator
 key `ls_roi_curator_v1_cuts` (curation/ls_roi_curator_v1_cuts.json):
 
-    {"LS53_s02a_sc03": {"ask": "cut", "clicks": [[u, v], ...]},
-     "LS53_s02a_sc07": {"ask": "join"}}
+    {"AN41_s02a_sc03": {"ask": "cut", "clicks": [[u, v], ...]},
+     "AN41_s02a_sc07": {"ask": "join"}}
 
 The clicks are in the curator's canonical frame, the same coordinates its
 ROIs are exported in. This stage makes each ask true on disk, and nothing

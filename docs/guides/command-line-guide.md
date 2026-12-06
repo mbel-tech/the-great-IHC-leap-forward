@@ -193,7 +193,7 @@ longer. The steps are built for this:
 - **You see one line when it starts waiting:**
 
   ```text
-  slides drive unreachable (E:\Slides), paused at LS53_1a.czi; waiting, Ctrl+C to stop
+  slides drive unreachable (E:\Slides), paused at AN41_1a.czi; waiting, Ctrl+C to stop
   ```
 
 - **When the drive comes back, it carries on by itself:**

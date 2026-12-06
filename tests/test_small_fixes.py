@@ -95,12 +95,12 @@ with tempfile.TemporaryDirectory() as tmp:
     # ------------------------------------------------ 3. summary carries both
     print("\n04g: artifact_summary rows carry both saturation columns\n")
     G4G = load("04g_artifact_mask.py", "t_g4g")
-    row = G4G.summary_row("uid1", {"animal": "LS1", "section_order": "3", "excluded": 0},
+    row = G4G.summary_row("uid1", {"animal": "AN1", "section_order": "3", "excluded": 0},
                           [], 2.0, {"uid1": 0.1}, {"uid1": 0.2})
     chk("saturated_fraction kept", row["saturated_fraction"], 0.1)
     chk("saturated_fraction_raw added", row["saturated_fraction_raw"], 0.2)
     chk("missing uid -> empty strings",
-        G4G.summary_row("nope", {"animal": "LS1", "section_order": "3"}, [], 2.0, {}, {})
+        G4G.summary_row("nope", {"animal": "AN1", "section_order": "3"}, [], 2.0, {}, {})
         ["saturated_fraction_raw"], "")
     chk("measurable_mm2 unchanged", row["measurable_mm2"], 2.0)
 

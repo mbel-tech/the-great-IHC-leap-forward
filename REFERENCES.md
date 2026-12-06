@@ -307,9 +307,9 @@ correlation between serial order and best-matching plate that condemned `04c`:
 
 | animal | n | direct | inverted |
 |---|---|---|---|
-| LS45 | 87 | −0.18 | −0.06 |
-| LS120 | 68 | 0.00 | −0.11 |
-| LS22 | 60 | −0.02 | 0.09 |
+| AN33 | 87 | −0.18 | −0.06 |
+| AN220 | 68 | 0.00 | −0.11 |
+| AN14 | 60 | −0.02 | 0.09 |
 
 Against `04c`'s silhouette figures of −0.05, 0.00, 0.17, −0.04. **No improvement, in either
 polarity.** Interior intensity carries no more level information here than shape does.

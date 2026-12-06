@@ -30,7 +30,7 @@ switched the correction off. The factor is 1.0 in those rows, so
 side by side. The reason is CARRIED from 06a, not re-derived: a factor of 1.0
 on its own cannot be told apart from a correction that came out at 1.0.
 
-**A marker segmented on its own channel has no denominator.** PCNA on the LS
+**A marker segmented on its own channel has no denominator.** PCNA on a paired study's
 slides: the DAPI plane is noise, so nuclei are found on the marker itself and
 `n_nuclei` is "objects the marker lit up", not a count of all cells. For such a
 marker `frac_positive` and `cells_per_mm2` are blank and
@@ -144,9 +144,9 @@ def animal_environment(meta_csv=None):
 
     Joined by animal, so it follows exactly the sheet, ID column, matching rule
     and `--xlsx` 06b joined the groups by. It used to re-read the DEFAULT
-    workbook path itself, keep only all-digit sheet IDs and prefix "LS" - so a
-    study whose workbook was passed with --xlsx, or whose IDs are "LS22" or
-    "22b", got no environment, and "07" became an animal "LS07" that might not
+    workbook path itself, keep only all-digit sheet IDs and prefix a fixed letter code - so a
+    study whose workbook was passed with --xlsx, or whose IDs are "AN14" or
+    "14b", got no environment, and "07" became an animal "AN07" that might not
     be the one 06b matched.
 
     The column is the one carried from the sheet whose header starts "enviro"
@@ -641,9 +641,9 @@ def main(argv=None):
     # config.detection.abercrombie._h_source declares. The two therefore
     # disagreed by up to 9.7% on a per-ROI density, and nothing compared them.
     # Worse, measured nuclear diameter is not the same in both arms - Vl differs
-    # by 1.50 um - so a per-animal h put a group-varying correction into every
+    # by more than a micrometre in one study - so a per-animal h put a group-varying correction into every
     # density, which is exactly what config._effect_on_the_comparison warns
-    # against. See LOGS.md.
+    # against.
     #
     # 06a has already dropped artifact nuclei and applied the censoring rule
     # (04j: a censored nucleus is positive by construction and excluded from

@@ -1,10 +1,10 @@
 """Stage 4j - censor clipped pixels and fix the analysis set, per marker.
 
 Clipping is information loss, not miscalibration: a pixel pinned at the
-16-bit ceiling has lost its value and no normalisation recovers it. See LOGS.md -
-restricted to clip-free sections the two apparent "staining batches" turn out to
-be identical, so the whole 1.86x background gap is produced by the clipping
-itself.
+16-bit ceiling has lost its value and no normalisation recovers it.
+Restricted to clip-free sections, two apparent "staining batches" can turn out
+to be identical, so a whole background gap between them is produced by the
+clipping itself.
 
 Two mechanisms, and they are deliberately separate because they mean different
 things:
@@ -49,8 +49,8 @@ the field cannot restore what the sensor never recorded. `tilefield_c1` runs
 0.812-1.097 and exceeds 1.0 over **54%** of its area, so the old mask held only
 about **46%** of the clipped pixels:
 
-    LS45_1a.czi sc14   raw 0.28314   corrected 0.13611   (focus.csv: 0.13611)
-    LS53_2b.czi sc11   raw 0.42662   corrected 0.20842
+    AN33_1a.czi sc14   raw 0.28314   corrected 0.13611   (focus.csv: 0.13611)
+    AN41_2b.czi sc11   raw 0.42662   corrected 0.20842
     median raw / corrected = 1.97 over the corpus
 
 The missing half did not merely go uncounted. After division each of those
@@ -59,8 +59,9 @@ intensity statistic as an ordinary measurement - which is the precise failure
 this stage exists to prevent.
 
 **What it did and did not change.** The section-level tolerance barely moves: the
-split is strongly bimodal - the analysis set sits at p99 0.33% clipped against a
-censored-out median of 10.6% - so the correction crosses only 4 of 454 sections.
+split is strongly bimodal - the analysis set sits well under 1% clipped against a
+censored-out median around 10% - so the correction crosses only a handful of
+sections.
 The pixel-level mask is where it matters, because `05c_detect_rois.py` samples it
 into the per-nucleus `censored` column and `06a_roi_dataset.py` decides
 positive-but-unusable from that.
@@ -111,9 +112,9 @@ log-space Otsu every other stage uses. The section verdict is
 the frame fraction decides, `gate = frame`, and the count is printed - that is
 the old behaviour, kept only as a fallback and made visible.
 
-Recomputed read-only against the same censor masks, this moves 184 of 718 pERK
-sections from set-aside to kept (450 -> 634); none go the other way. LS53 goes
-from 0 measurable sections to 9 and LS85 from 3 to 45. The pixel-level
+Recomputed read-only against the same censor masks, this moves about a quarter
+of the sections from set-aside to kept; none go the other way, and heavily
+clipped animals gain the most. The pixel-level
 censoring is untouched - a clipped pixel on tissue is as censored as it ever was.
 
 Run:  python 04j_censor_clipped.py

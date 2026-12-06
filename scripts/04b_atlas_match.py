@@ -28,7 +28,7 @@ Outputs a proposal CSV and a curator page where the top candidates are shown
 side by side with the section.
 
 Run:  python 04b_atlas_match.py
-      then open D:/LS-analysis/qc/atlasmatch/atlas_curator.html
+      then open <output folder>/qc/atlasmatch/atlas_curator.html
 """
 
 import sys

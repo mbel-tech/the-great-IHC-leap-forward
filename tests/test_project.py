@@ -140,12 +140,12 @@ chk("apply_edits returns what changed",
 
 print("--- blinding ---")
 r2 = P.Project.open(target)
-r2.set("groups.by_animal", {"LS1": "TREATMENT X"}, by="test")
+r2.set("groups.by_animal", {"AN1": "TREATMENT X"}, by="test")
 r2.set("groups.order", ["A", "B"], by="test")
 trail = json.dumps(r2.block["decisions"])
-chk("the animal-to-treatment key is recorded by name only", ("TREATMENT X" in trail, "LS1" in trail), (False, False))
+chk("the animal-to-treatment key is recorded by name only", ("TREATMENT X" in trail, "AN1" in trail), (False, False))
 chk("...and marked as withheld", [x.get("redacted") for x in r2.block["decisions"][-2:]], [True, True])
-chk("(the value is still in the config, where it already was)", r2.get("groups.by_animal"), {"LS1": "TREATMENT X"})
+chk("(the value is still in the config, where it already was)", r2.get("groups.by_animal"), {"AN1": "TREATMENT X"})
 big = [{"name": "ch%d" % i, "role": "marker", "czi_name": "x" * 40} for i in range(60)]
 r2.set("acquisition.channels", big, by="test")
 last = r2.block["decisions"][-1]
@@ -418,16 +418,16 @@ cp_ = P.Project.open(cpath)
 chk("a project with no curation holds none", (cp_.curation_keys(), cp_.curation_text("ls_roi_curator_v1")), ([], None))
 cp_.set("pixel_size_um", 0.99, by="t")                                   # an UNSAVED edit
 disk_before = read(cpath)
-chk("writing curation reports a change", cp_.write_curation("ls_roi_curator_v1", '{"LS1_s1": {"plate": "p"}}', out_root=cout), True)
+chk("writing curation reports a change", cp_.write_curation("ls_roi_curator_v1", '{"AN1_s1": {"plate": "p"}}', out_root=cout), True)
 on = read(cpath)
-chk("it is in the project file at once, parsed", on["curation"], {"ls_roi_curator_v1": {"LS1_s1": {"plate": "p"}}})
+chk("it is in the project file at once, parsed", on["curation"], {"ls_roi_curator_v1": {"AN1_s1": {"plate": "p"}}})
 chk("...without the unsaved settings edit", on["pixel_size_um"], disk_before["pixel_size_um"])
 chk("...and the edit is still unsaved in memory", (cp_.get("pixel_size_um"), cp_.dirty), (0.99, True))
 chk("a decision does not make a clean project unsaved",
     (lambda q: (q.write_curation("ls_roi_curator_v1_rois", '["Dm"]'), q.dirty)[1])(P.Project.open(cpath)), False)
 chk("the plain copy the stages read is written too, compact like JSON.stringify",
-    open(os.path.join(cout, "curation", "ls_roi_curator_v1.json")).read(), '{"LS1_s1":{"plate":"p"}}')
-chk("the same value again changes nothing", cp_.write_curation("ls_roi_curator_v1", '{"LS1_s1": {"plate": "p"}}', out_root=cout), False)
+    open(os.path.join(cout, "curation", "ls_roi_curator_v1.json")).read(), '{"AN1_s1":{"plate":"p"}}')
+chk("the same value again changes nothing", cp_.write_curation("ls_roi_curator_v1", '{"AN1_s1": {"plate": "p"}}', out_root=cout), False)
 chk("a number and a non-JSON string both round-trip",
     (cp_.write_curation("ls_roi_curator_v1_size", "7"), cp_.curation_text("ls_roi_curator_v1_size"),
      cp_.write_curation("ls_note", "not json"), cp_.curation_text("ls_note")), (True, "7", True, "not json"))
@@ -439,7 +439,7 @@ chk("the config hash ignores curation and the project block",
     (P.config_sha(read(cpath)), P.config_sha({k: v for k, v in read(cpath).items() if k not in ("curation", "project")})) and
     P.config_sha(read(cpath)) == P.config_sha({k: v for k, v in read(cpath).items() if k not in ("curation", "project")}), True)
 cp_.save()
-chk("saving keeps the curation", read(cpath)["curation"]["ls_roi_curator_v1"], {"LS1_s1": {"plate": "p"}})
+chk("saving keeps the curation", read(cpath)["curation"]["ls_roi_curator_v1"], {"AN1_s1": {"plate": "p"}})
 chk("a curation write never leaves a temp file", [f for f in os.listdir(cdir) if f.endswith(".tmp")], [])
 cp_.revert()
 chk("revert keeps curation made since the last save (a decision is not an edit to undo)", cp_.curation_text("ls_roi_curator_v1_size"), "7")

@@ -295,7 +295,7 @@ try:
     chk("segment() passes it through to stardist",
         float(_seen["x"].max()), float(np.float32(9999.0 / 10000.0)))
     # A crop with no spread of its own - a DAPI plane at the 16-bit ceiling,
-    # as on Contagion's ND12_s01a_sc15 - stretches to (x - lo) / 1e-20.
+    # as on one real section - stretches to (x - lo) / 1e-20.
     # StarDist's NMS then aborted the PROCESS (a C-level abort, no traceback),
     # killing 05c and every section after it. Refused before the model sees it.
     # What crashed was a crop with no range AND some pixels off it (min 65522,

@@ -1845,7 +1845,7 @@ The join validates itself rather than trusting the spreadsheet: the cohort it pr
 against an independent column in the workbook recording which animals were sliced for this
 experiment, and a disagreement is reported loudly. A run that mis-assigns animals to groups should
 fail obviously rather than produce a plausible and wrong result. An animal with no row in the
-workbook stops the join, and so does one row that two animals match (by number, LS1 and LS01 are
+workbook stops the join, and so does one row that two animals match (by number, AN1 and AN01 are
 both row 1); both animals are named. Only a cell holding a single number is read as one, so "Tank 3
 fish 1" is not fish 31. A blank treatment is filled only by a fill rule: in the LS sheet the tanks
 partition cleanly (303/304/307/308 exercise, 305/306/309/310 control) and only the control side was
@@ -1861,7 +1861,7 @@ them in Set up under **Match the sheet**, which also lets them add a rule for a 
 cell ("when 'brackish Tank' is 303, 304, 'treatment' is exercise") and mark other columns to carry
 into the results or ignore. The choice is saved in the study but the sheet itself is read only when
 this step runs. A study with no choice whose sheet has the LS headers is read as before (Fish ID
-matched by number, so LS22 is fish 22, `treatment`, and the tank rules); any other sheet stops and
+matched by number, so AN14 is fish 22, `treatment`, and the tank rules); any other sheet stops and
 says to choose the columns. Each row records where its group came from (`treatment_source`: sheet, rule
 or unresolved).
 
@@ -2031,7 +2031,7 @@ photo viewers refuse images this size.
 
 The desktop button draws every marker that has measured sections, in the study's order, and the
 run ends with one "N not drawn" line over all of them. To draw one marker, or chosen animals only, use the command line:
-`python scripts/06i_detection_overlays.py --marker AF488 --animal LS22 LS23`.
+`python scripts/06i_detection_overlays.py --marker AF488 --animal AN14 AN15`.
 
 ### Using the pictures in a figure
 

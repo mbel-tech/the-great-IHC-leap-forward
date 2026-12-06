@@ -115,27 +115,27 @@ the same overlaps are present when only layer 0 is considered.
 | Scenes involved in at least one overlap | 2241 of 2572 (87.1%) |
 | Overlapping pairs, total | 2815 |
 | Pairs overlapping >1% / >5% / >10% of the smaller scene | 2249 / 646 / 560 |
-| Largest single overlap | 41.3% (LS136_2b, scenes 6 and 8) |
+| Largest single overlap | 41.3% (AN236_2b, scenes 6 and 8) |
 
 Reading nine high-overlap sections both ways confirms that the overlap is not
 merely geometric — it puts a neighbouring section's tissue into the array:
 
 | Section | Pixels differing | Foreign pixels | Clipped fraction, all scenes | Clipped fraction, `scene=` |
 |---|---|---|---|---|
-| LS87_7a s6 | 50.1% | 18.5% | 0.001166 | 0.000653 |
-| LS22_9b s7 | 41.5% | 20.6% | 0.000104 | 0.000104 |
-| LS136_2b s6 | 30.0% | 15.6% | 0 | 0 |
-| LS69_8a s4 | 23.1% | 10.6% | 0.258927 | 0.227126 |
-| LS105_8b s0 | 13.7% | 7.5% | 0.000017 | 0.000017 |
-| LS37_9b s2 | 12.1% | 10.7% | 0.000031 | 0.000012 |
-| LS105_1a s3 | 0.0% | 0.0% | 0.258218 | 0.258218 |
+| AN74_7a s6 | 50.1% | 18.5% | 0.001166 | 0.000653 |
+| AN14_9b s7 | 41.5% | 20.6% | 0.000104 | 0.000104 |
+| AN236_2b s6 | 30.0% | 15.6% | 0 | 0 |
+| AN57_8a s4 | 23.1% | 10.6% | 0.258927 | 0.227126 |
+| AN207_8b s0 | 13.7% | 7.5% | 0.000017 | 0.000017 |
+| AN26_9b s2 | 12.1% | 10.7% | 0.000031 | 0.000012 |
+| AN207_1a s3 | 0.0% | 0.0% | 0.258218 | 0.258218 |
 
 "Foreign" counts pixels that are empty under scene filtering and non-empty
 without it — unambiguously another section's tissue. The reported clipped
-fraction is overstated by up to 2.6x, and by 14% on LS69_8a s4, which sits at
+fraction is overstated by up to 2.6x, and by 14% on AN57_8a s4, which sits at
 exactly the magnitude where the 04j gate operates.
 
-One detail deserves emphasis. On LS136_2b s6 the maximum pixel value *rises*
+One detail deserves emphasis. On AN236_2b s6 the maximum pixel value *rises*
 from 55,731 to 56,124 once the scene filter is applied. Neighbouring tiles do not
 merely fill empty space; where the rectangles overlap they can win the
 composition and overwrite the section's own brighter pixels. The corruption runs
@@ -179,7 +179,7 @@ global ratio derived from 30 AF568 sections to every section and marker.
 
 These files carry a full pyramid. Every one of the 222 stores minification
 factors 1, 2, 4, 8 and 16; 146 of them also store 32, and three store 64, the
-depth following the size of the largest scene (LS105_1a, which stops at 16:
+depth following the size of the largest scene (AN207_1a, which stops at 16:
 972 / 1048 / 304 / 108 / 28 subblocks per level).
 
 *Corrected 2026-09-03.* This paragraph originally reported 1 to 16 as the whole
@@ -202,11 +202,11 @@ recorded ratios and confirms the magnitude:
 
 | Section | at zoom 0.125 | at native | ratio |
 |---|---|---|---|
-| LS22_s08a_sc03 | 0.000977 | 0.001668 | 1.71 |
-| LS22_s08a_sc00 | 0.000652 | 0.001105 | 1.70 |
-| LS22_s08a_sc05 | 0.000145 | 0.000253 | 1.75 |
-| LS22_s08a_sc09 | 0.000638 | 0.001127 | 1.77 |
-| LS22_s08a_sc01 | 0.000054 | 0.000109 | 2.03 |
+| AN14_s08a_sc03 | 0.000977 | 0.001668 | 1.71 |
+| AN14_s08a_sc00 | 0.000652 | 0.001105 | 1.70 |
+| AN14_s08a_sc05 | 0.000145 | 0.000253 | 1.75 |
+| AN14_s08a_sc09 | 0.000638 | 0.001127 | 1.77 |
+| AN14_s08a_sc01 | 0.000054 | 0.000109 | 2.03 |
 
 Across the 30-section sample the pipeline already recorded in
 `saturation_raw_native.csv`, the ratio has a median of 1.73 but a range of
@@ -235,7 +235,7 @@ A scene bounding box is an axis-aligned rectangle around irregular tissue, so th
 denominator carries a large empty margin.
 
 Measured on the same six sections, switching to the coverage denominator raises
-the native clipped fraction by roughly 14% — for example LS22_s08a_sc03 goes from
+the native clipped fraction by roughly 14% — for example AN14_s08a_sc03 goes from
 0.001668 to 0.001899.
 
 libCZI's Valid-Pixel Mask chapter is the principled version of this, but
@@ -476,7 +476,7 @@ here by a different route.
 
 Probe C reproduces the `native_over_overview` ratios already in
 `saturation_raw_native.csv` to three decimal places on five of the six sections.
-It differs on the sixth (LS22_s08a_sc08: 1.598 against the recorded 1.637),
+It differs on the sixth (AN14_s08a_sc08: 1.598 against the recorded 1.637),
 which is the expected direction for a section whose recorded value was measured
 without the scene filter, though the audit did not decompose that difference
 further.

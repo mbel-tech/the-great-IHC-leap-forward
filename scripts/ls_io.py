@@ -155,7 +155,7 @@ def pick_column(fieldnames, *candidates, what=None):
     That last shape is not hypothetical here. `04n_roi_worklist.py` read its
     partner columns through a `num(r, k)` helper built on `.get()`, so the day
     04m renamed `pcna_focus_score` the worklist would have kept its column,
-    kept its 454 rows and written an empty string into every one of them - a
+    kept all its rows and written an empty string into every one of them - a
     file that is the right size, the right shape and silently carries no
     numbers. Asked once against `fieldnames`, before the loop, a rename is a
     stop with both names in the message instead.

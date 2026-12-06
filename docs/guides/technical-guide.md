@@ -984,7 +984,7 @@ alike, without decoding a pixel, and builds the tables every later stage keys on
   not fit is reported, never skipped. Scene rectangles come from `czi_meta`; the scenes on a slide are
   clustered into a grid of rows and columns, and the serial order of each section is computed under every
   candidate mounting convention, drawn as one panel each in the slide map so a person can confirm one.
-  The scene uid (`LS105_s10a_sc03`) is built here and is the key of every table after it.
+  The scene uid (`AN207_s10a_sc03`) is built here and is the key of every table after it.
 - **Settings:** `slide_naming`, `pixel_size_um`, `section_order_convention`, `acquisition`.
 - **Failure and re-run:** cheap (headers only) and rewrites every output on each run. Exits 1, writing
   neither manifest table, when no CZI is found or any file cannot be read: a name that does not fit the
@@ -2028,7 +2028,7 @@ Stage `join_sampling`. The unblinding step: joins the per-ROI numbers to the exp
   (`sheet`, `rule` or `unresolved`). Every other sheet column not marked Ignore is carried through.
 - **Settings:** `sampling`, `groups.by_animal` (an animal blank in the sheet passes only when it names it).
 - **Failure and re-run:** refuses a sheet it cannot map, and says to choose the columns in Set up.
-  Refuses an animal on two rows, one row two animals match (LS1 and LS01 by number), and a blank
+  Refuses an animal on two rows, one row two animals match (AN1 and AN01 by number), and a blank
   treatment no fill rule fills unless `groups.by_animal` names the animal or the study has no groups
   at all. The workbook's content is fingerprinted, for this stage and for `build_results`, which also
   fingerprints `animal_metadata.csv`: changing either puts them out of date.
@@ -2080,7 +2080,7 @@ Stage `excel_sample`. The analysis table as a workbook, one row per ROI per anim
 
 Stage `excel_slide`. The same dataset one level finer: `results/roi_dataset_by_slide.xlsx` with sheets
 `by_slide` and `by_section`, so the spread within an animal is visible. A slide is one CZI file
-(`LS22_s01a`). Only ROIs placed on a slide appear; there are no zero rows for regions nobody marked.
+(`AN14_s01a`). Only ROIs placed on a slide appear; there are no zero rows for regions nobody marked.
 Formatted by 06c's `write_workbook`. Negative reagent control boxes are left out of `coverage`, as in 06c.
 
 ### `06e_refresh_loop.py`
@@ -2466,8 +2466,8 @@ is how a stage is shown out of date after a switch is flipped (`workflow.steps_r
 
 Shared module: reads a slide file name with the study's grammar (`slide_naming`) and builds the scene uid.
 A name that does not match is reported, never skipped. The uid's shape is fixed and only its values come
-from the grammar: subject, slide and replicate give `LS105_s10a_sc03`; subject and slide give
-`LS105_s10_sc03`; subject alone gives `LS105_sc03`. The uid is the key of every table and of the saved
+from the grammar: subject, slide and replicate give `AN207_s10a_sc03`; subject and slide give
+`AN207_s10_sc03`; subject alone gives `AN207_sc03`. The uid is the key of every table and of the saved
 curation, so making its shape configurable would let an edit orphan every result.
 
 ### `ls_nucleus_features.py`
@@ -3301,7 +3301,7 @@ One row per scene, which is one section: where it sits on the slide and its plac
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
@@ -3400,7 +3400,7 @@ One row per section: how the marker signal is laid out, which tells the markers 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker_channel` | text |  | The marker's dye as the file names it (for example AF568). |
 | `n_objects` | int |  | Bright marker objects found on the overview. |
@@ -3455,7 +3455,7 @@ One row per exported section: the quality numbers every later stage reads. Measu
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
@@ -3489,7 +3489,7 @@ One row per section: clipping on the raw plane, and where its mask is. 04j censo
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
@@ -3523,7 +3523,7 @@ Sections 01 could not export this run, and why; rewritten every run.
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker_channel` | text |  | The marker's dye as the file names it (for example AF568). |
@@ -3557,7 +3557,7 @@ The sections the Fiji export reads to build the tile correction.
 |------------|------|------|---------------------------|
 | `file` | text |  | The CZI file name. |
 | `scene` | int |  | Scene index in the CZI. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker_channel` | text |  | The marker's dye as the file names it (for example AF568). |
 
@@ -3595,7 +3595,7 @@ Per section: where the clipping falls relative to the tissue, and a verdict on w
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
 | `marker_channel` | text |  | The marker's dye as the file names it (for example AF568). |
@@ -3624,7 +3624,7 @@ A check of clipping at full resolution against the overview, on a sample of sect
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `frac_at_5_20um` | float |  | Clipped share on the 5.20 µm read. |
 | `frac_at_0_65um` | float |  | Clipped share at full resolution. |
@@ -3639,7 +3639,7 @@ Scenes whose overview holds more than one piece of tissue large enough to be a s
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
 | `marker_channel` | text |  | The marker's dye as the file names it (for example AF568). |
@@ -3660,7 +3660,7 @@ One row per scene picture drawn, with the settings it was drawn under so a rerun
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
@@ -3699,7 +3699,7 @@ Scenes 01l could not draw, and why.
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker_channel` | text |  | The marker's dye as the file names it (for example AF568). |
@@ -4037,7 +4037,7 @@ One row per section: how much of the tissue 04g masked as artifact, by kind. Und
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
 | `excluded` | 0/1 |  | 1 when the section is excluded (its mask is still made, for the record). |
@@ -4110,7 +4110,7 @@ The canonical exclusion list, one row per excluded section; header only when not
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `decision` | text |  | `auto` (04f's proposal), `manual` (a person) or `restored`. |
 | `reason` | text |  | Why, in words. |
 
@@ -4123,7 +4123,7 @@ Sections nobody excluded that still did not come through the reformat.
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `reason` | text |  | Why, in words. |
 
 #### `reformatted/rotation_overrides[_<marker>].csv`
@@ -4174,7 +4174,7 @@ Review decisions made in the ROI curator; 04a merges them over the exclusion lis
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `extra_rotation` | float | degrees | Blank: the review does not rotate. |
 | `flip` | 0/1 |  | Blank. |
@@ -4201,7 +4201,7 @@ Per section: its clipped share, and whether it stays in the analysis set (under 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
 | `censored_fraction` | float |  | Share of frame pixels clipped. |
@@ -4221,7 +4221,7 @@ Paired studies: every section of the measured pass with its fate, joined to its 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
 | `variant` | text |  | Which scan of the slide, when it was scanned more than once (`a`, `b`, ...); empty for one scan. |
@@ -4264,7 +4264,7 @@ The ROI curation queue, in an order where any first part is a usable dataset.
 | `rank` | int |  | Position in the queue. |
 | `tier` | text |  | `core`, `unpaired_unchecked` or `animal_underpowered`. |
 | `tier_reason` | text |  | Why that tier. A confirmed reagent control is `core`, first in the queue and never held out by --min-sections; its reason starts `reagent control`. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `partner_scene_uid` | text |  | The partner section (blank in a multiplex study). |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
@@ -4284,7 +4284,7 @@ Which colour composite was drawn from what, appended per run.
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `source` | text |  | Always `czi`. |
 | `um_per_px` | float | µm | Pixel size read at. |
 | `side_px` | int | px | Side of the square picture. |
@@ -4312,7 +4312,7 @@ Every scanned section, both markers, and what each stage decided about it. A joi
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `slide` | text |  | The slide id parsed from the file name. |
@@ -4369,7 +4369,7 @@ One row per section with any curation work: the plate it was matched to and how 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `subset` | text |  | Which queue the section was loaded from (`all`, the analysis-set file's name, `roi_worklist[:<tier>]`, `reinstated`), or `outside_build` for a section exported from the saved curation although this build of the page did not carry it. |
@@ -4403,7 +4403,7 @@ One row per landmark pair: a point on the section and the same point on the plat
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
@@ -4428,7 +4428,7 @@ One row per region outline or background disc, in the section's 256 frame. 05a c
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `plate_set` | text |  | The plate set. |
@@ -4463,7 +4463,7 @@ One row per curated section: the six reformat steps 04a took, and the one affine
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `czi_file` | text |  | The CZI. |
@@ -4508,7 +4508,7 @@ One row per region or background disc: its outline carried onto the CZI, the box
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `roi_kind` | text |  | `roi` or `background`. |
@@ -4548,7 +4548,7 @@ One row per sampled crop: the signal statistics 05b's verdict is made from (summ
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
 | `marker` | text |  | The marker's dye name, as declared in the study. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `roi_index` | int |  | Which region of the section. |
 | `segmented_on` | text |  | The plane detection will use. |
@@ -4575,7 +4575,7 @@ One row per detected nucleus in every region and background disc. About 900,000 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `roi_kind` | text |  | `roi` or `background`. |
@@ -4625,7 +4625,7 @@ For a marker counted on its own channel: the one intensity range every box of a 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `segmented_on` | text |  | The plane. |
 | `norm_lo` | float | grey value | Bottom of the stretch (the 1st percentile over the section's boxes). |
@@ -4642,7 +4642,7 @@ The shape each region was measured on, so 06a can tell when a region was moved a
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `roi_index` | int |  | Row in roi_boxes. |
 | `roi_kind` | text |  | As in roi_boxes. |
@@ -4662,7 +4662,7 @@ What happened to each region when it was measured: whether it was segmented at a
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `roi_index` | int |  | Row in roi_boxes. |
 | `segmented` | int |  | 1 if the box was segmented, 0 if not (too small, no intensity range). Blank on a row added by the 06j repair: it was not recorded. |
@@ -4679,7 +4679,7 @@ Multiplex studies only: which object of one marker overlaps which of another.
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `roi_index` | int |  | The region. |
 | `marker_a` | text |  | First marker. |
 | `object_a` | int |  | Its object. |
@@ -4697,7 +4697,7 @@ Threshold backend only, and only when it failed: regions whose frame broke the b
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `roi_index` | int |  | The region. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `segmented_on` | text |  | The plane. |
@@ -4716,7 +4716,7 @@ Sections measured with no artifact mask, so `artifact` is 0 there because nothin
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 
 #### `detection_outlines/<marker>/<scene_uid>.npz`
@@ -4736,7 +4736,7 @@ Shape and marker texture of every nucleus in roi_nuclei.csv, one row per roi_nuc
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker whose nucleus this is, as roi_nuclei.csv names it. |
 | `roi_index` | int |  | The box, 1-based, as in roi_nuclei.csv. |
 | `nucleus_id` | int |  | The nucleus's label in its box's saved outlines, as in roi_nuclei.csv. |
@@ -4756,7 +4756,7 @@ Shape and marker texture of every nucleus in roi_nuclei.csv, one row per roi_nuc
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
 | `marker` | text |  | The marker. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `fingerprint` | text |  | Hash of what the section's features were computed from: the feature version and spot k, the outline file's size and mtime, its (roi_index, nucleus_id) list, its box rectangles, its CZI file and scene, and the planes read. |
 
 #### `results/af_scores.csv`
@@ -4768,7 +4768,7 @@ The autofluorescence flag: one row per above-cut ROI nucleus of a stained sectio
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker, as roi_nuclei.csv names it. |
 | `roi_index` | int |  | The box, 1-based, as in roi_nuclei.csv. |
 | `nucleus_id` | int |  | The nucleus's label in its box, as in roi_nuclei.csv. |
@@ -4786,7 +4786,7 @@ Every section x marker 06k scored (role `stained`, including those with no nucle
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker, as roi_nuclei.csv names it. |
 | `role` | text |  | `stained` (a section scored), `control` (a reagent control trained on) or `features_out_of_date` (a stained section skipped: 06l's features of it are older than its detection; n_scored and n_flagged blank). |
 | `cut` | float | grey value | The cut 06k counted above-cut nuclei against: positivity_cuts.csv's for a stained section, reagent_control_cuts.csv's for a control (full precision, as 06a wrote it). |
@@ -4824,7 +4824,7 @@ The key to qc/af_review.png: which nucleus each tile is, for the operator to han
 | `marker` | text |  | The marker. |
 | `strip` | text |  | `top` (the 24 highest af_score, for orientation) or `random_flagged` (up to 24 drawn with seed 20261121 from the flagged nuclei, af_score >= 0.5, not in the top; all of them when fewer are left). Precision at 0.5 is measured on the `random_flagged` rows (operator ruling 2026-11-22). |
 | `position` | int |  | The tile's place in its row, 1-based from the left. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `roi_index` | int |  | As in af_scores.csv. |
 | `nucleus_id` | int |  | As in af_scores.csv. |
 | `af_score` | float |  | As in af_scores.csv. |
@@ -4854,7 +4854,7 @@ One row per detection picture. 05c keeps its own list, `index_05c.csv`, with the
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `picture` | text |  | `roi`, `background` or `scene` (a whole-section picture). |
 | `roi_index` | int |  | The region. |
 | `region` | text |  | The region. |
@@ -4883,7 +4883,7 @@ Sections 06i could not draw, and why.
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `slide` | text |  | The slide id parsed from the file name. |
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `reason` | text |  | Why, in words. |
 
 #### `results/roi_measurements.csv`
@@ -4895,7 +4895,7 @@ One row per region and background disc per section: counts, positives and densit
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `roi_kind` | text |  | `roi` or `background`. |
@@ -4936,7 +4936,7 @@ Per section and marker: how many of that marker's background-disc nuclei land ab
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `n_discs` | int |  | Background discs. |
@@ -4964,7 +4964,7 @@ The exact cut per section and marker, at full precision, so 06i draws the same c
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `cut` | float | grey value | The cut, as Python's repr of the float. |
 
@@ -5011,7 +5011,7 @@ Each measured reagent control's own cut (per section and marker, at full precisi
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `cut` | float | grey value | The cut, as Python's repr of the float. |
 | `k` | float |  | The multiplier the cut was formed at (median + k x 1.4826 x MAD): positivity.cut_k for the marker when 06a ran, as Python's repr of the float. 06c states it on the Reagent controls sheet and says when the config's k is not this one. |
@@ -5047,7 +5047,7 @@ The corrected positive rate, provisional until validated on a study with known c
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `region` | text |  | The atlas region the section's ROIs are pooled over. |
 | `n_nuclei` | int |  | ROI nuclei of the section in the region, summed over its ROIs, as roi_measurements.csv counts them. |
@@ -5074,7 +5074,7 @@ Sections whose regions changed after detection; 06a refuses them until 05c measu
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `marker` | text |  | The marker's dye name, as declared in the study. |
 | `reason` | text |  | Why, in words. |
 
@@ -5210,7 +5210,7 @@ The two automatic plate matchers' proposals, kept as evidence that automatic mat
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
 | `proposed_plate` | text |  | The matched plate. |
@@ -5227,7 +5227,7 @@ The level curator's plate per section, interpolated between the sections a perso
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
 | `plate_set` | text |  | The plate set. |
@@ -5245,7 +5245,7 @@ How well elastix registered each section to its plate. `roi_regions_refined.csv`
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `plate_id` | text |  | The plate's id, which sorts rostral to caudal. |
 | `animal` | text |  | The animal id parsed from the file name. |
 | `section_order` | int |  | Position of the section along the animal's brain, 1..N within one marker's series. |
@@ -5262,7 +5262,7 @@ A person's count of sections in each multi-blob scene; `01i --fit` reads it back
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `n_sections` | int |  | How many sections the scene really holds. |
 
 #### `qc/reagent_screen.csv`
@@ -5274,7 +5274,7 @@ The reagent-control signal screen: one row per section x marker. It proposes and
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `marker` | text |  | The marker this row screens, as the study names it. |
 | `f1` | float | ratio | F1, nuclear spot enrichment: (spots in DAPI nuclei / spots) / (nuclear area / tissue area), median over tiles, everything over the tile's tissue pixels only. Spots are local maxima above the tissue's median + 5 x 1.4826 x MAD; nuclei are Otsu on smoothed DAPI. Empty for a marker segmented on its own channel (its DAPI declared unusable). |
@@ -5308,7 +5308,7 @@ The contact strip the operator decides by eye: per marker, the stored thumbnail 
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
-| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `LS105_s10a_sc03`), from `ls_naming.scene_uid`. |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>` (e.g. `AN207_s10a_sc03`), from `ls_naming.scene_uid`. |
 | `file` | text |  | The CZI file name. |
 | `marker` | text |  | The marker, as the study names it. |
 | `f1` | float | ratio | F1, nuclear spot enrichment over the tiles' tissue pixels (median over tiles); empty when skipped or undefined. |

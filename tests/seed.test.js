@@ -26,7 +26,7 @@ chk("garbage in the store is ignored", Object.keys(X.initState("{not json", seed
 
 // The page files its records per study inside the key (roi_curator_study.test.js).
 const disk = () => (JSON.parse(store[X.KEY] || "{}")._studies || {})[X.STUDY] || {};
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uids = X.rows().map(d => d.uid);
 chk("fixture needs five sections", uids.length >= 5, true);
 X.select(uids[0], true);

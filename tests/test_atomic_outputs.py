@@ -160,7 +160,7 @@ chk("...and writes no tile_geometry.csv", os.path.exists(out_csv), False)
 
 print()
 print("--- 01e: a measured run returns 0 and writes atomically ---")
-FNAME = "LS01_s01a.czi"
+FNAME = "AN01_s01a.czi"
 open(os.path.join(E.SOURCE_DIR, FNAME), "wb").close()
 ROW = {"file": FNAME, "scene": 0, "n_tiles": 4, "tile_w": 100, "tile_h": 80,
        "n_cols": 2, "n_rows": 2, "pitch_x_px": 90.0, "pitch_y_px": 72.0,
@@ -215,7 +215,7 @@ sys.modules["pylibCZIrw"] = type(sys)("pylibCZIrw")
 sys.modules["pylibCZIrw"].czi = _PyCzi
 K = load_stage("01k_saturation_raw.py")
 marker = list(K.MASK_MARKERS)[0]
-scenes = [{"scene_uid": "LS01_s02a_sc00", "file": "LS01_s02a.czi", "animal": "LS01",
+scenes = [{"scene_uid": "AN01_s02a_sc00", "file": "AN01_s02a.czi", "animal": "AN01",
            "slide": "2", "variant": "a", "marker_channel": marker,
            "scene_index": "0", "section_order": "0"}]
 os.makedirs(os.path.join(STUDY.out_root, "manifest"), exist_ok=True)
@@ -246,10 +246,10 @@ print()
 print("--- 01k: a run where only SOME files fail is a failure ---")
 # Fresh: no earlier saturation_raw.csv, so no row is "kept stale" - the case
 # that used to exit 0 with the missing file's sections simply absent.
-GOOD_K, GONE_K = "LS01_s03a.czi", "LS01_s04a.czi"
+GOOD_K, GONE_K = "AN01_s03a.czi", "AN01_s04a.czi"
 open(os.path.join(K.SOURCE_DIR, GOOD_K), "wb").close()
-scenes_k = [dict(scenes[0], scene_uid="LS01_s03a_sc00", file=GOOD_K, slide="3"),
-            dict(scenes[0], scene_uid="LS01_s04a_sc00", file=GONE_K, slide="4")]
+scenes_k = [dict(scenes[0], scene_uid="AN01_s03a_sc00", file=GOOD_K, slide="3"),
+            dict(scenes[0], scene_uid="AN01_s04a_sc00", file=GONE_K, slide="4")]
 with open(os.path.join(STUDY.out_root, "manifest", "manifest_scenes.csv"), "w",
           newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, fieldnames=list(scenes_k[0]))
@@ -295,10 +295,10 @@ finally:
     sys.modules["pylibCZIrw"].czi = _PyCzi
 chk("01k with one of two files missing returns 1", rc, 1)
 chk("...naming the section in the last line",
-    "LS01_s04a_sc00" in _last_line(said.getvalue()), True)
+    "AN01_s04a_sc00" in _last_line(said.getvalue()), True)
 with open(K.OUT_CSV, newline="", encoding="utf-8") as fh:
     chk("...and still keeps the section it did measure",
-        [r["scene_uid"] for r in csv.DictReader(fh)], ["LS01_s03a_sc00"])
+        [r["scene_uid"] for r in csv.DictReader(fh)], ["AN01_s03a_sc00"])
 
 print()
 print("--- 01g: nothing measured is a failure and writes no census ---")
@@ -310,7 +310,7 @@ QC_FIELDS = ["scene_uid", "animal", "slide", "marker_channel", "section_order", 
 with open(G.QC_CSV, "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, fieldnames=QC_FIELDS)
     w.writeheader()
-    w.writerow({"scene_uid": "LS01_s05a_sc00", "animal": "LS01", "slide": "5",
+    w.writerow({"scene_uid": "AN01_s05a_sc00", "animal": "AN01", "slide": "5",
                 "marker_channel": mk, "section_order": "1", "um_px": "5.2",
                 "saturated_fraction": "0", "saturated_fraction_raw": "0"})
 census = os.path.join(G.REPORT_DIR, f"saturation_{mk}.csv")
@@ -329,17 +329,17 @@ print()
 print("--- 01g: some sections without an overview: census written, run fails ---")
 from PIL import Image  # noqa: E402
 import numpy as np  # noqa: E402
-ov = os.path.join(G.OVERVIEW_DIR, "LS01", mk)
+ov = os.path.join(G.OVERVIEW_DIR, "AN01", mk)
 os.makedirs(ov, exist_ok=True)
 yy, xx = np.mgrid[0:120, 0:120]
 disk = ((yy - 60) ** 2 + (xx - 60) ** 2) < 45 ** 2
 Image.fromarray(np.where(disk, 180, 5).astype(np.uint8)).save(
-    os.path.join(ov, "LS01_s05a_sc00_DAPI.png"))
+    os.path.join(ov, "AN01_s05a_sc00_DAPI.png"))
 Image.fromarray(np.where(disk, 120, 10).astype(np.uint8)).save(
-    os.path.join(ov, "LS01_s05a_sc00_MARK.png"))
+    os.path.join(ov, "AN01_s05a_sc00_MARK.png"))
 with open(G.QC_CSV, "a", newline="", encoding="utf-8") as fh:
     csv.DictWriter(fh, fieldnames=QC_FIELDS).writerow(
-        {"scene_uid": "LS01_s06a_sc00", "animal": "LS01", "slide": "6",
+        {"scene_uid": "AN01_s06a_sc00", "animal": "AN01", "slide": "6",
          "marker_channel": mk, "section_order": "2", "um_px": "5.2",
          "saturated_fraction": "0", "saturated_fraction_raw": "0"})
 try:
@@ -351,10 +351,10 @@ finally:
 chk("01g with one of two overviews missing returns 1", rc, 1)
 chk("...counting the missing one last",
     "1 of 2" in _last_line(said.getvalue())
-    and "LS01_s06a_sc00" in _last_line(said.getvalue()), True)
+    and "AN01_s06a_sc00" in _last_line(said.getvalue()), True)
 with open(census, newline="", encoding="utf-8") as fh:
     chk("...and still writes the census of the one it measured",
-        [r["scene_uid"] for r in csv.DictReader(fh)], ["LS01_s05a_sc00"])
+        [r["scene_uid"] for r in csv.DictReader(fh)], ["AN01_s05a_sc00"])
 
 print()
 print("--- 04a atlas extract: an empty gaps table replaces last run's ---")

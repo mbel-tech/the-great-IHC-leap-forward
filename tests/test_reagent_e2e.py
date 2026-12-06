@@ -1,7 +1,7 @@
 """A reagent control scan sharing a slide with a stained scan, end to end.
 
-The paired layout's trap: `LS45_3nc.czi` is a no-primary control scanned on
-slide 3 for AF568, and `LS45_3a.czi` is the stained AF568 scan of the same
+The paired layout's trap: `AN33_3nc.czi` is a no-primary control scanned on
+slide 3 for AF568, and `AN33_3a.czi` is the stained AF568 scan of the same
 slide. They share (animal, slide, marker), so 02's re-scan resolution used to
 keep the stained scan and drop the control: no pairs.csv row, so 04m called it
 unpaired, 04n queued it last or not at all, and the report never listed it.
@@ -32,7 +32,7 @@ from _fixture import use_temp_study, load_stage  # noqa: E402
 NAMING = {"pattern": r"^(?P<subject>[A-Za-z]+\d+)(?:_(?P<slide>\d+)(?P<replicate>[a-z]*))?"
                      r"(?P<rest>_[A-Za-z]+)?\.czi$",
           "case_insensitive": True}
-CONTROL = "LS45_3nc.czi"
+CONTROL = "AN33_3nc.czi"
 STUDY = use_temp_study(
     slide_naming=NAMING, pixel_size_um=0.65,
     acquisition={"layout": "paired", "markers": ["AF568", "AF488"]},
@@ -72,8 +72,8 @@ def read(path):
 
 # Scenes per file: the control has MORE scenes than the stained scan, the case
 # in which "most scenes" used to pick it.
-N_SCENES = {"LS45_3a.czi": 2, CONTROL: 3, "LS45_3b.czi": 2, "LS45_4a.czi": 2,
-            "LS45_4b.czi": 2}
+N_SCENES = {"AN33_3a.czi": 2, CONTROL: 3, "AN33_3b.czi": 2, "AN33_4a.czi": 2,
+            "AN33_4b.czi": 2}
 _read, _summ = M.read_metadata, M.summarise
 M.read_metadata = lambda fh: (os.path.basename(fh.name), _read(fh))
 
@@ -95,8 +95,8 @@ M.summarise = _summarise
 print("--- 00: the manifest ---")
 for p in glob.glob(os.path.join(STUDY.source_dir, "*.czi")):
     os.remove(p)
-for name, marker in (("LS45_3a.czi", AF568), (CONTROL, AF568), ("LS45_4a.czi", AF568),
-                     ("LS45_3b.czi", AF488), ("LS45_4b.czi", AF488)):
+for name, marker in (("AN33_3a.czi", AF568), (CONTROL, AF568), ("AN33_4a.czi", AF568),
+                     ("AN33_3b.czi", AF488), ("AN33_4b.czi", AF488)):
     write_czi(os.path.join(STUDY.source_dir, name), xml([DAPI, marker]))
 with contextlib.redirect_stdout(io.StringIO()) as out00:
     code = M.main() or 0
@@ -105,10 +105,10 @@ scenes = read(os.path.join(M.MANIFEST_DIR, "manifest_scenes.csv"))
 ctl_uids = sorted(r["scene_uid"] for r in scenes if r["file"] == CONTROL)
 chk("the control's scenes are in the manifest, flagged",
     (ctl_uids, sorted({r["reagent_control"] for r in scenes if r["file"] == CONTROL})),
-    (["LS45_s03nc_sc01", "LS45_s03nc_sc02", "LS45_s03nc_sc03"], ["no_primary"]))
+    (["AN33_s03nc_sc01", "AN33_s03nc_sc02", "AN33_s03nc_sc03"], ["no_primary"]))
 chk("...sharing animal, slide and marker with the stained scan",
     sorted({(r["animal"], r["slide"], r["marker_channel"]) for r in scenes
-            if r["file"] in (CONTROL, "LS45_3a.czi")}), [("LS45", "3", "AF568")])
+            if r["file"] in (CONTROL, "AN33_3a.czi")}), [("AN33", "3", "AF568")])
 
 # ---------------------------------------------------------------- 02
 print("--- 02: pairing the passes ---")
@@ -120,14 +120,14 @@ chk("e2e_02: the control's scenes reach pairs.csv", [u for u in ctl_uids if u in
     ctl_uids)
 chk("...and the stained scan of slide 3 is still the one paired with the other pass",
     sorted(r["af568_scene_uid"] for r in pairs if r["status"] == "matched"
-           and r["af568_scene_uid"].startswith("LS45_s03")),
-    ["LS45_s03a_sc01", "LS45_s03a_sc02"])
+           and r["af568_scene_uid"].startswith("AN33_s03")),
+    ["AN33_s03a_sc01", "AN33_s03a_sc02"])
 chk("...the control is matched with no stained scan",
     [r["af488_scene_uid"] for r in pairs if r["af568_scene_uid"] in ctl_uids], ["", "", ""])
 stained_secs = [r["section_uid"] for r in pairs if r["af568_scene_uid"] not in ctl_uids]
 chk("...and numbered after the animal's stained sections",
     sorted(r["section_uid"] for r in pairs if r["af568_scene_uid"] in ctl_uids),
-    [f"LS45_sec{i:03d}" for i in range(len(stained_secs) + 1, len(stained_secs) + 4)])
+    [f"AN33_sec{i:03d}" for i in range(len(stained_secs) + 1, len(stained_secs) + 4)])
 chk("...the internal series key is in no file", any("#rc" in v for r in pairs for v in r.values()),
     False)
 
@@ -139,12 +139,12 @@ BOX_COLS = ["scene_uid", "animal", "marker", "roi_kind", "region", "seed_n",
             "axis_a_um", "axis_b_um"]
 # Boxes on the stained sections and on two of the control's three scenes: the
 # third was never given ROIs (excluded in curation, say).
-BOXED = ["LS45_s03a_sc01", "LS45_s03a_sc02", "LS45_s04a_sc01", "LS45_s04a_sc02",
-         "LS45_s03nc_sc01", "LS45_s03nc_sc02"]
+BOXED = ["AN33_s03a_sc01", "AN33_s03a_sc02", "AN33_s04a_sc01", "AN33_s04a_sc02",
+         "AN33_s03nc_sc01", "AN33_s03nc_sc02"]
 boxes = []
 for uid in BOXED:
     for kind, region in (("roi", "Dm"), ("background", "__background__")):
-        boxes.append({"scene_uid": uid, "animal": "LS45", "marker": "AF568", "roi_kind": kind,
+        boxes.append({"scene_uid": uid, "animal": "AN33", "marker": "AF568", "roi_kind": kind,
                       "region": region, "seed_n": "1", "sec_x": 128, "sec_y": 128,
                       "sec_r": 20, "czi_file": "x.czi", "scene_index": 0, "czi_cx": 0,
                       "czi_cy": 0, "czi_x0": 0, "czi_y0": 0, "czi_w": 100, "czi_h": 100,
@@ -160,7 +160,7 @@ lookup = RC.manifest_lookup(G6A.CONFIG)
 with contextlib.redirect_stdout(io.StringIO()):
     order = D5.measure_order(BOXED, set(), lookup, "AF568", "balanced")
 chk("e2e_05c: 05c measures the control's boxed sections first",
-    order[:2], ["LS45_s03nc_sc01", "LS45_s03nc_sc02"])
+    order[:2], ["AN33_s03nc_sc01", "AN33_s03nc_sc02"])
 
 # ---------------------------------------------------------------- 06a
 print("--- 06a: the report ---")
@@ -170,14 +170,14 @@ NUC_COLS = ["scene_uid", "animal", "marker", "roi_kind", "region", "seed_n",
             "marker_median", "marker_p90", "censored", "artifact"]
 # A partial run, as 05c leaves it: the first control section and every stained
 # one measured; the second control section boxed but not reached yet.
-MEASURED = {"LS45_s03nc_sc01": ([100] * 10, [90, 95, 105, 200]),
+MEASURED = {"AN33_s03nc_sc01": ([100] * 10, [90, 95, 105, 200]),
             **{u: ([80, 90, 100, 110, 120], [100, 200, 150, 140]) for u in BOXED[:4]}}
 nuc, nid = [], 0
 for uid, (bg, roi) in MEASURED.items():
     for idx, kind, region, vals in ((1, "roi", "Dm", roi), (2, "background", "__background__", bg)):
         for v in vals:
             nid += 1
-            nuc.append({"scene_uid": uid, "animal": "LS45", "marker": "AF568", "roi_kind": kind,
+            nuc.append({"scene_uid": uid, "animal": "AN33", "marker": "AF568", "roi_kind": kind,
                         "region": region, "seed_n": "1", "roi_index": idx, "nucleus_id": nid,
                         "czi_x": 0, "czi_y": 0, "sec_x": 128, "sec_y": 128, "area_um2": 50,
                         "equiv_diam_um": 10.0, "dapi_mean": 1000, "marker_mean": v,
@@ -205,18 +205,18 @@ meas = read(os.path.join(res, "roi_measurements.csv"))
 by = {r["scene_uid"]: r for r in rep}
 chk("e2e_06a: every scene of the control is in reagent_controls.csv", sorted(by), ctl_uids)
 chk("...the measured one with its measures, paired with its animal's stained sections",
-    (by["LS45_s03nc_sc01"]["n_nuclei"], by["LS45_s03nc_sc01"]["pct_positive"] != "",
-     by["LS45_s03nc_sc01"]["pairing"]), ("4", True, "same_animal"))
+    (by["AN33_s03nc_sc01"]["n_nuclei"], by["AN33_s03nc_sc01"]["pct_positive"] != "",
+     by["AN33_s03nc_sc01"]["pairing"]), ("4", True, "same_animal"))
 chk("...the boxed one 05c has not reached: a row, saying so",
-    by["LS45_s03nc_sc02"]["note"], RR.NOT_MEASURED + ": " + G6A.WHY_NOT_DETECTED)
+    by["AN33_s03nc_sc02"]["note"], RR.NOT_MEASURED + ": " + G6A.WHY_NOT_DETECTED)
 chk("...the one with no ROIs: a row, saying so",
-    by["LS45_s03nc_sc03"]["note"], RR.NOT_MEASURED + ": " + G6A.WHY_NO_BOXES)
+    by["AN33_s03nc_sc03"]["note"], RR.NOT_MEASURED + ": " + G6A.WHY_NO_BOXES)
 chk("...and 06a says so", "not measured yet" in out6a.getvalue(), True)
 chk("no row of the control in roi_measurements.csv",
     [r["scene_uid"] for r in meas if r["scene_uid"] in ctl_uids], [])
 chk("...while the stained scan of the same slide is there",
-    sorted({r["scene_uid"] for r in meas if r["scene_uid"].startswith("LS45_s03a")}),
-    ["LS45_s03a_sc01", "LS45_s03a_sc02"])
+    sorted({r["scene_uid"] for r in meas if r["scene_uid"].startswith("AN33_s03a")}),
+    ["AN33_s03a_sc01", "AN33_s03a_sc02"])
 
 print()
 print("ALL PASS" if not fails else f"{fails} FAILED")

@@ -46,7 +46,7 @@ PAIRED = {"acquisition": {"layout": "paired", "channels": [],
 with temp_study(**PAIRED):
     RF = load_stage("04a_reformat.py")
     pcna, perk = RF.marker_paths("AF488"), RF.marker_paths("AF568")
-    uids = [f"LS01_s01b_sc{i:02d}" for i in range(4)]
+    uids = [f"AN01_s01b_sc{i:02d}" for i in range(4)]
     write(RF.CANDIDATES_CSV, [
         {"uid": uids[0], "proposed": "1", "reason": "no tissue"},
         {"uid": uids[1], "proposed": "0", "reason": ""},
@@ -97,30 +97,30 @@ with temp_study(**PAIRED):
     F = load_stage("04f_exclusion_candidates.py")
     RF = F._RF
     src = RF.marker_paths(RF.DEFAULT_MARKER)
-    kept, gone, stale = "LS01_s01b_sc01", "LS01_s01b_sc02", "LS01_s01b_sc03"
-    write(F.QC_CSV, [{"scene_uid": u, "animal": "LS01",
+    kept, gone, stale = "AN01_s01b_sc01", "AN01_s01b_sc02", "AN01_s01b_sc03"
+    write(F.QC_CSV, [{"scene_uid": u, "animal": "AN01",
                       "marker_channel": RF.DEFAULT_MARKER, "focus_score": "0.2"}
                      for u in (kept, gone, stale)])
     # One real overview, so the run has something to measure: a big bright
     # disc on a dark field, well over the tissue threshold.
     yy, xx = np.mgrid[:600, :600]
     img = np.where((yy - 300) ** 2 + (xx - 300) ** 2 < 220 ** 2, 180, 8).astype(np.uint8)
-    d = os.path.join(F.OVERVIEW_DIR, "LS01", RF.DEFAULT_MARKER)
+    d = os.path.join(F.OVERVIEW_DIR, "AN01", RF.DEFAULT_MARKER)
     os.makedirs(d, exist_ok=True)
     Image.fromarray(img).save(os.path.join(d, kept + "_DAPI.png"))
-    write(src["index"], [{"kind": "section", "id": kept, "animal": "LS01",
+    write(src["index"], [{"kind": "section", "id": kept, "animal": "AN01",
                           "section_order": "1", "angle": "0", "fill": "0.5"}])
     write(src["excluded"], [{"scene_uid": gone, "decision": "auto",
                              "reason": "no tissue piece larger than 0.40 mm2"}])
     cand_cols = ["uid", "animal", "section_order", "proposed", "artifact_class",
                  "reason", "largest_mm2", "total_mm2", "n_pieces", "focus_score",
                  "frame_mm2"]
-    prior_gone = dict(zip(cand_cols, [gone, "LS01", "2", "1", "no_tissue",
+    prior_gone = dict(zip(cand_cols, [gone, "AN01", "2", "1", "no_tissue",
                                       "no tissue piece larger than 0.40 mm2",
                                       "0.4", "0.6", "0", "0.2", "9.7"]))
     # `stale` was measured once, never excluded, and is no longer indexed:
     # nothing says it is excluded, so nothing carries it.
-    prior_stale = dict(zip(cand_cols, [stale, "LS01", "3", "0", "", "",
+    prior_stale = dict(zip(cand_cols, [stale, "AN01", "3", "0", "", "",
                                        "5.0", "6.0", "1", "0.2", "9.7"]))
     write(F.CANDIDATES_CSV, [prior_gone, prior_stale])
 
@@ -174,18 +174,18 @@ with temp_study(**PAIRED):
     F = load_stage("04f_exclusion_candidates.py", name="lsstage_04f_scale")
     RF = F._RF
     src = RF.marker_paths(RF.DEFAULT_MARKER)
-    at5, at10, absent = "LS02_s01b_sc01", "LS02_s01b_sc02", "LS02_s01b_sc03"
-    write(F.QC_CSV, [{"scene_uid": u, "animal": "LS02",
+    at5, at10, absent = "AN02_s01b_sc01", "AN02_s01b_sc02", "AN02_s01b_sc03"
+    write(F.QC_CSV, [{"scene_uid": u, "animal": "AN02",
                       "marker_channel": RF.DEFAULT_MARKER, "focus_score": "0.2",
                       "um_px": um}
                      for u, um in ((at5, "5.20"), (at10, "10.40"), (absent, "5.20"))])
     yy, xx = np.mgrid[:600, :600]
     img = np.where((yy - 300) ** 2 + (xx - 300) ** 2 < 220 ** 2, 180, 8).astype(np.uint8)
-    d = os.path.join(F.OVERVIEW_DIR, "LS02", RF.DEFAULT_MARKER)
+    d = os.path.join(F.OVERVIEW_DIR, "AN02", RF.DEFAULT_MARKER)
     os.makedirs(d, exist_ok=True)
     for u in (at5, at10):
         Image.fromarray(img).save(os.path.join(d, u + "_DAPI.png"))
-    write(src["index"], [{"kind": "section", "id": u, "animal": "LS02",
+    write(src["index"], [{"kind": "section", "id": u, "animal": "AN02",
                           "section_order": str(i), "angle": "0", "fill": "0.5"}
                          for i, u in enumerate((at5, at10, absent))])
     saved = sys.argv
@@ -221,7 +221,7 @@ with temp_study(**PAIRED):
     write(F.CANDIDATES_CSV, list(got.values()) + [prior_abs])
     # ...and at5's focus row has lost its um_px: it falls back to the config's
     # overview scale, which the run must say.
-    write(F.QC_CSV, [{"scene_uid": u, "animal": "LS02",
+    write(F.QC_CSV, [{"scene_uid": u, "animal": "AN02",
                       "marker_channel": RF.DEFAULT_MARKER, "focus_score": "0.2",
                       "um_px": um}
                      for u, um in ((at5, ""), (at10, "10.40"), (absent, "5.20"))])

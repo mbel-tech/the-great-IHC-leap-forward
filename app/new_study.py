@@ -20,7 +20,7 @@ Set up > Slides can check it at any time (Check workbook).
 And whether the folder holds reagent controls (slides stained without the
 primary antibody, with an isotype IgG, or unstained): No, Yes or Not sure. The
 answer is `reagent_controls.declared`; with Yes or Not sure, or with No when a
-slide name plainly says it is one (LS45_noPrimary.czi), Create opens the
+slide name plainly says it is one (AN33_noPrimary.czi), Create opens the
 confirm list (reagent_dialog) once the study is saved. Under it, how the lab
 marks reagent controls in file names (nothing special, a trailing "-", or other
 text): Create writes it to `reagent_controls.extra_patterns` before that scan.
@@ -176,7 +176,7 @@ class NewStudyDialog(QDialog):
         reagent_box.setToolTip(RDLG.WHAT + " " + RDLG.USE)
         reagent_note.setStyleSheet(T.HINT)
         # The lab's own mark, when the built-in name scan would miss it (a
-        # trailing "-" is never built in: in LS it marks a re-scan).
+        # trailing "-" is never built in: in one study it marks a re-scan).
         self.naming = RDLG.NamingControl()
         naming_note = QLabel(RDLG.NAMING_HELP)
         naming_note.setWordWrap(True)

@@ -17,7 +17,7 @@ chk("dl quotes each field", blobs[0], 'h1,h2\n"x,y","q""r"\n1,');
 
 // A region label with a comma reaches roi_regions.csv intact.
 const pi = X.PLATES.findIndex(P => P.labelled), P = X.PLATES[pi];
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uid = X.rows()[0].uid; X.select(uid, true); X.active = uid; X.onSlideUser(pi);
 // The region name reaches roi_regions.csv through the POLYGON now - a landmark
 // carries no region, because an area does and a point does not.

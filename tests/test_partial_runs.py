@@ -182,7 +182,7 @@ with temp_study(acquisition={"layout": "multiplex", "markers": [], "channels": [
         {"name": "pERK", "role": "marker", "czi_name": "AF568", "index": 1}]},
         display={"colours": {"pERK": "red"}}) as st:
     M = load_stage("04n_roi_worklist.py", name="lsstage_04n_partial")
-    scenes = [(a, i) for a, n in (("CD16", 12), ("AB1", 3)) for i in range(1, n + 1)]
+    scenes = [(a, i) for a, n in (("BX21", 12), ("AB1", 3)) for i in range(1, n + 1)]
     uid = lambda a, i: f"{a}_s01a_sc{i:02d}"                       # noqa: E731
     write(M.MANIFEST_CSV, [{"scene_uid": uid(a, i), "animal": a,
                             "marker_channel": "pERK", "section_order": i}
@@ -215,14 +215,14 @@ print("--- 04g --limit: a trial summary beside the real one ---")
 with temp_study() as st:
     G = load_stage("04g_artifact_mask.py", name="lsstage_04g_partial")
     marker = G.MARKERS[0]
-    uids = [f"LS01_s01a_sc{i:02d}" for i in range(4)]
-    write(G.QC_CSV, [{"scene_uid": u, "animal": "LS01", "section_order": str(i),
+    uids = [f"AN01_s01a_sc{i:02d}" for i in range(4)]
+    write(G.QC_CSV, [{"scene_uid": u, "animal": "AN01", "section_order": str(i),
                       "marker_channel": marker, "saturated_fraction": "0"}
                      for i, u in enumerate(uids)])
     write(G._RF.marker_paths(marker)["index"],
-          [{"id": u, "kind": "section", "animal": "LS01", "section_order": str(i)}
+          [{"id": u, "kind": "section", "animal": "AN01", "section_order": str(i)}
            for i, u in enumerate(uids)])
-    d = os.path.join(G.OVERVIEW_DIR, "LS01", marker)
+    d = os.path.join(G.OVERVIEW_DIR, "AN01", marker)
     os.makedirs(d, exist_ok=True)
     for u in uids:
         Image.fromarray(np.full((40, 40), 100, np.uint8)).save(
@@ -253,17 +253,17 @@ print("--- 04g: a section it could not redo fails the run, and loses its old mas
 with temp_study() as st:
     G = load_stage("04g_artifact_mask.py", name="lsstage_04g_skip")
     marker = G.MARKERS[0]
-    uids = [f"LS01_s01a_sc{i:02d}" for i in range(3)]
+    uids = [f"AN01_s01a_sc{i:02d}" for i in range(3)]
     # The second section's overview was exported at twice the LS scale; the
     # third has no overview at all.
-    write(G.QC_CSV, [{"scene_uid": u, "animal": "LS01", "section_order": str(i),
+    write(G.QC_CSV, [{"scene_uid": u, "animal": "AN01", "section_order": str(i),
                       "marker_channel": marker, "saturated_fraction": "0",
                       "um_px": ("10.40" if i == 1 else "5.20")}
                      for i, u in enumerate(uids)])
     write(G._RF.marker_paths(marker)["index"],
-          [{"id": u, "kind": "section", "animal": "LS01", "section_order": str(i)}
+          [{"id": u, "kind": "section", "animal": "AN01", "section_order": str(i)}
            for i, u in enumerate(uids)])
-    d = os.path.join(G.OVERVIEW_DIR, "LS01", marker)
+    d = os.path.join(G.OVERVIEW_DIR, "AN01", marker)
     os.makedirs(d, exist_ok=True)
     for u in uids[:2]:
         Image.fromarray(np.full((40, 40), 100, np.uint8)).save(
@@ -327,7 +327,7 @@ with temp_study() as st:
 
     # A focus row with no um_px takes the config's overview scale - said, not
     # silent, since that is wrong if the scale changed after the export.
-    write(G.QC_CSV, [{"scene_uid": u, "animal": "LS01", "section_order": str(i),
+    write(G.QC_CSV, [{"scene_uid": u, "animal": "AN01", "section_order": str(i),
                       "marker_channel": marker, "saturated_fraction": "0",
                       "um_px": ("" if i == 0 else "5.20")}
                      for i, u in enumerate(uids)])
@@ -384,15 +384,15 @@ print("--- 04g --include-excluded: an EXCLUDED section with no tissue does not f
 with temp_study() as st:
     G = load_stage("04g_artifact_mask.py", name="lsstage_04g_excl")
     marker = G.MARKERS[0]
-    uids = [f"LS01_s01a_sc{i:02d}" for i in range(3)]
-    write(G.QC_CSV, [{"scene_uid": u, "animal": "LS01", "section_order": str(i),
+    uids = [f"AN01_s01a_sc{i:02d}" for i in range(3)]
+    write(G.QC_CSV, [{"scene_uid": u, "animal": "AN01", "section_order": str(i),
                       "marker_channel": marker, "saturated_fraction": "0",
                       "um_px": "5.20"} for i, u in enumerate(uids)])
     # uids[2] is excluded by the curation; its overview is blank.
     write(G._RF.marker_paths(marker)["overrides"], [
         {"scene_uid": uids[2], "extra_rotation": "0", "flip": "0",
          "excluded": "1", "decision": "manual", "reason": "torn"}])
-    d = os.path.join(G.OVERVIEW_DIR, "LS01", marker)
+    d = os.path.join(G.OVERVIEW_DIR, "AN01", marker)
     os.makedirs(d, exist_ok=True)
     for i, u in enumerate(uids):
         Image.fromarray(np.full((40, 40), 0 if i == 2 else 100, np.uint8)).save(
@@ -485,18 +485,18 @@ with temp_study() as st:
     sys.modules["pylibCZIrw"].czi = _PyCzi
     OV = load_stage("01_overviews.py", name="lsstage_01_partial")
     OV.pyczi = _PyCzi
-    FNAME, FNAME2 = "LS01_s01a.czi", "LS01_s02a.czi"
+    FNAME, FNAME2 = "AN01_s01a.czi", "AN01_s02a.czi"
     for f in (FNAME, FNAME2):
         open(os.path.join(st.source_dir, f), "wb").close()
     marker = list(OV.MASK_MARKERS)[0]
-    scenes = [{"scene_uid": f"LS01_s01a_sc{s:02d}", "file": FNAME, "animal": "LS01",
+    scenes = [{"scene_uid": f"AN01_s01a_sc{s:02d}", "file": FNAME, "animal": "AN01",
                "slide": "1", "variant": "a", "marker_channel": marker,
                "scene_index": str(s), "section_order": str(s)} for s in range(3)]
-    scenes.append({"scene_uid": "LS01_s02a_sc00", "file": FNAME2, "animal": "LS01",
+    scenes.append({"scene_uid": "AN01_s02a_sc00", "file": FNAME2, "animal": "AN01",
                    "slide": "2", "variant": "a", "marker_channel": marker,
                    "scene_index": "0", "section_order": "3"})
     ALL = sorted(r["scene_uid"] for r in scenes)
-    LAST = "LS01_s02a_sc00"
+    LAST = "AN01_s02a_sc00"
     write(os.path.join(st.out_root, "manifest", "manifest_scenes.csv"), scenes)
     zoom = OV.BASE_PX_UM / OV.TARGET_UM
     ranges = {"DAPI": {"lo": 200, "hi": 20000}, marker: {"lo": 200, "hi": 20000}}

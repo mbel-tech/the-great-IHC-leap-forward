@@ -48,7 +48,7 @@ def study(name, **over):
 
 LC.write_settings({"setup_advanced": True, "recent_projects": ["/x.json"], "last_project": "/x.json"})
 a, da = study("a", section_thickness_um=20.0,
-              groups={"order": ["ctrl", "drug"], "by_animal": {"LS1": "drug"}})
+              groups={"order": ["ctrl", "drug"], "by_animal": {"AN1": "drug"}})
 a.cfg["curation"] = {"roi": "x"}
 a.cfg.setdefault("detection", {})["auto"] = {"made": "by a stage"}
 
@@ -65,7 +65,7 @@ chk("settings travel", s["section_thickness_um"], 20.0)
 chk("app preferences travel, machine lists do not", ex["app"], {"setup_advanced": True})
 ex2 = SI.build_export(a, include_paths=True, include_groups=True)
 chk("paths and groups on request", (ex2["study"]["out_root"], ex2["study"]["groups"]["by_animal"]),
-    (os.path.join(da, "out"), {"LS1": "drug"}))
+    (os.path.join(da, "out"), {"AN1": "drug"}))
 f = os.path.join(TMP, "a-settings.json")
 SI.write_export(f, ex2)
 chk("written file reads back", SI.read_export(f)["study"]["section_thickness_um"], 20.0)

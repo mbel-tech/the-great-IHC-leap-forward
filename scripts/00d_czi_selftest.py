@@ -27,8 +27,8 @@ are measured and reported prominently, but never fail the run.
     scene overlap      Scene bounding rectangles may overlap even where their
                         layer-0 subblocks do not. Where they do, a read that
                         does not pass `scene=` composites a neighbouring
-                        section's tissue into the array. On this dataset: 219
-                        of 222 files, 87% of scenes - gating on this would make
+                        section's tissue into the array. On real Axioscan data:
+                        nearly every file, most scenes - gating on this would make
                         the stage permanently red. See
                         docs/czi-reading-audit.md finding 1; later tasks make
                         the reader respect it.

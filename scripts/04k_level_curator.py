@@ -2,10 +2,10 @@
 
 `04c_atlas_match.py` tried to identify each section's level from its silhouette
 and does not work: correlation between a section's serial order and its
-best-matching plate is -0.05, 0.00, 0.17, -0.04 across four animals, and the
-median IoU between *adjacent* sections is 0.595 against 0.551 between sections
-**thirty apart**. There is no ordering signal in the shape to match on. See
-LOGS.md and the module docstring of `04c`.
+best-matching plate stayed near zero on every animal tested, and the median IoU
+between *adjacent* sections is barely higher than between sections **thirty
+apart**. There is no ordering signal in the shape to match on. See the module
+docstring of `04c`.
 
 This uses the constraint that is actually strong. The sections were cut serially
 at uniform thickness and their order is known, so **level is very nearly a linear
@@ -36,12 +36,12 @@ telencephalon and POA). Those are marked in the plate strip. A section assigned
 outside that range still gets a level, but no regions can be propagated to it
 until the caudal plates are annotated.
 
-Levels are assigned on the **PCNA** sections, which are the fuller set (788
-against 454 for pERK), and carried to pERK through the pairing in
+Levels are assigned on the **PCNA** sections, which were the fuller set in
+the first study, and carried to pERK through the pairing in
 `perk_overrides.csv`.
 
 Run:  python 04k_level_curator.py
-      python 04k_level_curator.py --animal LS45
+      python 04k_level_curator.py --animal AN33
 """
 
 import sys

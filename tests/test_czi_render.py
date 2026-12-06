@@ -116,9 +116,9 @@ def overview8(plane, lo, hi):
     return np.clip((ov - lo) * 255.0 / (hi - lo), 0, 255).astype(np.uint8)
 
 
-ODIR = os.path.join(STUDY.out_root, "overviews", "LS1", "AF568")
+ODIR = os.path.join(STUDY.out_root, "overviews", "AN1", "AF568")
 os.makedirs(ODIR, exist_ok=True)
-UID = "LS1_1a_s00"
+UID = "AN1_1a_s00"
 DAPI_PNG = os.path.join(ODIR, UID + "_DAPI.png")
 MARK_PNG = os.path.join(ODIR, UID + "_MARK.png")
 Image.fromarray(overview8(dapi, 300, 16000)).save(DAPI_PNG)
@@ -369,17 +369,17 @@ fake.czi = types.SimpleNamespace(open_czi=_open_czi)
 sys.modules["pylibCZIrw"] = fake
 sys.modules["pylibCZIrw.czi"] = fake.czi
 
-open(os.path.join(STUDY.source_dir, "LS1_1a.czi"), "wb").close()
+open(os.path.join(STUDY.source_dir, "AN1_1a.czi"), "wb").close()
 os.makedirs(os.path.join(STUDY.out_root, "manifest"), exist_ok=True)
 with open(O.MANIFEST_CSV, "w", newline="", encoding="utf-8") as fh:
     w = csv.writer(fh)
     w.writerow(["scene_uid", "file", "scene_index"])
-    w.writerow([UID, "LS1_1a.czi", 0])
+    w.writerow([UID, "AN1_1a.czi", 0])
 os.makedirs(os.path.dirname(O.FOCUS_CSV), exist_ok=True)
 with open(O.FOCUS_CSV, "w", newline="", encoding="utf-8") as fh:
     w = csv.writer(fh)
     w.writerow(["scene_uid", "animal", "marker_channel", "um_px"])
-    w.writerow([UID, "LS1", "AF568", "5.20"])
+    w.writerow([UID, "AN1", "AF568", "5.20"])
 paths = RF.marker_paths("AF568")
 os.makedirs(os.path.dirname(paths["index"]), exist_ok=True)
 with open(paths["index"], "w", newline="", encoding="utf-8") as fh:
@@ -542,7 +542,7 @@ print("--- a wait between two sections of one CZI: the next opens it again ---")
 # render fails - but the CZI handles kept open for the next section of the same
 # file are to the volume that went away (GEN), and must not be reused.
 czi_src = O.CziSource("AF568")
-frow = {"scene_uid": UID, "animal": "LS1", "marker_channel": "AF568", "um_px": "5.20"}
+frow = {"scene_uid": UID, "animal": "AN1", "marker_channel": "AF568", "um_px": "5.20"}
 first = czi_src.render(UID, frow, DAPI_PNG, 0.0, False, None, None, None, 2.6)
 t = vanish_for(0.3)
 GEN["n"] += 1
@@ -605,7 +605,7 @@ chk("the error does not abort the pass", raised is None, raised)
 chk("...it is named against the section", "corrupt subblock" in text and UID in text,
     text[-300:])
 chk("...and not taken for a drive drop", "@@drive lost" not in text, text[-300:])
-czi_path = os.path.join(STUDY.source_dir, "LS1_1a.czi")
+czi_path = os.path.join(STUDY.source_dir, "AN1_1a.czi")
 os.rename(czi_path, czi_path + ".away")
 rc, text = run_o(DROP_ARGV)
 os.rename(czi_path + ".away", czi_path)

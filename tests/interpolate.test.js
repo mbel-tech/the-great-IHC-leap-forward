@@ -60,7 +60,7 @@ chk("...and are the index when any plate has none",
     JSON.stringify(X.plateDepths([{level: 23}, {}, {level: 33}])), "[0,1,2]");
 
 // ---- in the page ---------------------------------------------------------------
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 els["marker"].value = "AF568";
 X.render();
 const list = X.rows();

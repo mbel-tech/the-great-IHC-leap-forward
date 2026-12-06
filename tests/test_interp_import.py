@@ -29,9 +29,9 @@ from _fixture import temp_study                                # noqa: E402
 HEAD = ("scene_uid,animal,marker,subset,section_order,plate_set,plate_id,plate_index,"
         "plate_fp,plate_px,plate_verified,plate_has_seeds,n_landmarks,n_background,"
         "transform,status,favorite,view_rotation_deg,excluded,difficult,not_carried")
-ANCHOR = ("LS22_s01a_sc00,LS22,AF568,all,1,plates_final,plate_009,8,edd3b3e74d7f,"
+ANCHOR = ("AN14_s01a_sc00,AN14,AF568,all,1,plates_final,plate_009,8,edd3b3e74d7f,"
           "1409x1134,ok,1,0,0,,plate_only,0,0.0,0,0,0")
-SUGGEST = ("LS22_s01a_sc01,LS22,AF568,all,2,plates_final,plate_010,9,aaaaaaaaaaaa,"
+SUGGEST = ("AN14_s01a_sc01,AN14,AF568,all,2,plates_final,plate_010,9,aaaaaaaaaaaa,"
            "1400x1100,ok,1,0,0,,plate_only,1,0.0,0,0,0")
 
 fails = 0
@@ -78,29 +78,29 @@ with temp_study() as _st, tempfile.TemporaryDirectory() as d:
     # ---- the app's Bring in ----------------------------------------------------
     p = write(d, HEAD + ",plate_interpolated\n" + ANCHOR + ",0\n" + SUGGEST + ",1\n")
     S, _, _ = IE.rebuild(p, k=1.0)
-    chk("Bring in: the anchor is a decision", S["LS22_s01a_sc00"]["assigned"], True)
-    chk("Bring in: ...on its plate", S["LS22_s01a_sc00"]["plate_id"], "plate_009")
-    chk("Bring in: the suggestion is not", S["LS22_s01a_sc01"]["assigned"], False)
-    chk("Bring in: ...names no plate", S["LS22_s01a_sc01"]["plate_id"], "")
-    chk("Bring in: ...keeps its favourite", S["LS22_s01a_sc01"]["fav"], True)
+    chk("Bring in: the anchor is a decision", S["AN14_s01a_sc00"]["assigned"], True)
+    chk("Bring in: ...on its plate", S["AN14_s01a_sc00"]["plate_id"], "plate_009")
+    chk("Bring in: the suggestion is not", S["AN14_s01a_sc01"]["assigned"], False)
+    chk("Bring in: ...names no plate", S["AN14_s01a_sc01"]["plate_id"], "")
+    chk("Bring in: ...keeps its favourite", S["AN14_s01a_sc01"]["fav"], True)
 
     p_old = write(d, HEAD + "\n" + ANCHOR + "\n" + SUGGEST + "\n")
     S_old, _, _ = IE.rebuild(p_old, k=1.0)
     chk("Bring in: an old export reads as before",
-        (S_old["LS22_s01a_sc01"]["assigned"], S_old["LS22_s01a_sc01"]["plate_id"]),
+        (S_old["AN14_s01a_sc01"]["assigned"], S_old["AN14_s01a_sc01"]["plate_id"]),
         (True, "plate_010"))
 
     # ---- 04q ---------------------------------------------------------------------
     Q = load_04q()
     p = write(d, HEAD + ",plate_interpolated\n" + ANCHOR + ",0\n" + SUGGEST + ",1\n")
     state, _skipped = Q.build(Q.load(p), [], [], lambda uid, m: 1.0)
-    chk("04q: the anchor is a decision", state["LS22_s01a_sc00"]["assigned"], True)
-    chk("04q: the suggestion is not", state["LS22_s01a_sc01"]["assigned"], False)
-    chk("04q: ...names no plate", state["LS22_s01a_sc01"]["plate_id"], "")
-    chk("04q: ...keeps its favourite", state["LS22_s01a_sc01"]["fav"], True)
+    chk("04q: the anchor is a decision", state["AN14_s01a_sc00"]["assigned"], True)
+    chk("04q: the suggestion is not", state["AN14_s01a_sc01"]["assigned"], False)
+    chk("04q: ...names no plate", state["AN14_s01a_sc01"]["plate_id"], "")
+    chk("04q: ...keeps its favourite", state["AN14_s01a_sc01"]["fav"], True)
 
 # ---- a row with nothing but a suggestion is skipped ----------------------------
-BARE = ("LS22_s01a_sc02,LS22,AF568,all,3,plates_final,plate_011,10,bbbbbbbbbbbb,"
+BARE = ("AN14_s01a_sc02,AN14,AF568,all,3,plates_final,plate_011,10,bbbbbbbbbbbb,"
         "1400x1100,ok,1,0,0,,plate_only,0,0.0,0,0,0")
 chk("suggestion_only: a bare suggestion", AT.suggestion_only(
     dict(zip(HEAD.split(",") + ["plate_interpolated"], BARE.split(",") + ["1"]))), True)
@@ -111,10 +111,10 @@ with temp_study() as _st, tempfile.TemporaryDirectory() as d:
     p = write(d, HEAD + ",plate_interpolated\n" + ANCHOR + ",0\n" + BARE + ",1\n")
     S, _, _ = IE.rebuild(p, k=1.0)
     chk("Bring in: a bare suggestion makes no record, so --merge keeps stored work",
-        "LS22_s01a_sc02" in S, False)
+        "AN14_s01a_sc02" in S, False)
     Q = load_04q()
     state, _ = Q.build(Q.load(p), [], [], lambda uid, m: 1.0)
-    chk("04q: likewise", "LS22_s01a_sc02" in state, False)
+    chk("04q: likewise", "AN14_s01a_sc02" in state, False)
 
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

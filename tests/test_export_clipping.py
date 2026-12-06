@@ -85,10 +85,10 @@ sys.modules["pylibCZIrw"] = type(sys)("pylibCZIrw")
 sys.modules["pylibCZIrw"].czi = _PyCzi
 
 os.makedirs(STUDY.source_dir, exist_ok=True)
-FNAME = "LS01_s01a.czi"
+FNAME = "AN01_s01a.czi"
 open(os.path.join(STUDY.source_dir, FNAME), "wb").close()
 marker = list(OV.MASK_MARKERS)[0]
-scenes = [{"scene_uid": f"LS01_s01a_sc{s:02d}", "file": FNAME, "animal": "LS01",
+scenes = [{"scene_uid": f"AN01_s01a_sc{s:02d}", "file": FNAME, "animal": "AN01",
            "slide": "1", "variant": "a", "marker_channel": marker,
            "scene_index": str(s), "section_order": str(s)} for s in (0, 1)]
 

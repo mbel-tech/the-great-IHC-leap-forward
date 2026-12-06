@@ -158,7 +158,7 @@ def marker_dir(marker):
     """The directory 04a wrote this marker's sections into. Not restated here.
 
     This function used to BE the rule, as `"sections_AF568" if marker ==
-    "AF568" else "sections"` - the LS study's answer written out as though it
+    "AF568" else "sections"` - the first study's answer written out as though it
     were everyone's. For any other study every marker resolved to `sections`,
     so `k_from_disk` probed a directory 04o had not written, missed the 768-px
     composite, and fell back to k=1.0 while the page had drawn at K=3. Every

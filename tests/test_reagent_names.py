@@ -26,27 +26,27 @@ def chk(name, got, want=True):
 MARKERS = ["pERK", "PCNA"]
 
 print("--- real names never match ---")
-REAL = ["LS105_10a.czi", "LS105_10b.czi", "LS22_1a.czi", "LS45_8a.czi", "LS53_2b-_A568.czi",
-        "LS45_8b_A488.czi", "LS85_7b-.czi", "AB12_1a.czi", "AB12_C_3.czi", "LS01_s01a.czi",
-        "not_a_slide.czi", "D:/slides/LS45_9b.czi", "LS61_4c.czi"]
+REAL = ["AN207_10a.czi", "AN207_10b.czi", "AN14_1a.czi", "AN33_8a.czi", "AN41_2b-_A568.czi",
+        "AN33_8b_A488.czi", "AN72_7b-.czi", "AB12_1a.czi", "AB12_C_3.czi", "AN01_s01a.czi",
+        "not_a_slide.czi", "D:/slides/AN33_9b.czi", "AN48_4c.czi"]
 chk("real_names_never_match", R.scan(REAL, MARKERS), [])
 
 print("--- strong kinds ---")
 STRONG = {
-    "LS45_3a_noPrimary.czi": "no_primary", "LS45 no 1ary.czi": "no_primary",
-    "LS45_w-o-primary.czi": "no_primary", "LS45_3_-1Ab.czi": "no_primary",
-    "LS45_3_senza_primario.czi": "no_primary", "LS45_uten_primaer.czi": "no_primary",
-    "LS45_ohne-1AK.czi": "no_primary", "LS45_2ndOnly.czi": "no_primary",
-    "LS22_sec-only_A568.czi": "no_primary", "NegCtrl_LS45_3.czi": "no_primary",
-    "LS45_controllo_negativo.czi": "no_primary",
-    "LS45_isotype.czi": "isotype", "LS45_rbIgG.czi": "isotype",
-    "LS45_preadsorbed.czi": "preadsorbed",
-    "LS45_unstained.czi": "unstained", "LS45_noAb.czi": "unstained",
-    "LS45_ABII-only.czi": "no_primary", "LS45_AB II only.czi": "no_primary",
-    "LS45_primary-only.czi": "primary_only", "LS45_ABI_only.czi": "primary_only",
-    "LS45_AB I only.czi": "primary_only", "LS45_1stOnly.czi": "primary_only",
-    "LS45_noSecondary.czi": "primary_only", "LS45_no-2nd_A568.czi": "primary_only",
-    "LS45_w-o-secondary.czi": "primary_only",
+    "AN33_3a_noPrimary.czi": "no_primary", "AN33 no 1ary.czi": "no_primary",
+    "AN33_w-o-primary.czi": "no_primary", "AN33_3_-1Ab.czi": "no_primary",
+    "AN33_3_senza_primario.czi": "no_primary", "AN33_uten_primaer.czi": "no_primary",
+    "AN33_ohne-1AK.czi": "no_primary", "AN33_2ndOnly.czi": "no_primary",
+    "AN14_sec-only_A568.czi": "no_primary", "NegCtrl_AN33_3.czi": "no_primary",
+    "AN33_controllo_negativo.czi": "no_primary",
+    "AN33_isotype.czi": "isotype", "AN33_rbIgG.czi": "isotype",
+    "AN33_preadsorbed.czi": "preadsorbed",
+    "AN33_unstained.czi": "unstained", "AN33_noAb.czi": "unstained",
+    "AN33_ABII-only.czi": "no_primary", "AN33_AB II only.czi": "no_primary",
+    "AN33_primary-only.czi": "primary_only", "AN33_ABI_only.czi": "primary_only",
+    "AN33_AB I only.czi": "primary_only", "AN33_1stOnly.czi": "primary_only",
+    "AN33_noSecondary.czi": "primary_only", "AN33_no-2nd_A568.czi": "primary_only",
+    "AN33_w-o-secondary.czi": "primary_only",
 }
 for name, kind in STRONG.items():
     m = R.scan([name], MARKERS)
@@ -56,43 +56,43 @@ chk("primary_only is a kind the config accepts", "primary_only" in C.REAGENT_KIN
 
 print("--- primary only vs secondary only: no bare digits, specific kinds win ---")
 chk("bare digits never match",
-    R.scan(["LS85_No2_pERK.czi", "LS85_no.2.czi", "fish/No 2/LS85_3.czi", "minus_2.czi",
-            "without 2.czi", "slide_1_only.czi", "LS85-1_only_DAPI.czi", "LS85_only_1.czi",
-            "LS1_2_only.czi"], MARKERS), [])
+    R.scan(["AN72_No2_pERK.czi", "AN72_no.2.czi", "fish/No 2/AN72_3.czi", "minus_2.czi",
+            "without 2.czi", "slide_1_only.czi", "AN72-1_only_DAPI.czi", "AN72_only_1.czi",
+            "AN1_2_only.czi"], MARKERS), [])
 for name, kind in {"NegCtrl_primaryOnly_pERK.czi": "primary_only",
                    "NegCtrl_noSecondary.czi": "primary_only",
                    "neg_ctrl_1stOnly.czi": "primary_only",
                    "NegCtrl_2ndOnly.czi": "no_primary"}.items():
     chk(f"a specific kind beats the generic NegCtrl: {name}",
         [(x.kind, x.tier) for x in R.scan([name], MARKERS)], [(kind, "strong")])
-for name in ("LS1_noPrimary_noSecondary.czi", "LS1_isotype_noSecondary.czi"):
+for name in ("AN1_noPrimary_noSecondary.czi", "AN1_isotype_noSecondary.czi"):
     chk(f"two kinds named: mixed, not pre-ticked: {name}",
         [x.tier for x in R.scan([name], MARKERS)], ["mixed"])
 cfg_mixed = {"reagent_controls": {"declared": "yes"}}
 chk("a mixed match still counts as unanswered",
-    [m.path for m in R.unanswered(cfg_mixed, R.scan(["LS1_noPrimary_noSecondary.czi"], MARKERS))],
-    ["LS1_noPrimary_noSecondary.czi"])
+    [m.path for m in R.unanswered(cfg_mixed, R.scan(["AN1_noPrimary_noSecondary.czi"], MARKERS))],
+    ["AN1_noPrimary_noSecondary.czi"])
 
 print("--- marker specific, folder, weak ---")
-m = R.scan(["LS45_no-pERK.czi"], MARKERS)
+m = R.scan(["AN33_no-pERK.czi"], MARKERS)
 chk("marker_specific markers", m[0].markers if m else None, ["pERK"])
 chk("marker_specific kind", m[0].kind if m else None, "no_primary")
-m = R.scan(["Negative controls/LS45_3a.czi"], MARKERS)
+m = R.scan(["Negative controls/AN33_3a.czi"], MARKERS)
 chk("folder_match", [(x.kind, x.tier) for x in m], [("no_primary", "strong")])
-for n in ("LS45_NC.czi", "LS45_neg.czi", "LS45_ctrl.czi"):
+for n in ("AN33_NC.czi", "AN33_neg.czi", "AN33_ctrl.czi"):
     chk(f"weak {n}", [x.tier for x in R.scan([n], MARKERS)], ["weak"])
 chk("group_label_suppresses_weak",
-    R.scan(["LS45_ctrl.czi"], [], group_labels=["ctrl", "ex"]), [])
-chk("never_tokens", R.scan(["LS45_AF488.czi", "LS45_IgG.czi", "LS45_C_3.czi", "LS45_3b-.czi"], []), [])
-m = R.scan(["LS45_blankslide.czi"], [], extra=[{"regex": "blankslide", "kind": "unstained"}])
+    R.scan(["AN33_ctrl.czi"], [], group_labels=["ctrl", "ex"]), [])
+chk("never_tokens", R.scan(["AN33_AF488.czi", "AN33_IgG.czi", "AN33_C_3.czi", "AN33_3b-.czi"], []), [])
+m = R.scan(["AN33_blankslide.czi"], [], extra=[{"regex": "blankslide", "kind": "unstained"}])
 chk("extra_patterns", [(x.kind, x.tier) for x in m], [("unstained", "strong")])
-m = R.scan(["a\\Negative controls\\LS45_3a.czi", "LS45_isotype_NC.czi"], [])
+m = R.scan(["a\\Negative controls\\AN33_3a.czi", "AN33_isotype_NC.czi"], [])
 chk("backslash path + strongest wins", [(x.kind, x.tier) for x in m],
     [("no_primary", "strong"), ("isotype", "strong")])
-chk("one match per path", len(R.scan(["LS45_isotype_unstained_NC.czi"], [])), 1)
+chk("one match per path", len(R.scan(["AN33_isotype_unstained_NC.czi"], [])), 1)
 
 print("--- naming presets: how a lab marks negative reagent controls ---")
-DASH = ["LS85_7b-.czi", "LS53_2b-_A568.czi", "LS53_5b-_A568.czi"]
+DASH = ["AN72_7b-.czi", "AN41_2b-_A568.czi", "AN41_5b-_A568.czi"]
 chk("preset off: LS re-scan names ending '-' never match", R.scan(DASH, MARKERS), [])
 chk("preset off: the never-match list still gives none", R.scan(REAL, MARKERS), [])
 chk("trailing_dash preset is first", list(R.NAMING_PRESETS)[:1], ["trailing_dash"])
@@ -102,24 +102,24 @@ chk("trailing_dash label", P.get("label"),
 chk("trailing_dash regex", P.get("regex"), r"-(?=(_[A-Za-z0-9]+)?\.czi$)")
 chk("trailing_dash kind", P.get("kind"), "no_primary")
 ON = [R.naming_entry(preset="trailing_dash")] if hasattr(R, "naming_entry") else []
-for n in ("LS45_3a-.czi", "LS53_2b-_A568.czi", "archive.zip/LS45_3a-.czi"):
+for n in ("AN33_3a-.czi", "AN41_2b-_A568.czi", "archive.zip/AN33_3a-.czi"):
     chk(f"preset on: {n}", [(x.kind, x.tier, x.token) for x in R.scan([n], MARKERS, extra=ON)],
         [("no_primary", "strong", "-")])
-for n in ("LS45_8b_A488.czi", "LS105_10a.czi", "X-1_3a.czi", "AB12_2b-s0"):
+for n in ("AN33_8b_A488.czi", "AN207_10a.czi", "X-1_3a.czi", "AB12_2b-s0"):
     chk(f"preset on, still none: {n}", R.scan([n], MARKERS, extra=ON), [])
 
 tp = getattr(R, "token_pattern", lambda t: "(?!)")
 NEG2 = [{"regex": tp("NEG2"), "kind": "no_primary"}]
-chk("token NEG2 matches LS45_NEG2_3.czi",
-    [(x.tier, x.token) for x in R.scan(["LS45_NEG2_3.czi"], [], extra=NEG2)],
+chk("token NEG2 matches AN33_NEG2_3.czi",
+    [(x.tier, x.token) for x in R.scan(["AN33_NEG2_3.czi"], [], extra=NEG2)],
     [("strong", "NEG2")])
-chk("token is case-insensitive", len(R.scan(["LS45_neg2_3.czi"], [], extra=NEG2)), 1)
+chk("token is case-insensitive", len(R.scan(["AN33_neg2_3.czi"], [], extra=NEG2)), 1)
 chk("token NEG2 does not match inside NEG23",
-    [x.tier for x in R.scan(["LS45_NEG23.czi"], [], extra=NEG2) if x.tier == "strong"], [])
+    [x.tier for x in R.scan(["AN33_NEG23.czi"], [], extra=NEG2) if x.tier == "strong"], [])
 AB = [{"regex": tp("a+b"), "kind": "no_primary"}]
-chk("token escapes metacharacters: a+b matches LS45_a+b_3.czi",
-    len(R.scan(["LS45_a+b_3.czi"], [], extra=AB)), 1)
-chk("...and not LS45_aab_3.czi", R.scan(["LS45_aab_3.czi"], [], extra=AB), [])
+chk("token escapes metacharacters: a+b matches AN33_a+b_3.czi",
+    len(R.scan(["AN33_a+b_3.czi"], [], extra=AB)), 1)
+chk("...and not AN33_aab_3.czi", R.scan(["AN33_aab_3.czi"], [], extra=AB), [])
 
 print("--- naming entry round trip ---")
 ne = getattr(R, "naming_entry", lambda **k: {})
@@ -163,11 +163,11 @@ cfg2 = {"reagent_controls": {"files": {"X.czi": {"kind": "isotype", "subject": "
 chk("control_subject", R.control_subject(cfg2, "X.czi"),
     {"subject": "RC1", "slide": 2, "replicate": "nc"})
 chk("control_subject none", R.control_subject(cfg2, "Y.czi"), None)
-ms = R.scan(["LS45_isotype.czi", "LS45_unstained.czi", "LS45_noAb2.czi", "Neg/LS45_NC.czi",
-             "LS45_preadsorbed.czi"], [])
-cfg3 = {"reagent_controls": {"files": {"LS45_isotype.czi": {"kind": "isotype"}},
-                             "rejected": ["LS45_unstained.czi"]}}
-chk("unanswered", [x.path for x in R.unanswered(cfg3, ms)], ["LS45_preadsorbed.czi"])
+ms = R.scan(["AN33_isotype.czi", "AN33_unstained.czi", "AN33_noAb2.czi", "Neg/AN33_NC.czi",
+             "AN33_preadsorbed.czi"], [])
+cfg3 = {"reagent_controls": {"files": {"AN33_isotype.czi": {"kind": "isotype"}},
+                             "rejected": ["AN33_unstained.czi"]}}
+chk("unanswered", [x.path for x in R.unanswered(cfg3, ms)], ["AN33_preadsorbed.czi"])
 
 print("--- config ---")
 def errs(rc):

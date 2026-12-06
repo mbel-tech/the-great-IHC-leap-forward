@@ -139,8 +139,8 @@ print("--- 04f_exclusion_candidates: the overview directory a section is read fr
 # dropped out of the candidate list with nothing said.
 with temp_study(acquisition=OTHER):
     mod = load_stage("04f_exclusion_candidates.py")
-    known = mod.source_png("LS1", "u1", {"u1": "Mk1"})
-    guessed = mod.source_png("LS1", "u2", {})
+    known = mod.source_png("AN1", "u1", {"u1": "Mk1"})
+    guessed = mod.source_png("AN1", "u2", {})
     chk("04f uses the channel the manifest recorded",
         os.path.basename(os.path.dirname(known)), "Mk1")
     chk("04f falls back to the DEFAULT marker, not a literal",
@@ -148,7 +148,7 @@ with temp_study(acquisition=OTHER):
 with temp_study(acquisition=LS):
     mod = load_stage("04f_exclusion_candidates.py")
     chk("04f on the live study still falls back to AF488",
-        os.path.basename(os.path.dirname(mod.source_png("LS1", "u2", {}))),
+        os.path.basename(os.path.dirname(mod.source_png("AN1", "u2", {}))),
         "AF488")
 
 print()

@@ -28,8 +28,8 @@ import window_fit  # noqa: E402
 
 ROLES = ("Keep", "Animal ID", "Treatment", "Ignore")
 MATCH_WORDS = (("auto", "Automatically: by name, else by number"),
-               ("exact", "By name exactly (LS22 = LS22)"),
-               ("number", "By number (22 = LS22)"))
+               ("exact", "By name exactly (AN14 = AN14)"),
+               ("number", "By number (14 = AN14)"))
 PREVIEW_ROWS = 20
 
 
@@ -240,7 +240,7 @@ class SheetMatchDialog(QDialog):
         self._start_from(self._starting_mapping())
 
     def _starting_mapping(self):
-        """The saved choice if it fits this sheet, else the LS one, else a guess."""
+        """The saved choice if it fits this sheet, else the older-format one, else a guess."""
         if self.saved.get("id_column") and not [
                 p for p in SAMPLING.problems(self.saved, self.headers)
                 if "no column" in p]:

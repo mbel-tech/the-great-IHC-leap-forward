@@ -75,7 +75,7 @@ chk("amb is set exactly on the Vd/Vv/POA group",
 
 const pi = X.PLATES.findIndex(P => (P.hulls || []).length >= 3);
 const P = X.PLATES[pi];
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uid = X.rows()[0].uid;
 X.select(uid, true); X.active = uid;
 X.onSlideUser(pi);

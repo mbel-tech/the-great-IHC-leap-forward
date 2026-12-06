@@ -1,7 +1,7 @@
 """Stage 2 - pair the AF568 and AF488 passes onto the same physical sections.
 
 Both passes imaged the same slides, but the scan regions were redrawn each time,
-so scene indices do not correspond (LS45_8a has 10 scenes, LS45_8b has 12).
+so scene indices do not correspond (AN33_8a has 10 scenes, AN33_8b has 12).
 Matching therefore has to go through stage coordinates, not indices.
 
 The slide sits in a kinematic holder, so a reload displaces it by a small rigid
@@ -56,7 +56,7 @@ MARKERS = tuple(CH.marker_names(CONFIG))
 # Tolerances are expressed as fractions of the nearest-neighbour spacing within
 # a constellation, never as absolute distances. Scan regions are hand-drawn, so
 # a box centre can sit 1-2.5 mm from the section centre even when the two passes
-# imaged the identical slide (LS45 slide 5 residuals run 220-2500 um). What
+# imaged the identical slide (residuals of 220-2500 um are normal). What
 # distinguishes the same slide from a different one is whether the residual is
 # small *relative to how far apart the sections are*, which an absolute
 # threshold cannot express.
@@ -121,7 +121,7 @@ def load_scenes():
 def choose_variants(rows):
     """One variant per (animal, slide, marker).
 
-    Where a slide was re-scanned (LS45_8b/8c, LS61_2b/2c, LS85_7a/7b-) prefer
+    Where a slide was re-scanned (e.g. AN1_8b and AN1_8c, or AN1_7a and AN1_7b-) prefer
     the variant with more scenes, then the earlier letter. Stage 1's focus
     scores can override this later via manifest/chosen_variants.csv.
 
@@ -236,8 +236,9 @@ def match_slide(a_rows, b_rows):
     """Optimal 1:1 assignment under the recovered offset, plus a same-slide call.
 
     The two passes are only the same physical slide if the constellations agree
-    tightly after a small translation. Where they do not - LS136 slide 1 has a
-    2-row AF568 layout against a 3-row AF488 grid with a 4 mm origin shift -
+    tightly after a small translation. Where they do not - for example a
+    2-row layout in one pass against a 3-row grid in the other with a 4 mm
+    origin shift -
     forcing matches would invent correspondences that do not exist.
     """
     a_pts = np.array([[r["center_x_um"], r["center_y_um"]] for r in a_rows])

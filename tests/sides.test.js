@@ -42,7 +42,7 @@ chk("the atlas has a plate with a two-sided region", pi >= 0, true);
 const P = X.PLATES[pi];
 const left = P.hulls.find(h => h.n_parts === 2 && X.sideOf(P, h) === "left");
 const right = P.hulls.find(h => h.region === left.region && h !== left);
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uid = X.rows()[0].uid;
 X.select(uid, true); X.active = uid;
 X.onSlideUser(pi);

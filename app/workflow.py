@@ -229,7 +229,7 @@ RESULTS = Screen(
 INSTRUMENT = Screen(
     "instrument", "Instrument characterisation",
     "Measures the microscope rather than the tissue: the tile pattern and the "
-    "uneven illumination. Done once per instrument, and already done for the LS "
+    "uneven illumination. Done once per instrument, and already done for the first study "
     "dataset.",
     "<p>None of these numbers reaches a result directly. The tile field built "
     "here is applied by the section export when it exists, and the export works "
@@ -859,7 +859,7 @@ OPTIONS = {
         Opt("--xlsx", "file", "Sampling spreadsheet",
             "The experiment's sampling sheet: one row per fish with its tanks and "
             "treatment, as an Excel workbook (.xlsx) or a .csv/.tsv table. Empty uses "
-            "'large scale exp sampling data.xlsx' in the slide folder."),
+            "the workbook chosen in Set up > Slides."),
     ],
     "recensor": [Opt("--dry-run", "bool", "Report only", "Says what would change and "
                      "writes nothing.")],
@@ -1196,7 +1196,7 @@ BASIC_TITLES = {
 def display_title(stage, study=None, technical=False):
     """The stage's name without its script number, in this study's marker names.
 
-    The table spells the LS markers out (pERK is the first marker, PCNA the
+    The table spells the first study's markers out (pERK is the first marker, PCNA the
     second); a study with other markers sees its own. Plain words from
     BASIC_TITLES unless `technical`, which is the advanced view's name.
     """
@@ -1214,7 +1214,7 @@ def display_title(stage, study=None, technical=False):
 
 def log_title(stage, study=None):
     """The stage's heading in the run log: its script number and its technical
-    name, in this study's marker names. The stage table spells the LS markers
+    name, in this study's marker names. The stage table spells the first study's markers
     out, so a pERK-only study's log said "04a  Reformat PCNA sections"."""
     code, _name = split_title(stage.title)
     name = display_title(stage, study, technical=True)

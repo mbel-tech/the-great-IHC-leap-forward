@@ -2,7 +2,9 @@ import time, sys
 import numpy as np
 from pylibCZIrw import czi as pyczi
 
-PATH = r"D:\SLIDES HE DEC 2025 LS\LS45_5a.czi"
+if len(sys.argv) != 2:
+    sys.exit("usage: python czi_probe.py SLIDE.czi")
+PATH = sys.argv[1]
 t0 = time.time()
 with pyczi.open_czi(PATH) as czi:
     t_open = time.time() - t0

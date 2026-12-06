@@ -22,7 +22,7 @@ The choice is the study's `sampling` block (ls_config):
                "to": "exercise"}]}
 
 Columns are named by header text, compared with case and spacing ignored. A
-study with no block whose sheet has the LS headers gets `legacy_mapping`, which
+study with no block whose sheet has the older-format headers gets `legacy_mapping`, which
 is what 06b did before the choice existed.
 
     is_text(path)                     a .csv/.tsv/.txt table rather than a workbook
@@ -30,7 +30,7 @@ is what 06b did before the choice existed.
     write_text(path, rows)            those rows as a .tsv
     sheet_names(path)                 the worksheets, in workbook order
     table(path, sheet)                (headers, data rows)
-    mapping_for(saved, headers)       the saved choice, else the LS one, else None
+    mapping_for(saved, headers)       the saved choice, else the older-format one, else None
     guess(headers, rows, animals)     a starting choice for the window
     join(animals, headers, rows, m)   what 06b decides per animal
     check(path, animals, saved)       that join as a report, never raising
@@ -55,14 +55,14 @@ import zipfile
 #: What 06b reads when its --xlsx is left empty: this file in the slides folder.
 DEFAULT_NAME = "large scale exp sampling data.xlsx"
 
-# Which tank means which treatment, in the LS sheet. The sheet states this
+# Which tank means which treatment, in the older sheet format. The sheet states this
 # itself on the rows written "303/304" and "307/308"; these are the same tanks
 # named singly. Only legacy_mapping uses them, as fill rules.
 EXERCISE_TANKS = {"303", "304", "307", "308"}
 CONTROL_TANKS = {"305", "306", "309", "310"}
 
-# The LS sheet's columns, by a prefix of the header cell after lower-casing and
-# collapsing whitespace. 06b uses them to recognise an LS sheet in a study that
+# The older sheet format's columns, by a prefix of the header cell after lower-casing and
+# collapsing whitespace. 06b uses them to recognise an older-format sheet in a study that
 # has made no choice; 06c finds the environment column 06b carried by its prefix.
 COLUMN_PREFIX = {"fish": "fish id", "timepoint": "timepoint", "environment": "enviro",
                  "brackish_tank": "brackish tank", "sea_tank": "sea water tank",
@@ -106,7 +106,7 @@ def resolve_columns(header):
 
 
 def read_table(path):
-    """(columns, data rows): the LS sheet with its header resolved (06c's reader)."""
+    """(columns, data rows): the older sheet format with its header resolved (06c's reader)."""
     rows = read_sheet(path)
     if not rows:
         raise SystemExit(f"{path}: the first worksheet is empty")
@@ -316,10 +316,10 @@ def _id_text(v):
 
 
 def _number(v):
-    """The one number in an ID ("LS22" -> "22", "022" -> "22"), else "".
+    """The one number in an ID ("AN14" -> "14", "014" -> "14"), else "".
 
     Only a single run of digits is a number. Joining every digit read
-    "Tank 3 fish 1" as fish 31, and "LS2-1" as 21: a row matched to an animal
+    "Tank 3 fish 1" as fish 31, and "AN2-1" as 21: a row matched to an animal
     it does not name. Two runs are not one ID, so they match nobody by number.
     """
     runs = re.findall(r"\d+", v or "")
@@ -330,7 +330,7 @@ def match_ids(values, animals, how="auto"):
     """({animal: row index}, rule used, duplicated ids) for one ID column.
 
     `values` is the column, one per data row. exact: the cell is the animal's
-    name (case ignored). number: the digits agree, so 22 is LS22. auto: exact
+    name (case ignored). number: the digits agree, so 14 is AN14. auto: exact
     if that matches anyone, else number. A cell that names an animal twice is
     a duplicate and matches nobody: two rows for one animal cannot both be it.
     """
@@ -360,8 +360,8 @@ def match_ids(values, animals, how="auto"):
 def shared_rows(found, values):
     """[(sheet ID, [animals])] for each row that more than one animal matched.
 
-    The other half of match_ids's duplicate: by number LS1 and LS01 are both
-    row "1", and LS22 and LS22b both row "22". One row is one animal, so a row
+    The other half of match_ids's duplicate: by number AN1 and AN01 are both
+    row "1", and AN14 and AN14b both row "14". One row is one animal, so a row
     two animals claim is the sheet's word for neither, and the join refuses
     them as it refuses an animal on two rows.
     """
@@ -373,7 +373,7 @@ def shared_rows(found, values):
 
 
 def legacy_mapping(headers):
-    """The LS sheet's choice, as 06b made it before there was one; None if not that sheet."""
+    """The older sheet format's choice, as 06b made it before there was one; None if not that sheet."""
     try:
         col = resolve_columns(dict(enumerate(headers)))
     except SystemExit:
@@ -388,7 +388,7 @@ def legacy_mapping(headers):
 
 
 def mapping_for(saved, headers):
-    """The choice to use: the study's own, else the LS one if this is the LS sheet."""
+    """The choice to use: the study's own, else the older-format one if this is the older sheet format."""
     if saved and saved.get("id_column"):
         return saved
     return legacy_mapping(headers)

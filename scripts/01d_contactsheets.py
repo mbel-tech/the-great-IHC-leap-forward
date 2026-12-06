@@ -86,8 +86,7 @@ FONT_FLAG = _font(12, bold=True)
 def chosen_variants():
     """(animal, slide, marker) -> variant, from Stage 2's re-scan resolution.
 
-    Five slides were scanned twice (LS45_8b/8c, LS45_9b/9c, LS61_2b/2c,
-    LS61_4b/4c, LS85_7a/7b-). Each copy used to carry its own 1..N
+    A slide can be scanned twice (e.g. AN1_8b and AN1_8c). Each copy used to carry its own 1..N
     section_order, so including both interleaved two series into one sheet -
     which is exactly what the alternating sl1/sl8 labels revealed. 00 now
     numbers both copies inside their slide's places, so they no longer collide
@@ -301,7 +300,7 @@ def build_sheet(rows, animal, marker, kind, cols, thumb_w, out_dir, missing=None
 def build_gallery(by_key, sheets, kind, lookup=None):
     """Single HTML index linking every sheet and every full-size overview."""
     parts = [
-        "<meta charset='utf-8'><title>LS section gallery</title>",
+        "<meta charset='utf-8'><title>Section gallery</title>",
         "<style>",
         "body{font:14px system-ui,sans-serif;margin:24px;background:#fafafa;color:#222}",
         "h1{font-size:20px}h2{font-size:16px;margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px}",
@@ -311,7 +310,7 @@ def build_gallery(by_key, sheets, kind, lookup=None):
         ".cell.flag img{border:2px solid #c00}",
         ".sheets a{display:inline-block;margin-right:10px}",
         "</style>",
-        "<h1>LS whole-brain section gallery</h1>",
+        "<h1>Whole-brain section gallery</h1>",
         f"<p>Display range frozen across the dataset, so brightness differences are real. "
         f"Showing <b>{kind}</b>. Red border = QC flag.</p>",
     ]

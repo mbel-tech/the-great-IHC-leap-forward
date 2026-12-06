@@ -40,7 +40,7 @@ The tile-field correction is applied as 01 applies it, when 01f has built one,
 except on clipped pixels: a pixel at the clip ceiling has lost its value, and
 dividing it by a gain that runs 0.81-1.10 across the tile would print the tile
 pattern onto every clipped area (the hard rectangles first seen in the AF568
-rim on LS105). Clipped pixels stay at the top of the range instead.
+rim of a section). Clipped pixels stay at the top of the range instead.
 
 Parts of a scene's rectangle that hold no tiles at all read as 0 and are
 drawn black: there is nothing there to show.

@@ -44,7 +44,7 @@ def masks(RF, uid):
 
 PAIRED = {"acquisition": {"layout": "paired", "channels": [],
                           "markers": ["AF568", "AF488"]}}
-UID = "LS01_s01b_sc00"
+UID = "AN01_s01b_sc00"
 
 
 def study_with(steps):

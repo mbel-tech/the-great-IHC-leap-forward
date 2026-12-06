@@ -299,10 +299,10 @@ SPEC = [
     Key("section_order_convention", "str",
         "How serial section order is recovered from the scan.",
         required=True, default="S_scan_order", choices=["S_scan_order"],
-        note="Confirmed by user 2026-08-11 for the LS dataset. Serial order = "
+        note="Confirmed on Axioscan slides 2026-08-11. Serial order = "
              "scene index as acquired. The scanner ran column-major (s0 "
              "top-left, s1 below it, s2 next column top), and on staggered "
-             "slides such as LS120_1a no grid model reproduces the physical "
+             "slides no grid model reproduces the physical "
              "layout at all.",
         consumers=["00_manifest"]),
 
@@ -320,7 +320,7 @@ SPEC = [
         note="NOT recoverable from the CZIs - they carry no size_z, being "
              "single-plane images of a physical section - so it has to be "
              "supplied. This is the number the Abercrombie correction needs; "
-             "see detection.abercrombie below. 14.0 for the LS dataset, "
+             "see detection.abercrombie below. 14.0 for the first dataset, "
              "operator-stated 2026-08-30.",
         consumers=["06a"]),
 
@@ -717,7 +717,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         choices=list(LAYOUTS),
         note="`multiplex` is one scan per section carrying every marker as a "
              "channel, which is what a new study should be. `paired` is the "
-             "LS layout: each marker is a separate physical scan of the same "
+             "Paired layout: each marker is a separate physical scan of the same "
              "section, joined by 02_pair_passes. Paired declares no channel "
              "table, because each of its scans carries the nuclear channel "
              "plus whichever marker that pass used.",
@@ -783,7 +783,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         note="A paired study declares no channel table, so every marker takes "
              "the nuclear route: StarDist on the counterstain, the marker "
              "measured inside the mask. That is wrong for a pass whose "
-             "counterstain plane is unusable. The LS PCNA (AF488) scans carry "
+             "counterstain plane is unusable. PCNA (AF488) scans with a noisy DAPI plane carry "
              "a DAPI plane that is noise at native resolution, so there is "
              "nothing to segment. Declaring `{\"AF488\": {\"segment\": "
              "\"own\", \"backend\": \"stardist\", \"nucleus_shaped\": true}}` "
@@ -1151,7 +1151,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "header text, case and spacing ignored. Two or more group columns make one "
              "group. A fill rule gives a blank treatment cell a value when another column "
              "says so. Not the unblinding key itself: it says where the groups are, not "
-             "what they are. Absent: a sheet with the LS headers is read as before, "
+             "what they are. Absent: a sheet with the older-format headers is read as before, "
              "anything else must be chosen. See scripts/ls_sampling.py.",
         consumers=["06b", "app"]),
 
@@ -2451,7 +2451,7 @@ def main(argv=None):
         return 0
     if cmd == "--migrate":
         if len(argv) < 2:
-            print('--migrate needs a name, e.g. --migrate "LS Dec 2025"',
+            print('--migrate needs a name, e.g. --migrate "Pilot Dec 2025"',
                   file=sys.stderr)
             return 2
         target = migrate(argv[1], argv[2] if len(argv) > 2 else None)

@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # This study's sections: a download is only taken when it is about them.
     G.FOCUS_CSV = os.path.join(tmp, "focus.csv")
     with open(G.FOCUS_CSV, "w", encoding="utf-8") as fh:
-        fh.write("scene_uid,animal\nLS45_s08b_sc01,LS45\n")
+        fh.write("scene_uid,animal\nAN33_s08b_sc01,AN33\n")
     real_expanduser = os.path.expanduser
     os.path.expanduser = lambda p: p.replace("~", os.path.join(tmp, "home"), 1)
     try:
@@ -91,7 +91,7 @@ with tempfile.TemporaryDirectory() as tmp:
         # And the download folder is still searched, flat and one deep.
         newest = touch(os.path.join(home, "07.09.2026_09.00",
                                     "roi_regions_07.09.2026_09.00.csv"), time.time(),
-                       uid="LS45_s08b_sc01")
+                       uid="AN33_s08b_sc01")
         chk("the download folder is searched too", G.find_regions_csv(None), newest)
 
         # Depth stops at one: a file two levels down is not an export folder.

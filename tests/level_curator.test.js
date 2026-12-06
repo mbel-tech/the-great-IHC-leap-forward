@@ -68,22 +68,22 @@ const L = load(`{migrateAnchors}`, "level_curator");
 const FAKE = [{id: "plate_001"}, {id: "plate_002"}, {id: "plate_003"}];
 
 chk("an anchor follows its plate id",
-    L.migrateAnchors({ "LS1_s01a": { id: "plate_003", at: 0 } }, FAKE)["LS1_s01a"].at,
+    L.migrateAnchors({ "AN1_s01a": { id: "plate_003", at: 0 } }, FAKE)["AN1_s01a"].at,
     2);
 chk("an anchor whose plate is gone is dropped, not moved",
-    L.migrateAnchors({ "LS1_s01a": { id: "plate_099", at: 0 } }, FAKE)["LS1_s01a"],
+    L.migrateAnchors({ "AN1_s01a": { id: "plate_099", at: 0 } }, FAKE)["AN1_s01a"],
     undefined);
 chk("a bare integer anchor from before this change still loads",
-    L.migrateAnchors({ "LS1_s01a": 1 }, FAKE)["LS1_s01a"].at, 1);
+    L.migrateAnchors({ "AN1_s01a": 1 }, FAKE)["AN1_s01a"].at, 1);
 chk("...and picks up the id that was at that position",
-    L.migrateAnchors({ "LS1_s01a": 1 }, FAKE)["LS1_s01a"].id, "plate_002");
+    L.migrateAnchors({ "AN1_s01a": 1 }, FAKE)["AN1_s01a"].id, "plate_002");
 // A bare integer past the end of a SHORTER atlas is dropped too, not kept
 // with a blank id - kept, it would still hand assign()'s unclamped
 // interpolation a real (wrong) number, carrying it into OTHER sections'
 // plates. That is exactly "a wrong anchor is worse than a missing one" for a
 // legacy record instead of an id-keyed one.
 chk("a bare integer past the end of a shorter atlas is dropped, not kept blank",
-    L.migrateAnchors({ "LS1_s01a": 99 }, FAKE)["LS1_s01a"], undefined);
+    L.migrateAnchors({ "AN1_s01a": 99 }, FAKE)["AN1_s01a"], undefined);
 
 // ---- a stale anchor never takes the page down ------------------------------
 // migrateAnchors keeps a legacy bare-integer anchor's raw index even when it

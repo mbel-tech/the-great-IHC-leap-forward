@@ -310,5 +310,5 @@ what you want when the useful matching feature is not a region centre.
 
 ---
 
-*Generated from the live tool. Screenshots are of animal LS105, section 53,
+*Generated from the live tool. Screenshots are of animal AN207, section 53,
 matched to `plate_011`.*

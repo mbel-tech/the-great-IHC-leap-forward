@@ -514,8 +514,8 @@ One row per nucleus. 20 columns:
 
 | Column | Meaning |
 |---|---|
-| `scene_uid` | section identifier, e.g. `LS105_s05a_sc06` |
-| `animal` | animal ID (`LS105`) — the only subject key present; no group label |
+| `scene_uid` | section identifier, e.g. `AN207_s05a_sc06` |
+| `animal` | animal ID (`AN207`) — the only subject key present; no group label |
 | `marker` | `AF568` (pERK) or `AF488` (PCNA) |
 | `roi_kind` | `roi` or `background` — the *only* thing separating the two |
 | `region` | atlas region, e.g. `Dm`, `Dl`, `Vv`; `__background__` for background discs |
@@ -557,7 +557,7 @@ The pERK pass is **complete**. `roi_nuclei.csv` holds:
 > checked as a strict superset — all 2,036 previously measured discs keep their index, kind,
 > region and position — before 05c was resumed for the two.
 
-Eleven animals, not twelve: LS53 contributes no measured section. It has 13 curated
+Eleven animals, not twelve: AN41 contributes no measured section. It has 13 curated
 sections and no clip-free pERK scans, so it does not survive into the analysis set.
 
 ### 5.2 Nucleus size confirms the segmentation is finding nuclei
@@ -726,7 +726,7 @@ than a level.
 
 The number that decides whether positivity is usable at all is that it is **not
 group-correlated**: control 2.2%, exercise 2.0%, and no animal's median leaves the 1.7–3.0%
-band (LS105 lowest, LS45 highest). A detector that was more permissive in one arm would have made every positivity comparison
+band (AN207 lowest, AN33 highest). A detector that was more permissive in one arm would have made every positivity comparison
 an artefact of itself. This one is not. It is still a false-positive rate and not a negative
 control, so §9's limits stand unchanged.
 
@@ -830,7 +830,7 @@ which it records but does not use:
 
 A bright stroke could therefore have censored sections whose tissue was clean. Checked: of the
 264 sections censored out, **263 are also above the 1% tolerance inside the tissue**. Only
-`LS45_s01a_sc09` was dropped at 15.5% frame against 0.78% tissue. One section, not a pattern —
+`AN33_s01a_sc09` was dropped at 15.5% frame against 0.78% tissue. One section, not a pattern —
 but if that decision is ever revisited, `censored_fraction_in_tissue` is the column to use.
 
 **This is a safeguard nobody designed.** It holds because the pipeline decides everything on

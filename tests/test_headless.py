@@ -1,7 +1,7 @@
 """`python -m app --run <screen> <study.json>`: Run all remaining without the window.
 
 There was no way to create a study's results from a command line, so running
-the Contagion slides remotely meant a hand-written script over autodetect,
+a one-marker study remotely meant a hand-written script over autodetect,
 workflow and runner. `app/headless.py` is that script, in the repo: the same
 plan the screen's button makes, the same options and run records, one stage at
 a time, stopping at the first failure.
@@ -83,7 +83,7 @@ chk("...and recorded as failed", (LP.Project.open(PATH2).block.get("runs") or []
 
 print("--- pauses for a dropped drive reach the run record ---")
 PZ = [{"at": "2026-11-21T10:00:00+00:00", "seconds": 134.2, "folder": "E:\\Slides",
-       "label": "LS53_1a scene 3"}]
+       "label": "AN41_1a scene 3"}]
 
 
 class Paused(StandIn):
@@ -270,7 +270,7 @@ ok, rc, said, r = stage(PW, "roi_geometry", force=True)
 chk("--force still runs it", (rc, r.ran), (0, ["roi_geometry"]))
 
 print("--- the terminal sees words, not the app's marker lines ---")
-MARKS = ["@@progress 3/10 sections", "@@drive lost E:\\Slides | LS53_1a scene 3",
+MARKS = ["@@progress 3/10 sections", "@@drive lost E:\\Slides | AN41_1a scene 3",
          "@@drive back 134", "section 2/5 written"]
 
 
@@ -285,7 +285,7 @@ class Marks(StandIn):
 ok, rc, said, _r = stage(fresh("marks"), "manifest", runner=Marks())
 chk("@@progress lines are dropped", "@@progress" in said, False)
 chk("a lost drive reads as a sentence",
-    "slides drive unreachable (E:\\Slides), paused at LS53_1a scene 3; waiting, Ctrl+C to stop"
+    "slides drive unreachable (E:\\Slides), paused at AN41_1a scene 3; waiting, Ctrl+C to stop"
     in said)
 chk("...and its return", "drive back after 134 s, carrying on" in said)
 chk("...no raw @@drive line", "@@drive" in said, False)

@@ -13,7 +13,7 @@ import _plainrun  # noqa: E402
 import contrib as C  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 64
-GOOD = {"example.json": json.dumps({"schema": 1, "czi_file": "LS1_1a.czi"}).encode(),
+GOOD = {"example.json": json.dumps({"schema": 1, "czi_file": "AN1_1a.czi"}).encode(),
         "image.png": PNG, "mask.png": PNG, "counterstain.png": PNG,
         "outline.geojson": b'{"type": "FeatureCollection", "features": []}'}
 CODES = {"lab-7"}

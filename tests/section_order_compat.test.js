@@ -13,13 +13,13 @@ const { els, blobs, store } = env;
 // first section, and no ls_roi_curator_v1_order key anywhere.
 const js = fs.readFileSync(path.join(__dirname, "build", "curator.js"), "utf8");
 const STUDY = JSON.parse(js.match(/const STUDY = (".*?");/)[1]);
-const first = js.match(/"uid": ?"(LS105_[^"]+)"/)[1];
+const first = js.match(/"uid": ?"(AN207_[^"]+)"/)[1];
 store.ls_roi_curator_v1 = JSON.stringify({_studies: {[STUDY]: {[first]:
   {plate: 0, pairs: [], assigned: false, noroi: false, fav: true, rot: 0, excl: false}}}});
 
 const X = load(`{DATA, ORD, rows, select, toggleFav, toggleHard, exportCsv, st,
   set active(v){active=v}, get active(){return active}}`);
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 
 note("\nopening an older study\n");
 const list = X.rows();

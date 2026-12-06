@@ -172,7 +172,7 @@ note("\n(3) a self-intersecting polygon is refused\n");
       X.ringCrosses([0, 0, 5, 5, 10, 10, 10, 0, 5, 5, 0, 10]), true);
 
   const pi = X.PLATES.findIndex(P => (P.hulls || []).length >= 3);
-  els["animal"].value = "LS105";
+  els["animal"].value = "AN207";
   const uid = X.rows()[0].uid;
   X.select(uid, true); X.active = uid;
   X.onSlideUser(pi);

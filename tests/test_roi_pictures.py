@@ -97,8 +97,8 @@ def test_favourite_regions():
 
 
 def test_names_and_folders():
-    assert RP.picture_name("pERK", "LS1_s01a_sc00", "section", plate="plate_020") == \
-        "pERK_LS1_s01a_sc00_plate_020_section.png"
+    assert RP.picture_name("pERK", "AN1_s01a_sc00", "section", plate="plate_020") == \
+        "pERK_AN1_s01a_sc00_plate_020_section.png"
     assert RP.picture_name("pERK", "u", "roi", 3, "Dm / 2", "counterstain", plate="") == \
         "pERK_u_noplate_roi03_Dm_2_counterstain.png"
     assert RP.plate_tag("12") == "plate_12"
@@ -106,7 +106,7 @@ def test_names_and_folders():
 
 
 def test_strip_and_bar():
-    s = RP.strip(600, ["LS1 s01a", "plate 10"], [("Dm", (230, 159, 0))], 0.65, True,
+    s = RP.strip(600, ["AN1 s01a", "plate 10"], [("Dm", (230, 159, 0))], 0.65, True,
                  tissue_colour=(0, 255, 0))
     assert s.shape[1] == 600 and s.dtype == np.uint8 and s.shape[0] > 40
     assert (s == np.array([230, 159, 0], np.uint8)).all(axis=2).any()

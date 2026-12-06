@@ -7,18 +7,18 @@ the silhouette therefore contributed objects segmented on glass or mounting
 medium, and they were quantified like any other.
 
 Measured over the 895,548 nuclei present on 2026-09-02: **2,576 (0.29%)** sit
-outside the DAPI tissue silhouette - 1,969 of 621,906 in ROI discs (0.32%) and
-607 of 273,642 in background discs (0.22%), across 87 of 130 sections. **430 are
-not merely off the tissue but outside the 256 frame entirely**, 429 of them one
-background disc in `LS37_s05a_sc06` sitting about 2.6 mm above the top edge of
-its own scene - measured on an area the scanner never visited.
+outside the DAPI tissue silhouette - a fraction of a percent of ROI and
+background nuclei, but spread over most sections. **Some are not merely off the
+tissue but outside the 256 frame entirely** - for example a background disc
+placed millimetres above the top edge of its own scene, measured on an area the
+scanner never visited.
 
 **Background discs are where this costs something.** `06a_roi_dataset.py` sets
 each section's positivity cut from its own background discs, as
 `median + k * 1.4826 * MAD` (k = positivity.cut_k, 3 by default). Objects found on glass are dim, so they pull the
 median and the cut DOWN, and a lower cut makes that section look more positive.
-In `LS37_s05a_sc06` the off-scan disc is 429 of that section's 4,813 background
-nuclei - 8.9% of the population setting its cut.
+One off-scan disc can hold close to a tenth of a section's background nuclei,
+and so of the population setting its cut.
 
 `05c` now records an `off_tissue` column itself. This backfills that column onto
 a table written before it did, so old and new files mean the same thing.
@@ -33,7 +33,7 @@ in the curator, which showed that very mask.
 per cell against a 7 um nucleus, so a nucleus within roughly one cell of the
 silhouette edge is judged by which cell its centroid lands in. That is coarse at
 the boundary and exact in the interior, which is where the problem cases are -
-`LS37_s05a_sc06` is off by 69 cells, not one.
+an off-scan disc is off by dozens of cells, not one.
 
 Run:  python 06g_flag_off_tissue.py --dry-run
       python 06g_flag_off_tissue.py --verify

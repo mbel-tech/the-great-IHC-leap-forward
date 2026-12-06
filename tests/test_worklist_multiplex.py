@@ -1,8 +1,8 @@
 """04n builds the ROI queue for a multiplex study.
 
 04n read only 04m's `sections_dataset.csv`, and 04m is paired-only: it joins two
-passes of a section, and a multiplex scan has no partner pass. So on the
-Contagion slides 04n died with a FileNotFoundError and the ROI curator, which
+passes of a section, and a multiplex scan has no partner pass. So on
+a one-marker study 04n died with a FileNotFoundError and the ROI curator, which
 needs the worklist, could never be built. A multiplex queue is the sections the
 marker's final reformat kept and 04j left in the analysis set, with no partner
 columns and no unpaired tier.
@@ -48,20 +48,20 @@ def write(path, rows):
         w.writerows(rows)
 
 
-# CD16: 12 sections, one excluded (not reformatted) and one censored out.
-# PO16: 12 sections. AB1: 3 sections, too few to estimate from.
-scenes = [(a, i) for a, n in (("CD16", 12), ("PO16", 12), ("AB1", 3)) for i in range(1, n + 1)]
+# BX21: 12 sections, one excluded (not reformatted) and one censored out.
+# CX21: 12 sections. AB1: 3 sections, too few to estimate from.
+scenes = [(a, i) for a, n in (("BX21", 12), ("CX21", 12), ("AB1", 3)) for i in range(1, n + 1)]
 uid = lambda a, i: f"{a}_s01a_sc{i:02d}"                                 # noqa: E731
 write(M.MANIFEST_CSV,
       [{"scene_uid": uid(a, i), "animal": a, "marker_channel": "pERK",
         "section_order": i} for a, i in scenes])
 write(M.index_csv(),
-      [{"id": uid(a, i), "kind": "section"} for a, i in scenes if (a, i) != ("CD16", 5)]
+      [{"id": uid(a, i), "kind": "section"} for a, i in scenes if (a, i) != ("BX21", 5)]
       + [{"id": "plate_001", "kind": "plate"}])
 write(M.NAMES.read("analysis_set", M.MARKER),
       [{"scene_uid": uid(a, i), "animal": a, "section_order": i,
-        "in_analysis_set": 0 if (a, i) == ("CD16", 7) else 1}
-       for a, i in scenes if (a, i) != ("CD16", 5)])
+        "in_analysis_set": 0 if (a, i) == ("BX21", 7) else 1}
+       for a, i in scenes if (a, i) != ("BX21", 5)])
 
 sys.argv = ["04n_roi_worklist.py"]
 with contextlib.redirect_stdout(io.StringIO()):
@@ -72,17 +72,17 @@ with open(M.OUT_CSV, newline="", encoding="utf-8") as fh:
     rows = list(csv.DictReader(fh))
 uids = [r["scene_uid"] for r in rows]
 chk("every kept, uncensored section is queued once", len(uids), 25)
-chk("...not the excluded one", uid("CD16", 5) in uids, False)
-chk("...nor the censored one", uid("CD16", 7) in uids, False)
+chk("...not the excluded one", uid("BX21", 5) in uids, False)
+chk("...nor the censored one", uid("BX21", 7) in uids, False)
 chk("the two estimable animals are core", sorted({r["animal"] for r in rows
-                                                  if r["tier"] == "core"}), ["CD16", "PO16"])
+                                                  if r["tier"] == "core"}), ["BX21", "CX21"])
 chk("the small animal is held out, at the end",
     [r["tier"] for r in rows if r["animal"] == "AB1"], ["animal_underpowered"] * 3)
 chk("no partner, so no unpaired tier", "unpaired_unchecked" in {r["tier"] for r in rows}, False)
 chk("...and the partner columns are blank",
     {r["partner_scene_uid"] for r in rows} | {r["pair_confidence"] for r in rows}, {""})
 chk("each animal's first two picks are its ends",
-    [r["section_order"] for r in rows if r["animal"] == "PO16"][:2], ["1", "12"])
+    [r["section_order"] for r in rows if r["animal"] == "CX21"][:2], ["1", "12"])
 
 print("--- negative reagent controls: first, never held out ---")
 # A control file with a made-up animal ID (RC1) and three sections: under
@@ -93,12 +93,12 @@ write(M.MANIFEST_CSV,
       [{"scene_uid": uid(a, i), "animal": a, "marker_channel": "pERK",
         "section_order": i} for a, i in rc_scenes])
 write(M.index_csv(),
-      [{"id": uid(a, i), "kind": "section"} for a, i in rc_scenes if (a, i) != ("CD16", 5)]
+      [{"id": uid(a, i), "kind": "section"} for a, i in rc_scenes if (a, i) != ("BX21", 5)]
       + [{"id": "plate_001", "kind": "plate"}])
 write(M.NAMES.read("analysis_set", M.MARKER),
       [{"scene_uid": uid(a, i), "animal": a, "section_order": i,
-        "in_analysis_set": 0 if (a, i) == ("CD16", 7) else 1}
-       for a, i in rc_scenes if (a, i) != ("CD16", 5)])
+        "in_analysis_set": 0 if (a, i) == ("BX21", 7) else 1}
+       for a, i in rc_scenes if (a, i) != ("BX21", 5)])
 M.CONFIG["reagent_controls"] = {"declared": "yes", "scenes": {
     uid("RC1", i): {"kind": "no_primary", "markers": []} for i in (1, 2, 3)}}
 try:
@@ -124,15 +124,15 @@ chk("...nothing else moved: the rest is the queue it was",
 import argparse  # noqa: E402
 prow = lambda u, a, o, p: {"scene_uid": u, "animal": a, "section_order": str(o),  # noqa: E731
                            "paired": p, "pair_confidence": ""}
-prs = [prow(f"LS1_sc{i:02d}", "LS1", i, "1") for i in range(1, 13)] + [prow("LS1_s09nc_sc01",
-                                                                          "LS1", 3, "0")]
+prs = [prow(f"AN1_sc{i:02d}", "AN1", i, "1") for i in range(1, 13)] + [prow("AN1_s09nc_sc01",
+                                                                          "AN1", 3, "0")]
 with contextlib.redirect_stdout(io.StringIO()):
     M._write(prs, None, None, None, None, argparse.Namespace(tier=None), 10,
-             {"LS1_s09nc_sc01"})
+             {"AN1_s09nc_sc01"})
 with open(M.OUT_CSV, newline="", encoding="utf-8") as fh:
     got = list(csv.DictReader(fh))
 chk("paired: an unpaired negative reagent control is core and first, not unpaired_unchecked",
-    (got[0]["scene_uid"], got[0]["tier"]), ("LS1_s09nc_sc01", "core"))
+    (got[0]["scene_uid"], got[0]["tier"]), ("AN1_s09nc_sc01", "core"))
 chk("...its reason gives both", ("negative reagent control" in got[0]["tier_reason"],
                                  "no partner" in got[0]["tier_reason"]), (True, True))
 chk("...and it is not counted in its donor's series (12 stained, all core)",

@@ -24,7 +24,7 @@ const X = load(`{PLATES, DATA, st, rows, select, onSlideUser, markAssigned,
 
 const pi = X.PLATES.findIndex(P => P.labelled);
 const PL = X.PLATES[pi];
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uids = X.rows().map(d => d.uid);
 const [first, lm, poly, noroi, fav, tilt, excl, bg, old] = uids;
 chk("the study has enough sections for this suite", uids.length >= 9, true);

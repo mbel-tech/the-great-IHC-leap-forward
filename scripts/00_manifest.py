@@ -110,7 +110,7 @@ MANIFEST_DIR = os.path.join(OUT_ROOT, "manifest")
 SLIDEMAP_DIR = os.path.join(OUT_ROOT, "qc", "slidemaps")
 QC_DIR = os.path.join(OUT_ROOT, "qc")
 
-# Filenames look like LS45_8b.czi, LS85_7b-.czi, LS53_2b-_A568.czi
+# Filenames look like AN33_8b.czi, AN72_7b-.czi, AN41_2b-_A568.czi
 _PATTERN = None
 
 
@@ -324,7 +324,7 @@ def flag_reagent_controls(file_rows, scene_rows):
 def reagent_control_warnings(entries):
     """Lines for every name that looks like a reagent control and was neither
     confirmed nor rejected. A warning, never a failure: with `declared: no`
-    the operator still hears about `LS45_noPrimary.czi`. Reads only the group
+    the operator still hears about `AN33_noPrimary.czi`. Reads only the group
     labels (so a weak token that is a group name is not proposed), never which
     animal is in which group."""
     paths = [member if source == "LOOSE" else f"{source}/{member}"
@@ -405,7 +405,7 @@ def build_grid(scenes, forced_rows=None):
     """Assign a (row, col) to each scene from its stage centre coordinates.
 
     Rows first. Sections are laid down in rows along the slide, and rows are
-    frequently staggered in X (LS105_8a's two rows are offset by ~3 mm), which
+    frequently staggered in X (two rows offset by ~3 mm is common), which
     a column-first model cannot represent at all. Columns are then just the
     rank across each row, which tolerates any amount of stagger.
 
@@ -725,10 +725,10 @@ def pixel_size_mismatches(file_rows, expected):
 def duplicate_uids(scene_rows):
     """{scene_uid: [file, ...]} for every uid more than one file produced.
 
-    The uid leaves out the name suffix, so LS45_8b.czi and LS45_8b_A488.czi
-    both give LS45_s08b_scNN. Checked across ALL files, not per marker pass:
-    in the live paired LS study the two passes of a slide already differ by
-    replicate letter (LS53_2b-_A568 is AF568, LS53_2c is AF488), so a repeat
+    The uid leaves out the name suffix, so AN33_8b.czi and AN33_8b_A488.czi
+    both give AN33_s08b_scNN. Checked across ALL files, not per marker pass:
+    in the first (paired) study the two passes of a slide already differ by
+    replicate letter (AN41_2b-_A568 is AF568, AN41_2c is AF488), so a repeat
     there is never legitimate - and 01k writes clip masks to one flat folder
     keyed by uid alone (01/04j read them back the same way), and later tables
     and the curation JSON key on the uid without the marker, so a repeat

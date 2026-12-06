@@ -75,12 +75,12 @@ class _PyCzi:
 
 OV.pyczi = _PyCzi
 marker = list(OV.MASK_MARKERS)[0]
-FILE = "LS01_s01a.czi"
-PARENT, OTHER = "LS01_s01a_sc00", "LS01_s01a_sc01"
+FILE = "AN01_s01a.czi"
+PARENT, OTHER = "AN01_s01a_sc00", "AN01_s01a_sc01"
 
 
 def rows():
-    return [{"scene_uid": f"LS01_s01a_sc{s:02d}", "file": FILE, "animal": "LS01",
+    return [{"scene_uid": f"AN01_s01a_sc{s:02d}", "file": FILE, "animal": "AN01",
              "slide": "1", "variant": "a", "marker_channel": marker,
              "scene_index": str(s), "section_order": str(s + 1)} for s in (0, 1)]
 
@@ -116,7 +116,7 @@ def read(path):
 
 
 def png(uid, kind="DAPI"):
-    return os.path.join(OV.OVERVIEW_DIR, "LS01", marker, f"{uid}_{kind}.png")
+    return os.path.join(OV.OVERVIEW_DIR, "AN01", marker, f"{uid}_{kind}.png")
 
 
 os.makedirs(STUDY.source_dir, exist_ok=True)

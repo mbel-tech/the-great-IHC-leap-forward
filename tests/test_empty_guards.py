@@ -97,7 +97,7 @@ try:
     G = load("g", "01g_saturation_map.py")
     chk("01g has no module-level _fallbacks", hasattr(G, "_fallbacks"), False)
     fb = []
-    got = G.analyse({"animal": "LSX", "marker_channel": "AF568", "scene_uid": "nope",
+    got = G.analyse({"animal": "ANX", "marker_channel": "AF568", "scene_uid": "nope",
                      "slide": "1", "section_order": "1"}, 5.2, fb)
     chk("01g analyse() on a missing section returns None", got, None)
     chk("...and records no fallback", fb, [])
@@ -109,7 +109,7 @@ try:
     err = None
     try:
         with contextlib.redirect_stdout(buf):
-            G.report([{"scene_uid": "s1", "animal": "LSX", "verdict": "negligible",
+            G.report([{"scene_uid": "s1", "animal": "ANX", "verdict": "negligible",
                        "contrast": 2.0}], "AF568", ["s1"])
     except Exception as exc:  # noqa: BLE001
         err = repr(exc)

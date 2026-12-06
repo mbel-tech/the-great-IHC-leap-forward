@@ -7,7 +7,7 @@ Written against `origin/main` at `daa8987` (after PR #30).
 - **Artboards:** `Main.dc.html` (app window, all steps), `RoiCurator.dc.html`, `StudyPicker.dc.html`, `ChannelEditor.dc.html`, `PatternBuilder.dc.html`, `UnblindDialog.dc.html`
 - **Audience the design is for:** new lab members. Light theme. The ROI curator keeps the original page's per-function button colours.
 
-The mockups are HTML/JS stand-ins. Measurements, copy and behaviour below are the spec; the sample data (animal IDs `LS120`-`LS122`, section counts, timestamps, "pERK / PCNA" progress) is illustrative.
+The mockups are HTML/JS stand-ins. Measurements, copy and behaviour below are the spec; the sample data (animal IDs `AN220`-`AN222`, section counts, timestamps, "pERK / PCNA" progress) is illustrative.
 
 ---
 
@@ -338,7 +338,7 @@ Layers drawn: nuclei (DAPI), stain dots in the marker's colour, landmarks (numbe
 **Info column** cards: Section (name, marker, section number, rotation), Plate (slider, name, assigned state), Landmarks (count, list), ROIs placed (count, fit type affine/thin-plate spline, colour key), Background discs (count, advice).
 
 ### 6.6 Section strip
-- Grouped by animal; group label `LS120 · 4 sections` (11 px, muted, uppercase tracking).
+- Grouped by animal; group label `AN220 · 4 sections` (11 px, muted, uppercase tracking).
 - Cell 74 px wide, 2 px border, thumbnail, `#N` label.
 - Cell states: active (5-6 px `accent` border plus ring), registered (purple border, `#f1ebff`), plate only (blue border, `#ddf4ff`), excluded (red border, 50% opacity, grey thumbnail), no ROI (grey border, 55% opacity), favourite (gold inset 2 px).
 - Empty filter result: "Nothing matches these filters. Untick favourites only or hide excluded." in `warn`.

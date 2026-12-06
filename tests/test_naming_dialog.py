@@ -49,14 +49,14 @@ def chk(name, got, want):
 
 
 app = QApplication.instance() or QApplication([])
-NAMES = ["LS105_10a.czi", "LS105_1b.czi", "LS22_3a.czi", "notes.txt"]
+NAMES = ["AN207_10a.czi", "AN207_1b.czi", "AN14_3a.czi", "notes.txt"]
 
 # --------------------------------------------------------------------------
 print("--- marking spans builds the pattern ---")
 
 dlg = NamingDialog(NAMES)
 chk("the first scanned name is the example",
-    dlg.example.currentText(), "LS105_10a.czi")
+    dlg.example.currentText(), "AN207_10a.czi")
 chk("with nothing marked there is nothing to save",
     dlg.buttons.button(QDialogButtonBox.Save).isEnabled(), False)
 
@@ -89,7 +89,7 @@ dlg._save()
 chk("the saved block carries the example and the case rule too",
     sorted(dlg.result_block), ["case_insensitive", "example", "pattern"])
 chk("...and the example is the one that was marked up",
-    dlg.result_block["example"], "LS105_10a.czi")
+    dlg.result_block["example"], "AN207_10a.czi")
 
 # --------------------------------------------------------------------------
 print()
@@ -136,11 +136,11 @@ print()
 print("--- the guided dialog: an example in, the pattern out ---")
 from naming_guide import GuidedNamingDialog                     # noqa: E402
 
-LS = ["LS22_1a.czi", "LS22_1b.czi", "LS53_2b-_A568.czi", "LS85_7b-.czi", "notes.txt"]
+LS = ["AN14_1a.czi", "AN14_1b.czi", "AN41_2b-_A568.czi", "AN72_7b-.czi", "notes.txt"]
 g = GuidedNamingDialog(LS)
 chk("only slide files are checked", len(g.filenames), 4)
 chk("it opens on the program's reading, already able to save",
-    ("animal LS22" in g.reading.text(),
+    ("animal AN14" in g.reading.text(),
      g.buttons.button(QDialogButtonBox.Save).isEnabled()), (True, True))
 chk("...and says what it changed to make every file fit",
     "allowed to differ" in g.status.text(), True)
@@ -150,8 +150,8 @@ g._not_there()
 chk("saying there is no replicate letter re-reads every file",
     "replicate" in g.reading.text(), False)
 g._guess()
-g.example.setCurrentText("LS53_2b-_A568.czi")
-chk("a typed example is read too", "animal LS53" in g.reading.text(), True)
+g.example.setCurrentText("AN41_2b-_A568.czi")
+chk("a typed example is read too", "animal AN41" in g.reading.text(), True)
 g._save()
 chk("Save hands back the pattern, example and case rule",
     sorted(g.result_block), ["case_insensitive", "example", "pattern"])

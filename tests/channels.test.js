@@ -30,7 +30,7 @@ chk("each row carries its own subset",
     "AF488/all AF568/roi_worklist");
 
 // ---- the channel filter -------------------------------------------------
-els["animal"].value="LS105";
+els["animal"].value="AN207";
 els["marker"].value="AF568"; X.render();
 const nPerk=X.rows().length;
 chk("filter -> pERK only", X.rows().every(d=>d.m==="AF568"), true);

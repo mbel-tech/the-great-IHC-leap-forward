@@ -3,7 +3,7 @@
 // The page keeps its anchors in localStorage under one fixed key. A page opened
 // from file:// in Chrome shares one origin with every other file:// page, so
 // two studies' level_curator.html read and write the SAME key - and scene uids
-// are built from the subject name (LS45_s01_sc03), which a pilot and a main
+// are built from the subject name (AN33_s01_sc03), which a pilot and a main
 // study easily share. Before the anchors were filed per study, study B's page
 // showed study A's anchors on B's sections and wrote them back as B's.
 //

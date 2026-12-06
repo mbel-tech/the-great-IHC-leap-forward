@@ -89,10 +89,10 @@ AF488 = ("AF488", 520)
 
 print("--- one scan per marker (the LS layout) ---")
 with tempfile.TemporaryDirectory() as tmp:
-    for name, chans in (("LS22_1a.czi", [DAPI, AF568]), ("LS22_1b.czi", [DAPI, AF488]),
-                        ("LS45_8b.czi", [DAPI, AF488]), ("LS45_8a.czi", [DAPI, AF568]),
-                        ("LS53_2b-_A568.czi", [DAPI, AF568]), ("LS85_7b-.czi", [DAPI, AF488]),
-                        ("LS105_10a.czi", [DAPI, AF568])):
+    for name, chans in (("AN14_1a.czi", [DAPI, AF568]), ("AN14_1b.czi", [DAPI, AF488]),
+                        ("AN33_8b.czi", [DAPI, AF488]), ("AN33_8a.czi", [DAPI, AF568]),
+                        ("AN41_2b-_A568.czi", [DAPI, AF568]), ("AN72_7b-.czi", [DAPI, AF488]),
+                        ("AN207_10a.czi", [DAPI, AF568])):
         write_czi(os.path.join(tmp, name), xml(chans))
     open(os.path.join(tmp, "notes.txt"), "w").write("not a slide")
     d = A.detect(tmp)
@@ -107,10 +107,10 @@ with tempfile.TemporaryDirectory() as tmp:
                               "case_insensitive": d.values["slide_naming.case_insensitive"]})
     chk("every file name is read", all(NM.parse_name(n, pat) for n in d.files), True)
     chk("the odd one keeps its suffix",
-        NM.parse_name("LS53_2b-_A568.czi", pat)["name_suffix"], "-_A568")
+        NM.parse_name("AN41_2b-_A568.czi", pat)["name_suffix"], "-_A568")
     chk("...and reads as animal, slide and replicate",
-        [NM.parse_name("LS53_2b-_A568.czi", pat)[k] for k in ("subject", "slide", "replicate")],
-        ["LS53", 2, "b"])
+        [NM.parse_name("AN41_2b-_A568.czi", pat)[k] for k in ("subject", "slide", "replicate")],
+        ["AN41", 2, "b"])
     chk("nothing to look at", d.problems, [])
 
     cfg = {"pixel_size_um": 0.65, "acquisition": {"layout": "paired", "markers": ["AF568", "AF488"]}}
@@ -144,10 +144,10 @@ for px, want in ((0.65, 2.6), (0.325, 1.3), (1.3, 2.6), (0.1625, 1.3), (5.2, 5.2
 
 print("--- every header field, and what it did ---")
 with tempfile.TemporaryDirectory() as tmp:
-    for name, chans, exp in (("LS22_1a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 120}),
-                             ("LS22_1b.czi", [DAPI, AF488], {"DAPI": 20, "AF488": 80}),
-                             ("LS45_8a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 300}),
-                             ("LS45_8b.czi", [DAPI, AF488], {"DAPI": 20.1, "AF488": 80})):
+    for name, chans, exp in (("AN14_1a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 120}),
+                             ("AN14_1b.czi", [DAPI, AF488], {"DAPI": 20, "AF488": 80}),
+                             ("AN33_8a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 300}),
+                             ("AN33_8b.czi", [DAPI, AF488], {"DAPI": 20.1, "AF488": 80})):
         write_czi(os.path.join(tmp, name),
                   xml(chans, exposure_ms=exp, objective=(20, 0.8, "Air"), bits=14,
                       camera="Axiocam 712 mono"))
@@ -252,7 +252,7 @@ with tempfile.TemporaryDirectory() as tmp:
           "<Immersion>Oil</Immersion><Manufacturer><Model>Plan-Apochromat 63x/1.4 Oil</Model>"
           "</Manufacturer></Objective></ParameterCollection>"
           "<Microscope Name=\"Other scope\"/></HardwareSetting>")
-    for name in ("LS22_1a.czi", "LS22_1b.czi"):
+    for name in ("AN14_1a.czi", "AN14_1b.czi"):
         text = xml([DAPI, AF568], objective=(20, 0.8, "Air"))
         write_czi(os.path.join(tmp, name), text.replace("<Metadata>", "<Metadata>" + hw, 1))
     d = A.detect(tmp)

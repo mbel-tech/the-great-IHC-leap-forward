@@ -36,7 +36,7 @@ import czi_read as CR                                           # noqa: E402
 import make_demo_pack as MP                                     # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="demo_pack_")
-SRC = os.path.join(TMP, "LS22_1a.czi")
+SRC = os.path.join(TMP, "AN14_1a.czi")
 rng = np.random.default_rng(3)
 with pyczi.create_czi(SRC, compression_options="zstd1:ExplicitLevel=1") as w:
     for s in range(4):
@@ -55,14 +55,14 @@ MP.append_metadata(SRC, MP.ET.tostring(root, encoding="unicode"))
 src_meta = czi_meta.summarise(MP.read_xml(SRC))
 
 STUDY = os.path.join(TMP, "study.json")
-json.dump({"source_dir": "/x", "out_root": "/y", "curation": {"a": 1}, "study": {"name": "LS"},
+json.dump({"source_dir": "/x", "out_root": "/y", "curation": {"a": 1}, "study": {"name": "Demo"},
            "export_dir": "/shared/exports", "scene_render": {"out_dir": "/real/pictures"}},
           open(STUDY, "w"))
 PACK = os.path.join(TMP, "pack")
 rc = MP.main(["cut", "--czi", SRC, "--scenes", "1,2", "--study", STUDY,
-              "--practice", "LS22_s01a_sc01,LS22_s01a_sc02", "--out", PACK])
+              "--practice", "AN14_s01a_sc01,AN14_s01a_sc02", "--out", PACK])
 chk("cut runs", rc, 0)
-DST = os.path.join(PACK, "slides", "LS22_1a.czi")
+DST = os.path.join(PACK, "slides", "AN14_1a.czi")
 with pyczi.open_czi(SRC) as a, pyczi.open_czi(DST) as b:
     ra, rb = CR.scene_rects(a), CR.scene_rects(b)
     chk("two scenes kept", sorted(rb), [0, 1])
@@ -77,7 +77,7 @@ chk("channel names, bit depth and emission kept",
 chk("pixel size kept", (dst_meta["px_um_x"], dst_meta["px_um_y"]), (0.65, 0.65))
 chk("...as the source has it", dst_meta["px_um_x"], src_meta["px_um_x"])
 meta = json.load(open(os.path.join(PACK, "pack.json")))
-chk("practice sections renumbered", meta["practice_sections"], ["LS22_s01a_sc00", "LS22_s01a_sc01"])
+chk("practice sections renumbered", meta["practice_sections"], ["AN14_s01a_sc00", "AN14_s01a_sc01"])
 study = json.load(open(os.path.join(PACK, "study", "study.json")))
 chk("study paths blanked and curation dropped",
     (study["source_dir"], study["out_root"], "curation" in study), ("", "", False))
@@ -104,31 +104,31 @@ def frame(path, seed, shape=(256, 256)):
 
 src_out, trial = os.path.join(TMP, "src_out"), os.path.join(TMP, "trial")
 # The source is paired (sections_AF568/), the demo study one scan (sections/).
-for i, (old, new) in enumerate((("LS22_s01a_sc01", "LS22_s01a_sc00"),
-                                ("LS22_s01a_sc02", "LS22_s01a_sc01"))):
+for i, (old, new) in enumerate((("AN14_s01a_sc01", "AN14_s01a_sc00"),
+                                ("AN14_s01a_sc02", "AN14_s01a_sc01"))):
     frame(os.path.join(src_out, "reformatted", "sections_AF568", old + ".png"), i)
     frame(os.path.join(trial, "reformatted", "sections", new + ".png"), i)
 # A colour composite is not the frame the curator draws on.
-frame(os.path.join(trial, "reformatted", "sections_AF568_rgb", "LS22_s01a_sc00.png"), 9)
+frame(os.path.join(trial, "reformatted", "sections_AF568_rgb", "AN14_s01a_sc00.png"), 9)
 os.makedirs(os.path.join(src_out, "curation"))
-json.dump({"LS22_s01a_sc01": {"polys": [{"v": [0, 0, 5, 0, 5, 5], "roi": 1}]},
-           "LS22_s01a_sc02": {"polys": []}, "LS22_s01a_sc03": {"polys": []}},
+json.dump({"AN14_s01a_sc01": {"polys": [{"v": [0, 0, 5, 0, 5, 5], "roi": 1}]},
+           "AN14_s01a_sc02": {"polys": []}, "AN14_s01a_sc03": {"polys": []}},
           open(os.path.join(src_out, "curation", "ls_roi_curator_v1.json"), "w"))
 rc = MP.main(["check", "--pack", PACK, "--source-out", src_out, "--trial-out", trial])
 chk("matching frames pass, whichever sections folder holds them", rc, 0)
 key = json.load(open(os.path.join(PACK, "answer", "ls_roi_curator_v1.json")))
 chk("the answer key holds exactly the practice sections, under their new ids",
-    sorted(key), ["LS22_s01a_sc00", "LS22_s01a_sc01"])
-chk("...with the source's outlines", key["LS22_s01a_sc00"]["polys"][0]["roi"], 1)
+    sorted(key), ["AN14_s01a_sc00", "AN14_s01a_sc01"])
+chk("...with the source's outlines", key["AN14_s01a_sc00"]["polys"][0]["roi"], 1)
 shutil.rmtree(os.path.join(PACK, "answer"))
-moved = os.path.join(trial, "reformatted", "sections", "LS22_s01a_sc01.png")
+moved = os.path.join(trial, "reformatted", "sections", "AN14_s01a_sc01.png")
 Image.fromarray(np.rot90(np.asarray(Image.open(moved)))).save(moved)
 rc = MP.main(["check", "--pack", PACK, "--source-out", src_out, "--trial-out", trial])
 chk("a section that reformats turned fails", rc, 2)
-dim = os.path.join(trial, "reformatted", "sections", "LS22_s01a_sc00.png")
+dim = os.path.join(trial, "reformatted", "sections", "AN14_s01a_sc00.png")
 Image.fromarray((np.asarray(Image.open(dim)) * 0.6).astype(np.uint8)).save(dim)
 chk("...but one only graded darker has its tissue in the same place",
-    MP.frames_match(src_out, trial, "LS22_s01a_sc01", "LS22_s01a_sc00"), (True, ""))
+    MP.frames_match(src_out, trial, "AN14_s01a_sc01", "AN14_s01a_sc00"), (True, ""))
 chk("...and writes no answer key", os.path.exists(os.path.join(PACK, "answer")), False)
 
 print("--- the answer key from an export ---")
@@ -137,25 +137,25 @@ regions = os.path.join(TMP, "roi_regions_07.09.2026_11.27.csv")
 plates = os.path.join(TMP, "roi_plates_07.09.2026_11.27.csv")
 with open(plates, "w", encoding="utf-8") as fh:
     fh.write("scene_uid,marker,plate_set,plate_id,plate_index,status,favorite,view_rotation_deg,excluded\n"
-             "LS22_s01a_sc01,AF568,plates_final,plate_013,13,ok,1,12.0,0\n"
-             "LS22_s01a_sc02,AF568,plates_final,plate_014,14,ok,0,0.0,0\n"
-             "LS22_s01a_sc03,AF568,plates_final,plate_015,15,ok,0,0.0,0\n")
+             "AN14_s01a_sc01,AF568,plates_final,plate_013,13,ok,1,12.0,0\n"
+             "AN14_s01a_sc02,AF568,plates_final,plate_014,14,ok,0,0.0,0\n"
+             "AN14_s01a_sc03,AF568,plates_final,plate_015,15,ok,0,0.0,0\n")
 with open(regions, "w", encoding="utf-8") as fh:
     fh.write("scene_uid,marker,roi_kind,region,sec_x,sec_y,sec_r,roi_shape,part,sec_poly,roi_n,landmarks_at_draw\n"
-             "LS22_s01a_sc01,AF568,roi,Dl,,,,polygon,1,10 10;50 10;50 50,1,0\n"
-             "LS22_s01a_sc01,AF568,background,__background__,90,90,8,disc,,,,\n"
-             "LS22_s01a_sc02,AF568,roi,Dm,,,,polygon,1,20 20;60 20;60 60,2,\n"
-             "LS22_s01a_sc03,AF568,roi,Vv,,,,polygon,1,1 1;9 1;9 9,3,\n")
+             "AN14_s01a_sc01,AF568,roi,Dl,,,,polygon,1,10 10;50 10;50 50,1,0\n"
+             "AN14_s01a_sc01,AF568,background,__background__,90,90,8,disc,,,,\n"
+             "AN14_s01a_sc02,AF568,roi,Dm,,,,polygon,1,20 20;60 20;60 60,2,\n"
+             "AN14_s01a_sc03,AF568,roi,Vv,,,,polygon,1,1 1;9 1;9 9,3,\n")
 rc = MP.main(["check", "--pack", PACK, "--source-out", src_out, "--trial-out", trial,
               "--regions", regions, "--plates", plates])
 chk("an export can be the answer key", rc, 0)
 key = json.load(open(os.path.join(PACK, "answer", "ls_roi_curator_v1.json")))
 chk("...holding the practice sections under their new ids", sorted(key),
-    ["LS22_s01a_sc00", "LS22_s01a_sc01"])
-chk("...with the drawn outlines, at the export's 256 px", (key["LS22_s01a_sc00"]["frame"],
-    key["LS22_s01a_sc00"]["polys"][0]["v"], key["LS22_s01a_sc00"]["polys"][0]["region"]),
+    ["AN14_s01a_sc00", "AN14_s01a_sc01"])
+chk("...with the drawn outlines, at the export's 256 px", (key["AN14_s01a_sc00"]["frame"],
+    key["AN14_s01a_sc00"]["polys"][0]["v"], key["AN14_s01a_sc00"]["polys"][0]["region"]),
     (256, [10, 10, 50, 10, 50, 50], "Dl"))
-chk("...and the plate the expert matched", key["LS22_s01a_sc00"].get("plate_id"), "plate_013")
+chk("...and the plate the expert matched", key["AN14_s01a_sc00"].get("plate_id"), "plate_013")
 meta = json.load(open(os.path.join(PACK, "pack.json")))
 chk("the pack says where its answer key came from", meta.get("answer_from"),
     "roi_regions_07.09.2026_11.27.csv")
@@ -180,9 +180,9 @@ for c in (0, 1):
 over = os.path.join(src_out, "reformatted", "perk_overrides.csv")
 with open(over, "w", encoding="utf-8") as fh:
     fh.write("perk_scene_uid,extra_rotation,flip,excluded,decision,reason\n"
-             "LS22_s01a_sc01,78,0,0,,\n"
-             "LS22_s01a_sc02,292.5,1,0,,\n"
-             "LS22_s01a_sc03,10,0,1,manual,torn\n")
+             "AN14_s01a_sc01,78,0,0,,\n"
+             "AN14_s01a_sc02,292.5,1,0,,\n"
+             "AN14_s01a_sc03,10,0,1,manual,torn\n")
 rc = MP.main(["calibrate", "--pack", PACK, "--source-out", src_out, "--overrides", over,
               "--channel", "AF568"])
 chk("calibrate runs", rc, 0)
@@ -195,22 +195,22 @@ import csv                                                      # noqa: E402
 rows = list(csv.DictReader(open(os.path.join(pout, "reformatted", "rotation_overrides.csv"))))
 chk("every cut scene has a rotation row, under its new id, in the one-scan study's file",
     [(r["scene_uid"], r["extra_rotation"], r["flip"], r["excluded"]) for r in rows],
-    [("LS22_s01a_sc00", "78", "0", "0"), ("LS22_s01a_sc01", "292.5", "1", "0")])
+    [("AN14_s01a_sc00", "78", "0", "0"), ("AN14_s01a_sc01", "292.5", "1", "0")])
 chk("the pack lists what it carries", json.load(open(os.path.join(PACK, "pack.json")))
     ["output_from_source"], ["qc/display_ranges.json", "qc/flatfield/tilefield_c0.npy",
                              "qc/flatfield/tilefield_c1.npy", "reformatted/rotation_overrides.csv"])
 print("--- align: the trial's angle made the source's ---")
 with open(os.path.join(src_out, "reformatted", "reformat_index_AF568.csv"), "w") as fh:
-    fh.write("kind,id,angle\nsection,LS22_s01a_sc01,11.5\nsection,LS22_s01a_sc02,227.1\n")
+    fh.write("kind,id,angle\nsection,AN14_s01a_sc01,11.5\nsection,AN14_s01a_sc02,227.1\n")
 with open(os.path.join(trial, "reformatted", "reformat_index.csv"), "w") as fh:
-    fh.write("kind,id,angle\nsection,LS22_s01a_sc00,188.5\nsection,LS22_s01a_sc01,226.5\n")
+    fh.write("kind,id,angle\nsection,AN14_s01a_sc00,188.5\nsection,AN14_s01a_sc01,226.5\n")
 rc = MP.main(["align", "--pack", PACK, "--source-out", src_out, "--trial-out", trial])
 chk("align runs", rc, 0)
 for where_, root_ in (("pack", pout), ("trial", trial)):
     rows = list(csv.DictReader(open(os.path.join(root_, "reformatted", "rotation_overrides.csv"))))
     chk(f"the section that turned the other way is turned back, in the {where_}",
         [(r["scene_uid"], round(float(r["extra_rotation"]), 1)) for r in rows],
-        [("LS22_s01a_sc00", 261.0), ("LS22_s01a_sc01", 293.1)])
+        [("AN14_s01a_sc00", 261.0), ("AN14_s01a_sc01", 293.1)])
 import tutorial_pack as TP                                      # noqa: E402
 HOME = os.path.join(TMP, "home")
 study_file = TP.install(TP.open_pack(PACK), HOME)

@@ -108,17 +108,17 @@ def run(argv, **kw):
 
 
 print("--- progress: the @@drive markers ---")
-chk("lost", PR.parse_drive("@@drive lost E:\\Slides | LS53_1a scene 3"),
-    ("lost", "E:\\Slides", "LS53_1a scene 3"))
+chk("lost", PR.parse_drive("@@drive lost E:\\Slides | AN41_1a scene 3"),
+    ("lost", "E:\\Slides", "AN41_1a scene 3"))
 chk("back, seconds a float", PR.parse_drive("@@drive back 134.2"), ("back", 134.2))
 chk("glued after a \\r counter fragment",
-    PR.parse_drive("  12/454@@drive lost /mnt/x | slide 7"), ("lost", "/mnt/x", "slide 7"))
+    PR.parse_drive("  12/480@@drive lost /mnt/x | slide 7"), ("lost", "/mnt/x", "slide 7"))
 chk("glued back", PR.parse_drive("measured 3/9@@drive back 2.5"), ("back", 2.5))
-chk("anything else is not a marker", PR.parse_drive("  12/454"), None)
+chk("anything else is not a marker", PR.parse_drive("  12/480"), None)
 chk("a malformed marker is not one", PR.parse_drive("@@drive sideways"), None)
 chk("parse ignores a marker line", PR.parse("@@drive lost /x | slide 3/10"), None)
-chk("...and a marker glued to a count", PR.parse("  12/454@@drive back 1.0"), None)
-chk("parse still reads counts", PR.parse("  12/454").done, 12)
+chk("...and a marker glued to a count", PR.parse("  12/480@@drive back 1.0"), None)
+chk("parse still reads counts", PR.parse("  12/480").done, 12)
 chk("DRIVE_MARK", PR.DRIVE_MARK, "@@drive ")
 chk("pause words: none", PR.pause_words([]), "")
 chk("pause words: two", PR.pause_words([{"seconds": 100}, {"seconds": 80}]), "paused 2x (3 min)")
@@ -466,7 +466,7 @@ finally:
 
 print("--- the run record keeps pauses and the error ---")
 pz = [{"at": "2026-11-21T10:00:00+00:00", "seconds": 134.2, "folder": "E:\\Slides",
-       "label": "LS53_1a scene 3"}]
+       "label": "AN41_1a scene 3"}]
 LP.Project.open(PATH).record_run("01", False, "a", "b", pauses=pz,
                                  error="stopped while the drive was disconnected")
 rec = LP.Project.open(PATH).block["runs"][-1]

@@ -526,7 +526,7 @@ else:
         # and must not take it.
         with open(D5.BACKGROUND_CSV, "a", newline="", encoding="utf-8") as fh:
             csv.writer(fh).writerow(
-                ["CD34_1a-s0", "1", "pERK", "DAPI", "threshold",
+                ["BX42_1a-s0", "1", "pERK", "DAPI", "threshold",
                  "0", "1.0", "0", "0.9"])
         fake, model, rows = drive(D5, "GFAP", "AB12_3a-s0", planes, star,
                                   box=BIG)
@@ -536,7 +536,7 @@ else:
              if r["marker"] == "GFAP"], [("AB12_3a-s0", "GFAP")])
         chk("...and the other marker's row was kept",
             [r["scene_uid"] for r in flagged if r["marker"] == "pERK"],
-            ["CD34_1a-s0"])
+            ["BX42_1a-s0"])
 
 
 # --------------------------------------------------------------------------

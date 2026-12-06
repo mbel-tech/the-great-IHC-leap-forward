@@ -63,10 +63,10 @@ def w(path, text="", mode="w"):
 def make_study(name):
     d = os.path.join(TMP, name)
     os.makedirs(d)
-    cfg_path = write_study(d, groups={"order": ["A", SECRET], "by_animal": {"LS1": SECRET, "LS2": "A"}},
+    cfg_path = write_study(d, groups={"order": ["A", SECRET], "by_animal": {"AN1": SECRET, "AN2": "A"}},
                            atlases={"mouse": {"set_dir": "plates_mouse", "region_kind": "polygons"}})
     out = os.path.join(d, "out")
-    w(os.path.join(out, "curation", "ls_roi_curator_v1.json"), '{"LS1_s1": {"plate": "plate_001"}}')
+    w(os.path.join(out, "curation", "ls_roi_curator_v1.json"), '{"AN1_s1": {"plate": "plate_001"}}')
     w(os.path.join(out, "curation", "ls_roi_curator_v1_rois.json"), '["Dm","Dl"]')
     w(os.path.join(out, "curation", "ls_brand_new_key.json"), '{"x": 1}')
     w(os.path.join(out, "curation", "ls_roi_curator_v1.json.tmp"), "half")
@@ -76,7 +76,7 @@ def make_study(name):
     w(os.path.join(out, "reformatted", "rotation_overrides.csv"), "scene_uid,extra_rotation\nA,90\n")
     w(os.path.join(out, "reformatted", "perk_overrides.csv"), "scene_uid,extra_rotation\nA,5\n")
     w(os.path.join(out, "reformatted", "excluded_sections.csv"), "scene_uid\nB\n")
-    w(os.path.join(out, "reformatted", "shotgun_manifest_x.csv"), "animal,%s\nLS1,%s\n" % (SECRET, SECRET))
+    w(os.path.join(out, "reformatted", "shotgun_manifest_x.csv"), "animal,%s\nAN1,%s\n" % (SECRET, SECRET))
     w(os.path.join(out, "reformatted", "roi_curator.html"), "<html>%s</html>" % SECRET)
     w(os.path.join(out, "atlas", "plates_mouse", "plates.csv"), "plate_id\np1\n")
     w(os.path.join(out, "atlas", "plates_mouse", "p1.png"), b"\x89PNG\x00\x01", mode="wb")
@@ -112,7 +112,7 @@ chk("every member is hashed in the manifest",
 chk("no temp file is left beside the bundle", os.path.exists(dest + ".tmp"), False)
 pj0 = B.project_from(dest)
 chk("a project that predates curation-in-the-file has it read from out_root/curation, parsed",
-    pj0["curation"], {"ls_brand_new_key": {"x": 1}, "ls_roi_curator_v1": {"LS1_s1": {"plate": "plate_001"}},
+    pj0["curation"], {"ls_brand_new_key": {"x": 1}, "ls_roi_curator_v1": {"AN1_s1": {"plate": "plate_001"}},
                       "ls_roi_curator_v1_rois": ["Dm", "Dl"]})
 chk("...without touching the original project file", "curation" in json.load(open(cfg_path)), False)
 chk("temp files and backup folders are not read as curation", any("half" in json.dumps(v) or v == "old" for v in pj0["curation"].values()), False)
@@ -131,7 +131,7 @@ chk("the sender's run history stays with the sender", pj["project"]["runs"], [])
 chk("decisions and the portable record travel", ("decisions" in pj["project"], "portable" in pj["project"]), (True, True))
 dest2 = os.path.join(TMP, "x", "u.lsbundle.zip")
 man2 = B.build(cfg_path, out, dest2, blinded=False)
-chk("an unblinded bundle keeps the key, and says so", (man2["blinded"], B.project_from(dest2)["groups"]["by_animal"]["LS1"]), (False, SECRET))
+chk("an unblinded bundle keeps the key, and says so", (man2["blinded"], B.project_from(dest2)["groups"]["by_animal"]["AN1"]), (False, SECRET))
 chk("...yet still never carries the shotgun manifest or the page",
     any("shotgun" in x or "roi_curator.html" in x for x in names(dest2)), False)
 dest3 = os.path.join(TMP, "x", "lean.lsbundle.zip")
@@ -295,13 +295,13 @@ chk("...and no treatment value anywhere in the text", SECRET in open(copy_dest).
 chk("it validates as a project (apart from the blanked paths)", [e for e in LP.LC.validate(cp, "x")[0] if "source_dir" not in e and "out_root" not in e and "atlas_pdf" not in e], [])
 unb = os.path.join(TMP, "x", "copy_unblinded.json")
 B.export_copy(cfg_path, unb, blinded=False)
-chk("an unblinded copy keeps the key", json.load(open(unb))["groups"]["by_animal"]["LS1"], SECRET)
+chk("an unblinded copy keeps the key", json.load(open(unb))["groups"]["by_animal"]["AN1"], SECRET)
 live = LP.Project.open(cfg_path)
-live.write_curation("ls_roi_curator_v1", '{"LS9_s1": 1}', out_root=out)
+live.write_curation("ls_roi_curator_v1", '{"AN9_s1": 1}', out_root=out)
 live_copy = os.path.join(TMP, "x", "live_copy.json")
 B.export_copy(cfg_path, live_copy)
 chk("a project that holds its curation exports what the project holds, not stale files",
-    json.load(open(live_copy))["curation"]["ls_roi_curator_v1"], {"LS9_s1": 1})
+    json.load(open(live_copy))["curation"]["ls_roi_curator_v1"], {"AN9_s1": 1})
 chk("the command line makes a copy", (B.main(["copy", cfg_path, os.path.join(TMP, "x", "cli_copy.json")]), os.path.exists(os.path.join(TMP, "x", "cli_copy.json"))), (0, True))
 chk("a missing project is refused", raises(lambda: B.export_copy(os.path.join(TMP, "none.json"), copy_dest), "could not be read"), True)
 

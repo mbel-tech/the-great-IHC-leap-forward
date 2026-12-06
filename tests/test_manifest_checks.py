@@ -27,7 +27,7 @@ from _fixture import use_temp_study, load_stage  # noqa: E402
 #: The live LS grammar, as pinned in tests/test_slide_naming.py: the marker
 #: may ride in the file suffix, which the scene uid leaves out.
 LS = {
-    "pattern": r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    "pattern": r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
                r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$",
     "case_insensitive": False,
 }
@@ -90,48 +90,48 @@ def run(files, info=None):
 
 print("--- a clean paired study passes ---")
 # The live LS naming: the two marker passes of one slide differ by replicate
-# letter, and LS53_2b-_A568 sits beside LS53_2c (AF488), so no uid repeats.
+# letter, and AN41_2b-_A568 sits beside AN41_2c (AF488), so no uid repeats.
 code, out, wrote = run({
-    "LS53_2b-_A568.czi": (0.65, "AF568"),
-    "LS53_2c.czi": (0.65, "AF488"),
-    "LS45_8a.czi": (0.65, "AF568"),
-    "LS45_8b.czi": (0.65, "AF488"),
+    "AN41_2b-_A568.czi": (0.65, "AF568"),
+    "AN41_2c.czi": (0.65, "AF488"),
+    "AN33_8a.czi": (0.65, "AF568"),
+    "AN33_8b.czi": (0.65, "AF488"),
 })
 chk("exit code is 0", code, 0)
 chk("the manifest is written", wrote, True)
 
 print("--- pixel size disagrees with the config ---")
 code, out, wrote = run({
-    "LS45_8a.czi": (0.65, "AF568"),
-    "LS45_8b.czi": (0.325, "AF488"),
+    "AN33_8a.czi": (0.65, "AF568"),
+    "AN33_8b.czi": (0.325, "AF488"),
 })
 chk("exit code is non-zero", code != 0, True)
-chk("the message names the file", "LS45_8b.czi" in out, True)
+chk("the message names the file", "AN33_8b.czi" in out, True)
 chk("...and its px_um", "0.325" in out, True)
 chk("no manifest is written for downstream to read", wrote, False)
 
-code, out, wrote = run({"LS45_8a.czi": (0.6515, "AF568")})
+code, out, wrote = run({"AN33_8a.czi": (0.6515, "AF568")})
 chk("0.23% off is header rounding, accepted", code, 0)
-code, out, wrote = run({"LS45_8a.czi": (0.6536, "AF568")})
+code, out, wrote = run({"AN33_8a.czi": (0.6536, "AF568")})
 chk("0.55% off is refused", code != 0, True)
-code, out, wrote = run({"LS45_8a.czi": (None, "AF568")})
+code, out, wrote = run({"AN33_8a.czi": (None, "AF568")})
 chk("a file with no scale cannot be checked, refused", code != 0, True)
 
 print("--- two files give the same scene uid ---")
 code, out, wrote = run({
-    "LS45_8b.czi": (0.65, "AF488"),
-    "LS45_8b_A488.czi": (0.65, "AF488"),
+    "AN33_8b.czi": (0.65, "AF488"),
+    "AN33_8b_A488.czi": (0.65, "AF488"),
 })
 chk("exit code is non-zero", code != 0, True)
-chk("the message names the uid", "LS45_s08b_sc00" in out, True)
-chk("...and both files", ("LS45_8b.czi" in out, "LS45_8b_A488.czi" in out), (True, True))
+chk("the message names the uid", "AN33_s08b_sc00" in out, True)
+chk("...and both files", ("AN33_8b.czi" in out, "AN33_8b_A488.czi" in out), (True, True))
 chk("no manifest is written for downstream to read", wrote, False)
 
 # Across marker passes too: 01k's clip masks are one flat folder keyed by uid
 # alone, so an AF568 and an AF488 file giving one uid still collide.
 code, out, wrote = run({
-    "LS53_2b-_A568.czi": (0.65, "AF568"),
-    "LS53_2b-_A488.czi": (0.65, "AF488"),
+    "AN41_2b-_A568.czi": (0.65, "AF568"),
+    "AN41_2b-_A488.czi": (0.65, "AF488"),
 })
 chk("a repeat across the two marker passes is refused too", code != 0, True)
 
@@ -196,10 +196,10 @@ def run_stale(files, info=None):
 
 
 print("--- a file whose name does not fit the grammar ---")
-MAP_8A = os.path.join(M.SLIDEMAP_DIR, "LS45_8a.png")
+MAP_8A = os.path.join(M.SLIDEMAP_DIR, "AN33_8a.png")
 if os.path.exists(MAP_8A):
     os.remove(MAP_8A)
-code, out = run_stale({"LS45_8a.czi": (0.65, "AF568"), "not_a_slide.czi": (0.65, "AF568")})
+code, out = run_stale({"AN33_8a.czi": (0.65, "AF568"), "not_a_slide.czi": (0.65, "AF568")})
 chk("exit code is non-zero", code != 0, True)
 chk("neither manifest table is replaced", stale_both(), [True, True])
 chk("the failure is counted", "failures         : 1" in out, True)
@@ -221,13 +221,13 @@ def no_scenes(px, marker):
 
 
 print("--- a file with no Scenes block ---")
-code, out = run_stale({"LS45_8a.czi": (0.65, "AF568"), "LS45_8b.czi": (0.65, "AF488")},
+code, out = run_stale({"AN33_8a.czi": (0.65, "AF568"), "AN33_8b.czi": (0.65, "AF488")},
                       no_scenes)
 chk("exit code is non-zero", code != 0, True)
 chk("neither manifest table is replaced", stale_both(), [True, True])
-chk("the file is named", "LS45_8b.czi" in out and "no scenes" in out, True)
+chk("the file is named", "AN33_8b.czi" in out and "no scenes" in out, True)
 chk("...in the last line, with a remedy that is not renaming",
-    "LS45_8b.czi" in last_line(out) and "re-copy or re-export" in last_line(out)
+    "AN33_8b.czi" in last_line(out) and "re-copy or re-export" in last_line(out)
     and "rename" not in last_line(out), True)
 
 
@@ -238,7 +238,7 @@ def short_scenes(px, marker):
 
 
 print("--- the Scenes block disagrees with SizeS ---")
-code, out = run_stale({"LS45_8a.czi": (0.65, "AF568")}, short_scenes)
+code, out = run_stale({"AN33_8a.czi": (0.65, "AF568")}, short_scenes)
 chk("exit code is non-zero (it was only printed)", code != 0, True)
 chk("neither manifest table is replaced", stale_both(), [True, True])
 chk("the message says SizeS", "SizeS is 3" in out, True)
@@ -252,7 +252,7 @@ def single_scene_no_sizes(px, marker):
 
 
 print("--- a single-scene file whose header states no SizeS ---")
-code, out = run_stale({"LS45_8a.czi": (0.65, "AF568")}, single_scene_no_sizes)
+code, out = run_stale({"AN33_8a.czi": (0.65, "AF568")}, single_scene_no_sizes)
 chk("is read, not refused", code, 0)
 chk("...and the manifest is written", stale_both(), [False, False])
 
@@ -265,8 +265,8 @@ chk("...and last run's tables are left alone", stale_both(), [True, True])
 print("--- an empty table is written header-only ---")
 os.makedirs(M.QC_DIR, exist_ok=True)
 with open(REVIEW_CSV, "w", encoding="utf-8") as fh:
-    fh.write("file,n_rows\nLS99_1a.czi,4\n")
-code, out = run_stale({"LS45_8a.czi": (0.65, "AF568")})
+    fh.write("file,n_rows\nAN99_1a.czi,4\n")
+code, out = run_stale({"AN33_8a.czi": (0.65, "AF568")})
 chk("a clean run exits 0", code, 0)
 with open(REVIEW_CSV, newline="", encoding="utf-8") as fh:
     review = list(csv.reader(fh))
@@ -277,7 +277,7 @@ print("--- the marker check after the writes runs ---")
 saved = M.CONFIG.get("acquisition")
 M.CONFIG["acquisition"] = {"layout": "paired", "markers": ["pERK"], "channels": []}
 try:
-    code, out = run_stale({"LS45_8a.czi": (0.65, "AF568")})
+    code, out = run_stale({"AN33_8a.czi": (0.65, "AF568")})
 finally:
     M.CONFIG["acquisition"] = saved
 chk("a paired study whose markers name no scan stops", code != 0, True)
@@ -289,8 +289,8 @@ src = tempfile.mkdtemp(prefix="manifest_src_")
 saved_dir, saved_only = M.SOURCE_DIR, M.CONFIG.get("source_files")
 try:
     with zipfile.ZipFile(os.path.join(src, "batch.zip"), "w") as z:
-        z.writestr("LS45_8a.czi", b"a")
-        z.writestr("LS45_8b.czi", b"b")
+        z.writestr("AN33_8a.czi", b"a")
+        z.writestr("AN33_8b.czi", b"b")
     with open(os.path.join(src, "broken.zip"), "wb") as fh:
         fh.write(b"not a zip")
     M.SOURCE_DIR = src
@@ -301,7 +301,7 @@ try:
         entries = REAL_DISCOVER(stack, skipped)
     chk("an unreadable archive is counted", [s[0] for s in skipped], ["broken.zip"])
     chk("...and the readable one still read", sorted(e[1] for e in entries),
-        ["LS45_8a.czi", "LS45_8b.czi"])
+        ["AN33_8a.czi", "AN33_8b.czi"])
 
     M.discover_sources = REAL_DISCOVER
     M.read_metadata = lambda fh: fh.read().decode()
@@ -314,11 +314,11 @@ try:
 
     # A CZI inside a zip, named on its own: it used to be compared with the
     # zip's name, so the whole archive was skipped without a count.
-    M.CONFIG["source_files"] = ["LS45_8b.czi"]
+    M.CONFIG["source_files"] = ["AN33_8b.czi"]
     skipped = []
     with contextlib.ExitStack() as stack:
         entries = REAL_DISCOVER(stack, skipped)
-    chk("source_files can name a CZI inside a zip", [e[1] for e in entries], ["LS45_8b.czi"])
+    chk("source_files can name a CZI inside a zip", [e[1] for e in entries], ["AN33_8b.czi"])
     chk("...and an unnamed broken archive is not this run's failure", skipped, [])
 
     M.CONFIG["source_files"] = ["batch.zip"]
@@ -326,11 +326,11 @@ try:
         entries = REAL_DISCOVER(stack, [])
     chk("naming the zip still takes all of it", len(entries), 2)
 
-    M.CONFIG["source_files"] = ["LS45_8c.czi"]
+    M.CONFIG["source_files"] = ["AN33_8c.czi"]
     skipped = []
     with contextlib.ExitStack() as stack:
         entries = REAL_DISCOVER(stack, skipped)
-    chk("a named file found nowhere is counted", [s[1] for s in skipped], ["LS45_8c.czi"])
+    chk("a named file found nowhere is counted", [s[1] for s in skipped], ["AN33_8c.czi"])
     chk("...mentioning the archive that could not be searched",
         "broken.zip" in (skipped[0][2] if skipped else ""), True)
 finally:
@@ -435,11 +435,11 @@ def drop_run():
 
 try:
     with zipfile.ZipFile(os.path.join(src, "batch.zip"), "w") as z:
-        z.writestr("LS45_8a.czi", b"a")
-        z.writestr("LS45_8b.czi", b"b")
+        z.writestr("AN33_8a.czi", b"a")
+        z.writestr("AN33_8b.czi", b"b")
     with zipfile.ZipFile(os.path.join(src, "later.zip"), "w") as z:
-        z.writestr("LS46_3a.czi", b"c")
-    with open(os.path.join(src, "LS47_1a.czi"), "wb") as fh:
+        z.writestr("AN34_3a.czi", b"c")
+    with open(os.path.join(src, "AN35_1a.czi"), "wb") as fh:
         fh.write(b"d")
     M.SOURCE_DIR = src
     M.CONFIG["source_files"] = None
@@ -455,10 +455,10 @@ try:
     with open(FILES_CSV, newline="", encoding="utf-8") as fh:
         chk("...every file in the manifest",
             sorted(r["file"] for r in csv.DictReader(fh)),
-            ["LS45_8a.czi", "LS45_8b.czi", "LS46_3a.czi", "LS47_1a.czi"])
+            ["AN33_8a.czi", "AN33_8b.czi", "AN34_3a.czi", "AN35_1a.czi"])
 
-    for what, key in (("a zip member's header", ("header", "LS45_8b.czi")),
-                      ("a loose CZI's header", ("header", "LS47_1a.czi")),
+    for what, key in (("a zip member's header", ("header", "AN33_8b.czi")),
+                      ("a loose CZI's header", ("header", "AN35_1a.czi")),
                       ("opening an archive", ("archive", "later.zip"))):
         clear_manifest()
         DROP["at"] = key
@@ -485,12 +485,12 @@ try:
     chk("...byte for byte", [k for k in base00 if got.get(k) != base00[k]], [])
 
     clear_manifest()
-    BREAK["at"] = "LS45_8b.czi"
+    BREAK["at"] = "AN33_8b.czi"
     seed_stale()
     code, out = drop_run()
     BREAK["at"] = None
     chk("a header that fails with the folder there: the run fails", code != 0, True)
-    chk("...naming it, with the error", "LS45_8b.czi" in out and "corrupt header" in out, True)
+    chk("...naming it, with the error", "AN33_8b.czi" in out and "corrupt header" in out, True)
     chk("...without waiting for a drive that never left", "@@drive" in out, False)
     chk("...and writes neither table", stale_both(), [True, True])
 finally:

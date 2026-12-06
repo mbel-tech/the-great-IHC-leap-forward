@@ -27,7 +27,7 @@ const X = load(`{toggleGuided, clickPl, PLATES, DATA, D_BY, S, st, rows, select,
 
 const pi = X.PLATES.findIndex(P => P.labelled);
 const P = X.PLATES[pi];
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const list = X.rows();
 const [A, B, C, D, E] = list.slice(0, 5).map(d => d.uid);
 chk("five sections to work with", list.length >= 5, true);

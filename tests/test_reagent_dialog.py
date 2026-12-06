@@ -101,7 +101,7 @@ def new_study(src, out, answer=None):
 
 
 print("--- New study: the question ---")
-PLAIN = folder("plain", ["LS45_1a.czi", "LS45_2a.czi"])
+PLAIN = folder("plain", ["AN33_1a.czi", "AN33_2a.czi"])
 opened.clear()
 dlg = new_study(PLAIN, "o_default")
 chk("default_no: No is checked on a fresh dialog",
@@ -123,27 +123,27 @@ chk("empty_before_screen: with nothing found, the list says the screen runs in P
     not in opened[0].empty.text() if opened else None, True)
 
 print("--- New study: a strong match with No ---")
-STRONG = folder("strong", ["LS45_1a.czi", "LS45_noPrimary.czi", "LS45_NC.czi"])
+STRONG = folder("strong", ["AN33_1a.czi", "AN33_noPrimary.czi", "AN33_NC.czi"])
 opened.clear()
 dlg = new_study(STRONG, "o_strong")
-chk("strong_match_opens_dialog: No and LS45_noPrimary.czi still opens the list", len(opened), 1)
+chk("strong_match_opens_dialog: No and AN33_noPrimary.czi still opens the list", len(opened), 1)
 chk("...the dialog is the negative reagent controls one",
     isinstance(opened[0], RD.ReagentControlsDialog) if opened else None, True)
 d = opened[0] if opened else None
-row = d.row_for("LS45_noPrimary.czi") if d else None
+row = d.row_for("AN33_noPrimary.czi") if d else None
 chk("...the strong row is pre-ticked", row is not None and row.accept.isChecked(), True)
 chk("...with kind no_primary", row.kind.currentData() if row else None, "no_primary")
 chk("...its token is shown", row is not None and "noPrimary" in row.label.text(), True)
-weak = d.row_for("LS45_NC.czi") if d else None
-chk("weak_not_preticked: LS45_NC.czi is listed", weak is not None, True)
+weak = d.row_for("AN33_NC.czi") if d else None
+chk("weak_not_preticked: AN33_NC.czi is listed", weak is not None, True)
 chk("...unticked", weak is not None and weak.accept.isChecked(), False)
 chk("...and says why", weak is not None and "ambiguous" in weak.label.text(), True)
 chk("...Save at New study (no stage has run) lists nothing to run again",
     (d.save(), d.rerun_text) if d else None, (True, ""))
 
 print("--- the confirm list on its own ---")
-SRC = folder("rc", ["LS45_1a.czi", "LS45_2a.czi", "LS45_noPrimary.czi", "NC_3.czi",
-                    "LS45_3nc.czi", "LS46_1a.czi"])
+SRC = folder("rc", ["AN33_1a.czi", "AN33_2a.czi", "AN33_noPrimary.czi", "NC_3.czi",
+                    "AN33_3nc.czi", "AN34_1a.czi"])
 OUT = os.path.join(STUDY.root, "rc_out")
 os.makedirs(os.path.join(OUT, "manifest"))
 os.makedirs(os.path.join(OUT, "qc"))
@@ -167,8 +167,8 @@ nc = dlg.add_manual("NC_3.czi")
 chk("subject_field_only_when_unparsed: shown for NC_3.czi", nc.subject_box.isHidden(), False)
 chk("...filled with a made-up ID and the slide from the name",
     (nc.subject.text(), nc.slide.value()), ("RC1", 3))
-three = dlg.add_manual("LS45_3nc.czi")
-chk("...and hidden for LS45_3nc.czi, which parses", three.subject_box.isHidden(), True)
+three = dlg.add_manual("AN33_3nc.czi")
+chk("...and hidden for AN33_3nc.czi, which parses", three.subject_box.isHidden(), True)
 chk("...a manual row is sourced manual", three.source, "manual")
 chk("...the markers default to all", [b.isChecked() for b in three.markers.values()],
     [True, True])
@@ -181,29 +181,29 @@ chk("the help names the kinds in plain words",
     all(w in dlg.help.text() for w in ("without the primary antibody", "isotype", "unstained")),
     True)
 
-np_row = dlg.row_for("LS45_noPrimary.czi")
+np_row = dlg.row_for("AN33_noPrimary.czi")
 chk("the strong row is listed and pre-ticked", np_row is not None and np_row.accept.isChecked(),
     True)
 chk("...a file whose name does not parse shows the Animal ID field",
     np_row.subject_box.isHidden(), False)
-np_row.subject.setText("LS45")
+np_row.subject.setText("AN33")
 np_row.slide.setValue(9)
 nc.accept.setChecked(True)
 three.reject.setChecked(True)
 chk("the dialog writes nothing before Save", json.dumps(project.cfg, sort_keys=True), before)
 chk("Save works", dlg.save(), True)
 files = project.get("reagent_controls.files") or {}
-ent = files.get("LS45_noPrimary.czi") or {}
+ent = files.get("AN33_noPrimary.czi") or {}
 chk("accept_and_reject_written: Accept writes the entry",
     {k: ent.get(k) for k in ("kind", "markers", "source", "pattern")},
     {"kind": "no_primary", "markers": [], "source": "name", "pattern": "noPrimary"})
 chk("...with the Animal ID and slide typed", (ent.get("subject"), ent.get("slide")),
-    ("LS45", 9))
+    ("AN33", 9))
 chk("...an unparsed manual file carries its made-up ID",
     {k: files.get("NC_3.czi", {}).get(k) for k in ("subject", "slide", "source")},
     {"subject": "RC1", "slide": 3, "source": "manual"})
 chk("...Not a control writes the name to rejected",
-    project.get("reagent_controls.rejected"), ["LS45_3nc.czi"])
+    project.get("reagent_controls.rejected"), ["AN33_3nc.czi"])
 chk("...declared is left alone", project.get("reagent_controls.declared"), "yes")
 chk("...and nothing outside reagent_controls changed (the decision log aside)",
     sorted(k for k in project.cfg if k != "project" and json.dumps(project.cfg[k], sort_keys=True)
@@ -217,10 +217,10 @@ decided = [r for r in project.block.get("decisions", []) if r["key"].startswith(
 chk("...recorded as by negative reagent controls", len(decided) >= 2, True)
 
 again = RD.ReagentControlsDialog(project, SRC)
-chk("a rejected name is not proposed again", again.row_for("LS45_3nc.czi"), None)
+chk("a rejected name is not proposed again", again.row_for("AN33_3nc.czi"), None)
 chk("a confirmed one is listed, ticked",
-    again.row_for("LS45_noPrimary.czi") is not None
-    and again.row_for("LS45_noPrimary.czi").accept.isChecked(), True)
+    again.row_for("AN33_noPrimary.czi") is not None
+    and again.row_for("AN33_noPrimary.czi").accept.isChecked(), True)
 again.row_for("NC_3.czi").reject.setChecked(True)
 again.save()
 chk("un-confirming moves it to rejected",
@@ -232,14 +232,14 @@ with open(os.path.join(OUT, "qc", "reagent_screen.csv"), "w", newline="", encodi
     w = csv.writer(fh)
     w.writerow(["scene_uid", "file", "marker", "f1", "f2", "f3", "z1", "z2", "z3",
                 "n_features", "candidate", "rank", "status", "note"])
-    w.writerow(["LS46_s01a_sc02", "LS46_1a.czi", "pERK", 1, 1, 1, 4, 4, 4, 3, True, 1,
+    w.writerow(["AN34_s01a_sc02", "AN34_1a.czi", "pERK", 1, 1, 1, 4, 4, 4, 3, True, 1,
                 "candidate", ""])
-    w.writerow(["LS46_s01a_sc02", "LS46_1a.czi", "PCNA", 1, 1, 1, 0, 0, 0, 3, False, "",
+    w.writerow(["AN34_s01a_sc02", "AN34_1a.czi", "PCNA", 1, 1, 1, 0, 0, 0, 3, False, "",
                 "", ""])
-    w.writerow(["LS45_s01a_sc01", "LS45_1a.czi", "pERK", 1, 1, 1, 1, 1, 1, 3, False, "",
+    w.writerow(["AN33_s01a_sc01", "AN33_1a.czi", "pERK", 1, 1, 1, 1, 1, 1, 3, False, "",
                 "review", ""])
 scr = RD.ReagentControlsDialog(project, SRC)
-cand = scr.row_for("LS46_s01a_sc02")
+cand = scr.row_for("AN34_s01a_sc02")
 chk("screen_candidates_listed: the candidate is listed", cand is not None, True)
 chk("...with source signal", cand.source if cand else None, "signal")
 chk("...not ticked for you: the screen never assigns", cand.accept.isChecked() if cand else None,
@@ -247,7 +247,7 @@ chk("...not ticked for you: the screen never assigns", cand.accept.isChecked() i
 chk("...the marker it was a candidate for is ticked",
     {m: b.isChecked() for m, b in cand.markers.items()} if cand else None,
     {"pERK": True, "PCNA": False})
-rev = scr.row_for("LS45_s01a_sc01")
+rev = scr.row_for("AN33_s01a_sc01")
 chk("review_rows_listed: a review row (one measure only) is listed too", rev is not None, True)
 chk("...unticked", rev is not None and rev.accept.isChecked(), False)
 chk("...and says it is weaker evidence",
@@ -256,7 +256,7 @@ chk("...a candidate row does not", "weaker evidence" in cand.label.text(), False
 cand.accept.setChecked(True)
 scr.save()
 chk("...Accept writes a scene entry",
-    {k: (project.get("reagent_controls.scenes") or {}).get("LS46_s01a_sc02", {}).get(k)
+    {k: (project.get("reagent_controls.scenes") or {}).get("AN34_s01a_sc02", {}).get(k)
      for k in ("kind", "markers", "source", "pattern")},
     {"kind": "no_primary", "markers": ["pERK"], "source": "signal", "pattern": None})
 
@@ -265,48 +265,48 @@ with open(os.path.join(OUT, "manifest", "manifest_scenes.csv"), "w", newline="",
           encoding="utf-8") as fh:
     w = csv.DictWriter(fh, ["scene_uid", "file", "animal", "marker_channel", "reagent_control"])
     w.writeheader()
-    for uid, f, a in (("LS45_s09_sc01", "LS45_noPrimary.czi", "LS45"),
-                      ("LS45_s09_sc02", "LS45_noPrimary.czi", "LS45"),
-                      ("LS45_s01a_sc01", "LS45_1a.czi", "LS45"),
-                      ("LS45_s02a_sc01", "LS45_2a.czi", "LS45"),
-                      ("LS46_s01a_sc01", "LS46_1a.czi", "LS46")):
+    for uid, f, a in (("AN33_s09_sc01", "AN33_noPrimary.czi", "AN33"),
+                      ("AN33_s09_sc02", "AN33_noPrimary.czi", "AN33"),
+                      ("AN33_s01a_sc01", "AN33_1a.czi", "AN33"),
+                      ("AN33_s02a_sc01", "AN33_2a.czi", "AN33"),
+                      ("AN34_s01a_sc01", "AN34_1a.czi", "AN34")):
         w.writerow({"scene_uid": uid, "file": f, "animal": a, "marker_channel": "pERK",
                     "reagent_control": ""})
 pd = RD.ReagentControlsDialog(project, SRC)
-prow = pd.row_for("LS45_noPrimary.czi")
+prow = pd.row_for("AN33_noPrimary.czi")
 chk("pairing_override: the default pairing is shown first", prow.pairing_kind, "same_animal")
 chk("...in words on the row", "same animal" in prow.pairing_label.text(), True)
-pd.change_pairing("LS45_noPrimary.czi", ["LS46_s01a_sc01"])
+pd.change_pairing("AN33_noPrimary.czi", ["AN34_s01a_sc01"])
 chk("...Change pairing shows the operator's choice", prow.pairing_kind, "operator")
 pd.save()
 chk("...and Save writes paired_with",
-    project.get("reagent_controls.paired_with"), {"LS45_noPrimary.czi": ["LS46_s01a_sc01"]})
+    project.get("reagent_controls.paired_with"), {"AN33_noPrimary.czi": ["AN34_s01a_sc01"]})
 chk("...the choices offered are stained sections, not the control's own",
-    "LS45_s09_sc02" in pd.stained_choices("LS45_noPrimary.czi"), False)
+    "AN33_s09_sc02" in pd.stained_choices("AN33_noPrimary.czi"), False)
 chk("...a pairing change alone says to run 06a again",
     ("06a" in pd.rerun_text, "00  Read slide headers" in pd.rerun_text), (True, False))
 
 print("--- a confirmed row: Decide later keeps it, Un-confirm removes it ---")
-stored = dict(project.get("reagent_controls.files")["LS45_noPrimary.czi"])
+stored = dict(project.get("reagent_controls.files")["AN33_noPrimary.czi"])
 keep = RD.ReagentControlsDialog(project, SRC)
-krow = keep.row_for("LS45_noPrimary.czi")
+krow = keep.row_for("AN33_noPrimary.czi")
 chk("decide_later_keeps: a confirmed row offers Un-confirm",
     krow.unconfirm is not None and krow.unconfirm.text(), "Un-confirm")
-chk("...a row never confirmed does not", keep.add_manual("LS46_1a.czi").unconfirm, None)
-krow.subject.setText("LS99")            # an edit, then Decide later: the edit is not kept
+chk("...a row never confirmed does not", keep.add_manual("AN34_1a.czi").unconfirm, None)
+krow.subject.setText("AN99")            # an edit, then Decide later: the edit is not kept
 krow.later.setChecked(True)
 chk("...Save works", keep.save(), True)
 chk("...Decide later leaves the stored entry exactly as it was, Animal ID and slide too",
-    project.get("reagent_controls.files")["LS45_noPrimary.czi"], stored)
+    project.get("reagent_controls.files")["AN33_noPrimary.czi"], stored)
 chk("...nothing changed, so no stage to re-run", (keep.rerun_text, keep.result_text), ("", ""))
 un = RD.ReagentControlsDialog(project, SRC)
-un.row_for("LS45_noPrimary.czi").unconfirm.setChecked(True)
+un.row_for("AN33_noPrimary.czi").unconfirm.setChecked(True)
 un.save()
 chk("unconfirm_removes: Un-confirm removes the entry",
-    "LS45_noPrimary.czi" in (project.get("reagent_controls.files") or {}), False)
+    "AN33_noPrimary.czi" in (project.get("reagent_controls.files") or {}), False)
 chk("...without marking it not a control",
-    "LS45_noPrimary.czi" in (project.get("reagent_controls.rejected") or []), False)
-chk("...and says so", "Un-confirmed" in un.result_text and "LS45_noPrimary.czi" in un.result_text,
+    "AN33_noPrimary.czi" in (project.get("reagent_controls.rejected") or []), False)
+chk("...and says so", "Un-confirmed" in un.result_text and "AN33_noPrimary.czi" in un.result_text,
     True)
 chk("rerun_listed: Save names the stages to run again, in plain words",
     [w for w in ("00  Read slide headers", "02  Pair", "01  Export section overviews",
@@ -314,10 +314,10 @@ chk("rerun_listed: Save names the stages to run again, in plain words",
 chk("...in the result shown on Save too", un.rerun_text in un.result_text, True)
 back = RD.ReagentControlsDialog(project, SRC)
 chk("...an un-confirmed strong name is proposed again, pre-ticked",
-    back.row_for("LS45_noPrimary.czi") is not None
-    and back.row_for("LS45_noPrimary.czi").accept.isChecked(), True)
-back.row_for("LS45_noPrimary.czi").subject.setText(stored["subject"])
-back.row_for("LS45_noPrimary.czi").slide.setValue(stored["slide"])
+    back.row_for("AN33_noPrimary.czi") is not None
+    and back.row_for("AN33_noPrimary.czi").accept.isChecked(), True)
+back.row_for("AN33_noPrimary.czi").subject.setText(stored["subject"])
+back.row_for("AN33_noPrimary.czi").slide.setValue(stored["slide"])
 back.save()
 
 print("--- the workbook check ---")
@@ -328,14 +328,14 @@ with open(os.path.join(WB, "manifest", "manifest_files.csv"), "w", newline="",
           encoding="utf-8") as fh:
     w = csv.DictWriter(fh, ["file", "animal", "reagent_control"])
     w.writeheader()
-    w.writerow({"file": "LS45_1a.czi", "animal": "LS45", "reagent_control": ""})
+    w.writerow({"file": "AN33_1a.czi", "animal": "AN33", "reagent_control": ""})
     w.writerow({"file": "NC_3.czi", "animal": "RC1", "reagent_control": ""})
 with open(os.path.join(WB, "manifest", "manifest_scenes.csv"), "w", newline="",
           encoding="utf-8") as fh:
     w = csv.DictWriter(fh, ["scene_uid", "file", "animal", "marker_channel", "reagent_control"])
     w.writeheader()
     for m in ("pERK", "PCNA"):
-        w.writerow({"scene_uid": "LS45_s01a_sc01", "file": "LS45_1a.czi", "animal": "LS45",
+        w.writerow({"scene_uid": "AN33_s01a_sc01", "file": "AN33_1a.czi", "animal": "AN33",
                     "marker_channel": m, "reagent_control": ""})
         w.writerow({"scene_uid": "RC1_s03_sc01", "file": "NC_3.czi", "animal": "RC1",
                     "marker_channel": m, "reagent_control": ""})
@@ -343,20 +343,20 @@ wcfg = {"out_root": WB, "acquisition": {"layout": "paired", "markers": ["pERK", 
         "reagent_controls": {"files": {"NC_3.czi": {"kind": "no_primary", "markers": [],
                                                     "subject": "RC1", "slide": 3}}}}
 chk("workbook_skips_control_only_animal: RC1 is not one of the study's animals",
-    WC.study_animals(wcfg), ({"LS45": 1}, "manifest"))
+    WC.study_animals(wcfg), ({"AN33": 1}, "manifest"))
 wcfg["reagent_controls"]["files"]["NC_3.czi"]["markers"] = ["pERK"]
 chk("...but an animal stained for another marker on that slide stays",
-    sorted(WC.study_animals(wcfg)[0]), ["LS45", "RC1"])
+    sorted(WC.study_animals(wcfg)[0]), ["AN33", "RC1"])
 wcfg["reagent_controls"]["files"]["NC_3.czi"]["markers"] = []
 chk("...the manifest's display column is never what decides",
-    sorted(WC.study_animals(dict(wcfg, reagent_controls={}))[0]), ["LS45", "RC1"])
-FN = folder("wb_names", ["LS45_1a.czi", "LS47_1a.czi", "LS47_2a.czi"])
+    sorted(WC.study_animals(dict(wcfg, reagent_controls={}))[0]), ["AN33", "RC1"])
+FN = folder("wb_names", ["AN33_1a.czi", "AN35_1a.czi", "AN35_2a.czi"])
 ncfg = {"out_root": "", "source_dir": FN,
         "slide_naming": {"pattern": r"^(?P<subject>[A-Za-z]+\d+)_(?P<slide>\d+)(?P<replicate>[a-z]*)\.czi$"},
-        "reagent_controls": {"files": {"LS47_1a.czi": {"kind": "isotype", "markers": []},
-                                       "LS47_2a.czi": {"kind": "isotype", "markers": []}}}}
+        "reagent_controls": {"files": {"AN35_1a.czi": {"kind": "isotype", "markers": []},
+                                       "AN35_2a.czi": {"kind": "isotype", "markers": []}}}}
 chk("...from the file names too: an animal all of whose slides are controls is left out",
-    WC.study_animals(ncfg), ({"LS45": 1}, "slide file names"))
+    WC.study_animals(ncfg), ({"AN33": 1}, "slide file names"))
 
 print("--- the Results page ---")
 import ls_reagent_report as LR                                  # noqa: E402
@@ -372,7 +372,7 @@ chk("...shown on the Results page", "not defensible" in results.limitation.text(
 with open(os.path.join(RES, "results", LR.REPORT_CSV), "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, LR.COLUMNS)
     w.writeheader()
-    w.writerow({"scene_uid": "LS45_s09_sc01", "kind": "no_primary", "marker": "pERK",
+    w.writerow({"scene_uid": "AN33_s09_sc01", "kind": "no_primary", "marker": "pERK",
                 "region": "", "note": "confirmed negative reagent control, not measured yet: 05c"})
 results.show_limitation(RES)
 chk("...a no_primary row not measured yet: still the existing text",
@@ -380,7 +380,7 @@ chk("...a no_primary row not measured yet: still the existing text",
 with open(os.path.join(RES, "results", LR.REPORT_CSV), "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, LR.COLUMNS)
     w.writeheader()
-    w.writerow({"scene_uid": "LS45_s09_sc01", "kind": "no_primary", "marker": "pERK",
+    w.writerow({"scene_uid": "AN33_s09_sc01", "kind": "no_primary", "marker": "pERK",
                 "region": "Dm", "n_nuclei": 40, "n_positive": 1, "pct_positive": 2.5})
 results.show_limitation(RES)
 chk("...a no_primary row: names the Negative reagent controls sheet",
@@ -413,10 +413,10 @@ chk("...and what Save says to re-run reaches the app's message area", "run 00 ag
 
 print("--- 01d: a control's caption ---")
 D1 = load_stage("01d_contactsheets.py", name="lsstage_01d_rcdlg")
-lk = {("LS45_s09_sc01", "pERK"): {"kind": "no_primary"}}
-r1 = {"scene_uid": "LS45_s09_sc01", "marker_channel": "pERK", "animal": "LS45",
+lk = {("AN33_s09_sc01", "pERK"): {"kind": "no_primary"}}
+r1 = {"scene_uid": "AN33_s09_sc01", "marker_channel": "pERK", "animal": "AN33",
       "section_order": 3, "slide": 9, "scene_index": 1}
-r2 = dict(r1, scene_uid="LS45_s01a_sc01", slide=1)
+r2 = dict(r1, scene_uid="AN33_s01a_sc01", slide=1)
 chk("a negative reagent control's caption says so", "negative reagent control" in D1.caption(r1, lk), True)
 chk("...a stained section's does not", "negative reagent control" in D1.caption(r2, lk), False)
 chk("...the gallery cell too", "negative reagent control" in D1.gallery_caption(r1, lk, ""), True)
@@ -425,10 +425,10 @@ print("--- the curators' records ---")
 K = load_stage("04k_level_curator.py", name="lsstage_04k_rcdlg")
 kinds = K.reagent_kinds(project.cfg)
 chk("04k: a section of a confirmed control file carries its kind",
-    (kinds.get("LS45_s09_sc01"), kinds.get("LS45_s01a_sc01")), ("no_primary", None))
+    (kinds.get("AN33_s09_sc01"), kinds.get("AN33_s01a_sc01")), ("no_primary", None))
 series = K.reagent_series(project.cfg)
 chk("04k: a control's section is in the #rc series 00 numbered it in, a stained one is not",
-    ("LS45_s09_sc01" in series, "LS45_s01a_sc01" in series), (True, False))
+    ("AN33_s09_sc01" in series, "AN33_s01a_sc01" in series), (True, False))
 
 print("--- how the lab marks negative reagent controls in file names ---")
 import ls_reagent_controls as RCM                                # noqa: E402
@@ -452,7 +452,7 @@ chk("...nor any extra_patterns",
     LP.Project.open(AD.study_file(os.path.join(STUDY.root, "o_default")))
     .get("reagent_controls.extra_patterns"), None)
 
-DASHF = folder("dash", ["LS45_1a.czi", "LS45_3a-.czi"])
+DASHF = folder("dash", ["AN33_1a.czi", "AN33_3a-.czi"])
 opened.clear()
 warned.clear()
 dd = NewStudyDialog()
@@ -473,34 +473,34 @@ nrec = [r for r in (dd.project.block.get("decisions", []) if dd.project else [])
         if r["key"] == "reagent_controls.extra_patterns"]
 chk("...recorded as by New study", [r["by"] for r in nrec][-1:], ["New study"])
 chk("...and opens the confirm list", len(opened), 1)
-drow = opened[0].row_for("LS45_3a-.czi") if opened else None
-chk("...with LS45_3a-.czi pre-ticked", drow is not None and drow.accept.isChecked(), True)
+drow = opened[0].row_for("AN33_3a-.czi") if opened else None
+chk("...with AN33_3a-.czi pre-ticked", drow is not None and drow.accept.isChecked(), True)
 chk("...its '-' shown as the token", drow.token if drow else None, "-")
-chk("...LS45_1a.czi is not listed", opened[0].row_for("LS45_1a.czi") if opened else "x", None)
+chk("...AN33_1a.czi is not listed", opened[0].row_for("AN33_1a.czi") if opened else "x", None)
 
 print("--- the confirm list: naming switched live ---")
-DASH2 = folder("dash2", ["LS45_1a.czi", "LS45_3a-.czi", "LS45_noPrimary.czi"])
+DASH2 = folder("dash2", ["AN33_1a.czi", "AN33_3a-.czi", "AN33_noPrimary.czi"])
 had = [{"regex": "blankslide", "kind": "unstained"}]
 project.set("reagent_controls.extra_patterns", had, by="test")
 before = json.dumps(project.cfg, sort_keys=True)
 live = RD.ReagentControlsDialog(project, DASH2)
 chk("confirm_list_naming: the list has the naming control", hasattr(live, "naming"), True)
 chk("...starts at Nothing special", live.naming.value(), (None, None))
-chk("...LS45_3a-.czi is not listed yet", live.row_for("LS45_3a-.czi"), None)
-kept = live.row_for("LS45_noPrimary.czi")
+chk("...AN33_3a-.czi is not listed yet", live.row_for("AN33_3a-.czi"), None)
+kept = live.row_for("AN33_noPrimary.czi")
 live.naming.set_value("trailing_dash", None)
-lrow = live.row_for("LS45_3a-.czi")
+lrow = live.row_for("AN33_3a-.czi")
 chk("...switching the preset on lists it live, pre-ticked",
     lrow is not None and lrow.accept.isChecked(), True)
-chk("...the rows already there are kept", live.row_for("LS45_noPrimary.czi") is kept, True)
+chk("...the rows already there are kept", live.row_for("AN33_noPrimary.czi") is kept, True)
 chk("...still nothing written", json.dumps(project.cfg, sort_keys=True) == before, True)
 live.naming.set_value(None, None)
-chk("...switching it off again drops the row", live.row_for("LS45_3a-.czi"), None)
+chk("...switching it off again drops the row", live.row_for("AN33_3a-.czi"), None)
 chk("...and its widget", lrow is not None and lrow not in live.rows, True)
 live.naming.set_value(None, "noPrimary")
-chk("...Other text matches as a token", live.row_for("LS45_noPrimary.czi") is kept, True)
+chk("...Other text matches as a token", live.row_for("AN33_noPrimary.czi") is kept, True)
 live.naming.set_value("trailing_dash", None)
-live.row_for("LS45_3a-.czi").later.setChecked(True)
+live.row_for("AN33_3a-.czi").later.setChecked(True)
 chk("...Save works", live.save(), True)
 chk("...Save writes the naming", RCM.naming_of(project.cfg), ("trailing_dash", None))
 chk("...keeping the hand-written patterns", [x for x in project.get(
@@ -513,7 +513,7 @@ chk("...recorded as by negative reagent controls", [r["by"] for r in nrec][-1:],
 reo = RD.ReagentControlsDialog(project, DASH2)
 chk("...reopening shows it selected", (reo.naming.value(), reo.naming.combo.currentText()),
     (("trailing_dash", None), RCM.NAMING_PRESETS["trailing_dash"]["label"]))
-chk("...and lists the row", reo.row_for("LS45_3a-.czi") is not None, True)
+chk("...and lists the row", reo.row_for("AN33_3a-.czi") is not None, True)
 for w_ in (live, reo):
     w_.close()
     w_.deleteLater()

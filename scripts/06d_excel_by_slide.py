@@ -5,8 +5,8 @@ ROI per slide, so an animal contributes several rows for the same region and the
 within-animal spread is visible instead of averaged away. Same columns
 otherwise.
 
-**What a slide is here.** `LS22_s01a_sc06` is animal LS22, slide 01, variant a,
-scene 06 - so the slide is `LS22_s01a`, and it holds between 1 and 9 of these
+**What a slide is here.** `AN14_s01a_sc06` is animal AN14, slide 01, variant a,
+scene 06 - so the slide is `AN14_s01a`, and it holds between 1 and 9 of these
 sections. Checked against `manifest_scenes.csv`'s own slide and variant columns
 on all sections, no disagreements. One slide is also exactly one CZI file.
 
@@ -50,9 +50,9 @@ import ls_reagent_report as RR  # noqa: E402
 RESULTS = G6C.RESULTS
 XLSX = os.path.join(RESULTS, "roi_dataset_by_slide.xlsx")
 
-# LS22_s01a_sc06 -> animal LS22, slide LS22_s01a, scene 06
+# AN14_s01a_sc06 -> animal AN14, slide AN14_s01a, scene 06
 # The uid grammar lives in ls_naming, which built it. This file used to
-# restate it with LS written in, so it could only read one study's uids.
+# restate it with one study's prefix written in, so it could only read one study's uids.
 
 
 def slide_of(uid):

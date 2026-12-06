@@ -87,7 +87,7 @@ slides** on the Set up ▸ Slides tab.
 
 To set it yourself: **Set up ▸ Slide file names ▸ Set up from an example…**.
 Type or pick one of your file names. The app splits it into pieces and shows its
-reading, for example *animal LS53 · slide 2 · replicate b*; to change it, press
+reading, for example *animal AN41 · slide 2 · replicate b*; to change it, press
 **Animal ID**, **Slide number** or **Replicate letter** and click the piece
 (**Not in the name** if there is none). It writes the pattern and checks it
 against every file in the slides folder. Where files do not fit it tries the
@@ -111,7 +111,7 @@ Studies whose filenames carry less degrade on their own:
 
 | filename groups | scene uid |
 |---|---|
-| subject, slide, replicate | `LS105_s10a_sc03` |
+| subject, slide, replicate | `AN207_s10a_sc03` |
 | subject, slide | `AB12_s03_sc05` |
 | subject only | `Fish07_sc05` |
 

@@ -159,7 +159,7 @@ chk("curation pictures finer than 04o draws are refused",
     "at least 1.3" in (LC._check(_cr, 0.65) or ""), True)
 
 print("--- a run that leaves some items undone says so ---")
-_out = "wrote 40 scenes at 0.65 um/px\n  3 not drawn:\n    LS53_2b_s1  needs about 9.1 GB\n"
+_out = "wrote 40 scenes at 0.65 um/px\n  3 not drawn:\n    AN41_2b_s1  needs about 9.1 GB\n"
 chk("skipped scenes are counted", W.shortfall("scene_renders", _out), "3 scenes not drawn")
 chk("one skipped scene", W.shortfall("scene_renders", "  1 not drawn:\n"), "1 scene not drawn")
 chk("a full run has no shortfall", W.shortfall("scene_renders", "wrote 40 scenes\n"), None)
@@ -376,7 +376,7 @@ chk("...the declared answer, rejected names and patterns neither",
 _meta = os.path.join(_res, "animal_metadata.csv")
 chk("the results are current after 06b and the results ran",
     W.outdated(S.BY_ID["build_results"], study(_cfg)), None)
-_put(_meta, "animal,treatment\nLS1,exercise\n", _T0 + 300)
+_put(_meta, "animal,treatment\nAN1,exercise\n", _T0 + 300)
 chk("re-running 06b with other groups puts the results out of date",
     "Join the experiment" in (W.outdated(S.BY_ID["build_results"], study(_cfg)) or ""), True)
 _put(_meta, "join_sampling\n", _T0 + 300)
@@ -418,12 +418,12 @@ chk("...until 06b and then the results run",
 _meas = os.path.join(_res, "roi_measurements.csv")
 _meas_was = open(_meas, encoding="utf-8").read()
 _meta_was = open(_meta, encoding="utf-8").read()
-_put(_meta, "animal,treatment\nLS1,control\n", os.path.getmtime(_meta))
-_put(_meas, "animal,roi_kind\nLS1,roi\nLS9,roi\n", os.path.getmtime(_meas))
+_put(_meta, "animal,treatment\nAN1,control\n", os.path.getmtime(_meta))
+_put(_meas, "animal,roi_kind\nAN1,roi\nAN9,roi\n", os.path.getmtime(_meas))
 _record(_cfgw, "join_sampling", "build_results")
 chk("an animal measured with no row in 06b's table puts the results out of date",
-    "LS9" in (W.outdated(S.BY_ID["build_results"], study(_cfgw)) or ""), True)
-_put(_meta, "animal,treatment\nLS1,control\nLS9,exercise\n", os.path.getmtime(_meta))
+    "AN9" in (W.outdated(S.BY_ID["build_results"], study(_cfgw)) or ""), True)
+_put(_meta, "animal,treatment\nAN1,control\nAN9,exercise\n", os.path.getmtime(_meta))
 _record(_cfgw, "join_sampling", "build_results")
 chk("...and once 06b has a row for it, they are current",
     W.outdated(S.BY_ID["build_results"], study(_cfgw)), None)
@@ -436,7 +436,7 @@ _record(_cfgw, "join_sampling", "build_results")
 chk("06b is current before the group key changes",
     W.outdated(S.BY_ID["join_sampling"], study(_cfg)), None)
 _cfgg = json.loads(json.dumps(_cfg))
-_cfgg.setdefault("groups", {})["by_animal"] = {"LS1": "control"}
+_cfgg.setdefault("groups", {})["by_animal"] = {"AN1": "control"}
 chk("...a changed groups.by_animal puts 06b out of date",
     bool(W.outdated(S.BY_ID["join_sampling"], study(_cfgg))), True)
 # A 06b run recorded before it read the key holds no hash for it, and is not
@@ -450,7 +450,7 @@ chk("...a 06b run recorded before it read the key stays current",
 # ...but only while the key is still unset: one set since was not what that
 # run read, and the run must not stay current over it.
 _oldg = json.loads(json.dumps(_old))
-_oldg.setdefault("groups", {})["by_animal"] = {"LS1": "control"}
+_oldg.setdefault("groups", {})["by_animal"] = {"AN1": "control"}
 chk("...a key missing from the record but SET now is a change",
     bool(W.outdated(S.BY_ID["join_sampling"], study(_oldg))), True)
 _oldg["groups"]["by_animal"] = {}
@@ -464,7 +464,7 @@ chk("absent, {}, [] and '' are the same unset setting",
     [W._differs(W._hash(x), W._hash(y)) for x, y in ((None, {}), ({}, None), (None, []), ([], ""))],
     [False, False, False, False])
 chk("...but a value set where there was none is a change",
-    [W._differs(W._hash(x), W._hash(y)) for x, y in ((None, {"LS1": "c"}), ({"LS1": "c"}, {}))],
+    [W._differs(W._hash(x), W._hash(y)) for x, y in ((None, {"AN1": "c"}), ({"AN1": "c"}, {}))],
     [True, True])
 _cfge = json.loads(json.dumps(_cfg))
 _cfge.setdefault("groups", {})["by_animal"] = {}
@@ -705,9 +705,9 @@ chk("section thickness is in µm", LC.BY_PATH["section_thickness_um"].label,
     "Section thickness µm")
 import naming_build as NB                                       # noqa: E402
 chk("a file name rule reads in words",
-    NB.reading("LS53_2b.czi", r"(?P<subject>[A-Z]+\d+)_(?P<slide>\d+)(?P<replicate>[a-z])\.czi"),
-    "animal LS53 · slide 2 · replicate b")
-chk("...and None when the name does not fit", NB.reading("x.czi", r"(?P<subject>LS\d+)"), None)
+    NB.reading("AN41_2b.czi", r"(?P<subject>[A-Z]+\d+)_(?P<slide>\d+)(?P<replicate>[a-z])\.czi"),
+    "animal AN41 · slide 2 · replicate b")
+chk("...and None when the name does not fit", NB.reading("x.czi", r"(?P<subject>AN\d+)"), None)
 # Prepare's count and its "N stages left to run" are made over the same stages:
 # Run all remaining also builds the curator pages, so they are counted too.
 for _scr in ("prepare", "measure", "results"):
@@ -799,7 +799,7 @@ chk("a folder whose slides were never read is not done",
     W.slides_left(NAMED, False, FIT), ["read the slides (Read settings from the slides)"])
 chk("read, every name fits, markers named: done", W.slides_left(NAMED, True, FIT), [])
 chk("file names the rule misses are counted",
-    W.slides_left(NAMED, True, FIT + ["scan 7.czi", "LS_x.czi"]),
+    W.slides_left(NAMED, True, FIT + ["scan 7.czi", "AN_x.czi"]),
     ["2 file names don't fit the rule (Slide file names)"])
 chk("...one of them in the singular",
     W.slides_left(NAMED, True, FIT + ["scan 7.czi"]),
@@ -1325,12 +1325,12 @@ if MW:
     chk("a multiplex study hides it and writes nothing",
         (form._segmentation_value(), form.seg_row.isVisibleTo(form)), (None, False))
     _rx = r"(?P<subject>[A-Z]+\d+)_(?P<slide>\d+)\.czi"
-    _named = dict(CFG, slide_naming={"pattern": _rx, "example": "LS53_2.czi"})
+    _named = dict(CFG, slide_naming={"pattern": _rx, "example": "AN41_2.czi"})
     json.dump(_named, open(_p, "w"))
     form = CD.SettingsForm(REPO, path=_p, keys=["slide_naming.pattern"], advanced=False)
     chk("basic Set up shows the file name rule as an example, not the regex",
         (form.pattern_row.edit.isHidden(), _rx in form.pattern_row.words.text(),
-         "animal LS53" in form.pattern_row.words.text()), (True, False, True))
+         "animal AN41" in form.pattern_row.words.text()), (True, False, True))
     chk("...which still saves the pattern it holds", form.pattern_row.value(), _rx)
     form = CD.SettingsForm(REPO, path=_p, keys=["slide_naming.pattern"])
     chk("...and advanced shows the regex to edit",

@@ -33,7 +33,7 @@ from _fixture import use_temp_study, load_stage  # noqa: E402
 
 #: The live LS grammar, as pinned in tests/test_slide_naming.py.
 LS = {
-    "pattern": r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    "pattern": r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
                r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$",
     "case_insensitive": False,
 }
@@ -115,11 +115,11 @@ print("--- 00: a re-scanned slide is numbered inside its slide's place ---")
 # Slides 1..4 of one animal under `b`; slide 2 scanned again as `2c` with one
 # section fewer, slide 3 only ever as `3c`. Every scan is the same marker.
 FILES = {
-    "LS45_1b.czi": (0.65, "AF488", 3),
-    "LS45_2b.czi": (0.65, "AF488", 3),
-    "LS45_2c.czi": (0.65, "AF488", 2),
-    "LS45_3c.czi": (0.65, "AF488", 3),
-    "LS45_4b.czi": (0.65, "AF488", 2),
+    "AN33_1b.czi": (0.65, "AF488", 3),
+    "AN33_2b.czi": (0.65, "AF488", 3),
+    "AN33_2c.czi": (0.65, "AF488", 2),
+    "AN33_3c.czi": (0.65, "AF488", 3),
+    "AN33_4b.czi": (0.65, "AF488", 2),
 }
 code, rows, out = run00(FILES)
 chk("00 returns 0", code, 0)
@@ -139,7 +139,7 @@ chk("...and by (section_order, slide) too (01d)",
 chosen = [r for r in rows if (r["slide"], r["variant"]) != ("2", "c")]
 chk("the default choice of scans runs 1..N without a gap",
     sorted(int(r["section_order"]) for r in chosen), list(range(1, 12)))
-two_c = sorted(int(r["section_order"]) for r in rows if r["file"] == "LS45_2c.czi")
+two_c = sorted(int(r["section_order"]) for r in rows if r["file"] == "AN33_2c.czi")
 chk("the re-scan of slide 2 is numbered inside slide 2's places", two_c, [4, 5])
 
 # 00 keeps its own copy of 02's scan choice. The two must agree: the scans 02's
@@ -161,7 +161,7 @@ chk("default: 02's chosen scans are the ones 00 numbers 1..N",
 print("--- 00: a chosen_variants.csv override is honoured ---")
 CV = os.path.join(M.MANIFEST_DIR, "chosen_variants.csv")
 try:
-    write(CV, [{"animal": "LS45", "slide": "2",
+    write(CV, [{"animal": "AN33", "slide": "2",
                 "marker_channel": rows[0]["marker_channel"], "variant": "c"}])
     code, rows, out = run00(FILES)
     chk("00 returns 0", code, 0)
@@ -178,7 +178,7 @@ try:
 
     # A person-written file missing a column is refused by both, naming the
     # file and the column - not a bare KeyError.
-    write(CV, [{"animal": "LS45", "slide": "2", "variant": "c"}])
+    write(CV, [{"animal": "AN33", "slide": "2", "variant": "c"}])
     for who, fn in (("00", M.chosen_variant_overrides),
                     ("02", lambda: P2.choose_variants([]))):
         try:
@@ -198,10 +198,10 @@ finally:
 
 print("--- 00: two markers of one animal are separate series ---")
 code, rows, out = run00({
-    "LS45_1a.czi": (0.65, "AF568", 2),
-    "LS45_2a.czi": (0.65, "AF568", 2),
-    "LS45_1b.czi": (0.65, "AF488", 3),
-    "LS45_2b.czi": (0.65, "AF488", 2),
+    "AN33_1a.czi": (0.65, "AF568", 2),
+    "AN33_2a.czi": (0.65, "AF568", 2),
+    "AN33_1b.czi": (0.65, "AF488", 3),
+    "AN33_2b.czi": (0.65, "AF488", 2),
 })
 chk("00 returns 0", code, 0)
 # By file, not by marker name: the study may rename a scan's channel.
@@ -264,11 +264,11 @@ sys.modules["pylibCZIrw"] = type(sys)("pylibCZIrw")
 sys.modules["pylibCZIrw"].czi = _PyCzi
 OV = load_stage("01_overviews.py", name="lsstage_01_rescan")
 OV.pyczi = _PyCzi
-FNAME = "LS01_1a.czi"
+FNAME = "AN01_1a.czi"
 open(os.path.join(STUDY.source_dir, FNAME), "wb").close()
 marker = list(OV.MASK_MARKERS)[0]
 SCENES_CSV = os.path.join(OV.OUT_ROOT, "manifest", "manifest_scenes.csv")
-scenes = [{"scene_uid": f"LS01_s01a_sc{s:02d}", "file": FNAME, "animal": "LS01",
+scenes = [{"scene_uid": f"AN01_s01a_sc{s:02d}", "file": FNAME, "animal": "AN01",
            "slide": "1", "variant": "a", "marker_channel": marker,
            "scene_index": str(s), "section_order": str(s + 1)} for s in range(3)]
 write(SCENES_CSV, scenes)

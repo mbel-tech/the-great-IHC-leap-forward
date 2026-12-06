@@ -17,8 +17,8 @@ one over it upgrades in place. Studies and settings live in
 The install folder holds `ihc.cmd`, which runs the app without its window and
 keeps the console, so output and exit status reach the prompt:
 
-    ihc --list D:\LS-analysis\study.json
-    ihc --stage overviews D:\LS-analysis\study.json --opt limit=3
+    ihc --list D:\my-study\output\study.json
+    ihc --stage overviews D:\my-study\output\study.json --opt limit=3
 
 Exit status: 0 ran, 1 failed or stopped, 2 refused, 130 Ctrl+C. It is
 `runtime\python.exe -m app %*`. The installer has an unticked task, **Add the

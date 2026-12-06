@@ -80,7 +80,7 @@ def banner_up():
     return d.banner.isVisibleTo(d)
 
 
-LOST = "@@drive lost E:\\Slides | LS53_1a scene 3"
+LOST = "@@drive lost E:\\Slides | AN41_1a scene 3"
 
 print("--- a drop that lasts: banner, one notification, Stop now ---")
 w._drive.after = 0
@@ -88,7 +88,7 @@ w._stage_line(LOST)
 chk("the lost line is not in the log", "@@drive" in log(), False)
 chk("the banner shows once the wait is over", pump(banner_up))
 chk("...naming the folder and what was paused",
-    ("E:\\Slides" in d.banner.text(), "LS53_1a scene 3" in d.banner.text()), (True, True))
+    ("E:\\Slides" in d.banner.text(), "AN41_1a scene 3" in d.banner.text()), (True, True))
 chk("...in the theme's warning colour", MW.T.WARN in d.banner.styleSheet())
 chk("one notification", notes, [("Slides drive disconnected",
                                  notes[0][1] if notes else None)])
@@ -97,7 +97,7 @@ chk("...ending 'will resume automatically'",
 chk("Stop is shown and reads Stop now",
     (d.stop_btn.isVisibleTo(d), d.stop_btn.isEnabled(), d.stop_btn.text()),
     (True, True, "Stop now"))
-w._stage_line("@@drive lost E:\\Slides | LS53_1a scene 4")
+w._stage_line("@@drive lost E:\\Slides | AN41_1a scene 4")
 pump(lambda: False, 0.1)
 chk("a second lost in the same drop does not notify again", len(notes), 1)
 chk("...nor lose the button's own text", d._stop_saved[0] if d._stop_saved else None,
@@ -105,7 +105,7 @@ chk("...nor lose the button's own text", d._stop_saved[0] if d._stop_saved else 
 w._stage_line("@@drive back 134")
 chk("back hides the banner", banner_up(), False)
 chk("...logs how long it was out and what is redone",
-    "drive back after 2 min, redoing LS53_1a scene 4" in log())
+    "drive back after 2 min, redoing AN41_1a scene 4" in log())
 chk("...and says it is resuming", notes[-1][0], "Drive back - resuming")
 chk("Stop goes back to how it was",
     (d.stop_btn.isVisibleTo(d), d.stop_btn.text()), (False, "Stop after this stage"))
@@ -120,9 +120,9 @@ pump(banner_up)
 d.stop_btn.click()
 chk("Stop now pressed: Runner.stop called, button disabled",
     (_stops, d.stop_btn.isEnabled()), ([True], False))
-w._stage_line("@@drive lost E:\\Slides | LS53_1a scene 9")
+w._stage_line("@@drive lost E:\\Slides | AN41_1a scene 9")
 chk("a second lost does not enable it again", d.stop_btn.isEnabled(), False)
-chk("...but the banner names the newest label", "LS53_1a scene 9" in d.banner.text())
+chk("...but the banner names the newest label", "AN41_1a scene 9" in d.banner.text())
 chk("the banner has an accessible name", d.banner.accessibleName(), "Drive disconnected")
 w._stage_line("@@drive back 30")
 chk("after back, Stop stays disabled while a stop is asked for",
@@ -142,7 +142,7 @@ chk("back cancels the wait", w._drive_timer.isActive(), False)
 pump(lambda: False, 0.2)
 chk("no banner", banner_up(), False)
 chk("no notification", notes, [])
-chk("the log line is there", "drive back after 3 s, redoing LS53_1a scene 3" in log())
+chk("the log line is there", "drive back after 3 s, redoing AN41_1a scene 3" in log())
 
 print("--- a notification that was never shown is not followed by one ---")
 shown[0] = False
@@ -155,8 +155,8 @@ shown[0] = True
 del notes[:]
 
 print("--- a marker glued after a counter ---")
-w._stage_line("  12/454@@drive lost E:\\Slides | LS1 s1")
-chk("the counter part is kept", log().rstrip().endswith("12/454") or "  12/454" in log())
+w._stage_line("  12/480@@drive lost E:\\Slides | AN1 s1")
+chk("the counter part is kept", log().rstrip().endswith("12/480") or "  12/480" in log())
 w._stage_line("@@drive back 1")
 w._stage_line("@@drive something unreadable")
 chk("an unreadable marker is dropped too", "@@drive" in log(), False)
@@ -217,7 +217,7 @@ w.session.record_run = record
 release = threading.Event()
 stops = []
 PAUSES = [{"at": "2026-11-21T10:00:00", "seconds": 30.0, "folder": "E:\\Slides",
-           "label": "LS53_1a scene 3"}]
+           "label": "AN41_1a scene 3"}]
 
 
 def run_dropping(stage, on_line=None, extra_argv=()):

@@ -44,7 +44,7 @@ const X = load(`{KEY, STUDY, BACKUP_KEY, PLATES, DATA, PROWS, st, rows, select, 
   set active(v){active=v}, get active(){return active},
   get gTarget(){return gTarget}, set gTarget(v){gTarget=v}}`);
 
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const list = X.rows();
 const uidAt = i => list[i].uid;
 const byId = id => document.getElementById(id);

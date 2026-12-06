@@ -25,7 +25,7 @@ WHAT IS SYNTHETIC AND WHAT IS NOT.
     already in the repository, not operator data, and the page suites assert
     facts about it (every uncertain seed is Rm, Dl is bilateral, ...).
   * Names. The suites were written against a paired study whose markers are
-    AF568 then AF488 and which reads animal "LS105" through the stub DOM
+    AF568 then AF488 and which reads animal "AN207" through the stub DOM
     (tests/harness.js). Those are the names this study uses, so the suites run
     unedited; they are fluorophore names and an animal id already committed in
     the harness, not anything read from a study. Animals are LS<number>
@@ -70,17 +70,17 @@ MARKERS = ["AF568", "AF488"]
 
 # Six animals because shotgun.test.js lays out a deck from six: one with twelve
 # or more first-marker sections (the overflowing slide) and five more with at
-# least two and a second-marker side. LS105 is the animal the harness's stub DOM
-# selects by default. LS101 sorts first, so it is the animal 04k's page (which
+# least two and a second-marker side. AN207 is the animal the harness's stub DOM
+# selects by default. AN201 sorts first, so it is the animal 04k's page (which
 # reads the second marker's index, reformat_index.csv) opens on, and
 # level_curator.test.js needs three sections there.
 ANIMALS = {
-    "LS101": (4, 3),
-    "LS102": (3, 2),
-    "LS103": (3, 2),
-    "LS104": (3, 2),
-    "LS105": (14, 3),
-    "LS106": (3, 2),
+    "AN201": (4, 3),
+    "AN202": (3, 2),
+    "AN203": (3, 2),
+    "AN204": (3, 2),
+    "AN207": (14, 3),
+    "AN208": (3, 2),
 }
 
 # Slide names per marker: paired scans of one animal are separate slides, so the
@@ -94,32 +94,32 @@ def uid(animal, marker, i):
 
 # One first-marker section per animal that 04n "did not rank", so --worklist
 # visibly narrows that side. The LAST one, so the sections suites pick (rows()[0..3]
-# of LS105) are all in.
+# of AN207) are all in.
 NOT_IN_WORKLIST = {uid(a, MARKERS[0], n - 1) for a, (n, _m) in ANIMALS.items()
-                   if a != "LS105"}
+                   if a != "AN207"}
 
 # Sections with no composite on disk: --rgb falls back to the greyscale for them.
-NO_RGB = {uid("LS101", MARKERS[0], 0), uid("LS102", MARKERS[1], 0)}
+NO_RGB = {uid("AN201", MARKERS[0], 0), uid("AN202", MARKERS[1], 0)}
 
 # Sections 04o --thumbs has also made a small composite for. Only some, so the
 # Review pane meets all three states: thumbnail, composite only, greyscale only.
-THUMBS = {uid("LS105", MARKERS[0], i) for i in range(4)}
+THUMBS = {uid("AN207", MARKERS[0], i) for i in range(4)}
 
 # Provenance cases review.test.js needs to find: an exclusion with a free-text
 # reason (with a comma in it), a section that never reached a reformatted image,
 # censor masks on both markers. Everything else is "reformatted" and kept.
 PROVENANCE = {
-    uid("LS102", MARKERS[0], 1): {"status": "excluded", "decision": "excluded",
+    uid("AN202", MARKERS[0], 1): {"status": "excluded", "decision": "excluded",
                                   "exclusion_class": "manual",
                                   "decision_reason": "manually excluded: tissue torn, folded"},
-    uid("LS103", MARKERS[1], 1): {"status": "excluded", "decision": "excluded",
+    uid("AN203", MARKERS[1], 1): {"status": "excluded", "decision": "excluded",
                                   "exclusion_class": "manual",
                                   "decision_reason": "manually excluded: out of focus"},
-    uid("LS104", MARKERS[0], 1): {"censor_img": True},
-    uid("LS104", MARKERS[1], 0): {"censor_img": True},
+    uid("AN204", MARKERS[0], 1): {"censor_img": True},
+    uid("AN204", MARKERS[1], 0): {"censor_img": True},
 }
 # Scanned but never reformatted: in the provenance table, not in the index.
-UNREFORMATTED = [("LS106", MARKERS[1], 9)]
+UNREFORMATTED = [("AN208", MARKERS[1], 9)]
 
 # The config the study runs under: a paired layout declaring the two markers,
 # no group key (Shotgun stays off; shotgun.test.js fills its own) and the

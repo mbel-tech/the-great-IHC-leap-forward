@@ -39,17 +39,17 @@ say so:
    the 101 plates. Confident, well spread, and unrelated to where the section
    actually came from.
 
-2. **Silhouettes barely change along the brain.** In LS45 the median IoU between
-   *adjacent* sections is 0.595; between sections *30 apart* it is 0.551. A gap
-   of 0.044 over thirty sections is not something a matcher can exploit.
+2. **Silhouettes barely change along the brain.** On a test animal the median IoU
+   between *adjacent* sections was about 0.6, and barely lower between sections
+   *30 apart*. A gap that small over thirty sections is not something a matcher can exploit.
 
 3. The monotonic DP therefore collapses - many sections onto few plates - and a
    step-cost prior does not rescue it, because there is no signal to order.
 
 **What the shape normalisation costs.** `04a` square-pads and resizes every
 section to 256x256, which deletes absolute size. Size *does* carry position:
-correlation between section order and tissue area is 0.45 median across animals
-(LS138 0.84, LS37 0.72). That is a real cue thrown away - though at 0.45 it is
+correlation between section order and tissue area was about 0.45 median across
+the animals tested (up to about 0.8 in some). That is a real cue thrown away - though at 0.45 it is
 too weak on its own to place a section to +/-1 plate.
 
 This is consistent with AnNoBrainer's stated limitation, already in
@@ -65,7 +65,7 @@ workflow. That is a curation task of a few minutes per brain rather than an
 unsolved vision problem.
 
 Run:  python 04c_atlas_match.py
-      python 04c_atlas_match.py --animal LS45 --variants 12
+      python 04c_atlas_match.py --animal AN33 --variants 12
 """
 
 import sys
@@ -112,7 +112,7 @@ SEED = 20260812
 # Scores are IoU in [0, 1] and the median gap between the monotonic assignment
 # and the unconstrained best is ~0.03, so this is deliberately of that order:
 # big enough to stop the path standing still, small enough that a genuinely
-# better-matching plate still wins. Swept before choosing - see LOGS.md.
+# better-matching plate still wins. Swept before choosing.
 STEP_WEIGHT = 0.02
 
 # Augmentation ranges. Deliberately modest: these model plausible differences
@@ -219,10 +219,10 @@ def best_path(sim, step_weight=STEP_WEIGHT):
 
     **This does not fix the collapse, and the docstring says so because the
     measurement says so.** Without a step cost the path parks many sections on
-    one plate: LS120 put 74 sections on 8 plates with 43 on one, LS37 put 53 of
-    83 on a single plate. Adding the cost was the obvious remedy and it barely
-    moved anything - swept over 0 to 0.08, LS120 went from 8 plates to 12 and
-    LS37 got slightly *worse* (18 plates to 16).
+    one plate: on test animals more than half the sections could land on a
+    single plate. Adding the cost was the obvious remedy and it barely moved
+    anything - swept over 0 to 0.08, the number of plates used rose a little
+    for one animal and fell for another.
 
     The reason is upstream, and it is not a tuning problem. See the module
     docstring: silhouette shape carries essentially no rostro-caudal signal in

@@ -103,15 +103,15 @@ def test_one_point_refused():
     raise AssertionError("a single point was accepted")
 
 
-ROWS = [{"scene_uid": "LS1_s01a_sc00", "file": "LS1_1a.czi", "scene_index": "0"},
-        {"scene_uid": "LS1_s01a_sc01", "file": "LS1_1a.czi", "scene_index": "1"},
-        {"scene_uid": "LS1_s01a_sc02", "file": "LS1_1a.czi", "scene_index": "2"}]
+ROWS = [{"scene_uid": "AN1_s01a_sc00", "file": "AN1_1a.czi", "scene_index": "0"},
+        {"scene_uid": "AN1_s01a_sc01", "file": "AN1_1a.czi", "scene_index": "1"},
+        {"scene_uid": "AN1_s01a_sc02", "file": "AN1_1a.czi", "scene_index": "2"}]
 
 
 def _rec():
-    return {"version": 1, "cuts": {"LS1_s01a_sc01": {
+    return {"version": 1, "cuts": {"AN1_s01a_sc01": {
         "line_overview_px": [[0, 40], [100, 40]], "overview_size": [100, 80],
-        "halves": ["LS1_s01a_sc01-1", "LS1_s01a_sc01-2"]}}}
+        "halves": ["AN1_s01a_sc01-1", "AN1_s01a_sc01-2"]}}}
 
 
 def test_expand_identity_without_cuts():
@@ -124,22 +124,22 @@ def test_expand_identity_without_cuts():
 def test_expand_and_collapse_roundtrip():
     out = SP.expand_scene_rows([dict(r) for r in ROWS], _rec())
     assert [r["scene_uid"] for r in out] == [
-        "LS1_s01a_sc00", "LS1_s01a_sc01-1", "LS1_s01a_sc01-2", "LS1_s01a_sc02"]
-    assert out[1]["split_of"] == "LS1_s01a_sc01" and out[2]["split_part"] == 2
+        "AN1_s01a_sc00", "AN1_s01a_sc01-1", "AN1_s01a_sc01-2", "AN1_s01a_sc02"]
+    assert out[1]["split_of"] == "AN1_s01a_sc01" and out[2]["split_part"] == 2
     assert out[1]["scene_index"] == "1"
     parents, halves = SP.collapse_rows(out)
     assert [r["scene_uid"] for r in parents] == [r["scene_uid"] for r in ROWS]
     assert "split_of" not in parents[1]
-    assert [h["scene_uid"] for h in halves["LS1_s01a_sc01"]] == [
-        "LS1_s01a_sc01-1", "LS1_s01a_sc01-2"]
+    assert [h["scene_uid"] for h in halves["AN1_s01a_sc01"]] == [
+        "AN1_s01a_sc01-1", "AN1_s01a_sc01-2"]
 
 
 def test_names():
-    assert SP.parent_of("LS1_s01a_sc01-2") == "LS1_s01a_sc01"
-    assert SP.parent_of("LS1_s01a_sc01") is None
-    assert SP.part_of("LS1_s01a_sc01-2") == 2
-    assert SP.halves_of(_rec(), "LS1_s01a_sc01") == ["LS1_s01a_sc01-1", "LS1_s01a_sc01-2"]
-    assert SP.halves_of(_rec(), "LS1_s01a_sc00") == []
+    assert SP.parent_of("AN1_s01a_sc01-2") == "AN1_s01a_sc01"
+    assert SP.parent_of("AN1_s01a_sc01") is None
+    assert SP.part_of("AN1_s01a_sc01-2") == 2
+    assert SP.halves_of(_rec(), "AN1_s01a_sc01") == ["AN1_s01a_sc01-1", "AN1_s01a_sc01-2"]
+    assert SP.halves_of(_rec(), "AN1_s01a_sc00") == []
 
 
 def test_record_roundtrip(tmp_path):

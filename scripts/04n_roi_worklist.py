@@ -1,13 +1,13 @@
 """Stage 4n - order the ROI curation queue so it can be stopped early.
 
-`04l_roi_curator.py --marker AF568 --analysis-set` loads all 454 measurable pERK
-sections in `(animal, section_order)` order. Worked through front to back that
-means finishing LS105 entirely before LS120 is touched, so stopping half way
-leaves five animals complete and six untouched - which supports no comparison at
+`04l_roi_curator.py --marker AF568 --analysis-set` loads every measurable
+section in `(animal, section_order)` order. Worked through front to back that
+means finishing the first animal entirely before the next is touched, so
+stopping half way leaves half the animals complete and the rest untouched - which supports no comparison at
 all. The sections are the same either way; what changes is what a *prefix* of the
 queue is worth.
 
-This writes `roi_worklist.csv`, the same 454 sections in an order chosen so that
+This writes `roi_worklist.csv`, the same sections in an order chosen so that
 **any prefix is a usable dataset**: every animal advanced to roughly the same
 fraction of its own series, and within each animal the sections spread across the
 whole rostrocaudal range rather than marching along it.
@@ -32,7 +32,7 @@ main job at all:
     unpaired_unchecked    30   no partner in the geometry-source pass - and the
                                only analysis-set rows whose rotation was never
                                checked against anything
-    animal_underpowered    3   LS85, which contributes too few to estimate from
+    animal_underpowered    3   an animal that contributes too few to estimate from
 
 Nothing is deleted. The excluded tiers are written into the same file with their
 reason, so restoring them is a filter change rather than a re-run, and so the
@@ -168,8 +168,7 @@ COLUMNS = ["rank", "tier", "tier_reason", "scene_uid", "partner_scene_uid",
 
 # An animal with fewer than this many measurable sections cannot support a
 # per-animal estimate, so its sections are held out of the main job rather than
-# spending curation time on a number nothing can be concluded from. Only LS85
-# (3) falls under it; the next smallest is LS138 at 16.
+# spending curation time on a number nothing can be concluded from.
 MIN_SECTIONS_PER_ANIMAL = 10
 
 

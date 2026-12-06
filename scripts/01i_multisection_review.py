@@ -2,7 +2,7 @@
 a sheet for the user to adjudicate.
 
 Confirmed with the user: one CZI file = one slide = many scan regions, each
-normally holding ONE brain section. LS136_s05b_sc10 is an exception - two
+normally holding ONE brain section. The exception is a scan region with two
 complete sections stacked inside a single scan region. Stage 4 assumes one
 section per scene for registration, ordering and atlas matching, so exceptions
 have to be found and split before it runs.

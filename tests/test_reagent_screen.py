@@ -299,7 +299,7 @@ from _fixture import use_temp_study, load_stage                  # noqa: E402
 
 STUDY = use_temp_study(reagent_controls={"declared": "unsure"})
 OUT = STUDY.out_root
-NC_UIDS = {"LS09_s01a_sc01"}          # the no-primary section in the stand-in study
+NC_UIDS = {"AN09_s01a_sc01"}          # the no-primary section in the stand-in study
 
 READS = []
 
@@ -373,7 +373,7 @@ class _Doc:
         uid = f"{self.name[:-4].replace('_1a', '_s01a')}_sc{scene:02d}"
         img = _tile(uid, uid in NC_UIDS)[plane["C"]]
         # A per-animal batch: gain and offset differ, which no feature may see.
-        gain = 2.0 if self.name.startswith("LS0") else 1.0
+        gain = 2.0 if self.name.startswith("AN0") else 1.0
         return np.clip(img * gain + 300 * gain, 0, 65000).astype(np.uint16)[None]
 
 
@@ -401,7 +401,7 @@ sys.modules["pylibCZIrw"].czi = _PyCzi
 M = load_stage("01m_reagent_screen.py")
 MARKER = M.MARKERS[0]
 
-FILES = [f"LS{a:02d}_1a.czi" for a in range(3, 13)]
+FILES = [f"AN{a:02d}_1a.czi" for a in range(3, 13)]
 scenes, files, focus = [], [], []
 for f in FILES:
     open(os.path.join(STUDY.source_dir, f), "wb").close()
@@ -413,7 +413,7 @@ for f in FILES:
         focus.append({"scene_uid": uid, "file": f, "tissue_fraction": "0.40"})
     files.append({"file": f, "marker_channel": MARKER, "marker_exposure_ms": "120",
                   "clip_ceiling": "65535"})
-NC_UIDS = {"LS09_s01a_sc01"}
+NC_UIDS = {"AN09_s01a_sc01"}
 
 
 def _write(path, rows):
@@ -498,8 +498,8 @@ chk("the no-primary section is the only candidate",
     [r["scene_uid"] for r in got if r["status"] == "candidate"], sorted(NC_UIDS))
 chk("F2 is empty: one marker per scan", {r["f2"] for r in got}, {""})
 chk("...and the row says so", all("F2" in r["note"] for r in got))
-chk("the batch gain on LS0x does not make them candidates",
-    [r["scene_uid"] for r in got if r["scene_uid"].startswith("LS0") and r["status"]
+chk("the batch gain on AN0x does not make them candidates",
+    [r["scene_uid"] for r in got if r["scene_uid"].startswith("AN0") and r["status"]
      and r["scene_uid"] not in NC_UIDS], [])
 chk("reads stay native, apart from the overview mask",
     {z for _n, _s, _c, z in READS if z >= 1}, {1.0})
@@ -518,7 +518,7 @@ chk("...and gives the same screen", [(r["scene_uid"], r["f1"], r["f3"], r["statu
                                      for r in read_screen()], first)
 
 print("--- an answer in Set up re-scores without reading a pixel ---")
-M.CONFIG["reagent_controls"] = {"declared": "unsure", "rejected": ["LS09_s01a_sc01"]}
+M.CONFIG["reagent_controls"] = {"declared": "unsure", "rejected": ["AN09_s01a_sc01"]}
 os.remove(os.path.join(OUT, "qc", "reagent_screen.png"))
 del READS[:]
 run()
@@ -528,15 +528,15 @@ chk("...it is no longer proposed",
 chk("...and the strip is redrawn from the stored thumbnails",
     os.path.exists(os.path.join(OUT, "qc", "reagent_screen.png")))
 M.CONFIG["reagent_controls"] = {"declared": "unsure",
-                                "scenes": {"LS09_s01a_sc01": {"kind": "no_primary",
+                                "scenes": {"AN09_s01a_sc01": {"kind": "no_primary",
                                                               "markers": []}}}
 del READS[:]
 run()
 got = {r["scene_uid"]: r for r in read_screen()}
 chk("confirming it reads no pixels either", READS, [])
 chk("the confirmed section has no z and no status",
-    (got["LS09_s01a_sc01"]["z1"], got["LS09_s01a_sc01"]["status"]), ("", ""))
-chk("...and says why", "confirmed" in got["LS09_s01a_sc01"]["note"])
+    (got["AN09_s01a_sc01"]["z1"], got["AN09_s01a_sc01"]["status"]), ("", ""))
+chk("...and says why", "confirmed" in got["AN09_s01a_sc01"]["note"])
 M.CONFIG["reagent_controls"] = {"declared": "unsure"}
 
 print("--- a --reread stopped part-way resumes from the last finished file ---")
@@ -594,7 +594,7 @@ chk("after it, a plain run reads nothing", READS, [])
 
 print("--- --force with the gate closed keeps the checkpoint and resumes ---")
 M.CONFIG["reagent_controls"] = {"declared": "no"}
-for f in ("LS03_1a.czi", "LS04_1a.czi", "LS05_1a.czi"):
+for f in ("AN03_1a.czi", "AN04_1a.czi", "AN05_1a.czi"):
     pf = os.path.join(STUDY.source_dir, f)
     st = os.stat(pf)
     os.utime(pf, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
@@ -631,23 +631,23 @@ chk("every section is still read and scored",
     (len(sections_read()), len(read_screen()), os.path.exists(M.REREAD_JSON)), (20, 20, False))
 chk("...and the run says the thumbnails were not saved", "thumbnail not saved" in LAST[0])
 run("--reread")                     # put the thumbnails back for what follows
-_t = M.load_thumb("LS03_s01a_sc00", MARKER)
+_t = M.load_thumb("AN03_s01a_sc00", MARKER)
 chk("thumbnails are 256 px (2 x 2 block means of the 512 px tile), 16-bit raw values",
     (_t.shape, _t.max() > 255), ((256, 256), True))
 
 print("--- a changed CZI is read again, and only that one ---")
-NC_UIDS = set()                     # the stand-in now serves LS09 stained...
-p09 = os.path.join(STUDY.source_dir, "LS09_1a.czi")
+NC_UIDS = set()                     # the stand-in now serves AN09 stained...
+p09 = os.path.join(STUDY.source_dir, "AN09_1a.czi")
 st = os.stat(p09)
 os.utime(p09, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))   # ...as a rewritten file would
 del READS[:]
 run()
-chk("only LS09's sections are read", sections_read(), {("LS09_1a.czi", 0), ("LS09_1a.czi", 1)})
+chk("only AN09's sections are read", sections_read(), {("AN09_1a.czi", 0), ("AN09_1a.czi", 1)})
 got = read_screen()
 chk("zero candidates on a study with no negative reagent controls",
     [r["scene_uid"] for r in got if r["status"] == "candidate"], [])
 chk("warn_unanswered has nothing to say", RC.warn_unanswered(cfg), None)
-NC_UIDS = {"LS09_s01a_sc01"}
+NC_UIDS = {"AN09_s01a_sc01"}
 
 print("--- the drive drops mid-file: the file is redone, the same bytes ---")
 import glob                                                      # noqa: E402
@@ -696,7 +696,7 @@ chk("...wrote the checkpoint, the screen, the strip and the thumbnails",
 m_clear()
 # Part way through the file's second section: its first section is already
 # screened, and its features must not reach the checkpoint twice.
-DROP["at"] = ("LS05_1a.czi", 1, 3)
+DROP["at"] = ("AN05_1a.czi", 1, 3)
 chk("01m with the drive dropped exits 0", m_run(), 0)
 settle()
 chk("the drop fired", DROP["at"], None)
@@ -727,7 +727,7 @@ print("--- a drop while the contact strip re-reads a tile ---")
 for p_ in glob.glob(os.path.join(M.THUMB_DIR, "*")):
     os.remove(p_)
 os.remove(M.SCREEN_PNG)
-DROP["at"] = ("LS09_1a.czi", 1, 1)          # the candidate, always shown
+DROP["at"] = ("AN09_1a.czi", 1, 1)          # the candidate, always shown
 del READS[:]
 chk("exits 0", m_run(), 0)
 settle()
@@ -747,7 +747,7 @@ ABSORB = {"on": True}
 
 
 def _absorbing_thumb(uid, marker, a):
-    if ABSORB["on"] and uid == "LS05_s01a_sc00":
+    if ABSORB["on"] and uid == "AN05_s01a_sc00":
         ABSORB["on"] = False
         tt = vanish_for(0.3)
         GEN["n"] += 1
@@ -768,22 +768,22 @@ chk("...byte for byte", [k for k in base_m if got_m.get(k) != base_m[k]], [])
 
 print("--- a section that fails with the folder there: as before ---")
 m_clear()
-BREAK["at"] = ("LS05_1a.czi", 0, 2)
+BREAK["at"] = ("AN05_1a.czi", 0, 2)
 chk("exits 0", m_run(), 0)
 BREAK["at"] = None
 chk("...without waiting for a drive that never left", "@@drive" in LAST[0], False)
 got = {r["scene_uid"]: r for r in read_screen()}
 chk("...that section is listed unscreened, with why",
-    got["LS05_s01a_sc00"]["note"].startswith("not screened: RuntimeError: corrupt subblock"))
+    got["AN05_s01a_sc00"]["note"].startswith("not screened: RuntimeError: corrupt subblock"))
 chk("...and the file's other section is screened as uninterrupted",
-    "not screened" in got["LS05_s01a_sc01"]["note"], False)
+    "not screened" in got["AN05_s01a_sc01"]["note"], False)
 
 print("--- Stopped is not swallowed as a section's failure ---")
 m_clear()
 _stop = os.path.join(os.path.dirname(OUT), "STOP")
 open(_stop, "wb").close()
 os.environ["LS_STOP_FILE"] = _stop
-DROP["at"] = ("LS05_1a.czi", 0, 2)
+DROP["at"] = ("AN05_1a.czi", 0, 2)
 _stopped = False
 try:
     m_run()
@@ -800,14 +800,14 @@ os.environ.pop("LS_WATCH")
 os.environ.pop("LS_PROGRESS")
 
 print("--- a missing CZI is listed, not dropped ---")
-os.remove(os.path.join(STUDY.source_dir, "LS12_1a.czi"))
+os.remove(os.path.join(STUDY.source_dir, "AN12_1a.czi"))
 del READS[:]
 run()
 got = {r["scene_uid"]: r for r in read_screen()}
-chk("its sections still have rows", "LS12_s01a_sc00" in got and "LS12_s01a_sc01" in got)
+chk("its sections still have rows", "AN12_s01a_sc00" in got and "AN12_s01a_sc01" in got)
 chk("...unscreened, with the reason and no status",
-    ("missing" in got["LS12_s01a_sc00"]["note"], got["LS12_s01a_sc00"]["f3"],
-     got["LS12_s01a_sc00"]["guard_dapi_ok"], got["LS12_s01a_sc00"]["status"]),
+    ("missing" in got["AN12_s01a_sc00"]["note"], got["AN12_s01a_sc00"]["f3"],
+     got["AN12_s01a_sc00"]["guard_dapi_ok"], got["AN12_s01a_sc00"]["status"]),
     (True, "", "0", ""))
 chk("...and nothing else is read", READS, [])
 
@@ -815,20 +815,20 @@ print("--- F2 inside the stage: two markers of one scan ---")
 plan2 = {"A": (1, None), "B": (2, "F1 skipped: test")}
 zoom = M.OV.BASE_PX_UM / M.OV.TARGET_UM
 two = {}
-for uid, fname, s_ in (("LS09_s01a_sc01", "LS09_1a.czi", 1), ("LS10_s01a_sc00", "LS10_1a.czi", 0)):
+for uid, fname, s_ in (("AN09_s01a_sc01", "AN09_1a.czi", 1), ("AN10_s01a_sc00", "AN10_1a.czi", 0)):
     doc = _Doc(os.path.join(STUDY.source_dir, fname))
     two[uid] = M.screen_section(doc, doc.scenes_bounding_rectangle[s_], s_, uid, ["A", "B"],
                                 0, plan2, zoom, 65535)
-print(f"     control f2={two['LS09_s01a_sc01'][0]['A']['f2']:.3f}  "
-      f"stained f2={two['LS10_s01a_sc00'][0]['A']['f2']:.3f}")
-chk("F2 is high for the control section", two["LS09_s01a_sc01"][0]["A"]["f2"] > 0.8)
-chk("F2 is low for a stained section", two["LS10_s01a_sc00"][0]["A"]["f2"] < 0.4)
+print(f"     control f2={two['AN09_s01a_sc01'][0]['A']['f2']:.3f}  "
+      f"stained f2={two['AN10_s01a_sc00'][0]['A']['f2']:.3f}")
+chk("F2 is high for the control section", two["AN09_s01a_sc01"][0]["A"]["f2"] > 0.8)
+chk("F2 is low for a stained section", two["AN10_s01a_sc00"][0]["A"]["f2"] < 0.4)
 chk("F2 is symmetric between the two markers",
-    two["LS10_s01a_sc00"][0]["A"]["f2"] == two["LS10_s01a_sc00"][0]["B"]["f2"])
+    two["AN10_s01a_sc00"][0]["A"]["f2"] == two["AN10_s01a_sc00"][0]["B"]["f2"])
 chk("F1 skipped only where the plan says so",
-    (two["LS10_s01a_sc00"][0]["A"]["f1"] is not None, two["LS10_s01a_sc00"][0]["B"]["f1"]),
+    (two["AN10_s01a_sc00"][0]["A"]["f1"] is not None, two["AN10_s01a_sc00"][0]["B"]["f1"]),
     (True, None))
-chk("all 12 tiles read", two["LS10_s01a_sc00"][1], RS.TILES)
+chk("all 12 tiles read", two["AN10_s01a_sc00"][1], RS.TILES)
 
 print("--- which planes, and when F1 is skipped ---")
 paired = {"acquisition": {"layout": "paired", "markers": ["AF568", "AF488"],

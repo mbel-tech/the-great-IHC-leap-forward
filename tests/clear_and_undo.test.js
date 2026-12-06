@@ -30,7 +30,7 @@ const X = load(`{PLATES, st, rows, select, onSlideUser, drawSec, secDown,
   set active(v){active=v}, get active(){return active}}`);
 
 const pi = X.PLATES.findIndex(P => (P.hulls || []).length);
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uid = X.rows()[0].uid;
 X.select(uid, true); X.active = uid; X.onSlideUser(pi); X.drawSec();
 const click = (cx, cy) => X.secDown({ clientX: cx, clientY: cy, button: 0,

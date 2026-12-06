@@ -47,8 +47,8 @@ def chk(label, got, want=True):
 
 OUT = STUDY.out_root
 MARKER = RF.MARKERS[0]
-ANIMAL = "LS01"
-PARENT, OTHER = "LS01_s01a_sc00", "LS01_s01a_sc01"
+ANIMAL = "AN01"
+PARENT, OTHER = "AN01_s01a_sc00", "AN01_s01a_sc01"
 W, H = 240, 160
 
 
@@ -86,7 +86,7 @@ def setup():
         overview(os.path.join(ov, uid + "_MARK.png"), two)
         g = np.asarray(Image.open(os.path.join(ov, uid + "_DAPI.png")))
         Image.fromarray(np.dstack([g, g, g])).save(os.path.join(ov, uid + "_RGB.png"))
-    man = [{"scene_uid": u, "file": "LS01_1a.czi", "animal": ANIMAL, "slide": "1",
+    man = [{"scene_uid": u, "file": "AN01_1a.czi", "animal": ANIMAL, "slide": "1",
             "variant": "a", "marker_channel": MARKER, "scene_index": str(i),
             "center_x_um": str(1000 * i), "center_y_um": "0", "width_um": "1248",
             "height_um": "832", "section_order": str(i + 1)}

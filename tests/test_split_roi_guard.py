@@ -44,7 +44,7 @@ Image.fromarray(a).save(src)
 rep = {}
 G.RF.reformat(src, light_background=False, report=rep)
 
-PARENT = "LS01_s01a_sc00"
+PARENT = "AN01_s01a_sc00"
 REC = {"version": 1, "cuts": {PARENT: {
     "line_overview_px": [[0, 80], [240, 80]], "overview_size": [W, H],
     "halves": [PARENT + "-1", PARENT + "-2"]}}}

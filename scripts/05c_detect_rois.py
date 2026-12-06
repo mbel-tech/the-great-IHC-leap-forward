@@ -22,7 +22,7 @@ marker took is recorded per row in `segmented_on` / `backend` /
 `nucleus_shaped`, so a reader can tell them apart without the config that made
 them.
 
-**The one exception that is declared today: PCNA on the LS slides.** The AF488
+**The one exception that is declared today: PCNA on the first study's slides.** The AF488
 scans carry a DAPI plane that is noise at native resolution, so there is no
 counterstain to segment. `acquisition.marker_segmentation` declares that marker
 `segment: own` with StarDist, which is defensible only because PCNA is a
@@ -590,7 +590,7 @@ def backend_for(marker):
 
     A nuclear-segmented marker inherits the nuclear channel's segmentation,
     which is StarDist - that is the route this pipeline has always taken and
-    the one the LS numbers came from.
+    the one the first study's numbers came from.
     """
     if not _segments_own(marker):
         return "stardist"
@@ -2339,7 +2339,7 @@ def main():
         os.remove(DONE_LOG)
 
     # Which markers this run must relate its own objects to. Empty for every
-    # study that exists: LS is paired, and co-localisation is a multiplex
+    # study that exists: the first study is paired, and co-localisation is a multiplex
     # question. Decided from the box file's marker column rather than from
     # --marker so the loop below and this decision cannot disagree.
     coloc_by_marker = {m: coloc_partners(m) for m in {b["marker"] for b in boxes}}

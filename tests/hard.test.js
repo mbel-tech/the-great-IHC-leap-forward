@@ -10,7 +10,7 @@ const X = load(`{DATA, st, rows, select, exportCsv, toggleHard, toggleFav,
   cellClass, counts, render, undoLast, hasRoiWork,
   set active(v){active=v}, get active(){return active}}`);
 
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const all = X.rows();
 const a = all[0].uid, b = all[1].uid;
 

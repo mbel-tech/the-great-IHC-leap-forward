@@ -108,17 +108,17 @@ chk("deep interior not outline", bool(ol[20, 20] or ol[15:26, 15:26].any()), Fal
 # --- text strip, file names, streaming PNG --------------------------------
 import tempfile
 
-chk("name roi", LO.overlay_name("pERK", "LS22_s01a_sc06", "roi", 3, "Dm"),
-    "pERK_LS22_s01a_sc06_roi03_Dm.png")
+chk("name roi", LO.overlay_name("pERK", "AN14_s01a_sc06", "roi", 3, "Dm"),
+    "pERK_AN14_s01a_sc06_roi03_Dm.png")
 chk("name roi, region sanitised",
-    LO.overlay_name("pERK", "LS22_s01a_sc06", "roi", 3, "OB/Tel x"),
-    "pERK_LS22_s01a_sc06_roi03_OB_Tel_x.png")
-chk("name background", LO.overlay_name("pERK", "LS22_s01a_sc06", "background", 1),
-    "pERK_LS22_s01a_sc06_bg01.png")
-chk("name scene", LO.overlay_name("pERK", "LS22_s01a_sc06", "scene"),
-    "pERK_LS22_s01a_sc06_scene.png")
-chk("overlay_dir", LO.overlay_dir("/o", "pERK", "LS22"),
-    os.path.join("/o", "cell_detection_renderings", "pERK", "LS22"))
+    LO.overlay_name("pERK", "AN14_s01a_sc06", "roi", 3, "OB/Tel x"),
+    "pERK_AN14_s01a_sc06_roi03_OB_Tel_x.png")
+chk("name background", LO.overlay_name("pERK", "AN14_s01a_sc06", "background", 1),
+    "pERK_AN14_s01a_sc06_bg01.png")
+chk("name scene", LO.overlay_name("pERK", "AN14_s01a_sc06", "scene"),
+    "pERK_AN14_s01a_sc06_scene.png")
+chk("overlay_dir", LO.overlay_dir("/o", "pERK", "AN14"),
+    os.path.join("/o", "cell_detection_renderings", "pERK", "AN14"))
 
 
 def max_white_runs(img):

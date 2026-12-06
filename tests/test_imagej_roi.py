@@ -24,9 +24,9 @@ def test_magic_and_type():
 
 def test_float_round_trip():
     xs, ys = [10.25, 200.5, 180.75, 12.125], [5.5, 7.25, 300.0, 280.5]
-    gx, gy, name = R.read_polygon_roi(R.polygon_roi_bytes(xs, ys, "LS1_s01a_sc00_tissue_0"))
+    gx, gy, name = R.read_polygon_roi(R.polygon_roi_bytes(xs, ys, "AN1_s01a_sc00_tissue_0"))
     assert gx == pytest.approx(xs, abs=1e-4) and gy == pytest.approx(ys, abs=1e-4)
-    assert name == "LS1_s01a_sc00_tissue_0"
+    assert name == "AN1_s01a_sc00_tissue_0"
 
 
 def test_integer_coordinates_relative_to_bounds():

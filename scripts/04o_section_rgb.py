@@ -27,7 +27,7 @@ use - and the blue channel of the output is the byte-for-byte image the curator
 was showing. `--verify` checks exactly that rather than assuming it.
 
 Only the sections in `roi_worklist.csv` are built by default, so that covers the
-curation job rather than all 718 reformatted sections. `--all` builds the
+curation job rather than every reformatted section. `--all` builds the
 marker's whole reformat index instead, and `--include-excluded` builds every
 scanned section in `focus.csv` - including the 1,066 the pipeline threw out.
 
@@ -235,7 +235,7 @@ def plane_indices(marker):
     """(nuclear plane, marker plane) in the CZI, resolved as 05c resolves them.
 
     The channel table when the study has one, `channels.dapi_index` and
-    `channels.marker_index` when it does not - which is the paired LS study,
+    `channels.marker_index` when it does not - which is the first (paired) study,
     and gives 0 and 1, the planes 01 drew the overviews from.
     """
     chans = CH.parse((CONFIG.get("acquisition") or {}).get("channels"))
@@ -453,7 +453,7 @@ def stretch(values, tissue, art=None):
     Lifting the top alone made the pictures dark: a few very bright objects
     (debris, a vessel, a bright cell) set the 99.9th percentile, and ordinary
     tissue landed in the bottom tenth - mean in-tissue brightness 17-18 of 255
-    on the real LS sections against 59-81 on the old composites. So the
+    on the real sections against 59-81 on the old composites. So the
     mid-tones are lifted back with a gamma chosen to put the tissue median
     where 04a's rule puts it, a fifth of the way up (med - 1 MAD to med + 4 MAD
     places the median at exactly 1/5). Nothing is clipped to do it: the curve

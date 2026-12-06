@@ -220,8 +220,7 @@ def summarise(root):
         "objective_na": _first(root,
                                ".//Information/Instrument/Objectives/Objective/LensNA",
                                ".//Objectives/Objective/LensNA"),
-        # Verified against the real dataset (LS22_1a.czi and 5 others under
-        # D:\SLIDES HE DEC 2025 LS): Instrument/Detectors/Detector exists but
+        # Verified against real Axioscan files (6 slides checked): Instrument/Detectors/Detector exists but
         # carries no CameraName child on any file checked - the value always
         # actually lives at Scaling/AutoScaling/CameraName instead. Path 1 is
         # kept first because it is the semantically correct home and a future

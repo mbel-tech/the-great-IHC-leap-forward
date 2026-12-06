@@ -103,7 +103,7 @@ try:
     chk("exactly one lost line", out.count("@@drive lost "), 1)
     chk("exactly one back line", out.count("@@drive back "), 1)
     chk("lost line format", f"@@drive lost {b} | slide 7" in out)
-    # A stage's `\r 12/454` counter has no newline after it; the marker starts
+    # A stage's `\r 12/480` counter has no newline after it; the marker starts
     # its own line so it is never glued onto the counter.
     chk("lost marker starts a fresh line", f"\n@@drive lost {b} | slide 7\n" in out)
     chk("back marker starts a fresh line", "\n@@drive back " in out)

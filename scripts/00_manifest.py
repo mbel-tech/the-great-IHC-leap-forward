@@ -405,7 +405,7 @@ def build_grid(scenes, forced_rows=None):
     """Assign a (row, col) to each scene from its stage centre coordinates.
 
     Rows first. Sections are laid down in rows along the slide, and rows are
-    frequently staggered in X (AN207_8a's two rows are offset by ~3 mm), which
+    frequently staggered in X (two rows offset by ~3 mm is common), which
     a column-first model cannot represent at all. Columns are then just the
     rank across each row, which tolerates any amount of stagger.
 
@@ -727,7 +727,7 @@ def duplicate_uids(scene_rows):
 
     The uid leaves out the name suffix, so AN33_8b.czi and AN33_8b_A488.czi
     both give AN33_s08b_scNN. Checked across ALL files, not per marker pass:
-    in the live paired LS study the two passes of a slide already differ by
+    in the first (paired) study the two passes of a slide already differ by
     replicate letter (AN41_2b-_A568 is AF568, AN41_2c is AF488), so a repeat
     there is never legitimate - and 01k writes clip masks to one flat folder
     keyed by uid alone (01/04j read them back the same way), and later tables

@@ -169,7 +169,7 @@ with tempfile.TemporaryDirectory() as tmp:
     before = sorted(os.listdir(tmp))
     rep = S.check(book, {"AN1": 2, "AN2": 2, "AN3": 1, "AN4": 1, "AN9": 3})
     chk("check: no error on a readable workbook", rep["error"], None)
-    chk("check: an LS sheet with no choice saved reads as before", rep["rule"], "number")
+    chk("check: a sheet with no choice saved reads as before", rep["rule"], "number")
     chk("check: fish matched to a group", sorted(rep["matched"]), ["AN1", "AN2", "AN3"])
     chk("check: ...and the slides they cover", rep["slides_matched"], 5)
     chk("check: a fish with no row is named", rep["missing"], ["AN9"])
@@ -209,7 +209,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ws2 = wb.create_sheet("animals")
     ws2.append(["Animal", "Diet", "Week", "Weight", "Comment"])
     ws2.append(["AN1", "High", 1, 3.5, "ok"])
-    ws2.append(["ls2", "Low", 1, 3.1, ""])
+    ws2.append(["an2", "Low", 1, 3.1, ""])
     ws2.append(["AN3", "High", 2, 2.9, "x"])
     ws2.append(["AN4", "", 2, 3.0, ""])
     ws2.append(["AN63", "Low", 1, 3.0, ""])
@@ -246,7 +246,7 @@ with tempfile.TemporaryDirectory() as tmp:
     chk("a renamed header is named, not guessed", "'Gone'" in (rep["error"] or ""), True)
     found, rule, dup = S.match_ids(["7", "7.0", "8"], ["AN7", "AN8"], "number")
     chk("an ID on two rows matches nobody", (sorted(found), dup), (["AN8"], ["AN7"]))
-    found, rule, _d = S.match_ids(["22", "23"], ["AN14"], "auto")
+    found, rule, _d = S.match_ids(["14", "15"], ["AN14"], "auto")
     chk("auto falls back to the number when no name matches", (found, rule),
         ({"AN14": 0}, "number"))
 

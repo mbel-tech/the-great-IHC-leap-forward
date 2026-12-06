@@ -1,6 +1,6 @@
 """Stage 4f - propose sections that cannot be measured.
 
-Excluding sections by eye across 1,381 of them is slow and, worse,
+Excluding sections by eye across a thousand or more is slow and, worse,
 inconsistent: the twelfth animal gets judged by a tireder standard than the
 first. This proposes the unambiguous cases, `04a_reformat.py --apply-overrides`
 applies them, and the ROI curator's Review mode reinstates any it got wrong, so
@@ -19,7 +19,7 @@ Two failure modes, kept separate
 
 **`no_tissue` - largest connected tissue component below 2.5 mm2.** Measured on
 the source overview at its own recorded scale (focus.csv's `um_px`; 5.20 um/px
-on the LS study), so it is a physical size rather than
+on the first study), so it is a physical size rather than
 a fraction of a hand-drawn scan box. A section reduced to debris has no piece of
 any real size, whatever threshold you pick, because specks are physically small.
 On hand-labelled examples the separation was clean: 0.8-1.9 mm2 for debris-only
@@ -216,7 +216,7 @@ def _order_key(r):
 
 # NO PIXEL SIZE HERE. Areas are converted with each section's own scale -
 # focus.csv's `um_px`, through 04a.overview_um_px. This was the literal
-# `UM_PX = 5.20e-3`, "verified constant, all 222 files" - of the LS study. For
+# `UM_PX = 5.20e-3`, "verified constant" - of the first study only. For
 # a study exported at another overview scale the 2.5 mm2 cut below then fell at
 # a different physical size, and sections were proposed (or kept) for tissue
 # they did not have.
@@ -230,7 +230,7 @@ LARGEST_MIN_MM2 = 2.5
 # Rule 2 - tissue present but not resolvable. Placed by rendering sections in
 # 0.01-wide focus bands and looking for where nuclear granularity appears:
 # 0.050-0.070 is smooth, with the tile mosaic showing through and no visible
-# nuclei; from 0.070 up, granularity is plainly there. See LOGS.md.
+# nuclei; from 0.070 up, granularity is plainly there.
 FOCUS_MIN = 0.070
 
 

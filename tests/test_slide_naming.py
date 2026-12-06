@@ -29,7 +29,7 @@ import ls_naming as NM                                      # noqa: E402
 #: The grammar migrated out of 00_manifest on 2026-09-07, stated here rather
 #: than read from a config so this suite does not depend on the operator's.
 LS = {
-    "pattern": r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    "pattern": r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
                r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$",
     "case_insensitive": False,
 }
@@ -84,7 +84,7 @@ print()
 print("--- what does not match is reported, not quietly dropped ---")
 
 for bad in ("AN33_8b copy.czi", "notes.txt", "AN33.czi", "45_8b.czi",
-            "ls45_8b.czi"):
+            "an33_8b.czi"):
     chk(f"{bad!r} does not parse", NM.parse_name(bad, PAT), None)
 
 # A subject with an underscore would hand every uid reader half an id.
@@ -186,10 +186,10 @@ chk("and one it would have put all in one bucket",
 print()
 print("--- the whole corpus, when the drive is here ---")
 
-# The slides live wherever the study says they live. This was the literal
-# `D:\MySlides` until the drive became E:, at which point the
-# corpus check below stopped running and said "SKIP" - a green suite over 222
-# files it never opened. A path that only one machine can satisfy is a skip
+# The slides live wherever the study says they live. This was a literal
+# drive path until the drive letter changed, at which point the
+# corpus check below stopped running and said "SKIP" - a green suite over
+# a corpus it never opened. A path that only one machine can satisfy is a skip
 # waiting to happen; the config is the one place that knows.
 def _source_dir():
     """The study's slide folder, or "" when there is no config to read.
@@ -206,8 +206,8 @@ def _source_dir():
     here validates or derives anything from the config, so going around
     `ls_config` costs nothing it would have given.
 
-    This was the literal `D:\MySlides`. The drive became E: and
-    the check printed SKIP - a green suite over 222 files it never opened.
+    This was a literal drive path. The drive letter changed and
+    the check printed SKIP - a green suite over a corpus it never opened.
     """
     named = os.environ.get("LS_CONFIG") or os.path.join(REPO, "config.json")
     try:
@@ -221,7 +221,7 @@ SRC = _source_dir()
 if not SRC or not os.path.isdir(SRC):
     print("SKIP no slide drive to read: " + (SRC or "no study resolved here"))
 else:
-    OLD = re.compile(r"^(LS\d+)_(\d+)([a-z])(-?)(_[A-Za-z0-9]+)?\.czi$",
+    OLD = re.compile(r"^(AN\d+)_(\d+)([a-z])(-?)(_[A-Za-z0-9]+)?\.czi$",
                      re.IGNORECASE)
     names = sorted(f for f in os.listdir(SRC) if f.lower().endswith(".czi"))
     bad_uid = []

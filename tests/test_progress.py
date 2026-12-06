@@ -36,7 +36,7 @@ def count(line):
 
 
 # ---------------------------------------------------------------- counters the stages print
-chk("bare counter (00d, 04g, 04j)", count("  12/454"), (12, 454, False))
+chk("bare counter (00d, 04g, 04j)", count("  12/480"), (12, 480, False))
 chk("worded counter (04f)", count("  measured 3/40"), (3, 40, False))
 chk("bracketed counter (01h, 04e)", count("  [7/120] AN41_1a -> P12  IoU 0.812"), (7, 120, False))
 chk("printf counter (01k)", count("  measured 5/90  failed 0  (1.2/s, 0.3 min)"), (5, 90, False))
@@ -44,8 +44,8 @@ chk("05c counter", count("  4/300  AN41_1a_01  812 nuclei"), (4, 300, False))
 chk("complete", count("sections reformatted: 40/40"), (40, 40, False))
 
 # ---------------------------------------------------------------- things that are not counts
-chk("path is not a count", count(r"wrote D:/MyStudy/2026/10 done"), None)
-chk("windows path is not a count", count(r"D:\MyStudy\12/14\x"), None)
+chk("path is not a count", count(r"wrote D:/study-out/2026/10 done"), None)
+chk("windows path is not a count", count(r"D:\study-out\12/14\x"), None)
 chk("decimal is not a count", count("rate 1.5/2.0 per s"), None)
 chk("done over total is not a count", count("  5/3"), None)
 chk("zero total is not a count", count("  0/0"), None)
@@ -54,10 +54,10 @@ chk("plain text", count("Discovered 12 CZI entries"), None)
 chk("empty line", count(""), None)
 
 # ---------------------------------------------------------------- the explicit protocol
-p = PR.parse("@@progress 12/454 sections")
+p = PR.parse("@@progress 12/480 sections")
 chk("marked line is hidden from the log", (p.done, p.total, p.what, p.hidden),
-    (12, 454, "sections", True))
-chk("marked line words", PR.words(p), "12 of 454 sections (2%)")
+    (12, 480, "sections", True))
+chk("marked line words", PR.words(p), "12 of 480 sections (2%)")
 chk("marked line clamps done to total", count("@@progress 9/5"), (5, 5, True))
 chk("malformed mark is not a count", count("@@progress soon"), None)
 

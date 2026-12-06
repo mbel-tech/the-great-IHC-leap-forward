@@ -4,13 +4,12 @@
 and `partner_kept` has no meaning without a partner; a multiplex study gets the
 same table, per scene, from `04p_section_provenance.py`.
 
-One row per section of the measured marker in the whole universe - 1191 of them
-on the LS study - each joined to its partner in the geometry-source pass.
+One row per section of the measured marker in the whole universe, each joined to its partner in the geometry-source pass.
 `status` says which of four fates it met:
 
-    analysis_set   454   measurable
-    censored_out   264   reformatted, then failed the 1% clipped-pixel tolerance
-    excluded       473   never reformatted; the operator or a measurement rejected it
+    analysis_set         measurable
+    censored_out         reformatted, then failed the 1% clipped-pixel tolerance
+    excluded             never reformatted; the operator or a measurement rejected it
     unmeasured           no 04j row yet, or no raw clipping mask - not a statement
                          about clipping
 
@@ -26,7 +25,7 @@ silhouette alignment rather than copying it - "rotations must be re-derived, not
 copied" - because it is a separate acquisition with its own hand-drawn scan box.
 So `manual` stays on the partner and `derived` stays on the row:
 `partner_manual_rotation_deg` against `derived_rotation_deg`. They disagree on
-420 of 424 paired analysis-set rows on the LS study; spelling them the same way
+nearly every paired analysis-set row; spelling them the same way
 for symmetry would be claiming they are one number.
 
 **Where the quality numbers come from differs by fate, deliberately.**
@@ -38,7 +37,7 @@ to guess which they are looking at.
 
 Identity comes from `manifest_scenes.csv`, the only source that covers rejected
 sections too; its `section_order` agrees with the measured marker's reformat
-index on all 718 kept rows.
+index on every kept row.
 
 Run:  python 04m_sections_dataset.py
 """
@@ -74,7 +73,7 @@ MANIFEST_CSV = os.path.join(OUT_ROOT, "manifest", "manifest_scenes.csv")
 # ---- which pass is the row and which is the partner ------------------------
 #
 # The rows are the pass that is NOT the geometry source, and the partner is the
-# one that is. On the LS study that reads AF568 joined to AF488, which is what
+# one that is. On the first study that reads AF568 joined to AF488, which is what
 # the literals said; stated as a rule it also reads Mk1 joined to Mk2.
 #
 # **The geometry source is the SECOND declared marker** - `04a.DEFAULT_MARKER`
@@ -117,7 +116,7 @@ def excluded_csv(marker):
 def overrides_csv():
     """The measured pass's rotation-override file - the pairing, in effect.
 
-    This is the operator's 82,893-byte `perk_overrides.csv` on the LS study,
+    This is the operator's 82,893-byte `perk_overrides.csv` on the first study,
     covering 130 curated sections, and `read()` is what still finds it.
     """
     return NAMES.read("overrides", MARKER)

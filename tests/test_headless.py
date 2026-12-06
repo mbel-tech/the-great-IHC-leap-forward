@@ -1,7 +1,7 @@
 """`python -m app --run <screen> <study.json>`: Run all remaining without the window.
 
 There was no way to create a study's results from a command line, so running
-the Demo study slides remotely meant a hand-written script over autodetect,
+a one-marker study remotely meant a hand-written script over autodetect,
 workflow and runner. `app/headless.py` is that script, in the repo: the same
 plan the screen's button makes, the same options and run records, one stage at
 a time, stopping at the first failure.

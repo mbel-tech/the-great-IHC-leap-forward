@@ -104,7 +104,7 @@ class _Tee(io.TextIOBase):
         if not s:
             return 0
         self._all.append(s)
-        # A stage reporting progress prints "\r  12/454" with end="" and never
+        # A stage reporting progress prints "\r  12/480" with end="" and never
         # sends a newline until it is finished, so a carriage return has to
         # count as a line end here or the pane stays blank for the whole run.
         self._buf += s.replace("\r\n", "\n").replace("\r", "\n")

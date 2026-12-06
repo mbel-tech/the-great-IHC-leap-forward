@@ -23,9 +23,9 @@ def chk(what, got, want):
 
 # Copied from Excel: tab separated, dotted dates, Windows line ends.
 PASTE = ("ID\tPair\tGroup\tTank\tDate to tank\tTreatment\tSex\r\n"
-         "BX9\t12\tControl\t13\t25.11.04\tDemonstrator\tM\r\n"
-         "EX9\t12\tControl\t12\t25.11.04\tObserver\tM\r\n"
-         "DX9\t16\tNegative\t3\t25.11.17\tDemonstrator\tM\r\n"
+         "BX9\t12\tControl\t13\t25.11.04\tTreated\tM\r\n"
+         "EX9\t12\tControl\t12\t25.11.04\tExposed\tM\r\n"
+         "DX9\t16\tNegative\t3\t25.11.17\tTreated\tM\r\n"
          "\r\n")
 rows = S.parse_text(PASTE)
 chk("a paste: header plus rows, blank line dropped", len(rows), 4)
@@ -36,7 +36,7 @@ for sep, ending in ((",", ".csv"), (";", ".csv"), ("\t", ".tsv")):
         path = os.path.join(tmp, "sheet" + ending)
         body = PASTE.replace("\t", sep)
         if sep == ",":
-            body = body.replace("Demonstrator", '"Demo, strator"', 1)
+            body = body.replace("Treated", '"Treat, ed"', 1)
         with open(path, "w", encoding="utf-8-sig", newline="") as f:
             f.write(body)
         chk(f"{sep!r}{ending}: is a text table", S.is_text(path), True)
@@ -45,18 +45,18 @@ for sep, ending in ((",", ".csv"), (";", ".csv"), ("\t", ".tsv")):
         chk(f"{sep!r}{ending}: headers", headers,
             ["ID", "Pair", "Group", "Tank", "Date to tank", "Treatment", "Sex"])
         if sep == ",":
-            chk("a quoted cell keeps its comma", data[0][5], "Demo, strator")
+            chk("a quoted cell keeps its comma", data[0][5], "Treat, ed")
         m = {"id_column": "ID", "group_columns": ["Group", "Treatment"], "match": "exact"}
         rep = S.check(path, {"BX9": 1, "EX9": 2, "DX9": 1}, m)
         chk(f"{sep!r}{ending}: all three fish matched by name",
-            (rep["error"], sorted(rep["matched"])), (None, ["BX9", "EX9", "DX9"]))
+            (rep["error"], sorted(rep["matched"])), (None, ["BX9", "DX9", "EX9"]))
 
 with tempfile.TemporaryDirectory() as tmp:
     path = S.write_text(os.path.join(tmp, S.PASTED_NAME), rows)
     chk("a paste saved and read back is the same table", S.read_sheet(path), rows)
     chk("no .part file is left", os.listdir(tmp), [S.PASTED_NAME])
     with open(os.path.join(tmp, "ansi.csv"), "wb") as f:
-        f.write("ID;Gruppe\nCD5;Kontroll\u00e9\n".encode("cp1252"))
+        f.write("ID;Gruppe\nBX9;Kontroll\u00e9\n".encode("cp1252"))
     chk("an Excel ANSI csv is read", S.table(os.path.join(tmp, "ansi.csv"))[1][0][1],
         "Kontroll\u00e9")
     with open(os.path.join(tmp, "one.csv"), "w") as f:
@@ -74,16 +74,16 @@ for bad in ("", "hello", "ID\tGroup\n"):
 chk("an .xlsx is not a text table", S.is_text("D:/x/sampling.xlsx"), False)
 
 # ---- one sheet row is one animal -------------------------------------------
-# By number, AN1 and AN01 are both row "1", and AN14 and AN14b both row "22".
+# By number, AN1 and AN01 are both row "1", and AN14 and AN14b both row "14".
 # Only an animal on two rows used to be refused, so 06b wrote one row's group
 # for two animals and exited 0. A row matched by two animals is the same
 # mistake the other way round, and is refused the same way, naming both.
 H = ["Fish", "Group"]
-R = [{0: "1", 1: "control"}, {0: "22", 1: "exercise"}, {0: "5", 1: "control"}]
+R = [{0: "1", 1: "control"}, {0: "14", 1: "exercise"}, {0: "5", 1: "control"}]
 m = {"id_column": "Fish", "group_columns": ["Group"], "match": "number"}
 j = S.join(["AN1", "AN01", "AN14", "AN14b", "AN5"], H, R, m)
 chk("a row two animals match is named, with both animals",
-    j.get("shared"), [("1", ["AN01", "AN1"]), ("22", ["AN14", "AN14b"])])
+    j.get("shared"), [("1", ["AN01", "AN1"]), ("14", ["AN14", "AN14b"])])
 chk("...neither of them is joined to it", sorted(j["meta"]), ["AN5"])
 chk("...and neither is called missing", j["missing"], [])
 # With more columns than the ID and the group, the other columns are carried

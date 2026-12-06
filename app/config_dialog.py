@@ -50,7 +50,7 @@ OWN_CONSEQUENCE = "Total cell density is withheld for this marker."
 class _SegmentationRow(QWidget):
     """Per marker of a paired study: are its nuclei found on DAPI or on itself?
 
-    The LS PCNA (AF488) scans carry a DAPI plane that is noise, so PCNA has to be
+    PCNA (AF488) scans with a noisy DAPI plane carry a DAPI plane that is noise, so PCNA has to be
     segmented on its own green channel. Without this row that was only possible
     by editing config.json. An entry already in the file with settings of its
     own (another backend) is kept as it is while its marker stays on its own
@@ -677,7 +677,7 @@ class SettingsForm(QWidget):
         holder.setLayout(line)
         label = QLabel("Find nuclei")
         form.addRow(label, holder)
-        hint = QLabel("For a marker whose scan has no usable DAPI (the LS PCNA scans), "
+        hint = QLabel("For a marker whose scan has no usable DAPI (e.g. PCNA scans with a noisy DAPI plane), "
                       "find its nuclei on the marker itself. Its fraction positive and "
                       "total cell density are then not reported; positive density is.")
         hint.setStyleSheet(T.HINT)

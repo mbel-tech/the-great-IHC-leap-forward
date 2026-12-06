@@ -25,7 +25,7 @@ ok <- function(what, cond) {
 
 # ---- an unbalanced 2x2, one row per animal (3/2/3/3) ----------------------
 d <- data.frame(
-  sample = paste0("LS", 1:11),
+  sample = paste0("AN", 1:11),
   treatment = factor(c("control", "control", "control",
                        "exercise", "exercise",
                        "control", "control", "control",

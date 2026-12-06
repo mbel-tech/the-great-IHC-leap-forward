@@ -55,7 +55,7 @@ MP.append_metadata(SRC, MP.ET.tostring(root, encoding="unicode"))
 src_meta = czi_meta.summarise(MP.read_xml(SRC))
 
 STUDY = os.path.join(TMP, "study.json")
-json.dump({"source_dir": "/x", "out_root": "/y", "curation": {"a": 1}, "study": {"name": "LS"},
+json.dump({"source_dir": "/x", "out_root": "/y", "curation": {"a": 1}, "study": {"name": "Demo"},
            "export_dir": "/shared/exports", "scene_render": {"out_dir": "/real/pictures"}},
           open(STUDY, "w"))
 PACK = os.path.join(TMP, "pack")

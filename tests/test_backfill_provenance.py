@@ -66,7 +66,7 @@ def row(n, marker, kind):
     The values are arbitrary except that they are all different, so a rewrite
     that shifts a field by one shows up instead of passing.
     """
-    return [f"LS{n:02d}_s01a_sc01", f"LS{n:02d}", marker, kind, "Dm", "3",
+    return [f"AN{n:02d}_s01a_sc01", f"AN{n:02d}", marker, kind, "Dm", "3",
             "0", str(n), "1000", "2000", "100.5", "200.5",
             "42.0", "7.3", "812.0", "301.0", "295.0", "410.0",
             "0", "0", "0"]

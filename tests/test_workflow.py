@@ -707,7 +707,7 @@ import naming_build as NB                                       # noqa: E402
 chk("a file name rule reads in words",
     NB.reading("AN41_2b.czi", r"(?P<subject>[A-Z]+\d+)_(?P<slide>\d+)(?P<replicate>[a-z])\.czi"),
     "animal AN41 · slide 2 · replicate b")
-chk("...and None when the name does not fit", NB.reading("x.czi", r"(?P<subject>LS\d+)"), None)
+chk("...and None when the name does not fit", NB.reading("x.czi", r"(?P<subject>AN\d+)"), None)
 # Prepare's count and its "N stages left to run" are made over the same stages:
 # Run all remaining also builds the curator pages, so they are counted too.
 for _scr in ("prepare", "measure", "results"):
@@ -799,7 +799,7 @@ chk("a folder whose slides were never read is not done",
     W.slides_left(NAMED, False, FIT), ["read the slides (Read settings from the slides)"])
 chk("read, every name fits, markers named: done", W.slides_left(NAMED, True, FIT), [])
 chk("file names the rule misses are counted",
-    W.slides_left(NAMED, True, FIT + ["scan 7.czi", "LS_x.czi"]),
+    W.slides_left(NAMED, True, FIT + ["scan 7.czi", "AN_x.czi"]),
     ["2 file names don't fit the rule (Slide file names)"])
 chk("...one of them in the singular",
     W.slides_left(NAMED, True, FIT + ["scan 7.czi"]),

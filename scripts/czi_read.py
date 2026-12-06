@@ -2,9 +2,9 @@
 
 It exists because of two findings in docs/czi-reading-audit.md.
 
-**Finding 1, confirmed and widespread.** `scene=` was passed nowhere. 219 of
-the 222 files have at least one overlapping pair of scene rectangles, and 2241
-of 2572 scenes are involved in an overlap, so reading a scene's rectangle
+**Finding 1, confirmed and widespread.** `scene=` was passed nowhere. Nearly every
+Axioscan file checked has at least one overlapping pair of scene rectangles, and
+most scenes are involved in an overlap, so reading a scene's rectangle
 without naming the scene composites whichever neighbours overlap it - up to
 20.6% foreign pixels, and clipped fractions overstated by up to 2.6x. `scene`
 is a required argument here, not a defaulted one: a default of None would

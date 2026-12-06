@@ -16,8 +16,8 @@ Why the whole universe rather than the survivors
 ------------------------------------------------
 
 Four stages decide a section's fate before the operator ever sees it in the ROI
-curator, and the curator loads from `reformat_index*.csv` - the survivors. So 593
-PCNA and 473 pERK exclusions, and 2,099 artifact masks, are invisible from the
+curator, and the curator loads from `reformat_index*.csv` - the survivors. So hundreds
+of exclusions and thousands of artifact masks can be invisible from the
 tool the operator spends their time in. This table is what makes them reviewable.
 
 Two asymmetries worth knowing, both real and neither a bug
@@ -25,8 +25,8 @@ Two asymmetries worth knowing, both real and neither a bug
 
 **An excluded PCNA section still has its reformatted image; an excluded pERK
 section does not.** PCNA was reformatted first and excluded afterwards, so all
-1,381 have a PNG. pERK exclusions were applied before reformatting, so only the
-718 survivors do. `section_img` records which, because it decides whether a
+have a PNG. pERK exclusions were applied before reformatting, so only the
+survivors do. `section_img` records which, because it decides whether a
 section can be shown in the analysis frame or only as the original scan.
 
 **`exclusion_candidates.csv` and both `artifact_summary` files cover only
@@ -89,8 +89,8 @@ MEASURED = (next((m for m in MARKERS if m != PARTNER), None)
             if PARTNER is not None else None)
 
 # Whose analysis set describes THESE rows. Under paired that is the measured
-# pass alone, and deliberately so: `pcna_analysis_set.csv` exists on the LS
-# drive and describes the partner's 1,381 scenes, but 04l's Review pane has
+# pass alone, and deliberately so: `pcna_analysis_set.csv` exists on a paired
+# study and describes the partner's scenes, but 04l's Review pane has
 # never seen those columns filled for them and this stage is not the place to
 # start. Under multiplex every scene is its own row, so every declared marker's
 # set applies.
@@ -207,7 +207,7 @@ COLUMNS = [
 #: four of this stage's naming bugs stayed silent for as long as they did. A
 #: header with no rows under it means "04a reformatted nothing yet"; a file
 #: that is not there means "this stage is looking for a name nothing writes" -
-#: which is what `reformat_index_AF568.csv` was for every study that is not LS.
+#: which is what `reformat_index_AF568.csv` was for every study that is not the first.
 #: Both produced [], both produced a full 2,572-row table, and the only
 #: difference was that every row of it said `not_reformatted`.
 #:

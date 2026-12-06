@@ -656,7 +656,7 @@ class ReagentControlsDialog(QDialog):
             for uid, info in self._screen_candidates(cfg, status).items():
                 # A candidate passed every measure the screen has for its marker;
                 # a review row only one (a marker with a single usable feature,
-                # LS AF488). Both wait for the operator; review says it is weaker.
+                # e.g. a noisy AF488 scan). Both wait for the operator; review says it is weaker.
                 words = "%s, rank %s" % (info["file"], info["rank"] or "?")
                 if status == "review":
                     words += (" - on one measure only, the only one this marker has: "

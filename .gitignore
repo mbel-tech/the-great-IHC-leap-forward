@@ -1,5 +1,5 @@
 # Nothing derived from the imaging data belongs in this repository.
-# The source dataset is 392.7 GB of CZI; the derived outputs are ~20 GB.
+# A study's CZI slides run to hundreds of GB; its derived outputs to tens.
 
 # Source and derived image data
 *.czi

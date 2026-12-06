@@ -6,7 +6,7 @@ to the other; stage 04y turns the scene into two sections, `<uid>-1` and
 index as its parent - whose overview pictures have the other side blanked, so
 every stage that works one uid at a time (04a, 04o, 04r, 05a, 05c, 06a ...)
 runs on a half unchanged and maps its ROIs back to the parent scene's own CZI
-pixels. See docs/superpowers/specs/2026-12-04-scene-cuts-design.md.
+pixels.
 
 This module is the one place that knows about cuts:
 

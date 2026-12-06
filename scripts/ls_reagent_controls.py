@@ -71,7 +71,7 @@ _WEAK = _tok(r"nc\d*|cn|nk|neg\d*|ctrl|ctl|control|kontroll")
 _MARKER_PREFIX = r"(?:no|w/?o|minus|without|senza|ohne|uten)" + _S
 
 # How a lab marks its reagent controls, chosen per study (New study / the confirm list)
-# and stored as one entry in `reagent_controls.extra_patterns`. Not built in: in the LS
+# and stored as one entry in `reagent_controls.extra_patterns`. Not built in: in the first
 # study a trailing "-" marks a re-scan or second imaging pass (AN72_7b- re-scans AN72_7a).
 NAMING_PRESETS = {
     "trailing_dash": {

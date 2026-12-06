@@ -106,7 +106,7 @@ def replace_guard(d, plates):
 
     # main() reads out_root from config.json, so the store is redirected here
     # rather than pointed at the real one - this test must never touch
-    # D:/MyStudy/curation.
+    # <output folder>/curation.
     argv, real_store = sys.argv[:], IE.ST.CurationStore
 
     studies = []

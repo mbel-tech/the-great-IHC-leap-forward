@@ -834,8 +834,8 @@ PROV_FIELDS = [
 ]
 
 # Columns whose values repeat across thousands of rows. "manually excluded:
-# tissue too damaged to measure" alone appears 789 times, and there are 222
-# distinct CZI files across 2,572 sections. Each of these becomes an index into
+# tissue too damaged to measure" can appear hundreds of times, and a few hundred
+# distinct CZI files spread over thousands of sections. Each of these becomes an index into
 # a per-column list. Measured: 773 KB -> 393 KB, which on a page that was 378 KB
 # is the difference between a nuisance and a problem.
 PROV_POOLED = ("animal", "marker", "slide", "czi_file", "status", "decision",

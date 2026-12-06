@@ -86,8 +86,8 @@ OVERRIDE_KEYS = ["perk_scene_uid", "pcna_scene_uid", "animal", "extra_rotation",
                  "excluded", "align_iou", "final_iou_256", "flip_margin", "confidence",
                  "reason", "source", "derived_as"]
 
-PHYS_DS = 4           # the shared grid is this many overview pixels -> 20.8 um/px on LS
-CANVAS = 320          # px on the shared physical grid; ~6.7 mm across on LS
+PHYS_DS = 4           # the shared grid is this many overview pixels -> 20.8 um/px on the first study
+CANVAS = 320          # px on the shared physical grid; ~6.7 mm across on the first study
 COARSE = 3.0          # degrees, first pass over the full circle
 FINE = 1.0
 # Below this alignment IoU the two masks genuinely disagree and the transfer
@@ -141,7 +141,7 @@ SOURCE_MARKER = _RF.DEFAULT_MARKER
 
 # pairs.csv's per-marker columns, from the same rule 02 writes them by. They
 # used to be the literals `af488_scene_uid` and `af568_scene_uid`, which is
-# what `slug()` gives back for the LS study and nothing at all for any other -
+# what `slug()` gives back for the first study and nothing at all for any other -
 # and a missing column reads as an empty dict here, so every section would come
 # out as "no partner" rather than as an error.
 SOURCE_UID_COL = f"{LP.slug(SOURCE_MARKER)}_scene_uid"
@@ -163,7 +163,7 @@ def physical_mask(png_path, canvas, um_px=None):
     study's overview scale when not given) to PHYS_UM, which puts both on a
     common physical grid where only rotation and translation are free. This
     used to downsample both by PHYS_DS, on the strength of both being at "a
-    verified 5.20 um/px" - true of the LS study only, and of two passes only
+    verified 5.20 um/px" - true of the first study only, and of two passes only
     while both were exported at one scale. A whole-number step is still taken
     by striding, exactly as before; any other is a resize.
     """
@@ -387,7 +387,7 @@ def output_path(limit):
 # ------------------------------------------------------------ hand rows
 #
 # The overrides file is ALSO a hand-kept file: the operator corrects a
-# rotation or an exclusion in it directly (the LS study's `perk_overrides.csv`
+# rotation or an exclusion in it directly (the first study's `perk_overrides.csv`
 # is 82,893 bytes of that), and nothing else in the pipeline writes it. A full
 # run used to rewrite it from derived rows alone, so every correction typed
 # into it was gone after the next run, with nothing said.

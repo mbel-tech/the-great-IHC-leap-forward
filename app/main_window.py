@@ -1316,7 +1316,7 @@ class MainWindow(QMainWindow):
         """A line from the running stage: to the log, and to the bars if it is a count."""
         at = (line or "").find(PR.DRIVE_MARK)
         if at >= 0:
-            # A marker can arrive glued after a `\r 12/454` counter: the counter
+            # A marker can arrive glued after a `\r 12/480` counter: the counter
             # is an ordinary line, the marker never reaches the log as text.
             if line[:at].strip():
                 self._stage_line(line[:at])

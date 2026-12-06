@@ -33,7 +33,7 @@ from _fixture import use_temp_study, load_stage  # noqa: E402
 
 #: The live LS grammar, as pinned in tests/test_slide_naming.py.
 LS = {
-    "pattern": r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    "pattern": r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
                r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$",
     "case_insensitive": False,
 }

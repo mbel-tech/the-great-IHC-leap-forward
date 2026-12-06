@@ -173,10 +173,10 @@ chk("a group the pipeline does not know is carried",
 print()
 print("--- the built pattern against the whole real corpus ---")
 
-# The slides live wherever the study says they live. This was the literal
-# `D:\MySlides` until the drive became E:, at which point the
-# corpus check below stopped running and said "SKIP" - a green suite over 222
-# files it never opened. A path that only one machine can satisfy is a skip
+# The slides live wherever the study says they live. This was a literal
+# drive path until the drive letter changed, at which point the
+# corpus check below stopped running and said "SKIP" - a green suite over
+# a corpus it never opened. A path that only one machine can satisfy is a skip
 # waiting to happen; the config is the one place that knows.
 def _source_dir():
     """The study's slide folder, or "" when there is no config to read.
@@ -193,8 +193,8 @@ def _source_dir():
     here validates or derives anything from the config, so going around
     `ls_config` costs nothing it would have given.
 
-    This was the literal `D:\MySlides`. The drive became E: and
-    the check printed SKIP - a green suite over 222 files it never opened.
+    This was a literal drive path. The drive letter changed and
+    the check printed SKIP - a green suite over a corpus it never opened.
     """
     named = os.environ.get("LS_CONFIG") or os.path.join(REPO, "config.json")
     try:
@@ -228,7 +228,7 @@ else:
     # The escape hatch is the point: the generated regex stays editable, and
     # the hand-widened one covers every file. This is the pattern now in the
     # LS study config.
-    LS = (r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    LS = (r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
           r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$")
     full = B.preview(names, LS)
     chk(f"the edited pattern reads all {len(names)}",
@@ -251,7 +251,7 @@ LS = ["AN14_1a.czi", "AN14_1b.czi", "AN33_8b.czi", "AN207_10a.czi",
       "AN41_2b-_A568.czi", "AN72_7b-.czi", "AN33_8b_A488.czi"]
 chk("the name splits into clickable pieces",
     [t[2] for t in B.tokens("AN41_2b-_A568.czi")],
-    ["LS", "53", "_", "2", "b", "-", "_", "A", "568"])
+    ["AN", "41", "_", "2", "b", "-", "_", "A", "568"])
 g = B.guess_spans("AN41_2b-_A568.czi")
 chk("the program reads animal, slide and replicate",
     B.readout("AN41_2b-_A568.czi", g), "animal AN41 · slide 2 · replicate b")

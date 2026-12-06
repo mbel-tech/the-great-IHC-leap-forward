@@ -8,14 +8,14 @@ animal ID alone.
 animal and which hold the treatment; it is chosen in Set up > Slides > Match
 the sheet, and read here only when this stage runs. Two or more treatment
 columns make one group ("exercise \u00b7 1"). A study with no block whose sheet
-has the LS headers gets the choice this stage made before there was one:
-Fish ID matched by number (AN14 is fish 22), `treatment`, and the tank rule
+has the original headers gets the choice this stage made before there was one:
+Fish ID matched by number (AN14 is fish 14), `treatment`, and the tank rule
 below. Anything else stops and says to choose the columns.
 
 **A blank treatment is filled only by a fill rule, never guessed.** In the
-LS sheet the tanks partition cleanly - 303/304/307/308 exercise,
+older-format sheet the tanks partition cleanly - 303/304/307/308 exercise,
 305/306/309/310 control - and whoever filled the sheet typed only the control
-side at timepoint 1, so the LS choice carries those as rules. Every row
+side at timepoint 1, so the older-format choice carries those as rules. Every row
 carries `treatment_source` (sheet / rule / unresolved) so the inference stays
 visible and can be undone. A blank no rule fills stops the stage, naming the
 animals, unless config.groups.by_animal gives them a group or the study has no

@@ -37,7 +37,8 @@
 #
 # THE POINT IS THE ANIMAL. One mark per fish per region. The animal is the
 # experimental unit, so a figure whose points were sections drew 130 marks for a
-# comparison that has twelve fish in it, and the reader took the sample size off
+# comparison that has eleven fish in it (twelve were sectioned; one was lost
+# to a mistake during slicing), and the reader took the sample size off
 # the size of the cloud. What each mark carries is 06c's pooled value - that
 # animal's nuclei over that animal's measured disc area - so an animal measured
 # on nine discs is not outvoted by one measured on two. The within-animal spread

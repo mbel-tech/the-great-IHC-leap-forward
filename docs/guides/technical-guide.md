@@ -2019,12 +2019,12 @@ Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blin
 
 Stage `join_sampling`. The unblinding step: joins the per-ROI numbers to the experiment.
 
-- **Reads:** `results/roi_measurements.csv` and the sampling workbook (`--xlsx`, or the one beside the
-  slides), through `ls_sampling`.
+- **Reads:** `results/roi_measurements.csv` and the sampling workbook (`--xlsx`, the one the study
+  chose), through `ls_sampling`.
 - **Writes:** `results/animal_metadata.csv` and `results/roi_dataset.csv`.
 - **How:** the study's `sampling` block says which column is the animal and which hold the treatment; two
-  treatment columns make one group. Without a block, a sheet with the older-format headers gets the older-format mapping
-  (Fish ID by number, `treatment`, and the tank fill rule). Each row carries `treatment_source`
+  treatment columns make one group. Without a block, it stops and says to choose
+  the columns. Each row carries `treatment_source`
   (`sheet`, `rule` or `unresolved`). Every other sheet column not marked Ignore is carried through.
 - **Settings:** `sampling`, `groups.by_animal` (an animal blank in the sheet passes only when it names it).
 - **Failure and re-run:** refuses a sheet it cannot map, and says to choose the columns in Set up.
@@ -2606,7 +2606,7 @@ on a `confirmed` or `rejected` row). `file_rollup`, `exposure_ok`, `tissue_ok`, 
 
 Shared module: reads the sampling workbook (an `.xlsx`, parsed from its zip and XML with the standard
 library) and joins the study's animals to it. `sheet_names`, `table`, `mapping_for` (the saved choice, else
-the older-format mapping, else none), `guess`, `join` (what 06b decides per animal), `check` (that join as a report,
+none), `guess`, `join` (what 06b decides per animal), `check` (that join as a report,
 never raising) and `group_key`. Set up's "Match the sheet" and "Check workbook" use the same functions as
 06b, so the check cannot disagree with the real join. Reads no study file at import.
 
@@ -2842,7 +2842,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `05c_detect_rois.py` | `--no-overlays` | off | do not draw the ROI and background-disc crops into cell_detection_renderings/ as sections are measured (06i can draw them later) |
 | `05c_detect_rois.py` | `--backfill-status` | off | measure nothing: add the usable area of each ROI (results/roi_box_status.csv) for sections measured before this stage recorded it, from the masks as they are now, so 06a divides their counts by the tissue the outline covers and not the whole outline |
 | `06a_roi_dataset.py` | (none) |  |  |
-| `06b_join_sampling.py` | `--xlsx` | `DEFAULT_XLSX` |  |
+| `06b_join_sampling.py` | `--xlsx` |  |  |
 | `06c_excel_dataset.py` | `--out` | `XLSX` |  |
 | `06d_excel_by_slide.py` | `--out` | `XLSX` |  |
 | `06e_refresh_loop.py` | `--interval` | `3600` | seconds (default 3600) |

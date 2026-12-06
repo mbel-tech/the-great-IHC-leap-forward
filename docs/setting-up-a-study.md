@@ -335,8 +335,3 @@ around the first experiment it was built for and are being worked on separately:
 - **The atlas.** Plate images can be swapped, but the region seeds are read
   from the Salmon Atlas PDF's vector drawing list and its text layer, neither
   of which a different atlas will reproduce.
-- **The metadata join.** Stage 06b parses one specific workbook's sheet XML
-  with eleven mandatory columns, and treatment currently reaches the figures
-  from `groups.by_animal` in the config rather than from that join.
-
-Each has its own design document under `docs/superpowers/specs/`.

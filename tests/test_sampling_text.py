@@ -90,11 +90,11 @@ chk("...and neither is called missing", j["missing"], [])
 # under their own names beside a refused row (the refusal once reused the
 # column-name table for its animals: IndexError, or a column called "AN1").
 H3 = ["Fish", "Group", "Tank", "Sex"]
-R3 = [{0: "1", 1: "control", 2: "305", 3: "F"}, {0: "5", 1: "exercise", 2: "303", 3: "M"}]
+R3 = [{0: "1", 1: "control", 2: "23", 3: "F"}, {0: "5", 1: "exercise", 2: "21", 3: "M"}]
 j = S.join(["AN1", "AN01", "AN5"], H3, R3, m)
 chk("a refused row leaves the other columns carried by name",
     (j["shared"], {k: v for k, v in j["meta"]["AN5"].items() if k not in S.RESERVED}),
-    ([("1", ["AN01", "AN1"])], {"group": "exercise", "tank": "303", "sex": "M"}))
+    ([("1", ["AN01", "AN1"])], {"group": "exercise", "tank": "21", "sex": "M"}))
 with tempfile.TemporaryDirectory() as tmp:
     path = os.path.join(tmp, "s.tsv")
     S.write_text(path, [dict(enumerate(H))] + R)
@@ -108,12 +108,12 @@ found, _rule, _dup = S.match_ids(["Tank 3 fish 1", "7"], ["AN19", "AN7"], "numbe
 chk("a cell that is not a single number is not read as one", found, {"AN7": 1})
 
 # ---- a fill rule's `is` -----------------------------------------------------
-# A string is one value. Iterated, "303" was the set {"3", "0"}: tank 3 filled
-# and tank 303 did not.
+# A string is one value. Iterated, "121" was the set {"1", "2"}: tank 2 filled
+# and tank 121 did not.
 H = ["Fish", "Group", "Tank"]
-R = [{0: "1", 2: "3"}, {0: "2", 2: "303"}]
+R = [{0: "1", 2: "2"}, {0: "2", 2: "121"}]
 m = {"id_column": "Fish", "group_columns": ["Group"], "match": "number",
-     "fill": [{"when": "Tank", "is": "303", "set": "Group", "to": "exercise"}]}
+     "fill": [{"when": "Tank", "is": "121", "set": "Group", "to": "exercise"}]}
 j = S.join(["AN1", "AN2"], H, R, m)
 chk("a string `is` is that one value",
     {a: x["treatment"] for a, x in j["meta"].items()}, {"AN1": "", "AN2": "exercise"})

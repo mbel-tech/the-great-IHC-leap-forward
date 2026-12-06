@@ -21,6 +21,9 @@ DENY = [
     (r"Users[\\/]" + "marti", "a personal folder; use a placeholder path"),
     ("Conta" + "gion", "a real study name; use 'Demo study'"),
     ("Mich" + "aela", "a person's name from a study sheet"),
+    (r"(?i)large scale " + "exp", "a real sampling workbook; the study names its own"),
+    (r"(?i)slicing ihc " + "july", "a real sampling sheet column"),
+    (r"(?i)enviro" + "ment[^\n]{0,40}brackish", "a real sampling sheet design"),
 ]
 
 

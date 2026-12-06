@@ -110,3 +110,10 @@ manifest/slide_manifest.csv
 
 # User guide screenshots are part of the docs
 !docs/guides/img/user-guide/*.png
+
+# A study's own outputs and decisions live in its output folder, never here.
+/manifest/
+/curation/
+/reformatted/
+/pairs.csv
+/LOGS.md

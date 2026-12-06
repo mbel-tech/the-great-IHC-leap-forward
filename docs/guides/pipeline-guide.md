@@ -44,7 +44,8 @@ consecutive series. Each slide was immunolabelled twice, in two separate passes 
 physical tissue: once for phosphorylated ERK (pERK), a marker of recent neural activity,
 visualised with Alexa Fluor 568; and once for PCNA, a marker of cell proliferation, visualised
 with Alexa Fluor 488. Both passes were counterstained with DAPI, which stains every cell nucleus
-regardless of either marker. The slides were scanned on a Zeiss slide scanner.
+regardless of either marker. The slides were scanned on a Zeiss slide scanner. One fish (LS53) was lost to a mistake during slicing and contributes no measured
+section, so eleven animals are analysed.
 
 The question is where in the brain each marker is elevated, and whether that differs between
 treatment groups. The obstacle is volume: there are far more sections than anyone can open by

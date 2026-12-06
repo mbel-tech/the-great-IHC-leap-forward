@@ -557,8 +557,8 @@ The pERK pass is **complete**. `roi_nuclei.csv` holds:
 > checked as a strict superset — all 2,036 previously measured discs keep their index, kind,
 > region and position — before 05c was resumed for the two.
 
-Eleven animals, not twelve: LS53 contributes no measured section. It has 13 curated
-sections and no clip-free pERK scans, so it does not survive into the analysis set.
+Eleven animals, not twelve: LS53 was lost to a mistake during slicing and contributes no
+measured section. It has 13 curated sections and no clip-free pERK scans, so it does not survive into the analysis set.
 
 ### 5.2 Nucleus size confirms the segmentation is finding nuclei
 

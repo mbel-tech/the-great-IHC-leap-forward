@@ -1,5 +1,5 @@
 ---
-title: "Automated regional quantification of nuclei and marker immunofluorescence in whole-brain sections"
+title: "Automated regional quantification of nuclei and marker immunofluorescence in salmon whole-brain sections"
 subtitle: "Image-analysis methods, from Zeiss CZI whole-slide scans to a per-nucleus measurement table"
 ---
 
@@ -38,25 +38,23 @@ boundary.](img/workflow.png)
 
 \newpage
 
-# 1. Input data and image acquisition
+# 1. Image acquisition
 
-The workflow takes brains sectioned transversely and mounted as consecutive series, labelled for
-one or more markers and counterstained with DAPI. Markers may be imaged in separate passes over
-the same slides (a *paired* study, one marker plus counterstain per scan) or together in one
-multi-channel scan (*multiplex*).
-
-Slides are scanned on a Zeiss slide scanner as tiled mosaics written as CZI. Acquisition settings
-are read back from the file headers rather than transcribed: objective and numerical aperture,
-camera, pixel size, bit depth, per-channel exposure, and the tile size and pitch, which are read
-from the CZI subblock directory rather than estimated from the image. Where no shading reference
-was acquired and tiles were not blended at acquisition, the illumination is characterised from
-the data (§5); tile compression such as JPEG-XR is fixed when the files are written and is
-reported, not corrected (§15).
+Slides were scanned on a Zeiss slide scanner as two-channel (counterstain plus one marker) tiled
+mosaics, written as CZI. Acquisition settings were identical across the dataset and were read
+back from the file headers rather than transcribed: a 10× objective of numerical aperture 0.45,
+a Hamamatsu ORCA-Flash4.0 camera, a pixel size of 0.65 µm, and 16-bit unsigned samples. Exposure
+was 5 ms for DAPI, 1000 ms for AF568 and 300 ms for AF488. Tiles are 2040 × 2040 px on an
+1836 px pitch — 1193.40 µm, a nominal 10 % overlap — read from the CZI subblock directory rather
+than estimated from the image. No shading reference was acquired and tiles were not blended at
+acquisition; tile compression is JPEG-XR, which is typically lossy and was fixed when the files
+were written. Both limitations are consequences of the acquisition and are addressed in §5 and
+§15.
 
 Because sections are consecutive rather than sampled at an interval, the section index
-multiplied by the section thickness gives rostro-caudal position within the block. It also means
-adjacent sections are not independent tissue, which is why the Abercrombie correction in §12 is
-applied rather than offered as an option.
+multiplied by 14 µm gives rostro-caudal position within the block. It also means adjacent
+sections are not independent tissue, which is why the Abercrombie correction in §12 is applied
+rather than offered as an option.
 
 # 2. Reading the CZI files
 

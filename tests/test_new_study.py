@@ -159,7 +159,7 @@ LIVE = ["Fish ID", "timepoint", "enviroment", "brackish Tank", "sea water  tank"
 good = os.path.join(STUDY.root, "groups.xlsx")
 wb = openpyxl.Workbook()
 wb.active.append(LIVE)
-wb.active.append([22, 1, "brackish", "305", None, "control", None, None, "f", "IHC", "x"])
+wb.active.append([14, 1, "brackish", "305", None, "control", None, None, "f", "IHC", "x"])
 wb.save(good)
 
 import main_window as MW                                        # noqa: E402

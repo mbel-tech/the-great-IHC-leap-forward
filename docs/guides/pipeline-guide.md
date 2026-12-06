@@ -1,5 +1,5 @@
 ---
-title: "A guide to the LS whole-brain IHC pipeline"
+title: "A guide to the whole-brain IHC pipeline"
 subtitle: "What happens to a brain section, step by step"
 ---
 
@@ -17,7 +17,6 @@ It is not the only document, and it is deliberately not the others:
 |---|---|
 | what happens, and why, in plain language | **this document** |
 | the same thing written as a paper's Methods section, with citations | `docs/guides/pipeline-methods.md` |
-| how far the pipeline has actually been run, and the current counts | `docs/guides/pipeline-methods.md` §1.1 |
 | how to install it, run it, or change it | `README.md` |
 
 Under most steps there is a short block headed **In the code**. That block exists so you do not
@@ -27,24 +26,22 @@ through. They are evidence, not instructions.
 
 ## No counts in this document
 
-The pipeline is still running, so counts grow between runs. Any figure printed here would be
-wrong by the time you read it, and a copy of this file mailed last month would quietly contradict
-the repository. So this guide carries **no counts at all** — it says "most sections reach the
-curator" rather than a number. `docs/guides/pipeline-methods.md` §1.1 states how far the pipeline has
-been run, and a script checks those figures against the actual data.
+Counts belong to a study, not to the software, and they change between runs. So this guide
+carries **no counts at all** — it says "most sections reach the curator" rather than a number.
+Your own study's counts are in its results folder.
 
-Fixed properties of the instrument are not counts and do appear: sections are 14 µm, the scanner
-samples at 0.65 µm per pixel through a 10×/0.45 objective, overviews are written at 5.20 µm per
-pixel, camera samples are 16-bit, and tiles are 2040 px square on an 1836 px pitch.
+Settings and instrument properties are not counts and do appear, as examples from a Zeiss
+Axioscan: sections of 14 µm, 0.65 µm per pixel through a 10×/0.45 objective, overviews at 5.20 µm
+per pixel, 16-bit camera samples, and tiles 2040 px square on an 1836 px pitch. Your own study's
+values are read from its slide headers.
 
 ## The experiment, in a paragraph
 
-Brains from twelve juvenile salmon were sectioned transversely at 14 µm and mounted as
-consecutive series. Each slide was immunolabelled twice, in two separate passes over the same
-physical tissue: once for phosphorylated ERK (pERK), a marker of recent neural activity,
-visualised with Alexa Fluor 568; and once for PCNA, a marker of cell proliferation, visualised
-with Alexa Fluor 488. Both passes were counterstained with DAPI, which stains every cell nucleus
-regardless of either marker. The slides were scanned on a Zeiss slide scanner.
+Brains are sectioned transversely and mounted as consecutive series. Each slide is labelled for
+one or more markers and counterstained with DAPI, which stains every cell nucleus regardless of
+any marker. A *paired* study images each marker in its own pass over the same physical tissue
+(for example a red marker in one pass and a green one in the next); a *multiplex* study images
+them together. The slides are scanned on a Zeiss slide scanner.
 
 The question is where in the brain each marker is elevated, and whether that differs between
 treatment groups. The obstacle is volume: there are far more sections than anyone can open by
@@ -56,7 +53,7 @@ per-region densities.
 Several of these are ordinary words used in a narrow sense. They are worth fixing before Part 1.
 
 **Slide** — the physical glass. **Scan** or **pass** — one trip through the scanner for one
-marker; each slide was scanned twice. **Scene** — one region the scanner operator drew a box
+marker; in a paired study each slide is scanned once per marker. **Scene** — one region the scanner operator drew a box
 around; in practice one scene is one brain section. **Section** — one 14 µm slice of tissue.
 
 **Channel** — one colour recorded by the camera. Every scan has two: DAPI, and one marker.
@@ -145,7 +142,7 @@ would have been skipped as done on the next run and its absence never noticed.
 
 ## Studies with one marker, and multiplex studies
 
-The LS study has two markers, scanned separately (paired). The entries below describe that case.
+The entries below describe a paired study with two markers, scanned separately.
 A study that declares **one marker** leaves out every step that exists for a second marker, and
 says *Not used in this study* on its row. Two PCNA steps have a pERK twin that would write the
 same files when there is no second marker (the artifact mask and the final reformat); with one
@@ -521,7 +518,7 @@ rather than an assumption nobody revisits.
 
 # Part 2 — Instrument characterisation
 
-This whole part describes the microscope rather than the fish.
+This whole part describes the microscope rather than the tissue.
 
 The scanner photographs a section as a grid of overlapping square tiles and stitches them together.
 No shading reference was acquired at the time of scanning, and the tiles were never blended, so the
@@ -1491,7 +1488,7 @@ marker, and is refused if the export does not hold it.
 
 Run just before detection. For each marker it reads a sample of regions — by default three from each
 of twelve sections, spread evenly over the animals — off the plane detection will segment: DAPI for a
-marker measured inside nuclei, the marker's own channel for one segmented on itself (PCNA in the LS
+marker measured inside nuclei, the marker's own channel for one segmented on itself (PCNA in the first
 study). Every crop is read at full resolution; a region bigger than the window is cut to its centre,
 never shrunk. The model is shown exactly what detection will show it: each box is read whole and
 stretched the way 05c stretches it (for a marker segmented on itself, under the one range shared by
@@ -1555,7 +1552,7 @@ partly a property of the threshold. Here the counterstain finds the objects, the
 afterwards, and positivity is decided later still — in a different step, changeable without
 re-reading a single scan.
 
-There is one declared exception: PCNA on the LS slides. Its scans carry a DAPI plane that is noise at
+There is one declared exception: PCNA on slides with a noisy DAPI plane. Its scans carry a DAPI plane that is noise at
 full resolution, so there is no counterstain to find nuclei on, and the study declares that marker
 `segment: own`: StarDist runs on the PCNA channel itself. That is defensible only because PCNA is a
 nuclear antigen, so its objects are nuclei. The cost stands: there is no count of all cells, so 06a
@@ -1847,9 +1844,9 @@ experiment, and a disagreement is reported loudly. A run that mis-assigns animal
 fail obviously rather than produce a plausible and wrong result. An animal with no row in the
 workbook stops the join, and so does one row that two animals match (by number, AN1 and AN01 are
 both row 1); both animals are named. Only a cell holding a single number is read as one, so "Tank 3
-fish 1" is not fish 31. A blank treatment is filled only by a fill rule: in the LS sheet the tanks
+fish 1" is not fish 31. A blank treatment is filled only by a fill rule: in the older sheet format the tanks
 partition cleanly (303/304/307/308 exercise, 305/306/309/310 control) and only the control side was
-typed at timepoint 1, so the LS choice carries those tanks as rules. A blank no rule fills stops the
+typed at timepoint 1, so the older-format choice carries those tanks as rules. A blank no rule fills stops the
 join and names the animals, unless `groups.by_animal` gives them a group or the study has no groups at
 all (no animal has one in the sheet and `groups.by_animal` is empty). Re-running this step, or
 changing the workbook, puts the results built from it out of date, and they stay out of date
@@ -1860,8 +1857,8 @@ columns) hold the treatment; two or more make one group, such as "exercise · 1"
 them in Set up under **Match the sheet**, which also lets them add a rule for a blank treatment
 cell ("when 'brackish Tank' is 303, 304, 'treatment' is exercise") and mark other columns to carry
 into the results or ignore. The choice is saved in the study but the sheet itself is read only when
-this step runs. A study with no choice whose sheet has the LS headers is read as before (Fish ID
-matched by number, so AN14 is fish 22, `treatment`, and the tank rules); any other sheet stops and
+this step runs. A study with no choice whose sheet has the older-format headers is read as before (Fish ID
+matched by number, so AN14 is fish 14, `treatment`, and the tank rules); any other sheet stops and
 says to choose the columns. Each row records where its group came from (`treatment_source`: sheet, rule
 or unresolved).
 
@@ -2188,29 +2185,17 @@ summarises the approach.
 **How the software is built and run.** Installation, the two Python environments, the desktop
 application, the tests and the packaged executable are in `README.md`.
 
-**The detailed nuclei-detection walkthrough.** `docs/nuclei-detection-after-roi-curation.md` covers
-steps 05a and 05c in considerably more depth than Part 5 does.
-
-**Why the CZI reading is done the way it is.** `docs/czi-reading-audit.md` documents the audit whose
+**Why the CZI reading is done the way it is.** `scripts/czi_read.py` documents the audit whose
 findings became the self-test of step 00d.
-
-**What went wrong and when.** `LOGS.md` is the running record. Several of the arguments in this guide
-— the clipping measured after correction, the nuclei counted off the section, the batch effect that
-was not one — are there in full, with the numbers.
 
 # Where the numbers live
 
-This guide states settings and structure, not results. Where a number is a measurement, it has been
-left in `docs/guides/pipeline-methods.md`, which `docs/check_methods_claims.py` verifies against the actual
-data every time it is run, reporting pass or fail for each claim.
-
-The reason is simple: detection is still running, and re-running the censoring step on an improved
-clipping mask moves sections between the measurable and censored sets. A count copied into this
-document would be a second copy that nobody checks, and it would disagree with the repository the
-moment either changed. `docs/guides/pipeline-methods.md` §1.1 states how far the pipeline has been run and
-is dated.
+This guide states settings and structure, not results. A study's numbers are in its own results
+folder, and they move: re-running the censoring step on an improved clipping mask moves sections
+between the measurable and censored sets. A count copied into this document would be a second copy
+that nobody checks.
 
 The numbers that *do* appear here — 14 µm sections, 0.65 and 5.20 µm per pixel, 2040-pixel tiles on
 an 1836-pixel pitch, the one per cent clipping tolerance, the 2.5 mm² tissue floor, the 256-pixel
 frame — are settings and instrument constants. They change only if the pipeline is deliberately
-changed, and they are checked against the configuration and the file headers by the same script.
+changed, or for a study whose slide headers say otherwise.

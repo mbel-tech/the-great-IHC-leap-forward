@@ -117,3 +117,7 @@ manifest/slide_manifest.csv
 /reformatted/
 /pairs.csv
 /LOGS.md
+
+# Built by docs/roi_curator_guide/build.sh from screenshots of a real study
+/docs/roi_curator_guide/ROI_curator_guide.docx
+/docs/roi_curator_guide/ROI_curator_guide.pdf

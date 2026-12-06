@@ -15,7 +15,7 @@ things that the nuclear route never needed:
 SYNTHETIC, AND SAY SO. A fake reader and a fake model stand in for the CZI and
 StarDist, so this proves the plumbing - which plane reaches the model, on what
 scale, and what is written - not that StarDist finds PCNA+ nuclei. That is the
-operator's pilot (docs/nuclei-detection-after-roi-curation.md section 4.8).
+operator's pilot (user guide, Measure).
 
 Run:  python tests/test_detect_own_marker.py
 """

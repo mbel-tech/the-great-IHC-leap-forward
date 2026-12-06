@@ -126,9 +126,8 @@ if os.path.exists(GUIDE):
     # actually runs, so its order is pinned to the pipeline's own.
     chk("the guide's entries follow the pipeline's order",
         cited, sorted(cited, key=pos.get))
-    # Measured counts live in pipeline-methods.md, where check_methods_claims.py
-    # verifies them. Anything shaped like one here is an unchecked second copy
-    # that will go stale - the guide states settings and structure, not results.
+    # Measured counts belong to a study's results, not the guide. Anything shaped
+    # like one here is an unchecked second copy that will go stale - the guide states settings and structure, not results.
     chk("the guide quotes no moving count of its own",
         sorted(set(re.findall(r"\d{1,3},\d{3}", guide))), [])
 

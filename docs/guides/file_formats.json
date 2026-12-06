@@ -121,7 +121,7 @@
      "name": "component_bit_count",
      "type": "int",
      "units": "",
-     "meaning": "Bits the sensor fills, from ComponentBitCount (16 on the LS study)."
+     "meaning": "Bits the sensor fills, from ComponentBitCount (usually 16)."
     },
     {
      "name": "clip_ceiling",
@@ -834,7 +834,7 @@
      "name": "um_px",
      "type": "float",
      "units": "µm",
-     "meaning": "Overview pixel size (5.20 on the LS study)."
+     "meaning": "Overview pixel size (for example 5.20)."
     },
     {
      "name": "tissue_threshold",
@@ -3066,7 +3066,7 @@
     "perk_overrides.trial{N}.csv"
    ],
    "writer": "04i_propagate_to_perk.py (the second scan of a paired study); older studies carry the removed rotation curator's export",
-   "what": "Per section: the rotation and exclusion carried onto the second scan. The LS study keeps its old name, `perk_overrides.csv`, through `ls_paths.LEGACY`.",
+   "what": "Per section: the rotation and exclusion carried onto the second scan. The first study keeps its old name, `perk_overrides.csv`, through `ls_paths.LEGACY`.",
    "columns_from": "04i_propagate_to_perk.py:OVERRIDE_KEYS",
    "columns": [
     {
@@ -3288,7 +3288,7 @@
     "perk_analysis_set.csv"
    ],
    "writer": "04j_censor_clipped.py",
-   "what": "Per section: its clipped share, and whether it stays in the analysis set (under 1 % of tissue pixels clipped). Named after each marker; the LS study keeps `pcna_`/`perk_` names.",
+   "what": "Per section: its clipped share, and whether it stays in the analysis set (under 1 % of tissue pixels clipped). Named after each marker; the first study keeps `pcna_`/`perk_` names.",
    "columns_from": "04j_censor_clipped.py:ANALYSIS_KEYS",
    "columns": [
     {
@@ -4405,7 +4405,7 @@
     "roi_geometry_{marker}.trial{N}.csv"
    ],
    "writer": "05a_roi_geometry.py",
-   "what": "One row per curated section: the six reformat steps 04a took, and the one affine map they compose to. The LS study's AF568 file keeps its old name `roi_geometry.csv`.",
+   "what": "One row per curated section: the six reformat steps 04a took, and the one affine map they compose to. The first study's AF568 file keeps its old name `roi_geometry.csv`.",
    "column_sources": [
     "05a_roi_geometry.py"
    ],
@@ -4900,7 +4900,7 @@
     "roi_nuclei.csv"
    ],
    "writer": "05c_detect_rois.py (06f, 06g and 06h repair it in place)",
-   "what": "One row per detected nucleus in every region and background disc. About 900,000 rows on the LS study; appended section by section so a stopped run resumes.",
+   "what": "One row per detected nucleus in every region and background disc. Can run to about a million rows; appended section by section so a stopped run resumes.",
    "columns_from": "05c_detect_rois.py:COLUMNS",
    "columns": [
     {
@@ -6827,7 +6827,7 @@
      "name": "environment",
      "type": "text",
      "units": "",
-     "meaning": "From the sampling sheet (LS study)."
+     "meaning": "From the sampling sheet (older sheet format)."
     },
     {
      "name": "total_tissue_area_mm2",
@@ -7463,7 +7463,7 @@
    "names": [],
    "writer": "01m_reagent_screen.py",
    "what": "A small picture of each section's first screened tile, per marker, so the contact strip is redrawn after a re-score without reading a CZI.",
-   "format": "16-bit greyscale PNG, 256 x 256: the 512 px native tile as 2 x 2 block means, raw values (no display range). About 100-140 KB each, so roughly 250-350 MB for the ~2,500 LS sections.",
+   "format": "16-bit greyscale PNG, 256 x 256: the 512 px native tile as 2 x 2 block means, raw values (no display range). About 100-140 KB each, so roughly 250-350 MB for a few thousand sections.",
    "readers": [
     "01m_reagent_screen.py"
    ],

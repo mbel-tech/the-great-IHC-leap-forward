@@ -1044,7 +1044,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "again; ROIs drawn as TN stay TN. The atlas files never change. "
              "Changing it puts 06a and everything after it out of date; build "
              "the curator page again to see it there.",
-        consumers=["04l", "06a"]),
+        consumers=["04l", "06a", "05d"]),
 
     # ---- quality checks (warn only) ----------------------------------------
     # The ROI area check (05d, the curator's warning, 06a's qc_* columns).
@@ -1058,7 +1058,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "and both are compared with every outline of that region on that "
              "plate in the other animals. The left/right pair check runs "
              "either way. Warn only: nothing measured changes.",
-        consumers=["05d", "04l", "06a"]),
+        consumers=["05d", "04l"]),
     Key("qc.roi_area.min_peer_animals", "int",
         "Fewest other animals on the same plate and region before an ROI's "
         "area is judged at all.", default=2, minimum=1,

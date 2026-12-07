@@ -207,6 +207,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #lmlist{font:11px ui-monospace,Consolas,monospace;color:var(--dim);max-height:130px;overflow-y:auto}
 #lmlist div{display:flex;justify-content:space-between}
 #lmlist .bad{color:#cf222e}
+#areaQc .aq-check{color:#9a6700} #areaQc .aq-strong{color:#cf222e;font-weight:600}
 
 /* Earlier / Later / Scanner order, under the section's name. */
 .ordbar{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
@@ -685,7 +686,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
     <div class="card"><h3>ROIs PLACED</h3>
       <div class="kv" id="fit"></div>
       <div class="kv" id="regInfo">needs 3 pairs</div>
-      <div id="regKey"></div></div>
+      <div id="regKey"></div>
+      <!-- ROI area check, warn only (areaQcPanel) -->
+      <div class="kv" id="areaQc"></div></div>
     <div class="card"><h3>BACKGROUND DISCS</h3>
       <div class="kv" id="bgInfo">-</div></div>
   </aside>
@@ -2388,6 +2391,8 @@ function drawSec(){
   // it is pale.
   drawOutline(x, g, u);
   const Ppl = plateAt(s);
+  let aqHere = [];
+  try { aqHere = areaQcFor(active); } catch(e){ aqHere = []; }
   polysOf(s).forEach(pg => {
     const col = polyCol(Ppl, pg);
     x.beginPath();
@@ -2412,6 +2417,14 @@ function drawSec(){
     x.lineWidth=4*u; x.strokeStyle="#04121f"; x.lineJoin="round";
     x.strokeText(polyLabel(Ppl, pg), CX, CY);
     x.fillStyle=col; x.fillText(polyLabel(Ppl, pg), CX, CY);
+    // The area check's warning, beside the number: amber to check, red strong.
+    const aq = areaQcOf(aqHere, Ppl, pg);
+    if(aq && (aq.flag || aq.lr_flag)){
+      const dx = NUM_PX_SEED*ns*u*0.9;
+      x.strokeText("!", CX + dx, CY);
+      x.fillStyle = aq.flag === "strong" ? "#e5484d" : "#f5a524";
+      x.fillText("!", CX + dx, CY);
+    }
     x.restore();
     // The CORNERS, but only while no new ring is being drawn. That is the whole
     // of the editing rule: with a draft open every click belongs to it, and
@@ -3639,6 +3652,197 @@ function sidesSet(on){
   try { localStorage.setItem(SIDES_KEY, SPLIT_SIDES ? "1" : "0"); } catch(e){}
 }
 function sidesShow(){ const c = el("sidesChk"); if(c) c.checked = SPLIT_SIDES; }
+
+// ---- ROI area check (warn only) ---------------------------------------------
+// The live half of stage 05d: is a drawn outline the size of the same region on
+// the same plate in the OTHER animals? A port of scripts/ls_area_qc.py, held to
+// the same case table (tests/area_qc_cases.json) - read that module's docstring
+// for the rule. Areas are in um^2: each section's grid is its own crop of the
+// tissue resized, so a grid area is scaled by the section's own factor `d.aq`
+// (04l, from 05a's geometry). A section without one is left out, never guessed.
+// Nothing here is stored or exported.
+const AREA_QC = __AREAQC__;                 // the study's qc.roi_area settings
+const AREA_QC_DEFAULTS = __AREAQCDEF__;     // ls_area_qc.DEFAULTS
+const REGION_POOL = __REGIONPOOL__;         // ls_regions.active: member -> group
+const AQ_SIDES = ["left", "right"];
+function areaQcSettings(over){
+  const s = Object.assign({}, AREA_QC_DEFAULTS);
+  for(const [k, v] of Object.entries(over || {}))
+    if(k in AREA_QC_DEFAULTS && v !== null && v !== undefined) s[k] = v;
+  return s;
+}
+function aqBase(region){
+  for(const sd of AQ_SIDES){
+    const suf = "_" + sd;
+    if(region.endsWith(suf) && region.length > suf.length)
+      return [region.slice(0, -suf.length), sd];
+  }
+  return [region, ""];
+}
+function aqPooled(region){
+  if(!REGION_POOL || !region) return region;
+  if(REGION_POOL[region] !== undefined) return REGION_POOL[region];
+  for(const sd of AQ_SIDES){
+    const suf = "_" + sd;
+    if(region.endsWith(suf) && REGION_POOL[region.slice(0, -suf.length)] !== undefined)
+      return REGION_POOL[region.slice(0, -suf.length)] + suf;
+  }
+  return region;
+}
+const aqTruthy = v => ["1", "true", "yes"].includes(String(v).trim().toLowerCase());
+const aqKey = (uid, m, region, side) => [uid, m, region, side].join("|");
+function areaQcUnits(rows){
+  const out = new Map();
+  for(const r of rows){
+    const [region, suf] = aqBase(String(r.region || ""));
+    const side = String(r.side || "").trim().toLowerCase() || suf;
+    const key = aqKey(String(r.scene_uid), String(r.marker || ""), region, side);
+    let u = out.get(key);
+    if(!u){
+      u = {key, scene_uid: String(r.scene_uid), animal: String(r.animal || ""),
+           marker: String(r.marker || ""), plate_id: String(r.plate_id || ""),
+           region, side, area_um2: 0, plate_interpolated: false};
+      out.set(key, u);
+    }
+    u.area_um2 += +r.area_um2;
+    u.plate_interpolated = u.plate_interpolated || aqTruthy(r.plate_interpolated);
+  }
+  return [...out.values()];
+}
+function aqMedian(xs){
+  const a = [...xs].sort((p, q) => p - q), n = a.length;
+  if(!n) return null;
+  return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+}
+const aqPlain = x => x.toFixed(1).replace(/\.?0+$/, "");
+function areaQcJudge(units, s){
+  const good = units.filter(u => u.area_um2 > 0 && u.plate_id);
+  const groups = new Map();
+  for(const u of good){
+    const g = u.plate_id + "\t" + u.region + (s.split_sides ? "\t" + u.side : "");
+    if(!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(u);
+  }
+  const res = new Map();
+  for(const members of groups.values()){
+    const byAnimal = new Map();
+    for(const u of members){
+      if(!byAnimal.has(u.animal)) byAnimal.set(u.animal, []);
+      byAnimal.get(u.animal).push(Math.log(u.area_um2));
+    }
+    for(const u of members){
+      const peer = [];
+      let nRois = 0;
+      for(const [a, v] of byAnimal) if(a !== u.animal){ peer.push(aqMedian(v)); nRois += v.length; }
+      const n = peer.length, la = Math.log(u.area_um2);
+      const ref = n ? aqMedian(peer) : null;
+      const ratio = n ? Math.exp(la - ref) : null;
+      let z = null, flag = "", rule;
+      if(n < s.min_peer_animals) rule = "too_few_peers";
+      else if(n < s.robust_min_animals){
+        rule = "ratio";
+        if(ratio > s.ratio_small_hi || ratio < s.ratio_small_lo) flag = "check";
+      } else {
+        rule = "robust";
+        const mad = aqMedian(peer.map(x => Math.abs(x - ref)));
+        z = 0.6745 * Math.abs(la - ref) / Math.max(mad, s.mad_floor_ln);
+        if(z > s.z_cut && (ratio > s.ratio_hi || ratio < s.ratio_lo)) flag = "check";
+      }
+      if(flag && (ratio > s.strong_hi || ratio < s.strong_lo)) flag = "strong";
+      const where = "on " + u.plate_id;
+      const reason = rule === "too_few_peers"
+        ? `only ${n} other animal${n === 1 ? "" : "s"} ${where}; not judged`
+        : `${aqPlain(ratio)}x the median of ${n} other animals ${where}`;
+      res.set(u.key, {region: u.region, side: u.side, scene_uid: u.scene_uid,
+                      marker: u.marker, n_peer_rois: nRois, n_peer_animals: n,
+                      reference_um2: n ? Math.exp(ref) : null, ratio, mod_z: z, rule,
+                      flag, reason, lr_ratio: null, lr_flag: "",
+                      low_confidence: !!u.plate_interpolated});
+    }
+  }
+  const pairs = new Map();
+  for(const u of good){
+    if(!AQ_SIDES.includes(u.side)) continue;
+    const k = [u.scene_uid, u.marker, u.region].join("|");
+    if(!pairs.has(k)) pairs.set(k, {});
+    pairs.get(k)[u.side] = u;
+  }
+  for(const sides of pairs.values()){
+    if(!sides.left || !sides.right) continue;
+    const a = sides.left.area_um2, b = sides.right.area_um2;
+    const lr = Math.max(a, b) / Math.min(a, b);
+    for(const u of [sides.left, sides.right]){
+      const v = res.get(u.key);
+      v.lr_ratio = lr;
+      if(lr > s.lr_ratio) v.lr_flag = "check";
+    }
+  }
+  return res;
+}
+// Every outline this page can judge, as rows for areaQcUnits: sections with an
+// area factor and a plate (their own, or an interpolated suggestion), not
+// excluded. Polygons only - a disc is not an outline of a region.
+function areaQcRows(){
+  const out = [];
+  for(const d of DATA){
+    const s = S[d.uid];
+    if(!s || !(d.aq > 0) || isExcl(d.uid) || !(s.polys && s.polys.length)) continue;
+    let plate, P, interp = false;
+    if(hasPlateWork(s)){ plate = plateIdOf(s); P = plateAt(s); }
+    else {
+      const ip = interpPlate(d.uid);
+      if(ip === undefined || !PLATES[ip]) continue;
+      P = PLATES[ip]; plate = P.id; interp = true;
+    }
+    if(!plate) continue;
+    const K = frameIn(s, d.uid) / SEC_GRID;
+    for(const pg of s.polys){
+      if(!pg.region || String(pg.region).startsWith("__")) continue;
+      const a = polyArea(pg.v) / (K * K) * d.aq;
+      if(!(a > 0)) continue;
+      out.push({scene_uid: d.uid, animal: d.animal, marker: d.m, plate_id: plate,
+                region: aqPooled(pg.region), side: sideOf(P, pg), area_um2: a,
+                plate_interpolated: interp});
+    }
+  }
+  return out;
+}
+// The verdicts for one section's outlines (every marker it is shown under).
+function areaQcFor(uid){
+  const d = DATA.find(x => x.uid === uid);
+  if(!d || !(d.aq > 0)) return [];
+  const res = areaQcJudge(areaQcUnits(areaQcRows()), areaQcSettings(AREA_QC));
+  return [...res.values()].filter(v => v.scene_uid === uid);
+}
+// The verdict for one drawn polygon on `uid`, or null.
+function areaQcOf(list, P, pg){
+  if(!list || !list.length || !pg) return null;
+  const region = aqBase(aqPooled(pg.region || ""))[0];
+  const side = sideOf(P, pg) || aqBase(aqPooled(pg.region || ""))[1];
+  return list.find(v => v.region === region && v.side === side) || null;
+}
+function areaQcPanel(uid){
+  const box = el("areaQc");
+  if(!box) return;
+  let list = [];
+  try { list = uid ? areaQcFor(uid) : []; } catch(e){ list = []; }
+  const lines = [];
+  for(const v of list){
+    const nm = esc(v.region + (v.side ? " " + v.side : ""));
+    if(v.flag) lines.push(`<div class="aq-${v.flag}">&#9888; ${nm}: ${esc(v.reason)}`
+      + (v.low_confidence ? " (plate interpolated)" : "") + "</div>");
+  }
+  const seen = new Set();
+  for(const v of list){
+    if(!v.lr_flag || seen.has(v.region)) continue;
+    seen.add(v.region);
+    lines.push(`<div class="aq-check">&#9888; ${esc(v.region)}: left and right differ `
+      + `${aqPlain(v.lr_ratio)}x</div>`);
+  }
+  box.innerHTML = lines.length
+    ? `<div style="margin-top:4px"><b>Area check</b> (warn only)</div>` + lines.join("")
+    : "";
+}
 const polyCol = (P, pg) => {
   const h = hullOf(P, pg);
   if(!h) return "#4da3ff";
@@ -4593,6 +4797,7 @@ function status(){
     roiPairs(s).forEach((_,i)=>html+=`<div><span>#${i+1}</span><span>-</span></div>`);
   }
   el("lmlist").innerHTML = html;
+  areaQcPanel(active);
   const sa = st(active);
   el("noroiBtn").textContent = sa.noroi ? "No ROI here ✓" : "No ROI here";
   el("noroiBtn").classList.toggle("mode-on", !!sa.noroi);

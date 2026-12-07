@@ -16,7 +16,9 @@ area across sections assigned to the same atlas plate.
 1. **Where flags show:** both a QC report after the ROIs are measured AND a
    live badge in the ROI curator while drawing.
 2. **What is compared:** same plate + same region, pooled across all animals,
-   all markers and both sides (L+R). Each ROI is judged against the OTHER
+   all markers and both sides (L+R; a left and a right outline count as two
+   ROIs of the same region), with an optional switch to keep left and right
+   separate. Each ROI is judged against the OTHER
    animals on that plate, never against its own animal.
 3. **Outlier rule:** the robust rule recommended by Fable (below).
 4. **Extra check:** left/right pair check on the same section. The disc-size
@@ -65,8 +67,15 @@ pooled region it is measured as). Excluded sections, background discs,
 **Unit checked (Claude's call):** one region outline on one section and one
 side, i.e. all lobes (`part`) of that region on that side summed. A pooled
 region (tuberal group) sums its member outlines on that section. Left and
-right are separate units (so the L/R check works) but are pooled when they act
-as peers. Each 05a box row then gets its unit's result.
+right are separate units, each treated as one ROI of the same region (a left
+and a right Dl on one section are two Dl ROIs), and by default they are pooled
+when they act as peers. Each 05a box row then gets its unit's result.
+
+**Optional: keep left and right separate (user, 2026-12-07).** A switch
+`qc.roi_area.split_sides` (default off, shown in Set up with the other QC
+settings) makes a left ROI be compared only with left ROIs, and a right only
+with right, on the same plate. Region outlines without a side are unaffected.
+The L/R pair check runs either way.
 
 For each unit:
 

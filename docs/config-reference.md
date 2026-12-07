@@ -90,8 +90,8 @@ A key marked *required* has to be present before any stage will run.
 | `atlas_source` | str | `"salmon"` | `04e`, `04k`, `04l`, `04w`, `04x` | Which atlas the run uses: salmon (the default), wullimann1996, or one you imported. |
 | `atlas_rebuild_plates` | bool | `false` | `app` | Build the built-in atlas's plates again from its source instead of using the plates that ship with the app. |
 | `atlas_polygon_mirror` | bool | `false` | `04l` | Draw the plate outlines on both sides of the brain in the ROI curator, numbered 1a/1b, 2a/2b... For an atlas whose outlines cover one hemisphere (Wullimann); greyed out for any other. |
-| `atlas_region_groups.tuberal` | bool | `false` | `04l`, `06a` | Treat the salmon atlas's four tuberal nuclei as one region, TN, in the ROI curator and in the results. |
-| `qc.roi_area.split_sides` | bool | `false` | `05d`, `04l`, `06a` | In the ROI area check, compare a left outline only with left outlines and a right only with right ones, on the same plate. |
+| `atlas_region_groups.tuberal` | bool | `false` | `04l`, `06a`, `05d` | Treat the salmon atlas's four tuberal nuclei as one region, TN, in the ROI curator and in the results. |
+| `qc.roi_area.split_sides` | bool | `false` | `05d`, `04l` | In the ROI area check, compare a left outline only with left outlines and a right only with right ones, on the same plate. |
 | `qc.roi_area.min_peer_animals` | int | `2` | `05d`, `04l` | Fewest other animals on the same plate and region before an ROI's area is judged at all. |
 | `qc.roi_area.robust_min_animals` | int | `5` | `05d`, `04l` | Other animals from which the robust z rule is used instead of the ratio alone. |
 | `qc.roi_area.ratio_small_hi` | float | `2.5` | `05d`, `04l` | With few other animals: flag an ROI larger than this many times their median. |

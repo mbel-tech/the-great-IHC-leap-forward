@@ -1486,6 +1486,37 @@ marker, and is refused if the export does not hold it.
 > s = np.linalg.svd(np.asarray(M, float)[:, :2], compute_uv=False)
 > ```
 
+## 05d  Check ROI areas per atlas plate {#stage-roi_area_qc}
+
+*`scripts/05d_roi_area_qc.py` → `results/qc/roi_area_qc.csv`, `results/qc/roi_area_qc.png`*
+
+A hand-drawn outline that is far too big or too small - drawn loosely, under the wrong region or on
+the wrong plate - changes a density and raises no error anywhere. This check looks for such outlines.
+**It only warns.** No number changes, no step waits on it, and it never reads the treatment groups,
+because a region's size may truly differ between them.
+
+Each region outline on a section (all its lobes on one side added together) is compared with **the
+same region on the same atlas plate in the other animals**. The animal's own other sections are never
+its reference, and every other animal counts once, as the median of its own outlines, so an animal
+with several sections on a plate does not outvote the rest. Areas are compared on a log scale, so an
+outline twice too big and one half too small are equally far off. With fewer than two other animals
+nothing is judged. With two to four, an outline is flagged when it is more than 2.5 times or less than
+0.4 times their median. From five, it is flagged only when it is both a robust outlier (modified z
+score above 3.5, from the median and median absolute deviation; Iglewicz & Hoaglin 1993, Leys et al.
+2013) **and** more than twice or less than half the median; the second condition stops a group of
+near-identical outlines from flagging a trivial difference. Beyond three times or a third it is
+marked *strong*. A section whose plate was interpolated gets its flag marked low confidence.
+
+Left and right count as two outlines of the same region and are pooled as peers, unless *Keep left
+and right separate in the ROI area check* is ticked in Set up. Either way, a region whose left and
+right outline on one section differ by more than 1.5 times is flagged too: within one section
+shrinkage and cutting angle largely cancel, so this is the tightest check there is.
+
+Only drawn outlines are checked; discs and background discs are not. The same check runs live in the
+ROI curator while drawing, and once it has run, 06a copies each outline's flag and ratio into the
+results (`qc_area_flag`, `qc_area_ratio`, `qc_lr_flag`), so an analysis with and without the flagged
+outlines is one filter away. The thresholds are in Set up → Quality checks.
+
 ## 05b  Check signal quality and tune detection {#stage-tune_detection}
 
 *`scripts/05b_tune_detection.py` → `qc/detection_tuning.md`, `qc/detection_tuning.csv`, `detection.auto` in the study file*

@@ -821,6 +821,26 @@ STAGES = [
                 "Reads the newest roi_regions.csv export. Per marker, so a PCNA "
                 "run cannot overwrite the pERK boxes."),
 
+    Stage("roi_area_qc", "05d  Check ROI areas per atlas plate", "Quantification",
+          script="05d_roi_area_qc.py",
+          outputs=["results/qc/roi_area_qc.csv"],
+          needs=["roi_geometry"],
+          made_from=["roi_geometry"],
+          settings=["qc.roi_area.split_sides", "qc.roi_area.min_peer_animals",
+                    "qc.roi_area.robust_min_animals", "qc.roi_area.ratio_small_hi",
+                    "qc.roi_area.ratio_small_lo", "qc.roi_area.z_cut",
+                    "qc.roi_area.ratio_hi", "qc.roi_area.ratio_lo",
+                    "qc.roi_area.strong_hi", "qc.roi_area.strong_lo",
+                    "qc.roi_area.mad_floor_ln", "qc.roi_area.lr_ratio",
+                    "atlas_region_groups.tuberal"],
+          blurb="Warn only, takes seconds: compares each drawn region outline "
+                "with the same region on the same atlas plate in the other "
+                "animals (each counts once) and flags one far larger or "
+                "smaller, and a region whose left and right outline on one "
+                "section differ a lot. Writes results/qc/roi_area_qc.csv and a "
+                "plot. Run it before 05c to fix outlines cheaply; nothing "
+                "measured changes."),
+
     Stage("tune_detection", "05b  Check signal quality and tune detection",
           "Quantification",
           script="05b_tune_detection.py", reader="pylibCZIrw",

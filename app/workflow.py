@@ -174,7 +174,7 @@ MEASURE = Screen(
     parts=[
         ("Place the regions on the slides",
          "Maps each region from the curated image back to the slide's own pixels.",
-         ["roi_geometry_verify", "roi_geometry"]),
+         ["roi_geometry_verify", "roi_geometry", "roi_area_qc"]),
         ("Count and measure nuclei",
          "Finds nuclei, measures the marker in each, then builds the per-region table.",
          ["tune_detection", "detect", "roi_dataset"]),
@@ -440,6 +440,10 @@ PLAIN = {
     "roi_geometry_verify": "Checks that regions map back onto the slides accurately before "
                            "anything is measured.",
     "roi_geometry": "Maps every region you drew back onto the original slide.",
+    "roi_area_qc": "Warn only: flags a region outline much larger or smaller than the same "
+                   "region on the same atlas plate in the other animals, and a region whose "
+                   "left and right outline differ a lot. Takes seconds; run it before "
+                   "counting nuclei so outlines can still be fixed cheaply.",
     "tune_detection": "Measures how bright, clean and even the signal is on a sample of "
     "sections, then picks the nucleus-detection setting that suits it. One setting for "
     "the whole study; you can override it in Set up.",
@@ -2200,6 +2204,7 @@ def shortfall(sid, output):
 #: Stages whose real output is a report to read, and where it is in out_root.
 REPORTS = {
     "tune_detection": ("Open report", os.path.join("qc", "detection_tuning.md")),
+    "roi_area_qc": ("Open plot", os.path.join("results", "qc", "roi_area_qc.png")),
 }
 
 

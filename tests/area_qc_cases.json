@@ -1,0 +1,1059 @@
+[
+ {
+  "name": "too_few_peers",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 1,
+    "ratio": 1.0,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "no_peers",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 0,
+    "ratio": null,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "ratio_rule_flags",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 260,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "ratio",
+    "flag": "check",
+    "n_peer_animals": 3,
+    "ratio": 2.6,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "ratio_rule_strong",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 31,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "ratio",
+    "flag": "strong",
+    "n_peer_animals": 3,
+    "ratio": 0.31,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "robust_needs_both",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 230,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 50,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 200,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F06_s01a_sc00",
+    "animal": "F06",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 60,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F07_s01a_sc00",
+    "animal": "F07",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 150,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "robust",
+    "flag": "",
+    "n_peer_animals": 6,
+    "ratio": 2.3,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "robust_flags",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 230,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 105,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 95,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 110,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F06_s01a_sc00",
+    "animal": "F06",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 90,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F07_s01a_sc00",
+    "animal": "F07",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "robust",
+    "flag": "check",
+    "n_peer_animals": 6,
+    "ratio": 2.3,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "mad_floor",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 120,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F06_s01a_sc00",
+    "animal": "F06",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "robust",
+    "flag": "",
+    "n_peer_animals": 5,
+    "ratio": 1.2,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "peer_animal_counts_once",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc01",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc02",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc03",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc04",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F05_s01a_sc00|M1|A|": {
+    "rule": "ratio",
+    "flag": "",
+    "n_peer_animals": 3,
+    "ratio": 1.0,
+    "lr_flag": ""
+   },
+   "F02_s01a_sc00|M1|A|": {
+    "rule": "ratio",
+    "flag": "check",
+    "n_peer_animals": 3,
+    "ratio": 3.0,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "units_sum_parts",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 60,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 40,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "ratio",
+    "flag": "",
+    "n_peer_animals": 3,
+    "ratio": 1.0,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "split_sides_off",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F06_s01a_sc00",
+    "animal": "F06",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 300,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|right": {
+    "rule": "robust",
+    "flag": "check",
+    "n_peer_animals": 5,
+    "ratio": 3.0,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "split_sides_on",
+  "settings": {
+   "split_sides": true
+  },
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F06_s01a_sc00",
+    "animal": "F06",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 300,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|right": {
+    "rule": "ratio",
+    "flag": "",
+    "n_peer_animals": 2,
+    "ratio": 1.0,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "side_from_region_suffix",
+  "settings": {
+   "split_sides": true
+  },
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A_right",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A_left",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A_left",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A_left",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F05_s01a_sc00",
+    "animal": "F05",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A_right",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F06_s01a_sc00",
+    "animal": "F06",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A_right",
+    "side": "",
+    "area_um2": 300,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|right": {
+    "rule": "ratio",
+    "flag": "",
+    "n_peer_animals": 2,
+    "ratio": 1.0,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "lr_pair",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 160,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|left": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 0,
+    "ratio": null,
+    "lr_flag": "check",
+    "lr_ratio": 1.6
+   },
+   "F01_s01a_sc00|M1|A|right": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 0,
+    "ratio": null,
+    "lr_flag": "check",
+    "lr_ratio": 1.6
+   }
+  }
+ },
+ {
+  "name": "lr_pair_ok",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "left",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "right",
+    "area_um2": 140,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|left": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 0,
+    "ratio": null,
+    "lr_flag": "",
+    "lr_ratio": 1.4
+   }
+  }
+ },
+ {
+  "name": "interpolated_low_conf",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 260,
+    "plate_interpolated": true
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "ratio",
+    "flag": "check",
+    "n_peer_animals": 3,
+    "ratio": 2.6,
+    "lr_flag": "",
+    "low_confidence": true
+   }
+  }
+ },
+ {
+  "name": "other_plate_not_peer",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 260,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_011",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F03_s01a_sc00",
+    "animal": "F03",
+    "marker": "M1",
+    "plate_id": "plate_011",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F04_s01a_sc00",
+    "animal": "F04",
+    "marker": "M1",
+    "plate_id": "plate_011",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 0,
+    "ratio": null,
+    "lr_flag": ""
+   }
+  }
+ },
+ {
+  "name": "own_animal_not_peer",
+  "settings": {},
+  "rows": [
+   {
+    "scene_uid": "F01_s01a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 260,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F01_s02a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F01_s03a_sc00",
+    "animal": "F01",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   },
+   {
+    "scene_uid": "F02_s01a_sc00",
+    "animal": "F02",
+    "marker": "M1",
+    "plate_id": "plate_010",
+    "region": "A",
+    "side": "",
+    "area_um2": 100,
+    "plate_interpolated": false
+   }
+  ],
+  "expect": {
+   "F01_s01a_sc00|M1|A|": {
+    "rule": "too_few_peers",
+    "flag": "",
+    "n_peer_animals": 1,
+    "ratio": 2.6,
+    "lr_flag": ""
+   }
+  }
+ }
+]

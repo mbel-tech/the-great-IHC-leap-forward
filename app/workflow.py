@@ -993,6 +993,14 @@ SETTING_SECTIONS = [
      ["steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
       "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
       "steps.reagent_screen", "steps.tissue_outlines"]),
+    ("qc", "Quality checks",
+     "Warn-only checks of the curation. They flag outlines to look at again; "
+     "nothing measured changes.",
+     ["qc.roi_area.split_sides", "qc.roi_area.min_peer_animals",
+      "qc.roi_area.robust_min_animals", "qc.roi_area.ratio_small_hi",
+      "qc.roi_area.ratio_small_lo", "qc.roi_area.z_cut", "qc.roi_area.ratio_hi",
+      "qc.roi_area.ratio_lo", "qc.roi_area.strong_hi", "qc.roi_area.strong_lo",
+      "qc.roi_area.mad_floor_ln", "qc.roi_area.lr_ratio"]),
     ("training", "Training data",
      "Checked tissue outlines saved as training examples for a model that finds, "
      "turns and places brain sections. Off unless you switch it on; sharing sends "
@@ -1071,6 +1079,8 @@ BASIC = {
     "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
     "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
     "steps.reagent_screen", "steps.tissue_outlines",
+    # The one QC switch a person is likely to want; the thresholds are advanced.
+    "qc.roi_area.split_sides",
     # The rendering colours: asked for as simple switches beside the pictures.
     "cell_detection_renderings.style.positive", "cell_detection_renderings.style.censored",
     "cell_detection_renderings.style.negative", "cell_detection_renderings.style.outside",

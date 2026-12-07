@@ -91,6 +91,18 @@ A key marked *required* has to be present before any stage will run.
 | `atlas_rebuild_plates` | bool | `false` | `app` | Build the built-in atlas's plates again from its source instead of using the plates that ship with the app. |
 | `atlas_polygon_mirror` | bool | `false` | `04l` | Draw the plate outlines on both sides of the brain in the ROI curator, numbered 1a/1b, 2a/2b... For an atlas whose outlines cover one hemisphere (Wullimann); greyed out for any other. |
 | `atlas_region_groups.tuberal` | bool | `false` | `04l`, `06a` | Treat the salmon atlas's four tuberal nuclei as one region, TN, in the ROI curator and in the results. |
+| `qc.roi_area.split_sides` | bool | `false` | `05d`, `04l`, `06a` | In the ROI area check, compare a left outline only with left outlines and a right only with right ones, on the same plate. |
+| `qc.roi_area.min_peer_animals` | int | `2` | `05d`, `04l` | Fewest other animals on the same plate and region before an ROI's area is judged at all. |
+| `qc.roi_area.robust_min_animals` | int | `5` | `05d`, `04l` | Other animals from which the robust z rule is used instead of the ratio alone. |
+| `qc.roi_area.ratio_small_hi` | float | `2.5` | `05d`, `04l` | With few other animals: flag an ROI larger than this many times their median. |
+| `qc.roi_area.ratio_small_lo` | float | `0.4` | `05d`, `04l` | With few other animals: flag an ROI smaller than this fraction of their median. |
+| `qc.roi_area.z_cut` | float | `3.5` | `05d`, `04l` | Robust rule: modified z score (median/MAD of ln area) above which an ROI may be flagged (Iglewicz & Hoaglin's 3.5). |
+| `qc.roi_area.ratio_hi` | float | `2.0` | `05d`, `04l` | Robust rule: an ROI must also be larger than this many times the median to be flagged. |
+| `qc.roi_area.ratio_lo` | float | `0.5` | `05d`, `04l` | Robust rule: or smaller than this fraction of the median. |
+| `qc.roi_area.strong_hi` | float | `3.0` | `05d`, `04l` | A flagged ROI larger than this many times the median is marked strong. |
+| `qc.roi_area.strong_lo` | float | `0.33` | `05d`, `04l` | A flagged ROI smaller than this fraction of the median is marked strong. |
+| `qc.roi_area.mad_floor_ln` | float | `0.15` | `05d`, `04l` | Smallest spread (MAD of ln area) the robust rule assumes, so near-identical outlines do not flag a trivial difference. |
+| `qc.roi_area.lr_ratio` | float | `1.5` | `05d`, `04l` | Flag a region whose left and right outline on one section differ by more than this factor. |
 | `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon and wullimann1996: {name: {set_dir, region_kind, ...}}. |
 | `atlas_plate_set.dir` | str | `"plates_final"` | `04e`, `04k`, `04l` | Which plate set the ROI curator and the registration use. |
 | `atlas_figure_sections.two_sections` | str_opt |  | `04a3b` | Inclusive figure-number range, as a string, of merged figures holding two sections each - e.g. "31-47". Empty leaves every figure at whatever 04a2 detected. |

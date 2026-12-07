@@ -63,6 +63,37 @@ X.S[mine[2]].excl = true;
 chk("excluded: left out", X.areaQcRows().some(r => r.scene_uid === mine[2]), false);
 delete X.S[mine[2]].excl;
 
+
+// An edited outline is seen at once (no stale cached verdict).
+const was = X.S[mine[0]].polys[0].v;
+X.S[mine[0]].polys[0].v = sq(10, 10, 20);
+chk("an edited outline is judged again", (X.areaQcFor(mine[0]).find(x => x.region === "Rq") || {}).flag, "");
+X.S[mine[0]].polys[0].v = was;
+chk("...and again after undo", (X.areaQcFor(mine[0]).find(x => x.region === "Rq") || {}).flag, "strong");
+
+// A study-sized page: 1,500 sections x 12 outlines, 40 animals, 30 plates.
+// The badge runs on every redraw (mouse moves included), so it must be cheap.
+for (let i = 0; i < 1500; i++) {
+  const a = "G" + String(i % 40).padStart(2, "0"), uid = `${a}_8z-s${i}`;
+  X.DATA.push({uid, animal: a, m: mk, order: i, img: "", aq: 4.0});
+  const polys = [];
+  for (let r = 0; r < 12; r++)
+    polys.push({v: sq(5 + r, 5, 10 + ((i * 7 + r) % 5)), roi: r + 1, region: "R" + r, part: 1, n: 0});
+  X.S[uid] = {plate_id: "plate_" + (i % 30), assigned: true, frame: X.SEC_GRID, polys, pairs: []};
+}
+const big = `G05_8z-s5`;
+X.areaQcFor(big);
+let t0 = Date.now();
+for (let k = 0; k < 10; k++) X.areaQcFor(big);
+const per = (Date.now() - t0) / 10;
+chk(`a study-sized page judges a section fast (${per.toFixed(1)} ms per redraw)`, per < 20, true);
+X.S[big].polys[0].v = sq(5, 5, 60);
+t0 = Date.now();
+const moved = X.areaQcFor(big).find(x => x.region === "R0");
+const per2 = Date.now() - t0;
+chk(`...also right after an edit (${per2} ms)`, per2 < 40, true);
+chk("...and the edit is flagged", moved && moved.flag !== "", true);
+
 // The export says nothing about the check.
 blobs.length = 0; X.exportCsv();
 chk("no qc column in any export", blobs.some(b => /qc_|area_qc/.test(b.split("\n")[0])), false);

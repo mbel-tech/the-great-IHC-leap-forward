@@ -3730,12 +3730,22 @@ function areaQcJudge(units, s){
       if(!byAnimal.has(u.animal)) byAnimal.set(u.animal, []);
       byAnimal.get(u.animal).push(Math.log(u.area_um2));
     }
-    for(const u of members){
+    // Each animal's median once, and each animal's peer set once: every
+    // member of one animal is judged against the same other animals.
+    const med = new Map();
+    for(const [a, v] of byAnimal) med.set(a, aqMedian(v));
+    const peerOf = new Map();
+    for(const a of byAnimal.keys()){
       const peer = [];
       let nRois = 0;
-      for(const [a, v] of byAnimal) if(a !== u.animal){ peer.push(aqMedian(v)); nRois += v.length; }
-      const n = peer.length, la = Math.log(u.area_um2);
-      const ref = n ? aqMedian(peer) : null;
+      for(const [b, v] of byAnimal) if(b !== a){ peer.push(med.get(b)); nRois += v.length; }
+      const ref = peer.length ? aqMedian(peer) : null;
+      const mad = peer.length ? aqMedian(peer.map(x => Math.abs(x - ref))) : null;
+      peerOf.set(a, {n: peer.length, nRois, ref, mad});
+    }
+    for(const u of members){
+      const {n, nRois, ref, mad} = peerOf.get(u.animal);
+      const la = Math.log(u.area_um2);
       const ratio = n ? Math.exp(la - ref) : null;
       let z = null, flag = "", rule;
       if(n < s.min_peer_animals) rule = "too_few_peers";
@@ -3744,7 +3754,6 @@ function areaQcJudge(units, s){
         if(ratio > s.ratio_small_hi || ratio < s.ratio_small_lo) flag = "check";
       } else {
         rule = "robust";
-        const mad = aqMedian(peer.map(x => Math.abs(x - ref)));
         z = 0.6745 * Math.abs(la - ref) / Math.max(mad, s.mad_floor_ln);
         if(z > s.z_cut && (ratio > s.ratio_hi || ratio < s.ratio_lo)) flag = "check";
       }
@@ -3808,10 +3817,25 @@ function areaQcRows(){
   return out;
 }
 // The verdicts for one section's outlines (every marker it is shown under).
+// Redraws call this on every mouse move, so only the section's own plate is
+// judged (peers never cross plates, and a section's left/right pair is on its
+// own plate), and the verdicts are kept until an outline, plate, animal or
+// setting on that plate changes - the signature is the judged rows themselves,
+// so no edit path has to remember to clear it.
+let AQ_CACHE = {sig: null, res: null};
 function areaQcFor(uid){
   const d = DATA.find(x => x.uid === uid);
   if(!d || !(d.aq > 0)) return [];
-  const res = areaQcJudge(areaQcUnits(areaQcRows()), areaQcSettings(AREA_QC));
+  const rows = areaQcRows();
+  const plates = new Set(rows.filter(r => r.scene_uid === uid).map(r => r.plate_id));
+  if(!plates.size) return [];
+  const near = rows.filter(r => plates.has(r.plate_id));
+  const s = areaQcSettings(AREA_QC);
+  const sig = JSON.stringify(s) + "\n" + near.map(r => [r.scene_uid, r.animal, r.marker,
+    r.plate_id, r.region, r.side, r.area_um2, r.plate_interpolated ? 1 : 0].join("|")).join("\n");
+  let res;
+  if(AQ_CACHE.sig === sig) res = AQ_CACHE.res;
+  else { res = areaQcJudge(areaQcUnits(near), s); AQ_CACHE = {sig, res}; }
   return [...res.values()].filter(v => v.scene_uid === uid);
 }
 // The verdict for one drawn polygon on `uid`, or null.

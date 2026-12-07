@@ -240,8 +240,12 @@ def main():
     pool = RG.active(CONFIG)
     rows, meta, unmatched = collect(pool=pool)
     if not rows:
+        # Still write the (header-only) report, so the stage counts as done.
+        os.makedirs(QC_DIR, exist_ok=True)
+        G5.IO.atomic_write_csv(QC_CSV, [], COLUMNS)
         print("no measured ROI outlines with a plate to check - run 05a first "
               "(disc ROIs and background discs are not checked)")
+        print(f"wrote {QC_CSV} (header only)")
         return 0
     out, us, verdict = report_rows(rows, meta, s)
     os.makedirs(QC_DIR, exist_ok=True)

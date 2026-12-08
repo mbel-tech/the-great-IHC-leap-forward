@@ -706,15 +706,13 @@ def frame_tables():
     return focus, man, index
 
 
-def section_frame(uid, focus, man, index, rect_cache):
-    """The grid -> CZI map of one section, rebuilt exactly as 04a built it.
+def section_rep(uid, focus, man, index):
+    """The reformat half of `section_frame`: 04a's geometry of one section
+    rebuilt and checked against the recorded angle, with no CZI touched.
 
-    Returns (frame, None), frame = {"f", "m", "rep", "extra", "um_px", "czi",
-    "si", "rect": (rx, ry, rw, rh), "M"} with M the 2x3 canonical grid (u, v)
-    -> absolute CZI pixel map, or (None, reason) when the section cannot be
-    placed. `rect_cache` is {czi file: scene rectangles} shared across calls.
-    Shared by build() and 04s (the tissue outlines), so the outlines and the
-    ROIs are carried to the slide by one geometry.
+    Returns ({"f", "m", "ix", "rep", "extra", "um_px"}, None) or (None, reason).
+    The ROI curator's area warning (04l) needs only this much: the area factor
+    below depends on the grid -> overview map, not on where the scene sits.
     """
     wait_if_gone(uid)
     f, m, ix = focus.get(uid), man.get(uid), index.get(uid)
@@ -740,6 +738,43 @@ def section_frame(uid, focus, man, index, rect_cache):
     recorded = float(ix["angle"])
     if abs(((rep["angle"] - recorded + 180) % 360) - 180) > 0.06:
         return None, f"angle {rep['angle']:.2f} != recorded {recorded:.2f}"
+    return {"f": f, "m": m, "ix": ix, "rep": rep, "extra": extra,
+            "um_px": float(f["um_px"])}, None
+
+
+def area_factor(rep, um_px):
+    """um^2 on the slide per curator grid unit^2, for one section.
+
+    The curator draws each section in its own 256 grid - cropped to the tissue
+    and resized - so a grid area means a different slide area on every section.
+    An affine scales every area by |det| of its linear part, and the grid ->
+    overview map times the overview's um/px is that linear part in um.
+    """
+    L = affine_from(grid_to_overview(rep))[:, :2]
+    return abs(float(np.linalg.det(L))) * float(um_px) ** 2
+
+
+def area_factor_from_geometry(row):
+    """The same factor read off a roi_geometry row (grid -> CZI pixel matrix)."""
+    det = (float(row["m00"]) * float(row["m11"])
+           - float(row["m01"]) * float(row["m10"]))
+    return abs(det) * float(row["native_um_px"]) ** 2
+
+
+def section_frame(uid, focus, man, index, rect_cache):
+    """The grid -> CZI map of one section, rebuilt exactly as 04a built it.
+
+    Returns (frame, None), frame = {"f", "m", "rep", "extra", "um_px", "czi",
+    "si", "rect": (rx, ry, rw, rh), "M"} with M the 2x3 canonical grid (u, v)
+    -> absolute CZI pixel map, or (None, reason) when the section cannot be
+    placed. `rect_cache` is {czi file: scene rectangles} shared across calls.
+    Shared by build() and 04s (the tissue outlines), so the outlines and the
+    ROIs are carried to the slide by one geometry.
+    """
+    sr, why = section_rep(uid, focus, man, index)
+    if sr is None:
+        return None, why
+    f, m, rep, extra = sr["f"], sr["m"], sr["rep"], sr["extra"]
 
     # overview pixel -> CZI pixel. The overview was read with
     # zoom = pixel_size_um / um_px over the scene's bounding rectangle, so
@@ -827,6 +862,10 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
     # below rebinds a name of the same spelling.
     placing = marker if marker is not None else MARKER
     plates = load_csv(plates_csv) if (plates_csv and os.path.exists(plates_csv)) else []
+    # Per section, whether its plate is an interpolated suggestion (04l), for
+    # the ROI area check. Blank when the export has no such column.
+    interp = {p["scene_uid"]: (p.get("plate_interpolated") or "").strip()
+              for p in plates if p.get("scene_uid")}
 
     if require_background:
         keep, dropped, n_roi, n_bg = analysis_set(regions, plates)
@@ -987,6 +1026,15 @@ def build(regions_csv, limit=None, plates_csv=None, require_background=True,
                 # the same outline this box was cut from.
                 "roi_shape": "polygon" if poly is not None else "disc",
                 "sec_poly": r.get("sec_poly", "") or "",
+                # For the ROI area check (05d): which plate, side and lobe this
+                # box is, as the curator exported them, so 05d joins by row and
+                # not by position. APPENDED, blank from an export that predates
+                # them; nothing measured reads them.
+                "plate_id": r.get("plate_id", "") or "",
+                "side": r.get("side", "") or "",
+                "part": r.get("part", "") or "",
+                "roi_n": r.get("roi_n", "") or "",
+                "plate_interpolated": interp.get(uid, ""),
             })
 
         if n % 25 == 0:

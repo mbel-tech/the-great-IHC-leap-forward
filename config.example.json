@@ -187,6 +187,23 @@
     "_tuberal_note": "Salmon atlas only; greyed out for any other. The four are Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior Tuberal and Migrated posterior tuberal nucleus (ls_regions). On: the curator draws one TN outline where they were, and an ROI drawn on it is recorded as TN; ROIs already drawn on one of the four keep their shape and are counted as TN by 06a, which also writes the curated name in atlas_region. Off: the four show again; ROIs drawn as TN stay TN. The atlas files never change. Changing it puts 06a and everything after it out of date; build the curator page again to see it there.",
     "tuberal": false
   },
+  "qc": {
+    "roi_area": {
+      "_split_sides_note": "Off: a left and a right outline are two ROIs of the same region and both are compared with every outline of that region on that plate in the other animals. The left/right pair check runs either way. Warn only: nothing measured changes.",
+      "split_sides": false,
+      "min_peer_animals": 2,
+      "robust_min_animals": 5,
+      "ratio_small_hi": 2.5,
+      "ratio_small_lo": 0.4,
+      "z_cut": 3.5,
+      "ratio_hi": 2.0,
+      "ratio_lo": 0.5,
+      "strong_hi": 3.0,
+      "strong_lo": 0.33,
+      "mad_floor_ln": 0.15,
+      "lr_ratio": 1.5
+    }
+  },
   "_atlases_note": "Written by `python scripts/ls_atlas_import.py` (or the app's Import atlas button), not by hand. Each entry names a plate set under <out_root>/atlas/ - its own folder, never one a built-in uses - and says how its regions are marked (`region_kind`: seeds or polygons), whether each plate carries a micrograph half (`micrograph_half`) and whether its polygons can be mirrored (`mirror_allowed`). `atlas_source` then accepts the entry's name. An entry is judged strictly when read: a bad one is an error, not a quiet fall back to salmon.",
   "atlases": {},
   "atlas_plate_set": {

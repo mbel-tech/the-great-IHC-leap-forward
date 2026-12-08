@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
     stages = [s for s in a if s != "_failed"]
     chk("every numbered stage was probed",
         len(stages), len(P.stage_files()))
-    chk("...and that is 61", len(P.stage_files()), 61)   # 01m, 06l, 06k, then 04r, 04s, 04t, 04u, 04y joined
+    chk("...and that is 62", len(P.stage_files()), 62)   # 01m, 06l, 06k, then 04r, 04s, 04t, 04u, 04y, 05d joined
 
     # The probe rewrites the config's own path to {config}, so this asserts the
     # stage resolved to the file we named and not to the repo's config.json.

@@ -260,6 +260,7 @@ import atlas_polygons as AP  # noqa: E402
 # which read and write the same keys' files and must agree with the page.
 import ls_curation as CU  # noqa: E402
 import ls_citations as CIT  # noqa: E402
+import ls_area_qc as AQ  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -1219,6 +1220,100 @@ def write_curator_sections(data, page_path):
                       "rgb": d["rgb"]} for d in data]})
 
 
+#: Per section, um^2 on the slide per curator grid unit^2, for the live ROI
+#: area check. Kept beside the reformat index it was derived from, with the
+#: values of that index row, so a section rotated again is worked out again.
+AREA_FACTOR_CSV = os.path.join(REFORMAT_DIR, "section_area_factor.csv")
+AREA_FACTOR_COLS = ["scene_uid", "area_factor", "angle", "manual_rotation", "manual_flip"]
+
+
+def _ix_sig(ix):
+    return (str(ix.get("angle", "")), str(ix.get("manual_rotation") or "0"),
+            str(ix.get("manual_flip") or "0"))
+
+
+def area_factors(uids, keep_cache=True):
+    """{uid: um^2 per grid unit^2 or None} for the curator's area check.
+
+    A section's grid is its own crop of the tissue resized to SEC_GRID, so a
+    grid area means a different slide area on every section. The factor is
+    |det| of 05a's grid -> slide map (05a_roi_geometry.area_factor). Taken, in
+    order, from the cache this writes, from 05a's roi_geometry rows when they
+    still match the reformat index, or worked out from the overview the way
+    05a does (no CZI is read). A section none of these can answer gets None,
+    and the page leaves it out of the check rather than guess.
+    """
+    uids = sorted(set(uids))
+    if not uids:
+        return {}
+    spec = importlib.util.spec_from_file_location(
+        "_g5_aq", os.path.join(_HERE, "05a_roi_geometry.py"))
+    G5 = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(G5)
+        focus, man, index = G5.frame_tables()
+    except Exception as exc:                                  # noqa: BLE001
+        print(f"  area check: no area factors ({exc})")
+        return {u: None for u in uids}
+    cache = {}
+    if os.path.exists(AREA_FACTOR_CSV):
+        with open(AREA_FACTOR_CSV, newline="", encoding="utf-8") as fh:
+            cache = {r["scene_uid"]: r for r in csv.DictReader(fh)}
+    geom = {}
+    for mk in MARKERS:
+        gp = G5.resolve_paths(mk)[0]
+        if os.path.exists(gp):
+            for r in G5.load_csv(gp):
+                geom[r["scene_uid"]] = r
+    out, fresh, n_new = {}, {}, 0
+    for u in uids:
+        ix = index.get(u)
+        if ix is None:
+            out[u] = None
+            continue
+        sig = _ix_sig(ix)
+        c = cache.get(u)
+        if c and (c["angle"], c["manual_rotation"], c["manual_flip"]) == sig:
+            try:
+                out[u] = float(c["area_factor"])
+                fresh[u] = c
+                continue
+            except ValueError:
+                pass
+        g = geom.get(u)
+        val = None
+        try:
+            if (g and abs(float(g["angle_deg"]) - float(ix["angle"])) <= 0.06
+                    and float(g.get("manual_rotation_deg") or 0) == float(ix.get("manual_rotation") or 0)
+                    and str(g.get("flip", "0")) == (ix.get("manual_flip") or "0")):
+                val = G5.area_factor_from_geometry(g)
+        except (KeyError, ValueError):
+            val = None
+        if val is None:
+            try:
+                sr, _why = G5.section_rep(u, focus, man, index)
+                val = G5.area_factor(sr["rep"], sr["um_px"]) if sr else None
+            except Exception:                                 # noqa: BLE001
+                val = None
+            n_new += val is not None
+        out[u] = val
+        if val is not None:
+            fresh[u] = {"scene_uid": u, "area_factor": repr(val), "angle": sig[0],
+                        "manual_rotation": sig[1], "manual_flip": sig[2]}
+    if keep_cache and n_new:
+        merged = dict(cache)
+        merged.update(fresh)
+        try:
+            IO.atomic_write_csv(AREA_FACTOR_CSV, [merged[k] for k in sorted(merged)],
+                                AREA_FACTOR_COLS)
+        except OSError as exc:
+            print(f"  area check: could not keep {AREA_FACTOR_CSV}: {exc}")
+    n_none = sum(v is None for v in out.values())
+    print(f"  area check: {len(out) - n_none} of {len(out)} sections have an area factor"
+          + (f" ({n_new} worked out now)" if n_new else ""))
+    return out
+
+
 def main():
     args = build_parser().parse_args()
     if args.worklist and not os.path.exists(args.worklist):
@@ -1317,6 +1412,13 @@ def main():
                         "n": len(got), "sub": subset,
                         "colour": MARKER_COLOUR_NAMES.get(mk)})
     data = [row for mk in MARKERS for row in per_marker[mk][0]]
+    # The ROI area check's factor per section (None: left out of the check).
+    # Cached only for the study's own page: a test or a copy built with --out
+    # leaves the study's folder as it found it.
+    _aq = area_factors([d["uid"] for d in data],
+                       keep_cache=os.path.abspath(args.out) == os.path.abspath(CURATOR_HTML))
+    for d in data:
+        d["aq"] = _aq.get(d["uid"])
     write_curator_sections(data, args.out)
     splits = split_info(data)
 
@@ -1432,6 +1534,9 @@ def main():
         "__MARKER__": args.marker, "__SECDIRS__": section_dirs(),
         "__RGBDIRS__": rgb_dirs(),
         "__SECGRID__": SEC_GRID, "__GROUPS__": GROUPS,
+        # The ROI area check (ls_area_qc; the page carries a port of the rule).
+        "__AREAQC__": AQ.settings(CONFIG), "__AREAQCDEF__": AQ.DEFAULTS,
+        "__REGIONPOOL__": RG.active(CONFIG) or {},
         "__FILTERS__": review_filters(MARKERS, MARKER_COLOURS, NUCLEAR_COLOUR),
         "__EXPORTDIR__": args.export_dir,
         # Where 04r's automatic outlines are, relative to this page (fetched

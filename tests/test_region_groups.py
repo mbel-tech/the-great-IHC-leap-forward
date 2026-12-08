@@ -61,7 +61,7 @@ print("--- the setting ---")
 key = {k.path: k for k in LC.SPEC}.get("atlas_region_groups.tuberal")
 chk("ls_config declares it", key is not None, True)
 chk("...off by default", key.default, False)
-chk("...read by 04l and 06a", sorted(key.consumers), ["04l", "06a"])
+chk("...read by 04l, 05d (the ROI area check) and 06a", sorted(key.consumers), ["04l", "05d", "06a"])
 import workflow as W                                        # noqa: E402
 cards = {sid: [k.path for k in keys] for sid, _t, _i, keys
          in W.setting_sections(LC.dialog_fields(), advanced=False)}

@@ -791,6 +791,7 @@ The full table, generated from the code:
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
 | `roi_geometry` | 05a Place the ROIs on the slide | Quantification | `05a_roi_geometry.py` | roi_curator | `roi_geometry {marker0}`, `roi_boxes {marker0}` | none |  | yes |
+| `roi_area_qc` | 05d Check ROI areas per atlas plate | Quantification | `05d_roi_area_qc.py` | roi_geometry | `results/qc/roi_area_qc.csv` | none |  | yes |
 | `tune_detection` | 05b Check signal quality and tune detection | Quantification | `05b_tune_detection.py` | roi_geometry | `qc/detection_tuning.md` | pylibCZIrw |  | yes |
 | `detect` | 05c Detect and measure nuclei | Quantification | `05c_detect_rois.py` | roi_geometry, tune_detection | `results/roi_nuclei.csv` | pylibCZIrw |  | from source only (needs StarDist) |
 | `roi_dataset` | 06a Per-ROI dataset | Quantification | `06a_roi_dataset.py` | detect | `results/roi_measurements.csv`, `results/detector_specificity.csv` | none |  | yes |
@@ -1639,6 +1640,12 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
 - **Failure and re-run:** `--no-seed` builds a page with no saved curation (the tests use it);
   `--analysis-set`, `--worklist` and `--tier` choose which sections load.
 
+- **ROI area check:** `area_factors` gives each section the µm² per curator grid unit² the page's
+  live check needs (`d.aq`): from `reformatted/section_area_factor.csv` (a cache kept only for the
+  study's own page), from 05a's `roi_geometry` rows when they still match the reformat index, or worked
+  out with `05a.section_rep` and `05a.area_factor` (no CZI read). A section with none is left out of the
+  check. The page also gets `qc.roi_area` (`__AREAQC__`) and the region-group map (`__REGIONPOOL__`).
+
 ### `04m_sections_dataset.py`
 
 Stage `sections_dataset` (paired layout only). One row per section of the measured pass, with what
@@ -1872,8 +1879,10 @@ real slide pixels.
   reformat index, the manifest and `focus.csv`.
 - **Writes:** per marker, `reformatted/roi_geometry_<marker>.csv` (one row per section: the six reformat
   parameters, the scene rectangle and the composed matrix), `reformatted/roi_boxes_<marker>.csv` (one row
-  per ROI with its bounding box in CZI pixels) and `reformatted/roi_regions_used_<marker>.csv` (the export
-  used).
+  per ROI with its bounding box in CZI pixels; since 2026-12-07 it appends `plate_id`, `side`, `part`,
+  `roi_n` and `plate_interpolated` from the export for 05d, blank from an older export) and
+  `reformatted/roi_regions_used_<marker>.csv` (the export used). `section_rep` and `area_factor` (µm²
+  per grid unit², |det| of the grid-to-slide map) serve the curator's live area check.
 - **How:** 04a's six operations (overview to square grid, rotate, flip, crop, pad, resize) are all
   affine, so their composition is one 2 by 3 matrix per section. It is found by pushing three points
   through the composition and reading off the columns. The parameters come from 04a's own report of the
@@ -1978,11 +1987,35 @@ The longest-running stage (hours).
   uninterrupted run and none is written twice. A read that fails with the drive there stops the run as
   before, with every earlier section on disk and logged.
 
+### `05d_roi_area_qc.py`
+
+Stage `roi_area_qc`. The ROI area check, warn only: flags a drawn region outline far larger or smaller
+than the same region on the same atlas plate in the other animals, and a region whose left and right
+outline on one section differ a lot. Takes seconds; meant to run before 05c so outlines can still be
+fixed cheaply.
+
+- **Reads:** every `reformatted/roi_boxes_<marker>.csv` (`area_um2`, and the `plate_id`, `side`,
+  `part`, `plate_interpolated` columns 05a appends since 2026-12-07). Boxes from an older 05a are
+  matched to the export 05a consumed (`roi_regions_used_<marker>.csv`) by section, region and position,
+  and the `roi_plates` beside the export named in `roi_regions_used_<marker>.txt` supplies exclusions;
+  boxes that cannot be matched are counted and named, never guessed.
+- **Writes:** `results/qc/roi_area_qc.csv` (`COLUMNS`, one row per checked box) and
+  `results/qc/roi_area_qc.png`.
+- **How:** `ls_area_qc`. Only polygon outlines are checked (not discs, not background discs, not
+  `__` rows); a region group is pooled first (`ls_regions`).
+- **Settings:** `qc.roi_area.*` (defaults `ls_area_qc.DEFAULTS`), `atlas_region_groups.tuberal`.
+- **Failure and re-run:** always exits 0 when it can read the boxes; nothing measured changes and no
+  stage waits on it. Re-run after any new 05a.
+
 ### `06a_roi_dataset.py`
 
 Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blind.
 
 - **Reads:** `results/roi_nuclei.csv`, the done log, the ROI boxes and geometry.
+- **ROI area check:** once 05d has run, every row gets `qc_area_flag`, `qc_area_ratio` and
+  `qc_lr_flag` (appended last), joined on (scene_uid, marker, roi_index) and only where 05d judged the
+  same area, so a stale check is never pinned on a changed outline. Without 05d's file the columns are
+  absent and the file is the one it always was.
 - **Writes:** `results/roi_measurements.csv`, `results/positivity_cuts.csv`,
   `results/detector_specificity.csv` and `results/roi_geometry_changed.csv`; and
   `results/reagent_controls.csv` and `results/reagent_control_cuts.csv` (each control's own cut and the k it
@@ -2312,6 +2345,19 @@ intercept) by IRLS from zero, so it is deterministic; the seed is recorded with 
 applies the same columns, means and spreads. `features_matrix(rows, section_stats)` builds the `FEATURES`
 columns from merged roi_nuclei.csv and nucleus_features.csv rows: blank cells are NaN, never 0, and a
 spread of 0 or a section without statistics leaves the relative feature blank. Reads no study file.
+
+### `ls_area_qc.py`
+
+Shared module, pure functions, no I/O: the ROI area check's rule, used by 05d and ported to the ROI
+curator (`areaQcJudge` in `roi_curator_page.html`); both are held to `tests/area_qc_cases.json`.
+`units(rows)` sums a region's lobes per section, marker and side (a `_left`/`_right` suffix is read as
+the side). `judge(units, settings)` compares each unit with the same plate and region in the OTHER
+animals, each counting once as the median of its own units: under `min_peer_animals` (2) other animals
+nothing is judged; up to `robust_min_animals` (5) the ratio to their median alone (flag above 2.5 or
+below 0.4); from 5 a modified z of ln area (0.6745·|ln a − median| / MAD over the per-animal medians,
+MAD floored at 0.15; Iglewicz & Hoaglin 1993, Leys et al. 2013) above 3.5 AND a ratio outside 0.5 to 2.
+`strong` beyond 3 or 0.33. With `split_sides` a side is compared only with the same side. Left and
+right outlines of one region on one section are flagged when they differ by more than `lr_ratio` (1.5).
 
 ### `ls_atlas.py`
 
@@ -2871,6 +2917,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `05c_detect_rois.py` | `--force` | off | redo finished sections |
 | `05c_detect_rois.py` | `--no-overlays` | off | do not draw the ROI and background-disc crops into cell_detection_renderings/ as sections are measured (06i can draw them later) |
 | `05c_detect_rois.py` | `--backfill-status` | off | measure nothing: add the usable area of each ROI (results/roi_box_status.csv) for sections measured before this stage recorded it, from the masks as they are now, so 06a divides their counts by the tissue the outline covers and not the whole outline |
+| `05d_roi_area_qc.py` | (none) |  |  |
 | `06a_roi_dataset.py` | (none) |  |  |
 | `06b_join_sampling.py` | `--xlsx` | `DEFAULT_XLSX` |  |
 | `06c_excel_dataset.py` | `--out` | `XLSX` |  |
@@ -2909,6 +2956,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `czi_read.py` | (none) |  |  |
 | `czi_report.py` | (none) |  |  |
 | `ls_af_model.py` | (none) |  |  |
+| `ls_area_qc.py` | (none) |  |  |
 | `ls_atlas.py` | `--rehash` | off | delete the fingerprint cache first, so every plate is re-hashed from bytes rather than answered from the cache. |
 | `ls_atlas_imagej.py` | `src` |  | folder of plate images, each with its ROI Manager .zip beside it |
 | `ls_atlas_imagej.py` | `--name` |  | import it into the active study under this name (lower-case letters, digits, _) |
@@ -4561,6 +4609,64 @@ One row per region or background disc: its outline carried onto the CZI, the box
 | `area_um2` | float | µm² | The area on the slide: π·a·b for a disc, the shoelace formula over the mapped outline otherwise. |
 | `roi_shape` | text |  | `disc` or `polygon`. |
 | `sec_poly` | text | px (256 frame) | The outline as exported. |
+| `plate_id` | text |  | The atlas plate the section was assigned to, as the curator exported it; blank from an export before 2026-12-07. For the ROI area check (05d). |
+| `side` | text |  | `left`/`right` for one side of a region drawn on both sides of the plate, as exported; blank otherwise. |
+| `part` | int |  | Which lobe of the region this outline is, as exported. |
+| `roi_n` | int |  | The numbered ROI on the plate this outline answers, as exported. |
+| `plate_interpolated` | 0/1 |  | 1 when the section's plate is an interpolated suggestion (roi_plates.csv); blank when the export has no such column. |
+
+#### `results/qc/roi_area_qc.csv`
+
+Warn only: one row per drawn region box, with the ROI area check's verdict (ls_area_qc). 06a appends flag, ratio and lr_flag to its rows when this exists.
+
+- **Written by:** 05d_roi_area_qc.py
+- **Read by:** 06a_roi_dataset.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `scene_uid` | text |  | One section (`scene_uid`). |
+| `marker` | text |  | The marker the box file belongs to. |
+| `roi_index` | int |  | The box's place among the section's boxes in roi_boxes_<marker>.csv, counted from 1: 06a's join key. |
+| `animal` | text |  | The animal id. |
+| `plate_id` | text |  | The atlas plate. |
+| `region` | text |  | The region, side suffix stripped and a region group pooled. |
+| `side` | text |  | `left`, `right` or blank. |
+| `area_um2` | float | µm² | This box's area, from 05a. |
+| `unit_area_um2` | float | µm² | The region outline judged: every lobe of this region on this section and side, summed. |
+| `n_peer_rois` | int |  | Outlines of the same plate and region in the other animals. |
+| `n_peer_animals` | int |  | Other animals with that plate and region; each counts once. |
+| `reference_um2` | float | µm² | The median of the other animals' own medians. |
+| `ratio` | float |  | unit_area_um2 / reference_um2. |
+| `mod_z` | float |  | Modified z of ln area against the peers (robust rule only). |
+| `rule` | text |  | `too_few_peers`, `ratio` or `robust`. |
+| `flag` | text |  | `check`, `strong` or blank. |
+| `lr_ratio` | float |  | Larger over smaller of the region's left and right outline on this section, when both are drawn. |
+| `lr_flag` | text |  | `check` when lr_ratio is above `qc.roi_area.lr_ratio`. |
+| `plate_interpolated` | 0/1 |  | 1 when the plate is an interpolated suggestion: the verdict is low confidence. |
+| `reason` | text |  | The verdict in words. |
+
+#### `results/qc/roi_area_qc.png`
+
+Per region, each outline's area by plate on a log axis, one colour per animal, flagged ones ringed.
+
+- **Written by:** 05d_roi_area_qc.py
+- **Read by:** a person
+- **Format:** PNG.
+
+#### `reformatted/section_area_factor.csv`
+
+A cache for the curator's live area check: per section, µm² on the slide per curator grid unit², with the reformat-index values it was worked out under.
+
+- **Written by:** 04l_roi_curator.py
+- **Read by:** 04l_roi_curator.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `scene_uid` | text |  | One section. |
+| `area_factor` | float | µm² per grid unit² | \|det\| of 05a's grid-to-slide map. |
+| `angle` | text | ° | The reformat index's angle it was worked out under. |
+| `manual_rotation` | text | ° | The index's manual rotation. |
+| `manual_flip` | 0/1 |  | The index's manual flip. |
 
 #### `reformatted/roi_regions_used_<marker>.csv`
 
@@ -4957,6 +5063,9 @@ One row per region and background disc per section: counts, positives and densit
 | `section_positivity_cut` | float | grey value | level + 3 × spread. |
 | `n_censored` | int |  | Nuclei on clipped pixels. |
 | `atlas_region` | text |  | Only while a region group is switched on (`atlas_region_groups`, ls_regions): the region's name as curated, beside `region`, which then holds the pooled name (e.g. `TN` for the salmon tuberal nuclei). Absent otherwise. |
+| `qc_area_flag` | text |  | Only once 05d has run: the ROI area check's verdict on this outline (`check`, `strong` or blank). Warn only; nothing in the row depends on it. Absent otherwise. |
+| `qc_area_ratio` | float |  | Only once 05d has run: the outline's area over the median of the other animals on its plate. |
+| `qc_lr_flag` | text |  | Only once 05d has run: `check` when this region's left and right outline on the section differ by more than `qc.roi_area.lr_ratio`. |
 
 #### `results/detector_specificity.csv`
 

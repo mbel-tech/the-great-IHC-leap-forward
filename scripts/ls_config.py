@@ -1044,7 +1044,66 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "again; ROIs drawn as TN stay TN. The atlas files never change. "
              "Changing it puts 06a and everything after it out of date; build "
              "the curator page again to see it there.",
-        consumers=["04l", "06a"]),
+        consumers=["04l", "06a", "05d"]),
+
+    # ---- quality checks (warn only) ----------------------------------------
+    # The ROI area check (05d, the curator's warning, 06a's qc_* columns).
+    # Defaults are ls_area_qc.DEFAULTS; a config without this block uses them
+    # and is never rewritten for it. Nothing measured depends on any of these.
+    Key("qc.roi_area.split_sides", "bool",
+        "In the ROI area check, compare a left outline only with left outlines "
+        "and a right only with right ones, on the same plate.",
+        default=False, label="Keep left and right separate in the ROI area check",
+        note="Off: a left and a right outline are two ROIs of the same region "
+             "and both are compared with every outline of that region on that "
+             "plate in the other animals. The left/right pair check runs "
+             "either way. Warn only: nothing measured changes.",
+        consumers=["05d", "04l"]),
+    Key("qc.roi_area.min_peer_animals", "int",
+        "Fewest other animals on the same plate and region before an ROI's "
+        "area is judged at all.", default=2, minimum=1,
+        label="ROI area check: fewest other animals", consumers=["05d", "04l"]),
+    Key("qc.roi_area.robust_min_animals", "int",
+        "Other animals from which the robust z rule is used instead of the "
+        "ratio alone.", default=5, minimum=2,
+        label="ROI area check: animals for the robust rule", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_small_hi", "float",
+        "With few other animals: flag an ROI larger than this many times "
+        "their median.", default=2.5, minimum=1.0,
+        label="ROI area check: few animals, flag above (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_small_lo", "float",
+        "With few other animals: flag an ROI smaller than this fraction of "
+        "their median.", default=0.4, minimum=0.0, maximum=1.0,
+        label="ROI area check: few animals, flag below (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.z_cut", "float",
+        "Robust rule: modified z score (median/MAD of ln area) above which an "
+        "ROI may be flagged (Iglewicz & Hoaglin's 3.5).", default=3.5, minimum=0.0,
+        label="ROI area check: modified z cut", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_hi", "float",
+        "Robust rule: an ROI must also be larger than this many times the "
+        "median to be flagged.", default=2.0, minimum=1.0,
+        label="ROI area check: robust, flag above (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_lo", "float",
+        "Robust rule: or smaller than this fraction of the median.",
+        default=0.5, minimum=0.0, maximum=1.0,
+        label="ROI area check: robust, flag below (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.strong_hi", "float",
+        "A flagged ROI larger than this many times the median is marked strong.",
+        default=3.0, minimum=1.0,
+        label="ROI area check: strong above (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.strong_lo", "float",
+        "A flagged ROI smaller than this fraction of the median is marked strong.",
+        default=0.33, minimum=0.0, maximum=1.0,
+        label="ROI area check: strong below (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.mad_floor_ln", "float",
+        "Smallest spread (MAD of ln area) the robust rule assumes, so near-"
+        "identical outlines do not flag a trivial difference.",
+        default=0.15, minimum=0.0,
+        label="ROI area check: smallest spread (ln)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.lr_ratio", "float",
+        "Flag a region whose left and right outline on one section differ by "
+        "more than this factor.", default=1.5, minimum=1.0,
+        label="ROI area check: left/right differ by more than", consumers=["05d", "04l"]),
 
     Key("atlases", "raw",
         "Atlases this study registered itself, beside the built-in salmon and "

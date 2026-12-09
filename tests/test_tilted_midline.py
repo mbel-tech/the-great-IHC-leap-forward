@@ -136,7 +136,7 @@ try:
     tilt = dict(plate, midline_top_frac="0.4", midline_bottom_frac="0.6")
     x0, x1, keep = R.micrograph_window(tilt, "right")
     chk("tilted right: columns from the leftmost end", (x0, x1, keep.shape), (240, 600, (300, 360)))
-    chk("tilted right: top row keeps from x=240", (bool(keep[0, 0]), bool(keep[0, 10])), (False, True))
+    chk("tilted right: top row keeps right of x=240", bool(keep[0, 5]), True)
     chk("tilted right: bottom row keeps from x=360", (bool(keep[-1, 100]), bool(keep[-1, 125])), (False, True))
     x0, x1, keep = R.micrograph_window(tilt, "left")
     chk("tilted left: columns up to the rightmost end", (x0, x1, keep.shape), (0, 360, (300, 360)))

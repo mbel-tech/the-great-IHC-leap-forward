@@ -1084,8 +1084,10 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
         pid = p["plate_id"]
         sd = seeds.get(pid, [])
         if polys.get(pid):
-            mid = float(p["midline_frac"]) if mirror and p.get("midline_frac") else None
-            sd, hulls = AP.plate_view(polys[pid], mid, polygon_statuses)
+            # A float for a vertical line (as always), (top, bottom) for a tilted one.
+            mid = AP.midline(p) if mirror else None
+            sd, hulls = AP.plate_view(polys[pid], mid, polygon_statuses,
+                                      size=(int(p["px_w"]), int(p["px_h"])))
         else:
             # The ROI grouping, and the number every seed under it carries.
             hulls = region_hulls(sd)

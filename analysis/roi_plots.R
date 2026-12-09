@@ -181,7 +181,7 @@ TREATMENT_COLOURS <- c(control = "#4C72B0", exercise = "#DD8452")
 
 # REGIONS NO FIGURE DRAWS.
 #
-# All 8 Rm seeds are flagged uncertain in the atlas itself (LOGS.md), so a panel
+# All 8 Rm seeds are flagged uncertain in the atlas itself, so a panel
 # of it would look exactly like the others and mean less. Dropped from the
 # FIGURES only - every spreadsheet keeps the rows, which is where a region under
 # review should still be countable.

@@ -30,7 +30,7 @@ with open(MODULE, encoding="utf-8") as fh:
 cells = []
 
 cells.append(md(r"""
-# LS pERK / PCNA — GPU preprocessing
+# IHC — GPU preprocessing
 
 Runs the four section-cleaning stages in **one pass per section**, on GPU:
 

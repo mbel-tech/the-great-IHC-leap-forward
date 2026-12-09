@@ -54,13 +54,13 @@ PHASES = [
 STAGES = [
     (0, "Whole-slide acquisition",
         "Zeiss CZI | 10x/0.45 NA | 0.65 um/px | 16-bit | tiled mosaic\n"
-        "DAPI + one marker | 222 files | 2,572 sections | 12 animals",
+        "DAPI + one or more markers per scan",
         C_NONE, False, False, ""),
 
     (1, "00  Manifest and slide reconstruction",
         "Every CZI header read without decoding a pixel;\n"
         "slide grid rebuilt under five mounting conventions",
-        C_NONE, False, False, "manifest_scenes.csv  (2,572)"),
+        C_NONE, False, False, "manifest_scenes.csv"),
 
     (1, "00b / 00c  Verification and channel identity",
         "Extracted files checked against the archive CRCs;\n"
@@ -79,7 +79,7 @@ STAGES = [
 
     (1, "01d  Contact sheets",
         "Per-animal montages in rostro-caudal order, plus a\n"
-        "browsable gallery - the first look at all 2,572",
+        "browsable gallery - the first look at every section",
         C_NONE, False, False, "contactsheets/gallery.html"),
 
     (1, "02  Pair the two marker passes",
@@ -100,12 +100,12 @@ STAGES = [
     (2, "04f  Exclusion proposals, adjudicated",
         "Unmeasurable sections proposed conservatively; every call\n"
         "carries its numbers and every one is reversible",
-        C_NONE, True, False, "1,066 of 2,572 excluded"),
+        C_NONE, True, False, "exclusions recorded"),
 
     (2, "04g  Artifact masking",
         "Bright objects strictly inside the tissue masked rather\n"
         "than excluded; median 0.13% of tissue area",
-        C_NONE, False, False, "*_artifact.npy  (2,099)"),
+        C_NONE, False, False, "*_artifact.npy"),
 
     (2, "04j / 06f  Clipped-pixel censoring",
         "Sections above a 1% clipped tolerance set aside; surviving\n"

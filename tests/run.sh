@@ -173,7 +173,7 @@ done
 echo
 # A run that skipped the curator pages has not tested the curators AT ALL.
 # Printing a bare "ALL SUITES PASS" over them is how this file already went
-# green once over 222 files it never opened, and how the page suites themselves
+# green once over a whole corpus it never opened, and how the page suites themselves
 # went unrun from 3e6c250 onward. The summary line says what it actually
 # covered: how many page suites ran, against which study, and how many did not.
 if [ "$SKIP_PAGES" = "1" ]; then

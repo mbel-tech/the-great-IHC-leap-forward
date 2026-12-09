@@ -1,6 +1,6 @@
 # The Great IHC Leap Forward
 
-A desktop app that turns whole-slide fluorescence scans of brain sections (Zeiss `.czi`) into counts of marker-positive cells per brain region, per animal. It was built for the LS study (pERK and PCNA in Atlantic salmon, counterstained with DAPI) and works for any study set up the same way.
+A desktop app that turns whole-slide fluorescence scans of brain sections (Zeiss `.czi`) into counts of marker-positive cells per brain region, per animal. It works for any marker counterstained with DAPI.
 
 The program does the repetitive work and asks a person only where judgement is needed: you match each section to an atlas plate and draw the regions to measure. Everything else runs on its own.
 

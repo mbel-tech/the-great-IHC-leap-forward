@@ -24,7 +24,7 @@ import workflow as W
 from widgets import (COLOUR, QUIET, WORD, InfoButton, PartHeader, ScreenHeader, StageRow,
                      esc, show_applied)
 
-#: Space around a screen's content (docs/ui-handoff.md 3.3).
+#: Space around a screen's content.
 PAGE_MARGINS = (24, 18, 24, 10)
 
 
@@ -1204,7 +1204,7 @@ class SetupScreen(QWidget):
         from widgets import SHEET_FILTER
         book.addWidget(QLabel("Sampling sheet"))
         self.workbook_field = FileField("", button="Choose…", filter=SHEET_FILTER)
-        self.workbook_field.edit.setPlaceholderText("(the workbook in the slide folder)")
+        self.workbook_field.edit.setPlaceholderText("(choose the sampling sheet)")
         self.workbook_field.valueChanged.connect(self._workbook_chosen)
         book.addWidget(self.workbook_field, 1)
         self.paste_sheet_btn = QPushButton("Paste from clipboard")

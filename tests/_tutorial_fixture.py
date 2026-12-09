@@ -80,7 +80,7 @@ def make_pack(tmp, name="pack"):
     import openpyxl
     wb = openpyxl.Workbook()
     wb.active.append(["Fish ID", "treatment"])
-    wb.active.append([22, "Group A"])
+    wb.active.append([14, "Group A"])
     wb.save(os.path.join(root, "study", "sampling.xlsx"))
     with open(os.path.join(root, "ready", "scene_renders", "qc", "scene_renders.csv"), "w") as fh:
         fh.write("uid,ok\nAN14_s01a_sc00,1\n")

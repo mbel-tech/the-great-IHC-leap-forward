@@ -8,10 +8,10 @@
 
 Silent on the command line: the app sets LS_PROGRESS=1 before it runs a stage,
 and only then does `report` print anything. What it prints is one line,
-`@@progress 12/454 sections`, which the app turns into the bar and keeps out of
+`@@progress 12/480 sections`, which the app turns into the bar and keeps out of
 the log, so a stage can report on every item without filling the log pane.
 
-Many stages already print their own `\\r  12/454` counters; the app reads those
+Many stages already print their own `\\r  12/480` counters; the app reads those
 too. This is for the long ones that print nothing until they finish.
 """
 

@@ -401,7 +401,7 @@ sys.modules["pylibCZIrw"].czi = _PyCzi
 M = load_stage("01m_reagent_screen.py")
 MARKER = M.MARKERS[0]
 
-FILES = [f"LS{a:02d}_1a.czi" for a in range(3, 13)]
+FILES = [f"AN{a:02d}_1a.czi" for a in range(3, 13)]
 scenes, files, focus = [], [], []
 for f in FILES:
     open(os.path.join(STUDY.source_dir, f), "wb").close()

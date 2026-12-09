@@ -3,7 +3,7 @@
 Runs after 05a has placed the ROI boxes and before 05c detects. For each
 marker it reads a sample of ROI crops off the plane 05c will segment - the
 nuclear counterstain under `segment: nuclear`, the marker's own channel under
-`segment: own` (PCNA in the LS study) - at the native pixel size, and:
+`segment: own` (PCNA in the first study) - at the native pixel size, and:
 
   1. measures the signal: background, foreground, noise, signal-to-noise,
      contrast, coverage and saturation (ls_tune.quality), one row per crop in

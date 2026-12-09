@@ -709,7 +709,7 @@ import naming_build as NB                                       # noqa: E402
 chk("a file name rule reads in words",
     NB.reading("AN41_2b.czi", r"(?P<subject>[A-Z]+\d+)_(?P<slide>\d+)(?P<replicate>[a-z])\.czi"),
     "animal AN41 · slide 2 · replicate b")
-chk("...and None when the name does not fit", NB.reading("x.czi", r"(?P<subject>LS\d+)"), None)
+chk("...and None when the name does not fit", NB.reading("x.czi", r"(?P<subject>AN\d+)"), None)
 # Prepare's count and its "N stages left to run" are made over the same stages:
 # Run all remaining also builds the curator pages, so they are counted too.
 for _scr in ("prepare", "measure", "results"):
@@ -801,7 +801,7 @@ chk("a folder whose slides were never read is not done",
     W.slides_left(NAMED, False, FIT), ["read the slides (Read settings from the slides)"])
 chk("read, every name fits, markers named: done", W.slides_left(NAMED, True, FIT), [])
 chk("file names the rule misses are counted",
-    W.slides_left(NAMED, True, FIT + ["scan 7.czi", "LS_x.czi"]),
+    W.slides_left(NAMED, True, FIT + ["scan 7.czi", "AN_x.czi"]),
     ["2 file names don't fit the rule (Slide file names)"])
 chk("...one of them in the singular",
     W.slides_left(NAMED, True, FIT + ["scan 7.czi"]),
@@ -1069,10 +1069,13 @@ if MW:
     MW.UnblindDialog.exec = _unblind_exec
     # A sampling sheet on disk, so the Unblind row is part of this study
     # (without one, 06b is Not used - see the no-groups checks above).
-    import ls_sampling as _LSS
-    _src = json.load(open(PATH))["source_dir"]
-    os.makedirs(_src, exist_ok=True)
-    open(os.path.join(_src, _LSS.DEFAULT_NAME), "a").close()
+    _cfg = json.load(open(PATH, encoding="utf-8"))
+    os.makedirs(_cfg["source_dir"], exist_ok=True)
+    _book = os.path.join(_cfg["source_dir"], "sampling.xlsx")
+    open(_book, "a").close()
+    _cfg.setdefault("project", {}).setdefault("stage_options", {})["join_sampling"] = {"--xlsx": _book}
+    with open(PATH, "w", encoding="utf-8") as _fh:
+        json.dump(_cfg, _fh, indent=2)
     w = MW.MainWindow(REPO, config_path=PATH)
     chk("the step bar has the six steps", w.nav.count(), 6)
     import widgets as WG

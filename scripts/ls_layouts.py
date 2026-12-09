@@ -1,12 +1,12 @@
 """Which stages apply to which acquisition layout.
 
-Two stages exist only because LS imaged each marker as a separate scan:
+Two stages exist only because the first study imaged each marker as a separate scan:
 
   02_pair_passes        pairs the two passes onto the same physical sections.
   04i_propagate_to_perk carries the curated pass's discs onto the other one.
 
 A `multiplex` study has ONE scan per section, so there is nothing to pair and
-nothing to propagate. Neither stage is deleted: LS keeps working, and the code
+nothing to propagate. Neither stage is deleted: the first study keeps working, and the code
 that built that dataset stays readable.
 
 Restricting them matters more than it looks. Run against a multiplex study,

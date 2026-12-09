@@ -14,10 +14,9 @@ study's no-primary reagent controls; it never changes k by itself.
 Per section, because this is a high-baseline marker and the background level
 moves from section to section. **The earlier reason given here was wrong and is
 corrected:** it claimed the background level "splits the animals into two groups
-8,732 units apart" and called that a staining batch effect. LOGS.md later
-overturned that reading - restricted to clip-free sections the two groups are
-the same (background 10,844 vs 12,300; tissue 5,542 vs 5,494), and the 1.86x gap
-is *produced by* clipped pixels pinned at 65,535 dragging the mean up. That is
+far apart" and called that a staining batch effect. A later check overturned
+that reading - restricted to clip-free sections the two groups were the same,
+and the gap was *produced by* clipped pixels pinned at 65,535 dragging the mean up. That is
 information loss, not a gain difference. The per-section cut is still the right
 choice; the reason is section-to-section variation, not two batches.
 
@@ -795,7 +794,7 @@ def main(argv=None):
     # ones are RIGHT-censored - value lost, but at least the ceiling - so they
     # stay in the count and are excluded only from the intensity statistics.
     # Reversing those two would bias positive rates down in exactly the
-    # brightest-staining animals (LOGS.md 2026-08-12).
+    # brightest-staining animals.
     #
     # `off_tissue` joins the artifact side, for the same reason and more
     # bluntly: the nucleus is not on the section at all. 05c accepted a nucleus
@@ -1085,7 +1084,7 @@ def main(argv=None):
                 # This disc's own nuclei answer first. A disc with none falls
                 # back to the marker's other rows, and a marker with no rows at
                 # all to nucleus-shaped - which is what every file written
-                # before the provenance columns is, LS's included.
+                # before the provenance columns is, the first study's included.
                 shaped = here.shaped if here else None
                 if shaped is None:
                     seg_on, shaped = shape_by.get(b["marker"],

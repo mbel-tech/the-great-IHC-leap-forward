@@ -5,7 +5,7 @@ subtitle: "Image-analysis methods, from Zeiss CZI whole-slide scans to a per-nuc
 
 # Overview
 
-This document describes the image-analysis workflow implemented for the LS whole-brain
+This document describes the image-analysis workflow implemented for the whole-brain
 immunofluorescence dataset, from the moment a Zeiss CZI whole-slide scan is opened to the moment
 a table of individual nuclei with their marker intensities exists and has been reduced to
 per-region densities. It is written to be read as the Methods section of a paper: every step is
@@ -38,12 +38,7 @@ boundary.](img/workflow.png)
 
 \newpage
 
-# 1. Dataset and image acquisition
-
-Brains from twelve juvenile salmon were sectioned transversely at 14 µm and mounted as
-consecutive series. Sections were immunolabelled for two markers in two separate passes over the
-same slides: phosphorylated ERK (pERK), visualised with Alexa Fluor 568, and PCNA, visualised
-with Alexa Fluor 488. Both passes were counterstained with DAPI.
+# 1. Image acquisition
 
 Slides were scanned on a Zeiss slide scanner as two-channel (counterstain plus one marker) tiled
 mosaics, written as CZI. Acquisition settings were identical across the dataset and were read
@@ -56,34 +51,10 @@ acquisition; tile compression is JPEG-XR, which is typically lossy and was fixed
 were written. Both limitations are consequences of the acquisition and are addressed in §5 and
 §15.
 
-The dataset comprises 222 CZI files totalling approximately 393 GB, carrying 2,572 scanned brain
-sections — 1,191 in the pERK pass and 1,381 in the PCNA pass. Because sections are consecutive
-rather than sampled at an interval, the section index multiplied by 14 µm gives rostro-caudal
-position within the block. Animals carry a median of 106 pERK and 113 PCNA sections, so each
-series spans roughly 1.5 mm of forebrain, which is consistent with every region quantified
-here being telencephalic or preoptic. It also
-means adjacent sections are not independent tissue, which is why the Abercrombie correction in
-§12 is applied rather than offered as an option.
-
-## 1.1 What has been measured so far
-
-The document above describes the workflow; this subsection states how far it has been run, so
-that the two are not confused. **Detection is still running, so these counts grow**; they are
-stated as of 2 September 2026.
-
-The pERK (AF568) arm has been carried through stage 06a. Nuclei have been detected and measured
-in 130 of its 450 currently measurable sections, from 11 animals, across 2,069 regions of interest — 1,483
-anatomical ROIs and 586 background reference discs — yielding 892,025 individually segmented and
-measured nuclei, of which 619,300 fall in the anatomical ROIs and the remainder in the
-background discs. Eleven atlas regions are represented, of which Dl (575 ROIs) and Dm (489)
-dominate, with POA, Vv, Vd, Vl, Vs, Vc, the anterior tuberal nucleus, the posterior tuberculum
-and Rm contributing the remainder. This ROI set was curated against the atlas as it stood before
-2026-09-06; the revision described in §7.1 renames two of those regions and adds three more, and
-those changes reach the dataset only when the ROIs are re-curated.
-
-The PCNA (AF488) arm has been curated but detection has not been started. Its scope is the full
-788 curatable sections rather than the pERK partners, because the clipped-pixel censoring of §8
-is specific to the AF568 exposure and does not define a PCNA subset.
+Because sections are consecutive rather than sampled at an interval, the section index
+multiplied by 14 µm gives rostro-caudal position within the block. It also means adjacent
+sections are not independent tissue, which is why the Abercrombie correction in §12 is applied
+rather than offered as an option.
 
 # 2. Reading the CZI files
 
@@ -109,7 +80,7 @@ the specimen.
 **Bio-Formats is retired from the data path.** Bio-Formats (Linkert et al., 2010) is reached
 through Fiji (Schindelin et al., 2012), whose Memoizer caches reader state keyed on file path
 alone. A reader saved in tile mode by another script was therefore handed back in tile mode
-here, and 238 sections were silently exported as single 2040 × 2040 tiles instead of whole
+here, and hundreds of sections were silently exported as single 2040 × 2040 tiles instead of whole
 sections. The failure produced plausible images and no error, which is why the rule above is a
 rule rather than a preference. Bio-Formats survives off the data path in two places: the
 registration utilities, which operate on exported PNGs, and the one-time instrument
@@ -213,9 +184,9 @@ more slowly than the 1.19 mm pitch. Amplitude is reported as peak-to-trough of t
 profile as a percentage of mean signal — that is, how much more signal a detection near a tile
 centre sees than one near a tile edge.
 
-**Saturation is mapped separately, because clipping is not correctable.** 35 % of AF568 sections
-have more than 2 % of pixels pinned at 65,535, up to 47 %, and the pattern is animal-specific
-rather than uniform. Four measurements separate cosmetic clipping from consequential clipping:
+**Saturation is mapped separately, because clipping is not correctable.** In a bright channel a
+large share of sections can have more than 2 % of pixels pinned at 65,535, and the pattern is
+usually animal-specific rather than uniform. Four measurements separate cosmetic clipping from consequential clipping:
 what fraction of the clipping lies inside the tissue mask at all, how close it sits to the
 tissue boundary, how large the connected clipped regions are — at 5.20 µm/px a 7 µm nucleus is
 under one pixel, so a large clipped blob cannot be nuclei — and where it falls anatomically.
@@ -223,7 +194,7 @@ What this measurement leads to is described in §8.
 
 # 6. Contact sheets and pairing the two marker passes
 
-**Stage 01d — contact sheets.** The 2,572 overviews are assembled into per-animal montages
+**Stage 01d — contact sheets.** The overviews are assembled into per-animal montages
 ordered rostro-caudally, plus a browsable HTML gallery. Because the display range was frozen
 dataset-wide in §4, brightness differences between sections on a sheet are real differences in
 signal rather than auto-contrast artefacts, which is what makes the sheets worth looking at.
@@ -326,11 +297,10 @@ the frame cannot darken the real tissue.
 
 **All of this geometry is computed on DAPI, never on the marker channel**, because the marker is
 a sparse signal and a poor silhouette. That choice turns out to protect the measurement in a way
-nobody designed for: the marker channel carries a PAP pen stroke around the tissue in 54 of 60
-sampled pERK sections — median 7.5 % of the frame, up to 28 %, often brighter than the tissue,
-and absent from PCNA. Nothing masks it. What removes it is this crop: the stroke lies outside
-the DAPI silhouette, and measured on 40 reformatted sections the mean intensity outside the
-tissue mask is 0.51 against 74.0 inside, with no pixel exceeding half scale. The safeguard holds
+nobody designed for: a marker channel can carry a PAP pen stroke around the tissue on most
+sections, often brighter than the tissue. Nothing masks it. What removes it is this crop: the
+stroke lies outside the DAPI silhouette, so after the crop the intensity outside the tissue mask
+is near zero. The safeguard holds
 only as long as no geometry is computed on the marker channel.
 
 # 8. Exclusion, artifact masking and censoring
@@ -340,7 +310,7 @@ different things: a whole section can be unusable, a region inside an otherwise 
 be unusable, or an individual pixel value can be lost.
 
 **Stage 04f — section exclusion, proposed conservatively and adjudicated by hand.** Judging
-1,381 sections by eye is slow and, worse, inconsistent, because the twelfth animal is judged by
+a thousand or more sections by eye is slow and, worse, inconsistent, because the twelfth animal is judged by
 a more tired standard than the first. This stage proposes only the unambiguous cases so the
 manual pass becomes adjudication rather than search. The asymmetry is deliberate: a wrongly
 included section adds a little noise to a group mean and remains visible in the data, whereas a
@@ -348,15 +318,14 @@ wrongly excluded section vanishes silently and takes its evidence with it. Only 
 tissue worth the name are proposed — the largest connected tissue component below 2.5 mm²,
 measured at a known 5.20 µm/px so the criterion is a physical size — and torn-but-substantial
 sections are left to the eye. Every proposal carries the numbers that produced it and every one
-is reversible. Across the whole dataset 1,066 of 2,572 sections were ultimately excluded.
+is reversible.
 
 **Stage 04g — artifact masking.** Sections that are fine overall but carry bubbles, antibody
 aggregates or fibres inside otherwise good tissue cannot be dropped, only masked. The scale of
-the problem was measured before anything was built, in 139 randomly sampled sections, and the
-finished run over all 2,572 agrees with that sample closely: **2,226 sections, 86.5 %, carry at
-least one bright artifact strictly inside the tissue**, a median of 3 objects on an affected
-section and up to 19. The masked area is small in most sections — median 0.79 % of tissue area,
-95th percentile 2.2 % — but reaches 7.4 % at worst. For a density per mm² that is a minor
+the problem was measured before anything was built, on a random sample of sections: **most
+sections carry at least one bright artifact strictly inside the tissue**, usually a few objects.
+The masked area is small in most sections — under 1 % of tissue area — but can reach several
+percent. For a density per mm² that is a minor
 correction; for anything driven by intensity it is not, because these are by construction the
 brightest pixels in the section. Andhari et al. (2024) showed artifact-inflated intensities
 skewing normalisation badly enough to change cell labels outside the artifact regions, which is
@@ -386,20 +355,16 @@ background gap between them is produced by clipped pixels dragging the mean up, 
 difference. Stage 06f later recomputed the per-nucleus censoring flag from the raw clipping
 mask rather than from the corrected 8-bit export: dividing by an illumination gain above 1 lifts
 a pixel off the ceiling so it stops reading as clipped while its value is exactly as lost, and
-the correction field exceeds 1.0 over 54 % of its area, so the earlier mask held only about 46 %
-of the clipped pixels. Recomputation does not require re-segmentation, because segmentation runs
-on DAPI, which does not clip — raw DAPI clipping was measured at a median of 0.00004 and a
-corpus maximum of 0.0007.
+the correction field exceeds 1.0 over about half its area, so the earlier mask held only about
+half of the clipped pixels. Recomputation does not require re-segmentation, because segmentation runs
+on DAPI, which does not clip — raw DAPI clipping was measured as negligible.
 
-For the pERK pass these three mechanisms partition the 1,191 scanned sections into 450
-measurable, 268 reformatted but censored out, and 473 excluded; for the PCNA pass, 788 measurable
-against 593 excluded, with no censoring for the reason given above. **The first two of those
-numbers move**, because re-running the censoring stage on an improved clipping mask reclassifies
-sections between them — the counts here are those of 2 September 2026, and the invariant that
-does not move is that the three sum to 1,191 with 473 excluded.
+Every scanned section of a marker ends in exactly one of three states: measurable, reformatted
+but censored out, or excluded. Re-running the censoring stage on an improved clipping mask can
+move sections between the first two; the excluded count does not change.
 
-Censoring is very unevenly distributed across animals — three animals lose nothing, one loses 65
-of 110 — which splits the animals on an axis unrelated to biology and must be checked against
+Censoring can be very unevenly distributed across animals — some lose nothing, others more than
+half their sections — which splits the animals on an axis unrelated to biology and must be checked against
 experimental group at unblinding.
 
 # 9. Regional ROI curation
@@ -638,11 +603,9 @@ rate by construction. With a spread-based cut, how many background nuclei land a
 *measurement*, though an **in-sample** one: the cut is fitted to those same nuclei, so it is not an
 independent check. The independent check is the leave-one-disc-out rate
 (`loo_false_positive_rate`): each background disc counted against the cut formed from the
-section's other discs, by the same rule. On this dataset the in-sample measurement is
-a median false-positive rate of 2.10 % across the 130 sections measured so far — and, the number that decides whether
-positivity is usable at all, it is not correlated with treatment group (2.2 % control against
-2.0 % exercise). Pooled positivity inside the anatomical ROIs is 13.2 % against that — 82,016 of 619,300 nuclei — a
-5.9-fold separation.
+section's other discs, by the same rule. The in-sample measurement is the median false-positive rate across sections — and, the number
+that decides whether positivity is usable at all, whether it is correlated with treatment group.
+Pooled positivity inside the anatomical ROIs is then reported against it.
 
 **Two densities are reported side by side.** One counts every DAPI nucleus; the other counts the
 subset above that section's own cut. Both are divided by the ROI area computed from the elliptic
@@ -650,10 +613,9 @@ semi-axes of §10.
 
 **A censored nucleus is counted as positive by construction.** Its true intensity is unknown but
 is at least the 16-bit ceiling, which is above any cut, so calling it anything else would be a
-statement the data does not support. On this dataset the rule is inert: of the 892,025 nuclei
-measured so far, **none** falls under a censored pixel, because §8 removed the sections where
-clipping was severe and what survives does not reach the curated ROIs. The rule is stated
-because it governs, not because it acted.
+statement the data does not support. In practice the rule is often inert, because §8 removes the sections where clipping was severe
+and what survives rarely reaches the curated ROIs. The rule is stated because it governs, not
+because it acts often.
 
 **Abercrombie correction.** These are single-plane images of a 14 µm section, so what is counted
 is nuclear *profiles*, not nuclei: a section of thickness $T$ contains profiles of every nucleus
@@ -666,9 +628,7 @@ $$N = n \times \frac{T}{T + h}$$
 with $T$ the section thickness, 14 µm, and $h$ the mean diameter of the counted object along the
 axis perpendicular to the section. **$h$ is measured, not assumed**: it is taken per marker and
 region from the DAPI segmentation itself, because the correction is sensitive to it and using an
-assumed value would put an unmeasured constant into every density. Measured values of $h$ range
-from 7.8 to 9.4 µm across the twelve marker-region combinations, giving correction factors of
-0.597 to 0.642. That the segmentation independently returns a diameter of this order, from a
+assumed value would put an unmeasured constant into every density. For 14 µm sections and nuclei of 8–9 µm the correction factors fall near 0.6. That the segmentation independently returns a diameter of this order, from a
 model told nothing about expected size, is also the check that it is finding nuclei: the
 configuration assumed 7.0 µm on separate grounds.
 
@@ -777,7 +737,7 @@ unblinding. Every cut stays relative to its section's own background: k is the o
 inform.
 
 *The admissibility constraint on a marker segmented on its own channel (provisional).* For such a marker
-(PCNA in the LS study) the detection threshold, not a cut on a nuclear stain, decides what is counted, so
+(e.g. PCNA with a noisy DAPI plane) the detection threshold, not a cut on a nuclear stain, decides what is counted, so
 stage 05b holds its chosen StarDist probability cut to the no-primary controls. Each control paired with a
 stained section (the operator's pairing, the same file or the same animal, never study-wide) is read in
 its ROI windows at the range of that stained section, as detection reads it, and the model's objects
@@ -861,9 +821,9 @@ detection is still running, once per measured marker.
 
 # 15. Limitations
 
-**No no-primary controls exist for this dataset.** Non-specific secondary binding therefore
+**Without no-primary controls,** non-specific secondary binding therefore
 cannot be separated from genuine low-level specific signal, and **absolute positivity rates are
-not defensible**: "X % of cells in region R are marker-positive" is not a claim these data
+not defensible**: "X % of cells in region R are marker-positive" is not a claim the data
 support. Relative comparisons between groups at matched anatomical levels are, because the
 non-specific component is shared. Three internal references stand in for the missing control —
 optical zero from off-tissue glass, a tissue-negative floor from nuclei-poor fibre tracts within

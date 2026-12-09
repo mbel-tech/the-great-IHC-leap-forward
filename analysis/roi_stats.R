@@ -14,8 +14,8 @@
 #
 # THE MIXED BRANCH IS KEPT, and it is what makes the above safe rather than
 # merely true today. Hand this file a section- or slide-level table and it fits
-# lmer(value ~ <fixed> + (1 | sample)) instead of quietly reading 130 sections
-# as 130 fish, which would treble the apparent sample size and shrink every p
+# lmer(value ~ <fixed> + (1 | sample)) instead of quietly reading each section
+# as an animal, which would treble the apparent sample size and shrink every p
 # value with it. Which model ran is printed on the figure, so the two can never
 # be confused for one another after the fact.
 #

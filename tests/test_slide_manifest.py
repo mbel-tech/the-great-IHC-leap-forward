@@ -24,7 +24,7 @@ def chk(what, got, want):
     print(("ok   " if ok else "FAIL ") + what + ("" if ok else f"\n     got {got!r}\n     want {want!r}"))
 
 
-PATTERN = r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z]?)\.czi$"
+PATTERN = r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z]?)\.czi$"
 MAPPING = {"id_column": "Fish", "group_columns": ["Treatment"], "ignore_columns": [],
            "match": "auto", "fill": []}
 
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(slides)
     # AN1 and AN2: 3 slides, 6 files. AN3: 2 slides. AN4: 3 slides, one stain missing.
     # AN5: slides, no workbook row. AN9 (sheet only): no slides. One stray name.
-    names = ["LS%d_%d%s.czi" % (a, s, v) for a in (1, 2, 5) for s in (1, 2, 3) for v in "ab"]
+    names = ["AN%d_%d%s.czi" % (a, s, v) for a in (1, 2, 5) for s in (1, 2, 3) for v in "ab"]
     names += ["AN3_%d%s.czi" % (s, v) for s in (1, 2) for v in "ab"]
     names += ["AN4_1a.czi", "AN4_1b.czi", "AN4_2a.czi", "AN4_2b.czi", "AN4_3a.czi"]
     names += ["scan_final.czi"]
@@ -138,7 +138,7 @@ with tempfile.TemporaryDirectory() as tmp:
     flat = os.path.join(tmp, "flat")
     os.makedirs(flat)
     touch(flat, ["AN7-a.czi", "AN7-b.czi"])
-    inv = SM.inventory({"source_dir": flat, "slide_naming": {"pattern": r"^(?P<subject>LS\d+)-\w\.czi$"}})
+    inv = SM.inventory({"source_dir": flat, "slide_naming": {"pattern": r"^(?P<subject>AN\d+)-\w\.czi$"}})
     chk("no slide number: each file a slide", SM.per_animal(inv["files"])["AN7"]["slides"], 2)
 
     inv = SM.inventory({"source_dir": slides, "slide_naming": {}})

@@ -195,7 +195,7 @@ class NewStudyDialog(QDialog):
         reagent_box.setToolTip(RDLG.WHAT + " " + RDLG.USE)
         reagent_note.setStyleSheet(T.HINT)
         # The lab's own mark, when the built-in name scan would miss it (a
-        # trailing "-" is never built in: in LS it marks a re-scan).
+        # trailing "-" is never built in: in one study it marks a re-scan).
         self.naming = RDLG.NamingControl()
         naming_note = QLabel(RDLG.NAMING_HELP)
         naming_note.setWordWrap(True)

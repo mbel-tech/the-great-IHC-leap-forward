@@ -155,8 +155,8 @@ shown[0] = True
 del notes[:]
 
 print("--- a marker glued after a counter ---")
-w._stage_line("  12/454@@drive lost E:\\Slides | AN1 s1")
-chk("the counter part is kept", log().rstrip().endswith("12/454") or "  12/454" in log())
+w._stage_line("  12/480@@drive lost E:\\Slides | AN1 s1")
+chk("the counter part is kept", log().rstrip().endswith("12/480") or "  12/480" in log())
 w._stage_line("@@drive back 1")
 w._stage_line("@@drive something unreadable")
 chk("an unreadable marker is dropped too", "@@drive" in log(), False)

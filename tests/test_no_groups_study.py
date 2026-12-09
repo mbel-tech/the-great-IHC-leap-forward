@@ -58,9 +58,10 @@ chk("...so Results does not count it", "join_sampling" in
      if W.applies(S.BY_ID[sid], study())[0]], False)
 chk("...and its row says Not used", W.state(JOIN, study()), "notused")
 
-book = os.path.join(CFG["source_dir"], ls_sampling.DEFAULT_NAME)
+book = os.path.join(CFG["source_dir"], "sampling.xlsx")
 open(book, "w").close()
-chk("the default sheet in the slides folder: 06b is used", W.applies(JOIN, study())[0], True)
+chk("a sheet in the slides folder the study did not choose: not used",
+    W.applies(JOIN, study())[0], False)
 os.remove(book)
 
 other = os.path.join(TMP, "chosen.csv")

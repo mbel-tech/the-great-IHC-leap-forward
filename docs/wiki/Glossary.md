@@ -30,7 +30,7 @@
 | Negative reagent control | A slide or section stained without the primary antibody (secondary only), without the secondary antibody (primary only), with an isotype IgG, with a pre-adsorbed antibody, or unstained. Confirmed in Set up > Slides > **Negative reagent controls…**, kept out of the group comparisons and reported on its own. A background disc is not one. See [Negative reagent controls](Reagent-Controls). |
 | Reformat | The standard picture of a section: cleaned, upright, centred and resized to 256 × 256 pixels |
 | ROI (region) | A brain region you outlined on a section, measured as one area |
-| Scene, section | Scene: one area the scanner imaged, in practice one brain section. Section: one thin slice of tissue (14 µm in LS). |
+| Scene, section | Scene: one area the scanner imaged, in practice one brain section. Section: one thin slice of tissue (14 µm, for example). |
 | scene\_uid | The ID every table uses for a section, built from animal, slide and scene, for example `AN207_s10a_sc03` |
 | Signal screen | Stage 01m, *Screen for negative reagent controls*: proposes sections that look like negative reagent controls for you to confirm or reject |
 | Slide manifest | Set up > Slides > **Slide manifest…**: each animal's slides and files, checked against the sampling workbook |

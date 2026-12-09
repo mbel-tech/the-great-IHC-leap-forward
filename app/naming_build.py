@@ -269,7 +269,7 @@ def tokens(example):
     """[(start, end, text)] - the clickable pieces of the name, extension left out.
 
     Runs of letters, runs of digits and single separators are pieces, so a
-    person can point at `LS`, `53`, `_`, `2` and `b` separately.
+    person can point at `AN`, `41`, `_`, `2` and `b` separately.
     """
     stem, _ext = split_ext(example)
     out, i = [], 0

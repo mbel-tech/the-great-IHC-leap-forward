@@ -2,7 +2,7 @@
 from the manifest's clip_ceiling column, not a hardcoded 65535.
 
 A temporary manifest directory stands in for OUT_ROOT/manifest, so this test
-never reads or writes the real D:\\MyStudy manifest.
+never reads or writes the operator's real manifest.
 
 Run:  python tests/test_ceilings.py
 """

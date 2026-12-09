@@ -221,7 +221,7 @@ def _channels(d, headers):
                           "Check Set up > Microscope and channels.")
 
     # One marker per scan, and the marker differs between scans: each marker was
-    # imaged as its own pass (the LS layout). The manifest takes a paired scan's
+    # imaged as its own pass (the paired layout). The manifest takes a paired scan's
     # marker from its second plane's name, so the list is made of those names.
     marker_names = Counter()
     order = []

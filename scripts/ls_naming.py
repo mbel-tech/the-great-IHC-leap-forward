@@ -1,7 +1,7 @@
 """Reading a slide filename, and building the key everything else joins on.
 
 One grammar, in the study config, used by both the manifest and the app's Add
-slides screen. It used to be a constant in `00_manifest.py` with `LS` written
+slides screen. It used to be a constant in `00_manifest.py` with one study's prefix written
 into it, copied into `app/slides.py` as a fallback, and re-derived twice more
 downstream from the scene uid.
 
@@ -21,7 +21,7 @@ Only the values come from the study's own grammar:
     subject + slide             ->  AN207_s10_sc03
     subject alone               ->  AN207_sc03
 
-For the LS grammar that is byte-for-byte what 00_manifest built before.
+For the original grammar that is byte-for-byte what 00_manifest built before.
 """
 
 import os
@@ -132,7 +132,7 @@ def scene_uid(parsed, scene_index, part=None):
 def split_uid(uid):
     """The inverse of scene_uid(), or None for anything this did not build.
 
-    Replaces the second grammar 06d kept for the same job, which had `LS`
+    Replaces the second grammar 06d kept for the same job, which had a study prefix
     written into it and so could only read one study's uids.
     """
     m = UID_RE.match(uid or "")

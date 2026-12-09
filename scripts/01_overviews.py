@@ -112,7 +112,7 @@ SAT_RAW_KEYS = [
     "scene_uid", "file", "animal", "slide", "variant", "marker_channel",
     "scene_index", "section_order", "width", "height", "um_px", "zoom",
     # The scene origin in CZI stage pixels. Recorded here so 06f can map a
-    # nucleus from czi_x/czi_y into this mask without reopening 222 CZIs.
+    # nucleus from czi_x/czi_y into this mask without reopening every CZI.
     "rect_x", "rect_y", "rect_w", "rect_h",
     "saturated_fraction_raw", "saturated_fraction_dapi_raw",
     "saturated_fraction_corrected", "raw_over_corrected",
@@ -230,8 +230,8 @@ def read_scene(czidoc, rect, channel, zoom, *, scene):
     """One scene, one channel, at the requested zoom, as 2-D uint16.
 
     Delegates to czi_read, which names the scene. Without that, a read of this
-    rectangle composites whichever neighbouring scenes overlap it - which is
-    2241 of the 2572 scenes in this dataset.
+    rectangle composites whichever neighbouring scenes overlap it - which on
+    real Axioscan data is most scenes.
     """
     return CR.read_plane(czidoc, rect, channel, scene=scene, zoom=zoom)
 

@@ -1,5 +1,5 @@
 # Nothing derived from the imaging data belongs in this repository.
-# The source dataset is 392.7 GB of CZI; the derived outputs are ~20 GB.
+# A study's CZI slides run to hundreds of GB; its derived outputs to tens.
 
 # Source and derived image data
 *.czi
@@ -113,3 +113,14 @@ manifest/slide_manifest.csv
 
 # User guide screenshots are part of the docs
 !docs/guides/img/user-guide/*.png
+
+# A study's own outputs and decisions live in its output folder, never here.
+/manifest/
+/curation/
+/reformatted/
+/pairs.csv
+/LOGS.md
+
+# Built by docs/roi_curator_guide/build.sh from screenshots of a real study
+/docs/roi_curator_guide/ROI_curator_guide.docx
+/docs/roi_curator_guide/ROI_curator_guide.pdf

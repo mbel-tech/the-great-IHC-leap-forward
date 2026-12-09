@@ -186,9 +186,9 @@ except ImportError:
 import shotgun_dialog as SD                                     # noqa: E402
 
 app = QApplication.instance() or QApplication([])
-COLS = {"Diet": {"high": 3, "low": 3, "mid": 2}, "Tank": {"303": 4, "305": 4}}
+COLS = {"Diet": {"high": 3, "low": 3, "mid": 2}, "Tank": {"21": 4, "23": 4}}
 LABS = {"Diet": {"high": "Group A", "low": "Group B", "mid": "Group C"},
-        "Tank": {"303": "Group A", "305": "Group B"}}
+        "Tank": {"21": "Group A", "23": "Group B"}}
 d = SD.ShotgunDialog(COLS, labels=LABS)
 chk("it starts on the first treatment column", d.column.currentText(), "Diet")
 chk("...with every group ticked, by letter", d.order(), ["high", "low", "mid"])
@@ -219,7 +219,7 @@ chk("one group is allowed, and said to stand alone",
 d.groups.item(1).setCheckState(Qt.Unchecked)
 chk("no group ticked: Use is off", d.use_btn.isEnabled(), False)
 d.column.setCurrentText("Tank")
-chk("another column offers its own groups", d.order(), ["303", "305"])
+chk("another column offers its own groups", d.order(), ["21", "23"])
 
 # It takes no close for an answer.
 d.reject()
@@ -231,8 +231,8 @@ chk("the close box does not close it", ev.isAccepted(), False)
 chk("...and there is no Cancel", d.cancel_btn.isHidden(), True)
 d.use()
 chk("Use answers with the column, the order and the deal", d.choice(),
-    {"use": True, "column": "Tank", "order": ["303", "305"],
-     "labels": {"303": "Group A", "305": "Group B"}})
+    {"use": True, "column": "Tank", "order": ["21", "23"],
+     "labels": {"21": "Group A", "23": "Group B"}})
 chk("...and closes", d.result(), 1)
 
 d = SD.ShotgunDialog(COLS)

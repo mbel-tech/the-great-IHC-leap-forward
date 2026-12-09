@@ -77,7 +77,7 @@ MARKERS = list(CH.marker_names(CONFIG))
 LAYOUT = (CONFIG.get("acquisition") or {}).get("layout", CH.LAYOUT_MULTIPLEX)
 
 # 04a and 04g have always defaulted to the SECOND marker (AF488 = PCNA on the
-# LS study): it is the pass that was curated first, and its outputs are the
+# first study): it is the pass that was curated first, and its outputs are the
 # unsuffixed ones. Kept rather than adopting the first-declared default,
 # because this default selects which sections get written and a silent flip
 # would process the wrong pass.
@@ -101,7 +101,7 @@ def overview_um_px(row):
 
     The row's own `um_px` - 01 writes the scale each overview was actually
     exported at - else the study's `overview_target_um_per_px`. 04f, 04g and
-    04i used to carry the LS study's 5.20 as a literal, so for a study exported
+    04i used to carry the first study's 5.20 as a literal, so for a study exported
     at another overview scale every area gate (2.5 mm2 of tissue, 1.2 mm2 of
     artifact) and every "shared physical grid" was off by the square of the
     ratio, and nothing said so. One helper, here because all three already
@@ -569,7 +569,7 @@ def _overrides_path(marker):
 
     This key used to be the literal `perk_overrides.csv` for every marker that
     is not the geometry source - an ANTIBODY name, with no marker in it. For
-    the LS study that reads as a quirk; for a paired study with three markers
+    the first study that reads as a quirk; for a paired study with three markers
     it is a collision, because the first and third markers were both handed
     the same file and whichever ran second overwrote the other's curation.
     Nothing raised.
@@ -851,7 +851,7 @@ def load_overrides(paths=None, write=False):
     if restored:
         prop = n_auto + restored
         print(f"  {restored} of {prop} automatic proposals were overruled "
-              f"({100 * restored / prop:.0f}%) - see LOGS.md if that rate is high")
+              f"({100 * restored / prop:.0f}%) - a high rate means the automatic rule needs a look")
 
     # The canonical list is written by main(), AFTER apply_review() has merged
     # section_review.csv over this - writing it here published a list that
@@ -1063,8 +1063,8 @@ def main():
         #
         # Whether their image is rendered at all is a separate question, and it
         # used to be answered by accident. PCNA was reformatted and excluded
-        # afterwards, so all 1,381 have a PNG; pERK exclusions were applied
-        # first, so 473 have none - which left the Review mode able to show an
+        # afterwards, so all have a PNG; pERK exclusions were applied
+        # first, so excluded ones have none - which left the Review mode able to show an
         # excluded PCNA section in the analysis frame and an excluded pERK one
         # only as the original scan. Same pipeline, different order, and the
         # asymmetry fell entirely on one channel.

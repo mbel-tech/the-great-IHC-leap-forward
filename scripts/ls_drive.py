@@ -36,7 +36,7 @@ the wait notices within one poll and raises `Stopped`.
 What the app sees. With env `LS_PROGRESS=1` the module prints exactly
 `@@drive lost <folder> | <label>` and `@@drive back <seconds>`, in the style of
 ls_progress's `@@progress` lines, each after a newline of its own: a stage's
-`\r  12/454` counter ends without one, and the marker must not be glued onto
+`\r  12/480` counter ends without one, and the marker must not be glued onto
 it. Otherwise it prints a human line when the wait starts, one a minute while
 it lasts, and "back after N s".
 

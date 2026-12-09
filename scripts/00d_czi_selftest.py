@@ -27,10 +27,10 @@ are measured and reported prominently, but never fail the run.
     scene overlap      Scene bounding rectangles may overlap even where their
                         layer-0 subblocks do not. Where they do, a read that
                         does not pass `scene=` composites a neighbouring
-                        section's tissue into the array. On this dataset: 219
-                        of 222 files, 87% of scenes - gating on this would make
+                        section's tissue into the array. On real Axioscan data:
+                        nearly every file, most scenes - gating on this would make
                         the stage permanently red. See
-                        docs/czi-reading-audit.md finding 1; later tasks make
+                        scripts/czi_read.py; later tasks make
                         the reader respect it.
     pyramid levels      A read at zoom < 1 is served from a stored pyramid
                         layer, not a fresh resample of layer 0. Clipping
@@ -653,7 +653,7 @@ def summarise(rows):
                       f"of the smaller scene")
         if with_ov:
             lines.append("                -> reads must pass scene=; "
-                          "see docs/czi-reading-audit.md finding 1")
+                          "see scripts/czi_read.py")
 
         levels = sorted({int(v) for r in ok_rows for v in r["pyramid_levels"].split(",") if v})
         lines.append(f"PYRAMID         levels seen: {levels}")

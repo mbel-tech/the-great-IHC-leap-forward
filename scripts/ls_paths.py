@@ -16,7 +16,7 @@ Nothing raised. This module exists so there is exactly one place to be wrong.
 
 THE TRAP, stated once so a reader meets it before writing a ninth copy: the
 marker with the unsuffixed outputs is the **second** declared. `04a` has always
-defaulted to `MARKERS[1]` (AF488 = PCNA on the LS study) because that is the
+defaulted to `MARKERS[1]` (AF488 = PCNA on the first study) because that is the
 pass that was curated first. Code that assumes "first declared = unsuffixed" is
 inverted, and for a two-marker study it is inverted in a way that still
 produces perfectly plausible filenames.
@@ -96,7 +96,7 @@ ARTIFACTS = {
 #: Keyed on (artifact, MARKER NAME) rather than on a role, because a study
 #: whose markers are ["Mk1", "Mk2"] must get `Mk1_analysis_set.csv` and never
 #: `perk_analysis_set.csv` - the antibody names in these values mean nothing
-#: outside the LS study, and a role key would carry them into every study that
+#: outside the first study, and a role key would carry them into every study that
 #: has a first marker.
 #:
 #: `os.path.exists` is what decides whether any of these is used, so the claim
@@ -218,7 +218,7 @@ class Names:
         This is the half of the module that must stay pure. A writer that
         resolved to a legacy name would keep writing `perk_overrides.csv`
         forever, the branch that writes the derived name would never execute,
-        and the first study that is not LS would inherit an antibody name it
+        and the first study that is not the first would inherit an antibody name it
         does not measure - while every test kept passing, because the file it
         asserted on would still be there. Both of this codebase's last two
         silent bugs survived on exactly that shape: a fallback that was never

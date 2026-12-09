@@ -100,8 +100,8 @@ with home() as tmp:
         ["active_study", "recent"])
 
     chk("a name becomes a filename-safe slug",
-        [C.slugify(n) for n in ("LS Dec 2025", "Pilot #2!", "  spaced  ")],
-        ["ls-dec-2025", "pilot-2", "spaced"])
+        [C.slugify(n) for n in ("Pilot Dec 2025", "Pilot #2!", "  spaced  ")],
+        ["pilot-dec-2025", "pilot-2", "spaced"])
     try:
         C.slugify("!!!")
         chk("a name with nothing usable is refused", False, True)
@@ -116,25 +116,25 @@ with home() as tmp:
     source = a_config(tmp)
     before = open(source, encoding="utf-8").read()
 
-    target = C.migrate("LS Dec 2025", source)
+    target = C.migrate("Pilot Dec 2025", source)
     chk("the study is written under its slug",
-        os.path.basename(target), "ls-dec-2025.json")
+        os.path.basename(target), "pilot-dec-2025.json")
     chk("the original is left exactly as it was",
         open(source, encoding="utf-8").read(), before)
     chk("it becomes the active study",
-        C.read_settings()["active_study"], "ls-dec-2025")
+        C.read_settings()["active_study"], "pilot-dec-2025")
     chk("and it is listed", [s[:2] for s in C.list_studies()],
-        [("ls-dec-2025", "LS Dec 2025")])
+        [("pilot-dec-2025", "Pilot Dec 2025")])
 
     migrated = json.load(open(target, encoding="utf-8"))
     original = json.load(open(source, encoding="utf-8"))
     lost = [k for k in original if k not in migrated]
     chk("no key is lost in the move", lost, [])
-    chk("the display name is recorded", migrated["study"]["name"], "LS Dec 2025")
+    chk("the display name is recorded", migrated["study"]["name"], "Pilot Dec 2025")
     chk("...and the schema version", migrated["schema_version"], C.SCHEMA_VERSION)
 
     try:
-        C.migrate("LS Dec 2025", source)
+        C.migrate("Pilot Dec 2025", source)
         chk("migrating the same name twice is refused", False, True)
     except SystemExit as exc:
         chk("migrating the same name twice is refused", True, True)

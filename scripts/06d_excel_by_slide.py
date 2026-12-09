@@ -52,7 +52,7 @@ XLSX = os.path.join(RESULTS, "roi_dataset_by_slide.xlsx")
 
 # AN14_s01a_sc06 -> animal AN14, slide AN14_s01a, scene 06
 # The uid grammar lives in ls_naming, which built it. This file used to
-# restate it with LS written in, so it could only read one study's uids.
+# restate it with one study's prefix written in, so it could only read one study's uids.
 
 
 def slide_of(uid):

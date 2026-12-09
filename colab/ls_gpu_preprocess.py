@@ -1,4 +1,4 @@
-"""GPU preprocessing for the LS pERK/PCNA pipeline - the cleaning stages in one pass.
+"""GPU preprocessing for the IHC pipeline - the cleaning stages in one pass.
 
 Runs the four section-cleaning stages together, on GPU where that helps:
 

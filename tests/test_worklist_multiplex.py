@@ -1,8 +1,8 @@
 """04n builds the ROI queue for a multiplex study.
 
 04n read only 04m's `sections_dataset.csv`, and 04m is paired-only: it joins two
-passes of a section, and a multiplex scan has no partner pass. So on the
-Demo study slides 04n died with a FileNotFoundError and the ROI curator, which
+passes of a section, and a multiplex scan has no partner pass. So on
+a one-marker study 04n died with a FileNotFoundError and the ROI curator, which
 needs the worklist, could never be built. A multiplex queue is the sections the
 marker's final reformat kept and 04j left in the analysis set, with no partner
 columns and no unpaired tier.

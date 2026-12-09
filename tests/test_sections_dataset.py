@@ -10,7 +10,7 @@ not exist and `main()` died on its first line with FileNotFoundError. That is
 the loud half. The quiet half is `04n`'s `num(r, k)` helper, which read the
 partner columns through `.get(k, "")`: a renamed column and a genuinely empty
 cell produce the same character in the same cell, so the worklist would still
-have its 454 rows, still have its columns, and carry no numbers at all.
+have all its rows, still have its columns, and carry no numbers at all.
 
 The rename that goes with the fix is checked here too - `pcna_*` -> `partner_*`
 for the partner's facts, unprefixed for the row's own - along with the one

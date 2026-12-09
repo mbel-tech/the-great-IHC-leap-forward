@@ -42,8 +42,8 @@ import ls_atlas as AT                                           # noqa: E402
 
 # ---- the two built-ins answer exactly what they always did -------------------
 
-chk("built-ins, in order", list(REG.entries()), ["salmon", "wullimann1996"])
-chk("ls_atlas.SOURCES is the built-ins", AT.SOURCES, ("salmon", "wullimann1996"))
+chk("built-ins, in order", list(REG.entries()), ["salmon", "wullimann1996", "teleocichla2025"])
+chk("ls_atlas.SOURCES is the built-ins", AT.SOURCES, ("salmon", "wullimann1996", "teleocichla2025"))
 chk("the old module constants survive", (AT.SALMON, AT.WULLIMANN, AT.WULLIMANN_SET),
     ("salmon", "wullimann1996", "plates_wullimann"))
 chk("default atlas is salmon", AT.source({}), "salmon")
@@ -69,13 +69,23 @@ chk("wullimann: micrograph half and mirror",
 chk("an unknown atlas still raises, listing the valid ones",
     raises(lambda: AT.source({"atlas_source": "zebra"}), "salmon, wullimann1996"), True)
 
-# ---- a third atlas needs no edit to any stage -------------------------------
+TELE = {"atlas_source": "teleocichla2025"}
+chk("teleocichla: its own fixed plate set",
+    (AT.set_name(dict(TELE, atlas_plate_set={"dir": "plates_final"})), AT.reformatted_dir(TELE)),
+    ("plates_teleocichla", "plates_teleocichla"))
+chk("teleocichla: outlines, micrograph half on the LEFT, mirrored",
+    (AT.entry(TELE).region_kind, AT.entry(TELE).micrograph_half,
+     AT.entry(TELE).micrograph_side, AT.entry(TELE).mirror_allowed),
+    ("polygons", True, "left", True))
+chk("the teleocichla plate folder is reserved", "plates_teleocichla" in REG.RESERVED_DIRS, True)
+
+# ---- a study's own atlas needs no edit to any stage -------------------------------
 
 CUSTOM = {"atlas_source": "mouse_brain",
           "atlases": {"mouse_brain": {"label": "Mouse brain", "set_dir": "plates_mouse",
                                       "region_kind": "polygons", "mirror_allowed": True}}}
 chk("a declared atlas is listed after the built-ins", AT.names(CUSTOM),
-    ("salmon", "wullimann1996", "mouse_brain"))
+    ("salmon", "wullimann1996", "teleocichla2025", "mouse_brain"))
 chk("...and can be the study's atlas", AT.source(CUSTOM), "mouse_brain")
 chk("...with its own plate set", AT.set_name(CUSTOM), "plates_mouse")
 chk("...which atlas_plate_set cannot override",
@@ -122,7 +132,7 @@ chk("two atlases cannot share a folder",
            "share the folder"), True)
 chk("an empty or absent block is just the built-ins",
     (list(REG.entries({"atlases": {}})), list(REG.entries({"atlases": None}))),
-    (["salmon", "wullimann1996"], ["salmon", "wullimann1996"]))
+    (["salmon", "wullimann1996", "teleocichla2025"], ["salmon", "wullimann1996", "teleocichla2025"]))
 chk("an unknown atlas_source still raises with a custom one declared",
     raises(lambda: AT.source(dict(CUSTOM, atlas_source="nope")), "mouse_brain"), True)
 

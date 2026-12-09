@@ -80,6 +80,12 @@ wull = os.path.join(AT.BUNDLED, AT.WULLIMANN_SET)
 chk("plates_wullimann ships 42 plates",
     len([f for f in os.listdir(wull) if f.startswith("wplate_") and f.endswith("micrograph.png")]), 42)
 chk("plates_wullimann ships its outlines", os.path.isfile(os.path.join(wull, "polygons.csv")), True)
+tele = os.path.join(AT.BUNDLED, "plates_teleocichla")
+chk("plates_teleocichla ships 27 plates",
+    len([f for f in os.listdir(tele) if f.startswith("tplate_") and f.endswith(".png")]), 27)
+chk("plates_teleocichla ships its outlines", os.path.isfile(os.path.join(tele, "polygons.csv")), True)
+chk("atlas/README.md cites the Teleocichla article",
+    "10.1002/ar.70095" in open(os.path.join(AT.BUNDLED, "README.md"), encoding="utf-8").read(), True)
 chk("an empty atlas_pdf is not a config error",
     [e for e in LC.validate({"atlas_pdf": ""})[0] if "atlas_pdf" in e], [])
 chk("atlas/README.md names Marco A. Vindas",

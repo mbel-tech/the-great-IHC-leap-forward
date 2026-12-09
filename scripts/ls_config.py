@@ -67,7 +67,7 @@ REAGENT_PRESETS = (tuple(ls_reagent_controls.NAMING_PRESETS) if ls_reagent_contr
 #: one list. A study's own atlases (the `atlases` block) are judged by the
 #: registry at use; this is the list a fresh study is offered.
 ATLAS_SOURCES = (tuple(atlas_registry.BUILTIN) if atlas_registry
-                 else ("salmon", "wullimann1996"))
+                 else ("salmon", "wullimann1996", "teleocichla2025"))
 
 #: The two acquisition layouts. From ls_channels, which owns the concept, so
 #: the spec's `choices` and the validator agree with the module that judges
@@ -991,8 +991,8 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     # ---- atlas -----------------------------------------------------------
     Key("atlas_source", "str",
-        "Which atlas the run uses: salmon (the default), wullimann1996, or one "
-        "you imported.",
+        "Which atlas the run uses: salmon (the default), wullimann1996, "
+        "teleocichla2025, or one you imported.",
         default="salmon", label="Atlas", choices=list(ATLAS_SOURCES),
         note="salmon takes its plates from atlas_pdf and atlas_plate_set. "
              "wullimann1996 is the zebrafish cross-section atlas: 04w builds "
@@ -1000,7 +1000,11 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "outlines into numbered polygons, and atlas_plate_set is then "
              "ignored. Plate ids differ between the two (wplate_NNN), and the "
              "plate fingerprint the importers already check catches rows made "
-             "against another plate set. An atlas made elsewhere is brought in "
+             "against another plate set. teleocichla2025 is the Teleocichla "
+             "(cichlid) atlas from Leao-Reis et al. 2025: 27 cross sections, "
+             "photo on the left and outlined drawing on the right (tplate_NN, "
+             "plates_teleocichla), cut once by 04v2 and shipped ready-made. "
+             "An atlas made elsewhere is brought in "
              "with `python scripts/ls_atlas_import.py` or the Import atlas "
              "button, which registers it under `atlases` and is then a valid "
              "value here.",
@@ -1106,8 +1110,8 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         label="ROI area check: left/right differ by more than", consumers=["05d", "04l"]),
 
     Key("atlases", "raw",
-        "Atlases this study registered itself, beside the built-in salmon and "
-        "wullimann1996: {name: {set_dir, region_kind, ...}}.",
+        "Atlases this study registered itself, beside the built-in salmon, "
+        "wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}.",
         default={}, ui=False, example={},
         note="Written by `python scripts/ls_atlas_import.py` (or the app's "
              "Import atlas button), not by hand. Each entry names a plate set "

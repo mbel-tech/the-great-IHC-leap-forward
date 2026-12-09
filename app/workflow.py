@@ -541,12 +541,14 @@ def plates_ship(study):
     if not bundle:
         return False
     source = study.atlas_source
-    if source == "wullimann1996":
-        set_dir = "plates_wullimann"
-    elif source == "salmon":
+    if source == "salmon":
         set_dir = (cfg.get("atlas_plate_set") or {}).get("dir") or "plates_final"
     else:
-        return False
+        import atlas_registry as AR
+        entry = AR.BUILTIN.get(source)
+        if entry is None:
+            return False
+        set_dir = entry.set_dir
     return os.path.isfile(os.path.join(bundle, set_dir, "plates.csv"))
 
 

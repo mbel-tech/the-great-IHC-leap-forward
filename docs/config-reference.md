@@ -87,7 +87,7 @@ A key marked *required* has to be present before any stage will run.
 | `detection.stardist.nms_thresh` | float |  | `05c` | StarDist's overlap threshold: how much two candidate nuclei may overlap before the weaker is dropped. Empty uses the model's own (0.3). |
 | `detection.stardist.use_auto` | bool | `true` | `05c` | Use the detection settings 05b tuned from the slides' signal quality. |
 | `detection.auto` | raw |  | `05c` | What 05b measured about each marker's signal and the detection settings it chose from that. |
-| `atlas_source` | str | `"salmon"` | `04e`, `04k`, `04l`, `04w`, `04x` | Which atlas the run uses: salmon (the default), wullimann1996, or one you imported. |
+| `atlas_source` | str | `"salmon"` | `04e`, `04k`, `04l`, `04w`, `04x` | Which atlas the run uses: salmon (the default), wullimann1996, teleocichla2025, or one you imported. |
 | `atlas_rebuild_plates` | bool | `false` | `app` | Build the built-in atlas's plates again from its source instead of using the plates that ship with the app. |
 | `atlas_polygon_mirror` | bool | `false` | `04l` | Draw the plate outlines on both sides of the brain in the ROI curator, numbered 1a/1b, 2a/2b... For an atlas whose outlines cover one hemisphere (Wullimann); greyed out for any other. |
 | `atlas_region_groups.tuberal` | bool | `false` | `04l`, `06a`, `05d` | Treat the salmon atlas's four tuberal nuclei as one region, TN, in the ROI curator and in the results. |
@@ -103,7 +103,7 @@ A key marked *required* has to be present before any stage will run.
 | `qc.roi_area.strong_lo` | float | `0.33` | `05d`, `04l` | A flagged ROI smaller than this fraction of the median is marked strong. |
 | `qc.roi_area.mad_floor_ln` | float | `0.15` | `05d`, `04l` | Smallest spread (MAD of ln area) the robust rule assumes, so near-identical outlines do not flag a trivial difference. |
 | `qc.roi_area.lr_ratio` | float | `1.5` | `05d`, `04l` | Flag a region whose left and right outline on one section differ by more than this factor. |
-| `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon and wullimann1996: {name: {set_dir, region_kind, ...}}. |
+| `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon, wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}. |
 | `atlas_plate_set.dir` | str | `"plates_final"` | `04e`, `04k`, `04l` | Which plate set the ROI curator and the registration use. |
 | `atlas_figure_sections.two_sections` | str_opt |  | `04a3b` | Inclusive figure-number range, as a string, of merged figures holding two sections each - e.g. "31-47". Empty leaves every figure at whatever 04a2 detected. |
 | `atlas_figure_sections.drop_inset_boxes` | raw | `{}` | `04a3b` | Merged figure id -> the 1-based index of the box to drop, counted top to bottom. |

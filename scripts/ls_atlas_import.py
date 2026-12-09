@@ -7,7 +7,9 @@ that did not come out of either already HAS the three files those scripts write,
 so nothing needs extracting - it only needs checking and filing:
 
     plates.csv     plate_id, image_file, px_w, px_h            (+ midline_frac if each
-                   plate draws the atlas beside a micrograph)
+                   plate draws the atlas beside a micrograph; a tilted line is
+                   midline_top_frac + midline_bottom_frac, its x at the top and
+                   bottom edge)
     polygons.csv   plate_id, roi_number, region, status, label_conf, vertices
                    (closed outlines; vertices "x y;x y;..." as FRACTIONS of the plate)
         or
@@ -174,7 +176,14 @@ def check(src_dir, region_kind, micrograph_half=False):
             elif size is not None and size != (w, h):
                 rep.error("plate %s: plates.csv says %dx%d but %r is %dx%d"
                           % (pid, w, h, f, size[0], size[1]))
-            if micrograph_half:
+            top, bottom = _frac(p.get("midline_top_frac")), _frac(p.get("midline_bottom_frac"))
+            if (top is None) != (bottom is None):
+                rep.error("plate %s: a tilted midline needs both midline_top_frac and "
+                          "midline_bottom_frac (or neither)" % pid)
+            elif top is not None and not (0.2 <= top <= 0.8 and 0.2 <= bottom <= 0.8):
+                rep.error("plate %s: midline_top_frac and midline_bottom_frac must each be "
+                          "between 0.2 and 0.8" % pid)
+            elif micrograph_half and top is None:
                 m = _frac(p.get("midline_frac"))
                 if m is None or not 0.2 <= m <= 0.8:
                     rep.error("plate %s: midline_frac must be between 0.2 and 0.8 for an atlas "
@@ -289,7 +298,8 @@ def _copy_csv(src, dst):
 
 
 def import_atlas(config_path, src_dir, name, region_kind, label=None,
-                 micrograph_half=False, mirror_allowed=False, select=True, dry_run=False):
+                 micrograph_half=False, mirror_allowed=False, select=True, dry_run=False,
+                 micrograph_side="right"):
     """Check, copy and register. Returns {"name", "set_dir", "dest", "report"}.
 
     Raises ValueError with a plain-language reason when it cannot proceed; on any
@@ -304,6 +314,9 @@ def import_atlas(config_path, src_dir, name, region_kind, label=None,
     set_dir = "plates_%s" % name
     entry = {"label": label or name, "set_dir": set_dir, "region_kind": region_kind,
              "micrograph_half": bool(micrograph_half), "mirror_allowed": bool(mirror_allowed)}
+    if micrograph_side != "right":
+        # Only written when it differs, so an import without it stays as before.
+        entry["micrograph_side"] = micrograph_side
     atlases = dict(cfg.get("atlases") or {})
     if name in atlases:
         raise ValueError("an atlas called %r is already registered; choose another name "
@@ -369,7 +382,10 @@ def main(argv=None):
     ap.add_argument("--name", help="short name to register it under (lower-case letters, digits, _)")
     ap.add_argument("--label", help="a readable name for menus")
     ap.add_argument("--micrograph-half", action="store_true",
-                    help="each plate draws the atlas beside a micrograph (needs midline_frac)")
+                    help="each plate draws the atlas beside a micrograph (needs midline_frac, or "
+                         "midline_top_frac + midline_bottom_frac for a tilted line)")
+    ap.add_argument("--micrograph-side", choices=("right", "left"), default="right",
+                    help="which side of the midline the micrograph is on")
     ap.add_argument("--mirror", action="store_true", help="polygons cover one hemisphere and may be mirrored")
     ap.add_argument("--no-select", action="store_true", help="register it but keep the study's current atlas")
     ap.add_argument("--check", action="store_true", help="only judge the folder; change nothing")
@@ -385,7 +401,8 @@ def main(argv=None):
     import ls_config as LC
     try:
         res = import_atlas(LC.resolve_path(a.config), a.src_dir, a.name, a.kind, a.label,
-                           a.micrograph_half, a.mirror, not a.no_select)
+                           a.micrograph_half, a.mirror, not a.no_select,
+                           micrograph_side=a.micrograph_side)
     except ValueError as e:
         print("not imported: %s" % e)
         return 1

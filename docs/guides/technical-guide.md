@@ -1841,6 +1841,25 @@ the book's PDF, whose results ship in `atlas/wullimann1996/`.
   heading above them. Legends come from the PDF's OCR text layer, with a lower-case `l` read as `L` in
   abbreviations and disagreements between sections settled by majority.
 
+### `04v2_teleocichla_plates.py`
+
+Not a stage (`NOT_LISTED`): a one-off cut of the Teleocichla plates out of Leão-Reis et al. (2025, The
+Anatomical Record, doi:10.1002/ar.70095, CC BY 4.0), with their region outlines. Its results ship in
+`atlas/plates_teleocichla/`, the plate set of the built-in `teleocichla2025` atlas.
+
+- **Reads:** the article's PDF named on the command line (PyMuPDF), and the decisions in
+  `atlas/teleocichla2025/` (`--source`): each plate's source panel and symmetry line
+  (`plates_source.csv`) and which traced area carries which label (`region_names.csv`).
+- **Writes:** `tplate_NN.png`, `plates.csv`, `polygons.csv` and an empty `seeds.csv` (`--out`). A plate
+  picture already there is never rewritten, because its bytes are its fingerprint.
+- **How:** Figs 3, 4 and 6 are the PDF's embedded images (300 ppi, lossless), found by their size. Each
+  section is one connected blob with the labels nearest to it; panel letters are whitened. Each plate
+  is the photograph (left) and the drawing (right). The areas are the closed white regions right of the
+  symmetry line, numbered in the order they are found; `region_names.csv` names them by that number,
+  unnamed areas are dropped and same-name pieces within 7 px are joined. An outline is `reviewed` when
+  its plate's `names_checked` is 1, else `auto`. `tests/test_teleocichla_atlas.py` checks that the
+  shipped `polygons.csv` is exactly what this makes from the shipped pictures.
+
 ### `04w_wullimann_plates.py`
 
 Stage `atlas_wullimann_plates`. Arranges the Wullimann cross sections into the plate-set layout the
@@ -2886,6 +2905,9 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04u_roi_pictures.py` | `--marker` |  | only this marker's favourites Choices: CH.marker_names(CONFIG). |
 | `04u_roi_pictures.py` | `--animal` |  | only this animal's favourites |
 | `04u_roi_pictures.py` | `--force` | off | redraw every picture |
+| `04v2_teleocichla_plates.py` | `pdf` |  | the article's PDF (Leao-Reis et al. 2025, doi:10.1002/ar.70095) |
+| `04v2_teleocichla_plates.py` | `--out` |  | plate-set folder (default: <repo>/atlas/plates_teleocichla) |
+| `04v2_teleocichla_plates.py` | `--source` |  | decisions folder (default: <repo>/atlas/teleocichla2025) |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |
 | `04v_wullimann_extract.py` | `--out` |  | output folder (default: <repo>/atlas/wullimann1996) |
 | `04w_wullimann_plates.py` | `--src` |  | folder holding the extracted plates (default: <repo>/atlas/wullimann1996) |
@@ -3889,7 +3911,7 @@ Optional: which scan of a re-scanned slide to use.
 The salmon atlas plates as the PDF stores them (one row per stored image). The bundled copy ships in the repository's `atlas/plates/`; a study gets it copied in on first use.
 
 - **Written by:** 04a_atlas_extract.py
-- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, ls_atlas.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, ls_atlas.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -3910,7 +3932,7 @@ The salmon atlas plates as the PDF stores them (one row per stored image). The b
 One row per region dot. The same columns in every plate set; the Wullimann set's is header-only because its regions are polygons.
 
 - **Written by:** 04a_atlas_extract.py (also 04a2, 04a4, 04w and the Fiji importer)
-- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04w_wullimann_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4082,8 +4104,8 @@ The Wullimann plates arranged for the curator.
 
 One row per enclosed area of a plate drawing: its outline and the region it names. The review page exports `polygons_review.csv`, which `04x --merge` folds back in.
 
-- **Written by:** 04x_wullimann_polygons.py (and the Fiji importer for an own atlas)
-- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Written by:** 04x_wullimann_polygons.py (04v2_teleocichla_plates.py for the Teleocichla set, and the Fiji importer for an own atlas)
+- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4093,6 +4115,58 @@ One row per enclosed area of a plate drawing: its outline and the region it name
 | `status` | text |  | `auto` (from OCR), `reviewed` (a person confirmed) or `unassigned`. |
 | `label_conf` | float |  | OCR confidence for the label, 0 to 1. |
 | `vertices` | text |  | The outline as `x y` pairs joined with `;`, as fractions of the plate. |
+
+#### `atlas/plates_teleocichla/plates.csv`
+
+The Teleocichla plates (Leão-Reis et al. 2025), photo left and drawing right. Ships in the repository; a study never runs 04v2.
+
+- **Written by:** 04v2_teleocichla_plates.py
+- **Read by:** 04l_roi_curator.py, 04e_register_elastix.py, ls_atlas.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate's id, which sorts rostral to caudal. |
+| `page` | int |  | Empty: the plates come from figures, not pages. |
+| `image_file` | text |  | The plate picture's file name, beside the CSV. |
+| `px_w` | int | px | Plate picture width. |
+| `px_h` | int | px | Plate picture height. |
+| `n_seeds` | int |  | Always 0: regions come from polygons.csv. |
+| `regions` | text |  | The labels printed on the plate, joined with `\|`. |
+| `source_figure` | text |  | The article's figure and panel, e.g. `Fig. 4c`. |
+| `midline_frac` | float |  | The symmetry line's mean x, as a fraction of the width. |
+| `midline_top_frac` | float |  | The symmetry line's x at the top edge, as a fraction of the width. |
+| `midline_bottom_frac` | float |  | Its x at the bottom edge. |
+
+#### `atlas/teleocichla2025/plates_source.csv`
+
+What a person decided for each Teleocichla plate: its source panel and symmetry line, and whether its region names were checked.
+
+- **Written by:** hand (the plate review page)
+- **Read by:** 04v2_teleocichla_plates.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate's id. |
+| `figure` | text |  | The article's figure and panel. |
+| `panel` | text |  | The panel's name as 04v2 cuts it, e.g. `fig4c`. |
+| `midline_top_frac` | float |  | Symmetry line x at the top, as a fraction of the width. |
+| `midline_bottom_frac` | float |  | Symmetry line x at the bottom. |
+| `midline_by` | text |  | `auto` (measured) or `hand` (set on the review page). |
+| `labels` | text |  | The labels printed on the plate, joined with `\|`. |
+| `names_checked` | int |  | 1 when a person checked the plate's region names: its outlines are then `reviewed`. |
+
+#### `atlas/teleocichla2025/region_names.csv`
+
+Which traced area of a Teleocichla plate carries which label. Areas not listed are dropped; same-name areas are joined.
+
+- **Written by:** hand (the outline review page)
+- **Read by:** 04v2_teleocichla_plates.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate's id. |
+| `area` | int |  | The area's number as 04v2 traces it. |
+| `region` | text |  | The region abbreviation. |
 
 #### `atlas/<set>/fingerprints.csv`
 

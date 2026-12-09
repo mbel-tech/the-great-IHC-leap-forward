@@ -2663,7 +2663,7 @@
     "polygons.csv",
     "polygons_review.csv"
    ],
-   "writer": "04x_wullimann_polygons.py (and the Fiji importer for an own atlas)",
+   "writer": "04x_wullimann_polygons.py (04v2_teleocichla_plates.py for the Teleocichla set, and the Fiji importer for an own atlas)",
    "what": "One row per enclosed area of a plate drawing: its outline and the region it names. The review page exports `polygons_review.csv`, which `04x --merge` folds back in.",
    "columns_from": "atlas_polygons.py:KEYS",
    "columns": [
@@ -2703,6 +2703,180 @@
      "units": "",
      "meaning": "The outline as `x y` pairs joined with `;`, as fractions of the plate."
     }
+   ]
+  },
+  {
+   "path": "atlas/plates_teleocichla/plates.csv",
+   "names": [],
+   "writer": "04v2_teleocichla_plates.py",
+   "what": "The Teleocichla plates (Leão-Reis et al. 2025), photo left and drawing right. Ships in the repository; a study never runs 04v2.",
+   "columns_from": "04v2_teleocichla_plates.py:PLATE_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate's id, which sorts rostral to caudal."
+    },
+    {
+     "name": "page",
+     "type": "int",
+     "units": "",
+     "meaning": "Empty: the plates come from figures, not pages."
+    },
+    {
+     "name": "image_file",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate picture's file name, beside the CSV."
+    },
+    {
+     "name": "px_w",
+     "type": "int",
+     "units": "px",
+     "meaning": "Plate picture width."
+    },
+    {
+     "name": "px_h",
+     "type": "int",
+     "units": "px",
+     "meaning": "Plate picture height."
+    },
+    {
+     "name": "n_seeds",
+     "type": "int",
+     "units": "",
+     "meaning": "Always 0: regions come from polygons.csv."
+    },
+    {
+     "name": "regions",
+     "type": "text",
+     "units": "",
+     "meaning": "The labels printed on the plate, joined with `|`."
+    },
+    {
+     "name": "source_figure",
+     "type": "text",
+     "units": "",
+     "meaning": "The article's figure and panel, e.g. `Fig. 4c`."
+    },
+    {
+     "name": "midline_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "The symmetry line's mean x, as a fraction of the width."
+    },
+    {
+     "name": "midline_top_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "The symmetry line's x at the top edge, as a fraction of the width."
+    },
+    {
+     "name": "midline_bottom_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Its x at the bottom edge."
+    }
+   ],
+   "readers": [
+    "04l_roi_curator.py",
+    "04e_register_elastix.py",
+    "ls_atlas.py"
+   ]
+  },
+  {
+   "path": "atlas/teleocichla2025/plates_source.csv",
+   "names": [
+    "plates_source.csv"
+   ],
+   "writer": "hand (the plate review page)",
+   "what": "What a person decided for each Teleocichla plate: its source panel and symmetry line, and whether its region names were checked.",
+   "columns_from": "04v2_teleocichla_plates.py:SOURCE_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate's id."
+    },
+    {
+     "name": "figure",
+     "type": "text",
+     "units": "",
+     "meaning": "The article's figure and panel."
+    },
+    {
+     "name": "panel",
+     "type": "text",
+     "units": "",
+     "meaning": "The panel's name as 04v2 cuts it, e.g. `fig4c`."
+    },
+    {
+     "name": "midline_top_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Symmetry line x at the top, as a fraction of the width."
+    },
+    {
+     "name": "midline_bottom_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Symmetry line x at the bottom."
+    },
+    {
+     "name": "midline_by",
+     "type": "text",
+     "units": "",
+     "meaning": "`auto` (measured) or `hand` (set on the review page)."
+    },
+    {
+     "name": "labels",
+     "type": "text",
+     "units": "",
+     "meaning": "The labels printed on the plate, joined with `|`."
+    },
+    {
+     "name": "names_checked",
+     "type": "int",
+     "units": "",
+     "meaning": "1 when a person checked the plate's region names: its outlines are then `reviewed`."
+    }
+   ],
+   "readers": [
+    "04v2_teleocichla_plates.py"
+   ]
+  },
+  {
+   "path": "atlas/teleocichla2025/region_names.csv",
+   "names": [
+    "region_names.csv"
+   ],
+   "writer": "hand (the outline review page)",
+   "what": "Which traced area of a Teleocichla plate carries which label. Areas not listed are dropped; same-name areas are joined.",
+   "columns_from": "04v2_teleocichla_plates.py:NAME_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate's id."
+    },
+    {
+     "name": "area",
+     "type": "int",
+     "units": "",
+     "meaning": "The area's number as 04v2 traces it."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "The region abbreviation."
+    }
+   ],
+   "readers": [
+    "04v2_teleocichla_plates.py"
    ]
   },
   {

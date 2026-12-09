@@ -19,7 +19,7 @@
   },
   "_section_order_convention_note": "Confirmed on Axioscan slides 2026-08-11. Serial order = scene index as acquired. The scanner ran column-major (s0 top-left, s1 below it, s2 next column top), and on staggered slides no grid model reproduces the physical layout at all.",
   "section_order_convention": "S_scan_order",
-  "_pixel_size_um_note": "The CZI carries this too - czi_meta.py reads it from Scaling/Items/Distance[@Id='X'] - so a future revision should check this value against the files rather than trust it.",
+  "_pixel_size_um_note": "The CZI carries this too - czi_meta.py reads it from Scaling/Items/Distance[@Id='X'] - and 00_manifest checks every file's X scale against this value (0.5% tolerance) and refuses to write the manifest when one disagrees or has none. Later stages measure at this value and do not read the scale again.",
   "pixel_size_um": 0.65,
   "_section_thickness_um_note": "NOT recoverable from the CZIs - they carry no size_z, being single-plane images of a physical section - so it has to be supplied. This is the number the Abercrombie correction needs; see detection.abercrombie below. 14.0 for the first dataset, operator-stated 2026-08-30.",
   "section_thickness_um": 14.0,
@@ -35,7 +35,7 @@
     "out_dir": "<ABSOLUTE PATH FOR SCENE PICTURES, OR EMPTY>",
     "_um_per_px_note": "0.65 is the scan's own pixels, the finest there is; larger numbers give smaller, softer pictures (5.2 is the overviews' scale). Each picture pixel is the average of whole native 0.65 um pixels, so the value is rounded to a multiple of 0.65 and the table records what was drawn. Memory: a whole scene at 0.65 can need several GB. Each scene is checked against the memory (RAM plus page file) free at the time, and one that does not fit is skipped with a message rather than crashing the run; 1.3 needs a quarter of that, 2.6 a sixteenth.",
     "um_per_px": 2.6,
-    "_source_note": "`scan` (the default) averages the scan's own 0.65 um pixels into each picture pixel, here. `zeiss_preview` instead loads the smaller copy of each scan that the Zeiss software stored inside the CZI when the slide was scanned: about ten times faster (15 of every 16 pixels are never unpacked), same resolution, but Zeiss did the averaging and compressed that copy separately, so pixel values differ slightly from `scan` and the edges of saturated (clipped) patches can look a little softer. Only the scene pictures change. Nothing is measured from them: detection and counting (05c), clipping masks, the overviews and the curator pictures always read the scan's own pixels, whatever this says. Fastest at 1.3, 2.6 or 5.2 um/px, where Zeiss stored a copy; at 0.65 both choices read the scan itself. Changing it redraws the pictures on the next run.",
+    "_source_note": "`scan` (the default) averages the scan's own 0.65 um pixels into each picture pixel, here. `zeiss_preview` instead loads the smaller copy of each scan that the Zeiss software stored inside the CZI when the slide was scanned: about ten times faster (15 of every 16 pixels are never unpacked), same resolution, but Zeiss did the averaging and compressed that copy separately, so pixel values differ slightly from `scan` and the edges of saturated (clipped) patches can look a little softer. Only the scene pictures change. Nothing is measured from them: detection and counting (05c) and the curator pictures read the scan's own full-resolution pixels, whatever this says; the overviews and the section clipping masks (01) are read at 5.2 um/px and so come from Zeiss's stored 1/8 copy, also whatever this says. Fastest at 1.3, 2.6 or 5.2 um/px, where Zeiss stored a copy; at 0.65 both choices read the scan itself. Changing it redraws the pictures on the next run.",
     "source": "scan",
     "_range_note": "`dataset` uses the overviews' frozen range (qc/display_ranges.json), so the same brightness means the same signal in every picture; the brightest nuclei can saturate at fine resolutions. `section` stretches each scene to its own tissue: every picture well exposed, but brightness no longer compares between pictures. A frozen range pushed to the top by clipped pixels is stretched per scene in either mode.",
     "range": "dataset",
@@ -159,7 +159,7 @@
   "detection": {
     "nucleus_diameter_um": 7.0,
     "abercrombie": {
-      "_enabled_note": "A single-plane image of a section counts nuclear PROFILES, not nuclei: a nucleus straddling the cut face still appears in the section it is cut into. Abercrombie N = n * T/(T + h), with T the section thickness and h the mean diameter of the counted object along the axis perpendicular to the section. At T=14 and h=7 the factor is 0.667 - uncorrected counts are 50% too high. h is MEASURED per marker and region from the nuclear-counterstain segmentation, not taken from nucleus_diameter_um above: that value is a detection-scale assumption, and the factor moves from 0.737 to 0.583 across a plausible 5-10 um range, so using it would bury an unmeasured constant in every density. Abercrombie assumes spherical, randomly positioned objects and applies no lost-caps correction; the unbiased alternative is the optical or physical disector, which needs z-stacks a single-plane dataset does not have. Report raw and corrected counts side by side and say which is which. This is also why it is enabled rather than optional: where sections are cut consecutively, adjacent sections are not independent tissue - a nucleus cut by the boundary appears in both - so summing or averaging raw profile counts across neighbours double-counts it.",
+      "_enabled_note": "A single-plane image of a section counts nuclear PROFILES, not nuclei: a nucleus straddling the cut face still appears in the section it is cut into. Abercrombie N = n * T/(T + h), with T the section thickness and h the mean diameter of the counted object along the axis perpendicular to the section. At T=14 and h=7 the factor is 0.667 - uncorrected counts are 50% too high. h is MEASURED per marker and region from the nuclear-counterstain segmentation, not taken from nucleus_diameter_um above: that value is a recorded assumption nothing measures with, and the factor moves from 0.737 to 0.583 across a plausible 5-10 um range, so using it would bury an unmeasured constant in every density. Abercrombie assumes spherical, randomly positioned objects and applies no lost-caps correction; the unbiased alternative is the optical or physical disector, which needs z-stacks a single-plane dataset does not have. Report raw and corrected counts side by side and say which is which. It is enabled by default because the overcount is a property of every section, consecutive or not: a section of thickness T contains profiles of every nucleus whose centre lies within T + h, so profile counts overestimate nuclei by (T + h)/T.",
       "enabled": true
     },
     "threshold": {
@@ -177,7 +177,7 @@
       "use_auto": true
     }
   },
-  "_atlas_source_note": "salmon takes its plates from atlas_pdf and atlas_plate_set. wullimann1996 is the zebrafish cross-section atlas: 04w builds its plate set (plates_wullimann), 04x turns each plate's region outlines into numbered polygons, and atlas_plate_set is then ignored. Plate ids differ between the two (wplate_NNN), and the plate fingerprint the importers already check catches rows made against another plate set. An atlas made elsewhere is brought in with `python scripts/ls_atlas_import.py` or the Import atlas button, which registers it under `atlases` and is then a valid value here.",
+  "_atlas_source_note": "salmon takes its plates from atlas_pdf and atlas_plate_set. wullimann1996 is the zebrafish cross-section atlas: 04w builds its plate set (plates_wullimann), 04x turns each plate's region outlines into numbered polygons, and atlas_plate_set is then ignored. Plate ids differ between the two (wplate_NNN), and the plate fingerprint the importers already check catches rows made against another plate set. teleocichla2025 is the Teleocichla (cichlid) atlas from Leao-Reis et al. 2025: 27 cross sections, photo on the left and outlined drawing on the right (tplate_NN, plates_teleocichla), cut once by 04v2 and shipped ready-made. An atlas made elsewhere is brought in with `python scripts/ls_atlas_import.py` or the Import atlas button, which registers it under `atlases` and is then a valid value here.",
   "atlas_source": "salmon",
   "_atlas_rebuild_plates_note": "The salmon and Wullimann plates ship ready-made in the repository's atlas/ folder and are copied into <out_root>/atlas/ when a study first needs them, so the extraction stages (04a-04a4, 04w, 04x) are not part of a study that uses them. Turn this on only to remake a plate set from the PDF - for example plates_merged, which does not ship. Plates made again are different pictures: sections curated against the shipped ones then read as changed.",
   "atlas_rebuild_plates": false,
@@ -187,7 +187,24 @@
     "_tuberal_note": "Salmon atlas only; greyed out for any other. The four are Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior Tuberal and Migrated posterior tuberal nucleus (ls_regions). On: the curator draws one TN outline where they were, and an ROI drawn on it is recorded as TN; ROIs already drawn on one of the four keep their shape and are counted as TN by 06a, which also writes the curated name in atlas_region. Off: the four show again; ROIs drawn as TN stay TN. The atlas files never change. Changing it puts 06a and everything after it out of date; build the curator page again to see it there.",
     "tuberal": false
   },
-  "_atlases_note": "Written by `python scripts/ls_atlas_import.py` (or the app's Import atlas button), not by hand. Each entry names a plate set under <out_root>/atlas/ - its own folder, never one a built-in uses - and says how its regions are marked (`region_kind`: seeds or polygons), whether each plate carries a micrograph half (`micrograph_half`) and whether its polygons can be mirrored (`mirror_allowed`). `atlas_source` then accepts the entry's name. An entry is judged strictly when read: a bad one is an error, not a quiet fall back to salmon.",
+  "qc": {
+    "roi_area": {
+      "_split_sides_note": "Off: a left and a right outline are two ROIs of the same region and both are compared with every outline of that region on that plate in the other animals. The left/right pair check runs either way. Warn only: nothing measured changes.",
+      "split_sides": false,
+      "min_peer_animals": 2,
+      "robust_min_animals": 5,
+      "ratio_small_hi": 2.5,
+      "ratio_small_lo": 0.4,
+      "z_cut": 3.5,
+      "ratio_hi": 2.0,
+      "ratio_lo": 0.5,
+      "strong_hi": 3.0,
+      "strong_lo": 0.33,
+      "mad_floor_ln": 0.15,
+      "lr_ratio": 1.5
+    }
+  },
+  "_atlases_note": "Written by `python scripts/ls_atlas_import.py` (or the app's Import atlas button), not by hand. Each entry names a plate set under <out_root>/atlas/ - its own folder, never one a built-in uses - and says how its regions are marked (`region_kind`: seeds or polygons), whether each plate carries a micrograph half (`micrograph_half`), on which side of the midline it sits (`micrograph_side`: right, the default, or left) and whether its polygons can be mirrored (`mirror_allowed`). A plate's midline may be tilted: plates.csv `midline_top_frac` + `midline_bottom_frac`. `atlas_source` then accepts the entry's name. An entry is judged strictly when read: a bad one is an error, not a quiet fall back to salmon.",
   "atlases": {},
   "atlas_plate_set": {
     "_dir_note": "Both read this, so they cannot drift apart. IDs COLLIDE between sets - the same plate_NNN name exists in more than one set and points at a different image - so a landmark file records the set it was made against. Set this once, before any landmark is placed; changing it later invalidates landmarks made against the old set. plates_final = one section per plate, cut from the salmon atlas and curated (64 plates) - use this one. plates = the pictures as extracted from the PDF, one per page: from page 15 on each holds TWO sections stacked, so the ROI curator and registration would treat two brain levels as one plate. plates_merged = one image per figure, an intermediate step.",

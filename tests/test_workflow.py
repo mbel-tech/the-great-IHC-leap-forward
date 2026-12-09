@@ -242,7 +242,8 @@ def _outputs_of(sid, s):
 _s = study()
 _export = os.path.join(_s.export_root, "roi_regions.csv")
 _put(_export, "uid,roi\nA,1\n", _T0)
-for _i, _sid in enumerate(("roi_curator", "tune_detection", "roi_geometry", "detect", "roi_dataset",
+for _i, _sid in enumerate(("roi_curator", "tune_detection", "roi_geometry", "roi_area_qc",
+                           "detect", "roi_dataset",
                            "join_sampling", "build_results")):
     for _p in _outputs_of(_sid, _s):
         _put(_p, _sid + "\n", _T0 + 10 * (_i + 1))
@@ -261,7 +262,7 @@ chk("...and says why", "ROI export" in (W.outdated(S.BY_ID["roi_geometry"], _s) 
 chk("...and everything made from it, down to the results",
     [W.state(S.BY_ID[x], _s) for x in _trk + ["build_results"]], ["outdated"] * 4)
 chk("Run all remaining on Measure runs them again, in order",
-    W.run_plan("measure", _s)[0], ["roi_geometry", "detect", "roi_dataset"])
+    W.run_plan("measure", _s)[0], ["roi_geometry", "roi_area_qc", "detect", "roi_dataset"])
 chk("...and they no longer count as done", W.progress("measure", _s)[0], 1)
 chk("detection measured before 05c logged its sections is redone, not resumed",
     W.run_values("detect", {"--qc": True}, _s), {"--qc": True, "--force": True})
@@ -592,8 +593,9 @@ chk("only the second marker placed: detection waits for the first's regions",
     ("detect" in W.run_plan("measure", study(_c))[0],
      W.run_plan("measure", study(_c))[1].get("detect")), (False, "roi_geometry"))
 _GEO.cli_only = _geo_cli
-chk("...and with 05a runnable, places them first",
-    W.run_plan("measure", study(_c))[0][:2], ["roi_geometry", "detect"])
+# 05d (the warn-only ROI area check, seconds) may sit between 05a and 05c.
+_plan = [x for x in W.run_plan("measure", study(_c))[0] if x != "roi_area_qc"]
+chk("...and with 05a runnable, places them first", _plan[:2], ["roi_geometry", "detect"])
 S.BY_ID["detect"].cli_only = _det_cli
 for _p in _stale_files:
     if os.path.exists(_p):
@@ -1099,7 +1101,7 @@ if MW:
     import updates as UP
     help_menu = next(a.menu() for a in w.menuBar().actions() if a.text() == "&Help")
     chk("the Help menu's entries", [a.text() for a in help_menu.actions() if a.text()],
-        ["Tutorial…", "User guide", "Wiki", "Show the activity log", "Open the log folder",
+        ["Tutorial…", "User guide", "Wiki", "References", "Show the activity log", "Open the log folder",
          "Run the CZI self-test", "Check for updates…", "Undo last update", "About…"])
     by_label = {a.text(): a for a in help_menu.actions()}
     opened, revealed, queued = [], [], []

@@ -310,6 +310,10 @@ NOT_LISTED = {
     "04v_wullimann_extract.py": "one-time cut of the Wullimann 1996 plates out of the "
                                 "book's PDF; its output ships in atlas/wullimann1996, "
                                 "so a study never runs it.",
+    "04v2_teleocichla_plates.py": "one-time cut of the Teleocichla plates (Leao-Reis "
+                                  "2025) out of the article's PDF, with their region "
+                                  "outlines; its output ships in atlas/plates_teleocichla, "
+                                  "so a study never runs it.",
 }
 
 REF = "reformatted/"
@@ -441,8 +445,10 @@ STAGES = [
           script="01f_tilefield.py", argv=["build"],
           outputs=["qc/flatfield/tilefield_c0.npy", "qc/flatfield/tilefield_c1.npy"],
           needs=["fiji_export", "tile_geometry"],
-          blurb="Folds the stitched sample at the tile pitch and takes the "
-                "per-pixel median: anatomy averages out, illumination remains. "
+          blurb="Divides each stitched sample section by a smooth anatomy "
+                "baseline, folds it at the tile pitch and takes the mean of the "
+                "ratios (0.4-2.5 kept) per field cell: anatomy averages out, "
+                "illumination remains. "
                 "01_overviews applies it, and works without it."),
 
     Stage("tilefield_verify", "01f  Apply the field to the sample",
@@ -479,7 +485,8 @@ STAGES = [
           # the folder ticked this the moment 01f ran.
           outputs=["qc/flatfield/tilefield_raw_DAPI.npy"],
           needs=["manifest"],
-          blurb="Per-pixel median across thousands of raw, unstitched tiles, "
+          blurb="Per-pixel median across up to 960 raw, unstitched tiles "
+                "(16 files x 60 tiles by default), "
                 "mapped to the stitched domain. Instrument only - no value "
                 "here reaches a result. Not promoted over 01f automatically."),
 
@@ -817,6 +824,26 @@ STAGES = [
           blurb="One affine per section and one CZI-pixel box per curated disc. "
                 "Reads the newest roi_regions.csv export. Per marker, so a PCNA "
                 "run cannot overwrite the pERK boxes."),
+
+    Stage("roi_area_qc", "05d  Check ROI areas per atlas plate", "Quantification",
+          script="05d_roi_area_qc.py",
+          outputs=["results/qc/roi_area_qc.csv"],
+          needs=["roi_geometry"],
+          made_from=["roi_geometry"],
+          settings=["qc.roi_area.split_sides", "qc.roi_area.min_peer_animals",
+                    "qc.roi_area.robust_min_animals", "qc.roi_area.ratio_small_hi",
+                    "qc.roi_area.ratio_small_lo", "qc.roi_area.z_cut",
+                    "qc.roi_area.ratio_hi", "qc.roi_area.ratio_lo",
+                    "qc.roi_area.strong_hi", "qc.roi_area.strong_lo",
+                    "qc.roi_area.mad_floor_ln", "qc.roi_area.lr_ratio",
+                    "atlas_region_groups.tuberal"],
+          blurb="Warn only, takes seconds: compares each drawn region outline "
+                "with the same region on the same atlas plate in the other "
+                "animals (each counts once) and flags one far larger or "
+                "smaller, and a region whose left and right outline on one "
+                "section differ a lot. Writes results/qc/roi_area_qc.csv and a "
+                "plot. Run it before 05c to fix outlines cheaply; nothing "
+                "measured changes."),
 
     Stage("tune_detection", "05b  Check signal quality and tune detection",
           "Quantification",

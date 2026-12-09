@@ -42,7 +42,9 @@ hundreds of GB. The file has four layers that matter here.
   marker each dye carries (`marker_identity`).
 - **Pyramid levels.** Besides the full-resolution tiles, the scanner stored smaller copies of every scene
   at 1/2, 1/4, 1/8 … of the size, for quick viewing. They are averages, so a clipped pixel in a small copy
-  is diluted by its neighbours. The pipeline reads a pyramid level only to draw pictures, never to measure.
+  is diluted by its neighbours. Nuclei are detected and measured at full resolution. The overviews of
+  stage 01, and the section clipping masks and clipped fractions written from them (01, 01k), come from
+  the stored 1/8 level, so they undercount clipping (01k's `--native-sample` measures by how much).
 
 ### Pixels and their values
 
@@ -133,13 +135,14 @@ small picture of every section, and a record of which scan of which section belo
   file opens, and there are files at all. It stops the run (exit code 2) if any file breaks one. It also
   reports, without stopping, how much the scenes overlap and how high the pixel values reach.
 - **01 Export section overviews** reads every section at **5.20 µm per pixel** and saves a small picture
-  of each channel. It reads continuously, not the nearest stored pyramid level, so every overview has
-  exactly that pixel size and tissue areas compare between sections. The brightness of the pictures is set
+  of each channel. 5.20 µm per pixel is exactly 1/8 of the native 0.65, which is a level the scanner
+  stored, so the pixels are that stored 1/8 copy; every overview has exactly that pixel size and tissue
+  areas compare between sections. The brightness of the pictures is set
   once for the whole dataset from tissue pixels and then frozen in `qc/display_ranges.json`, so a brighter
   overview means more signal, not a different stretch. Where the tile correction has been built (section 3.2)
   it is applied here. 01 also writes the quality table `qc/focus.csv` (a focus score, tissue area, the
-  fraction of clipped pixels) and the mask of clipped pixels on the raw plane, before any correction,
-  which censoring uses later.
+  fraction of clipped pixels) and the mask of clipped pixels on the 16-bit 1/8-level plane, before any
+  correction, which censoring uses later.
 - **01d Contact sheets** lays each animal's overviews out in brain order on a few pages, so a gradient
   along the brain reads as a gradient across the page.
 - **01l Pictures of every scene** draws each scene at 2.6 µm per pixel (or finer) for looking at, by
@@ -162,8 +165,9 @@ scanner.
 - **Uneven lighting.** Each tile is brighter in the middle than at the edges. 01e reads the exact tile grid
   from the file's directory (an estimate from the image would drift by a whole tile across a section). 01b
   picks a sample of sections from every animal and both markers, 01b's Fiji script exports them, and 01f
-  folds every section onto one tile-sized cell and takes the **median** across thousands of cells: tissue
-  falls at random places relative to the grid, so it averages out and the lighting pattern is left. The
+  divides each section by a smooth anatomy baseline, folds it onto one tile-sized cell and takes the
+  **mean** of the ratios (those between 0.4 and 2.5) in each field cell: tissue falls at random places
+  relative to the grid, so it averages out and the lighting pattern is left. The
   result is a gain for every position in a tile (`tilefield_c0.npy`, `tilefield_c1.npy`). 01c measures how
   strong the pattern is before and after, from the frequency spectrum of the tissue brightness. 01h measures
   the same pattern directly from raw tiles with czifile, as a check.
@@ -240,8 +244,9 @@ The **ROI curator** (04l) is a web page the app shows. For each section a person
    transform (a turn, a stretch, a shear and a shift) by least squares; from six pairs the curator switches
    to a **thin-plate spline**, which can follow the local warping that cutting and mounting put into a
    section;
-3. sees the atlas regions carried onto the section through that transform, and draws or adjusts each
-   region's outline, plus **background discs** on tissue with no real signal.
+3. draws each region's outline on the section by hand, with the plate's regions shown on the plate as
+   the reference, plus **background discs** on tissue with no real signal. Nothing is carried onto the
+   section through the transform: it is used only to report a residual per landmark.
 
 Exporting writes three tables: `roi_plates.csv` (the plate and flags per section), `roi_landmarks.csv`
 (every point pair) and `roi_regions.csv` (every region and disc, in the 256-pixel frame). 04q reads such an
@@ -312,10 +317,13 @@ Detection takes hours; finished sections are kept, so a stopped run resumes.
 - **The false-positive rate.** How many background-disc nuclei land above the cut is then a measurement,
   not a choice, and is reported in `results/detector_specificity.csv`. It is not a negative control: the
   antibody is on that tissue too.
-- **The Abercrombie correction.** A 14 µm section imaged in one plane shows nuclear profiles, and a nucleus
-  cut across two consecutive sections appears in both. Counts are corrected by N = n × T / (T + h), with
+- **The Abercrombie correction.** A 14 µm section imaged in one plane shows nuclear profiles: a section of
+  thickness T contains profiles of every nucleus whose centre lies within T + h, so profile counts
+  overestimate nuclei by (T + h)/T, in every section. Counts are corrected by N = n × T / (T + h), with
   T the section thickness and h the mean nucleus diameter measured per marker and region.
-- **Densities** are per mm² of region on the slide. For a marker counted on its own channel there is no
+- **Densities** are per mm² of region on the slide: an areal density through one section of thickness T
+  (14 µm on LS), not a density per mm³, so they compare directly only with counts from sections of the
+  same thickness. For a marker counted on its own channel there is no
   count of all cells, so the fraction positive and the total density are left blank with
   `denominator_withheld_reason` saying why; positive density is reported.
 
@@ -363,7 +371,8 @@ each source install needs.
   compressed tiles. To read a rectangle, libCZI looks up the tiles that cover it in the directory, decodes
   only those (JPEG-XR here), and places them on the output by their mosaic coordinates; where tiles overlap,
   the one stored last wins. With `zoom` below 1 it picks the stored pyramid level nearest above the request
-  and scales it, which is why measuring stages never read below full resolution.
+  and scales it, which is why the nucleus measurements read at full resolution. The section clipping
+  masks and fractions of 01 and 01k are read at zoom 1/8 and so come from the stored 1/8 level.
 - **Version and citation:** pylibCZIrw 6.1.0. Carl Zeiss Microscopy GmbH, *pylibCZIrw*,
   <https://pypi.org/project/pylibCZIrw/>.
 
@@ -510,14 +519,20 @@ each source install needs.
     off them) is refused rather than stretched to absurd values (`ls_segment.stardist_labels`).
 - **Versions and citations:** StarDist 0.9.2, csbdeep 0.8.2, TensorFlow 2.21.0, Keras 3.15.1. Schmidt U,
   Weigert M, Broaddus C, Myers G (2018), Cell detection with star-convex polygons, *MICCAI 2018*, LNCS
-  11071:265–273; Weigert M et al. (2018), Content-aware image restoration, *Nature Methods* 15:1090–1097
-  (csbdeep); Abadi M et al. (2016), TensorFlow, arXiv:1603.04467.
+  11071:265–273, https://doi.org/10.1007/978-3-030-00934-2_30; Weigert M, Schmidt U, Haase R, Sugawara K,
+  Myers G (2020), Star-convex polyhedra for 3D object detection and segmentation in microscopy, *WACV 2020*,
+  https://doi.org/10.1109/WACV45572.2020.9093435 (the StarDist paper its authors ask to be cited with the
+  2018 one); Caicedo JC et al. (2019), Nucleus segmentation across imaging experiments: the 2018 Data
+  Science Bowl, *Nature Methods* 16:1247–1253, https://doi.org/10.1038/s41592-019-0612-7 (the data the
+  `2D_versatile_fluo` model was trained on); Weigert M et al. (2018), Content-aware image restoration,
+  *Nature Methods* 15:1090–1097 (csbdeep); Abadi M et al. (2016), TensorFlow, arXiv:1603.04467.
 
 ### 4.4 Registration: itk-elastix
 
 - **Used by:** `04e_register_elastix.py`, an optional automatic refinement that was assessed on this data
-  and is kept for checking. It is not a stage, and no count passes through it: the curator's landmark
-  transform (section 3.5) is what places regions.
+  and is kept for checking. It is not a stage, and no count passes through it: the operator draws each
+  region on the section in the curator (section 3.5); the curator's landmark transform only reports a
+  residual per landmark.
 - **What we call:** a parameter ladder of three maps, each with `AdvancedMattesMutualInformation` as the
   metric and at most 512 iterations: `rigid`, then `affine`, then `bspline` with a
   `TransformBendingEnergyPenalty` and a coarse final grid spacing. The atlas plate is the **fixed** image
@@ -776,6 +791,7 @@ The full table, generated from the code:
 | `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
 | `roi_geometry` | 05a Place the ROIs on the slide | Quantification | `05a_roi_geometry.py` | roi_curator | `roi_geometry {marker0}`, `roi_boxes {marker0}` | none |  | yes |
+| `roi_area_qc` | 05d Check ROI areas per atlas plate | Quantification | `05d_roi_area_qc.py` | roi_geometry | `results/qc/roi_area_qc.csv` | none |  | yes |
 | `tune_detection` | 05b Check signal quality and tune detection | Quantification | `05b_tune_detection.py` | roi_geometry | `qc/detection_tuning.md` | pylibCZIrw |  | yes |
 | `detect` | 05c Detect and measure nuclei | Quantification | `05c_detect_rois.py` | roi_geometry, tune_detection | `results/roi_nuclei.csv` | pylibCZIrw |  | from source only (needs StarDist) |
 | `roi_dataset` | 06a Per-ROI dataset | Quantification | `06a_roi_dataset.py` | detect | `results/roi_measurements.csv`, `results/detector_specificity.csv` | none |  | yes |
@@ -1026,9 +1042,10 @@ one, so a person can name the channels from evidence.
 - **Writes:** `qc/channel_identity/channel_identity.csv` and `channel_identity.png` beside it;
   with `--accept`, the call into the study's `marker_identity` block.
 - **How:** bright objects are found as thresholded connected regions inside the tissue, then two
-  scale-free ratios are computed per section and channel. The **clustering index** is the mean
+  scale-free ratios are computed per section and channel. The **clustering index** is the Clark-Evans
+  nearest-neighbour ratio (Clark & Evans 1954, https://doi.org/10.2307/1931034): the mean
   nearest-neighbour distance between objects over the value expected for the same number of objects at
-  random over the same tissue area (below 1 is clustered). The **edge affinity** is the median distance
+  random over the same tissue area, 0.5 / sqrt(density), with no edge correction (below 1 is clustered). The **edge affinity** is the median distance
   from an object to the tissue boundary over the tissue's half-width (low for periventricular signal).
   Neither depends on section size or brightness. No marker name is in the code; the names come from the
   study's `marker_identity`.
@@ -1179,8 +1196,11 @@ and checks it.
 - **Writes:** `qc/flatfield/tilefield_c<channel>.npy`, with a `.tif` and a `.png` beside it (`build`);
   corrected copies in `qc/test_sections_corrected/` (`verify`), which 01c then re-measures.
 - **How:** cuts each section into pitch-by-pitch cells starting at the mosaic origin, divides out the
-  anatomy, and takes the per-pixel median across thousands of cells. Tissue falls at random positions
-  relative to the grid, so the median keeps only illumination. Normalised to mean 1 and smoothed.
+  anatomy (divides by a tissue-only Gaussian baseline, sigma 1.5 pitches), and folds the ratios onto a
+  153 x 153 field grid. Ratios outside 0.4-2.5 are dropped and each field cell is the **mean** of the
+  rest (not a median). Tissue falls at random positions relative to the grid, so the mean keeps only
+  illumination. Cells with fewer than 30 samples are filled with the median of the others; the field
+  is then smoothed and normalised to mean 1.
 - **Settings:** `pixel_size_um`.
 - **Failure and re-run:** stops when there are no sections; `build` exits 1 naming any channel with no
   usable section (the other channels' fields are still written), and `verify` exits 1 counting the
@@ -1208,7 +1228,9 @@ stitched domain.
 
 - **Reads:** raw per-tile pixels through czifile (instrument characterisation only).
 - **Writes:** `qc/flatfield/tilefield_raw_<name>.npy` and figures.
-- **How:** the per-pixel median over thousands of raw 2040 px tiles is the illumination profile. Because
+- **How:** the per-pixel median over the sampled raw 2040 px tiles is the illumination profile (by
+  default 16 files x 60 tiles: up to 960 tiles for DAPI and, with two markers, up to 480 per marker
+  channel). Because
   the stitched image repeats every 1836 px, it reads each tile's rectangle and M index and applies the
   documented rule (within a scene, the subblock with the highest M index wins) to derive exactly which
   part of each tile survives stitching. `--files` and `--tiles` set the sample.
@@ -1584,7 +1606,8 @@ interpolating the rest.
 ### `04l_roi_curator.py`
 
 Stage `roi_curator`. Builds the ROI curator, the page where a person picks the plate for each section,
-places landmark pairs, and the atlas regions are warped onto the section. The largest file in the
+places landmark pairs (used only to report a residual per landmark), and draws each region on the
+section by hand; nothing is warped onto the section. The largest file in the
 repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 describes the page.
 
 - **Reads:** the reformat index and section pictures (the 768 px colour composite from 04o where it
@@ -1616,6 +1639,12 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
   layout and nothing else in the page.
 - **Failure and re-run:** `--no-seed` builds a page with no saved curation (the tests use it);
   `--analysis-set`, `--worklist` and `--tier` choose which sections load.
+
+- **ROI area check:** `area_factors` gives each section the µm² per curator grid unit² the page's
+  live check needs (`d.aq`): from `reformatted/section_area_factor.csv` (a cache kept only for the
+  study's own page), from 05a's `roi_geometry` rows when they still match the reformat index, or worked
+  out with `05a.section_rep` and `05a.area_factor` (no CZI read). A section with none is left out of the
+  check. The page also gets `qc.roi_area` (`__AREAQC__`) and the region-group map (`__REGIONPOOL__`).
 
 ### `04m_sections_dataset.py`
 
@@ -1812,6 +1841,25 @@ the book's PDF, whose results ship in `atlas/wullimann1996/`.
   heading above them. Legends come from the PDF's OCR text layer, with a lower-case `l` read as `L` in
   abbreviations and disagreements between sections settled by majority.
 
+### `04v2_teleocichla_plates.py`
+
+Not a stage (`NOT_LISTED`): a one-off cut of the Teleocichla plates out of Leão-Reis et al. (2025, The
+Anatomical Record, doi:10.1002/ar.70095, CC BY 4.0), with their region outlines. Its results ship in
+`atlas/plates_teleocichla/`, the plate set of the built-in `teleocichla2025` atlas.
+
+- **Reads:** the article's PDF named on the command line (PyMuPDF), and the decisions in
+  `atlas/teleocichla2025/` (`--source`): each plate's source panel and symmetry line
+  (`plates_source.csv`) and which traced area carries which label (`region_names.csv`).
+- **Writes:** `tplate_NN.png`, `plates.csv`, `polygons.csv` and an empty `seeds.csv` (`--out`). A plate
+  picture already there is never rewritten, because its bytes are its fingerprint.
+- **How:** Figs 3, 4 and 6 are the PDF's embedded images (300 ppi, lossless), found by their size. Each
+  section is one connected blob with the labels nearest to it; panel letters are whitened. Each plate
+  is the photograph (left) and the drawing (right). The areas are the closed white regions right of the
+  symmetry line, numbered in the order they are found; `region_names.csv` names them by that number,
+  unnamed areas are dropped and same-name pieces within 7 px are joined. An outline is `reviewed` when
+  its plate's `names_checked` is 1, else `auto`. `tests/test_teleocichla_atlas.py` checks that the
+  shipped `polygons.csv` is exactly what this makes from the shipped pictures.
+
 ### `04w_wullimann_plates.py`
 
 Stage `atlas_wullimann_plates`. Arranges the Wullimann cross sections into the plate-set layout the
@@ -1850,8 +1898,10 @@ real slide pixels.
   reformat index, the manifest and `focus.csv`.
 - **Writes:** per marker, `reformatted/roi_geometry_<marker>.csv` (one row per section: the six reformat
   parameters, the scene rectangle and the composed matrix), `reformatted/roi_boxes_<marker>.csv` (one row
-  per ROI with its bounding box in CZI pixels) and `reformatted/roi_regions_used_<marker>.csv` (the export
-  used).
+  per ROI with its bounding box in CZI pixels; since 2026-12-07 it appends `plate_id`, `side`, `part`,
+  `roi_n` and `plate_interpolated` from the export for 05d, blank from an older export) and
+  `reformatted/roi_regions_used_<marker>.csv` (the export used). `section_rep` and `area_factor` (µm²
+  per grid unit², |det| of the grid-to-slide map) serve the curator's live area check.
 - **How:** 04a's six operations (overview to square grid, rotate, flip, crop, pad, resize) are all
   affine, so their composition is one 2 by 3 matrix per section. It is found by pushing three points
   through the composition and reading off the columns. The parameters come from 04a's own report of the
@@ -1956,11 +2006,35 @@ The longest-running stage (hours).
   uninterrupted run and none is written twice. A read that fails with the drive there stops the run as
   before, with every earlier section on disk and logged.
 
+### `05d_roi_area_qc.py`
+
+Stage `roi_area_qc`. The ROI area check, warn only: flags a drawn region outline far larger or smaller
+than the same region on the same atlas plate in the other animals, and a region whose left and right
+outline on one section differ a lot. Takes seconds; meant to run before 05c so outlines can still be
+fixed cheaply.
+
+- **Reads:** every `reformatted/roi_boxes_<marker>.csv` (`area_um2`, and the `plate_id`, `side`,
+  `part`, `plate_interpolated` columns 05a appends since 2026-12-07). Boxes from an older 05a are
+  matched to the export 05a consumed (`roi_regions_used_<marker>.csv`) by section, region and position,
+  and the `roi_plates` beside the export named in `roi_regions_used_<marker>.txt` supplies exclusions;
+  boxes that cannot be matched are counted and named, never guessed.
+- **Writes:** `results/qc/roi_area_qc.csv` (`COLUMNS`, one row per checked box) and
+  `results/qc/roi_area_qc.png`.
+- **How:** `ls_area_qc`. Only polygon outlines are checked (not discs, not background discs, not
+  `__` rows); a region group is pooled first (`ls_regions`).
+- **Settings:** `qc.roi_area.*` (defaults `ls_area_qc.DEFAULTS`), `atlas_region_groups.tuberal`.
+- **Failure and re-run:** always exits 0 when it can read the boxes; nothing measured changes and no
+  stage waits on it. Re-run after any new 05a.
+
 ### `06a_roi_dataset.py`
 
 Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blind.
 
 - **Reads:** `results/roi_nuclei.csv`, the done log, the ROI boxes and geometry.
+- **ROI area check:** once 05d has run, every row gets `qc_area_flag`, `qc_area_ratio` and
+  `qc_lr_flag` (appended last), joined on (scene_uid, marker, roi_index) and only where 05d judged the
+  same area, so a stale check is never pinned on a changed outline. Without 05d's file the columns are
+  absent and the file is the one it always was.
 - **Writes:** `results/roi_measurements.csv`, `results/positivity_cuts.csv`,
   `results/detector_specificity.csv` and `results/roi_geometry_changed.csv`; and
   `results/reagent_controls.csv` and `results/reagent_control_cuts.csv` (each control's own cut and the k it
@@ -2247,7 +2321,9 @@ disagree. The curator skips `unassigned` polygons. Used by `04e`, `04l`, `04x` a
 
 Shared module (standard library only). Which atlases exist and what each needs from the stages:
 `set_dir` (the plate-set folder), `reformatted_dir`, `region_kind` (`seeds` or `polygons`),
-`micrograph_half` (registration reads only the drawing half) and `mirror_allowed`. Two atlases are built
+`micrograph_half` (registration reads only the micrograph half), `micrograph_side` (`right`, the default, or
+`left`) and `mirror_allowed`. A plate's midline is `midline_frac` in plates.csv, or, for a tilted line,
+`midline_top_frac` + `midline_bottom_frac`; `atlas_polygons.midline` reads either. Two atlases are built
 in (salmon and Wullimann); a study can declare more under `atlases`. A bad declaration raises rather than
 falling back to the salmon atlas. Used by `ls_atlas.py`, `ls_atlas_import.py`, `ls_config.py` and the app's
 Set up.
@@ -2291,6 +2367,19 @@ applies the same columns, means and spreads. `features_matrix(rows, section_stat
 columns from merged roi_nuclei.csv and nucleus_features.csv rows: blank cells are NaN, never 0, and a
 spread of 0 or a section without statistics leaves the relative feature blank. Reads no study file.
 
+### `ls_area_qc.py`
+
+Shared module, pure functions, no I/O: the ROI area check's rule, used by 05d and ported to the ROI
+curator (`areaQcJudge` in `roi_curator_page.html`); both are held to `tests/area_qc_cases.json`.
+`units(rows)` sums a region's lobes per section, marker and side (a `_left`/`_right` suffix is read as
+the side). `judge(units, settings)` compares each unit with the same plate and region in the OTHER
+animals, each counting once as the median of its own units: under `min_peer_animals` (2) other animals
+nothing is judged; up to `robust_min_animals` (5) the ratio to their median alone (flag above 2.5 or
+below 0.4); from 5 a modified z of ln area (0.6745·|ln a − median| / MAD over the per-animal medians,
+MAD floored at 0.15; Iglewicz & Hoaglin 1993, Leys et al. 2013) above 3.5 AND a ratio outside 0.5 to 2.
+`strong` beyond 3 or 0.33. With `split_sides` a side is compared only with the same side. Left and
+right outlines of one region on one section are flagged when they differ by more than `lr_ratio` (1.5).
+
 ### `ls_atlas.py`
 
 Shared module: which plate set a study uses, and whether a plate is still the same picture. The set comes
@@ -2326,6 +2415,14 @@ operator's CSVs and the study's own atlases. `inspect` and `import` verify the m
 every member path (no path may leave the target folder). Importing into an existing output folder first
 copies each file it would replace into `curation/_backup_<stamp>/`. `shotgun_manifest*.csv` and
 `roi_curator.html` are never included, because they carry or embed the key.
+
+### `ls_citations.py`
+
+Shared module: the published methods behind each stage, setting and option, as shown in the app's (i)
+cards. It loads `ls_citations.json` (one entry per paper or in-house method: short citation, DOI, how the
+DOI was verified, one "why this method" line, and the `stage:`, `key:`, `option:` or `page:` targets it
+supports) and checks it. Standard library only, reads no config. `for_target` returns only entries with a
+DOI and a `verified_by`, in-house entries first; `problems` and `coverage_gaps` feed `tests/test_citations.py`.
 
 ### `ls_channel_edit.py`
 
@@ -2808,6 +2905,9 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04u_roi_pictures.py` | `--marker` |  | only this marker's favourites Choices: CH.marker_names(CONFIG). |
 | `04u_roi_pictures.py` | `--animal` |  | only this animal's favourites |
 | `04u_roi_pictures.py` | `--force` | off | redraw every picture |
+| `04v2_teleocichla_plates.py` | `pdf` |  | the article's PDF (Leao-Reis et al. 2025, doi:10.1002/ar.70095) |
+| `04v2_teleocichla_plates.py` | `--out` |  | plate-set folder (default: <repo>/atlas/plates_teleocichla) |
+| `04v2_teleocichla_plates.py` | `--source` |  | decisions folder (default: <repo>/atlas/teleocichla2025) |
 | `04v_wullimann_extract.py` | `pdf` |  | the Wullimann 1996 atlas PDF |
 | `04v_wullimann_extract.py` | `--out` |  | output folder (default: <repo>/atlas/wullimann1996) |
 | `04w_wullimann_plates.py` | `--src` |  | folder holding the extracted plates (default: <repo>/atlas/wullimann1996) |
@@ -2841,6 +2941,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `05c_detect_rois.py` | `--force` | off | redo finished sections |
 | `05c_detect_rois.py` | `--no-overlays` | off | do not draw the ROI and background-disc crops into cell_detection_renderings/ as sections are measured (06i can draw them later) |
 | `05c_detect_rois.py` | `--backfill-status` | off | measure nothing: add the usable area of each ROI (results/roi_box_status.csv) for sections measured before this stage recorded it, from the masks as they are now, so 06a divides their counts by the tissue the outline covers and not the whole outline |
+| `05d_roi_area_qc.py` | (none) |  |  |
 | `06a_roi_dataset.py` | (none) |  |  |
 | `06b_join_sampling.py` | `--xlsx` |  |  |
 | `06c_excel_dataset.py` | `--out` | `XLSX` |  |
@@ -2879,6 +2980,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `czi_read.py` | (none) |  |  |
 | `czi_report.py` | (none) |  |  |
 | `ls_af_model.py` | (none) |  |  |
+| `ls_area_qc.py` | (none) |  |  |
 | `ls_atlas.py` | `--rehash` | off | delete the fingerprint cache first, so every plate is re-hashed from bytes rather than answered from the cache. |
 | `ls_atlas_imagej.py` | `src` |  | folder of plate images, each with its ROI Manager .zip beside it |
 | `ls_atlas_imagej.py` | `--name` |  | import it into the active study under this name (lower-case letters, digits, _) |
@@ -2890,7 +2992,8 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_atlas_import.py` | `--kind` |  | how its regions are marked Choices: REG.KINDS. |
 | `ls_atlas_import.py` | `--name` |  | short name to register it under (lower-case letters, digits, _) |
 | `ls_atlas_import.py` | `--label` |  | a readable name for menus |
-| `ls_atlas_import.py` | `--micrograph-half` | off | each plate draws the atlas beside a micrograph (needs midline_frac) |
+| `ls_atlas_import.py` | `--micrograph-half` | off | each plate draws the atlas beside a micrograph (needs midline_frac, or midline_top_frac + midline_bottom_frac for a tilted line) |
+| `ls_atlas_import.py` | `--micrograph-side` | `right` | which side of the midline the micrograph is on Choices: ('right', 'left'). |
 | `ls_atlas_import.py` | `--mirror` | off | polygons cover one hemisphere and may be mirrored |
 | `ls_atlas_import.py` | `--no-select` | off | register it but keep the study's current atlas |
 | `ls_atlas_import.py` | `--check` | off | only judge the folder; change nothing |
@@ -2911,6 +3014,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_channel_edit.py` | (none) |  |  |
 | `ls_channel_guess.py` | (none) |  |  |
 | `ls_channels.py` | (none) |  |  |
+| `ls_citations.py` | (none) |  |  |
 | `ls_coloc.py` | (none) |  |  |
 | `ls_config.py` | (none) |  |  |
 | `ls_curation.py` | (none) |  |  |
@@ -3807,7 +3911,7 @@ Optional: which scan of a re-scanned slide to use.
 The salmon atlas plates as the PDF stores them (one row per stored image). The bundled copy ships in the repository's `atlas/plates/`; a study gets it copied in on first use.
 
 - **Written by:** 04a_atlas_extract.py
-- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, ls_atlas.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, ls_atlas.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -3828,7 +3932,7 @@ The salmon atlas plates as the PDF stores them (one row per stored image). The b
 One row per region dot. The same columns in every plate set; the Wullimann set's is header-only because its regions are polygons.
 
 - **Written by:** 04a_atlas_extract.py (also 04a2, 04a4, 04w and the Fiji importer)
-- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04w_wullimann_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4000,8 +4104,8 @@ The Wullimann plates arranged for the curator.
 
 One row per enclosed area of a plate drawing: its outline and the region it names. The review page exports `polygons_review.csv`, which `04x --merge` folds back in.
 
-- **Written by:** 04x_wullimann_polygons.py (and the Fiji importer for an own atlas)
-- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Written by:** 04x_wullimann_polygons.py (04v2_teleocichla_plates.py for the Teleocichla set, and the Fiji importer for an own atlas)
+- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4011,6 +4115,58 @@ One row per enclosed area of a plate drawing: its outline and the region it name
 | `status` | text |  | `auto` (from OCR), `reviewed` (a person confirmed) or `unassigned`. |
 | `label_conf` | float |  | OCR confidence for the label, 0 to 1. |
 | `vertices` | text |  | The outline as `x y` pairs joined with `;`, as fractions of the plate. |
+
+#### `atlas/plates_teleocichla/plates.csv`
+
+The Teleocichla plates (Leão-Reis et al. 2025), photo left and drawing right. Ships in the repository; a study never runs 04v2.
+
+- **Written by:** 04v2_teleocichla_plates.py
+- **Read by:** 04l_roi_curator.py, 04e_register_elastix.py, ls_atlas.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate's id, which sorts rostral to caudal. |
+| `page` | int |  | Empty: the plates come from figures, not pages. |
+| `image_file` | text |  | The plate picture's file name, beside the CSV. |
+| `px_w` | int | px | Plate picture width. |
+| `px_h` | int | px | Plate picture height. |
+| `n_seeds` | int |  | Always 0: regions come from polygons.csv. |
+| `regions` | text |  | The labels printed on the plate, joined with `\|`. |
+| `source_figure` | text |  | The article's figure and panel, e.g. `Fig. 4c`. |
+| `midline_frac` | float |  | The symmetry line's mean x, as a fraction of the width. |
+| `midline_top_frac` | float |  | The symmetry line's x at the top edge, as a fraction of the width. |
+| `midline_bottom_frac` | float |  | Its x at the bottom edge. |
+
+#### `atlas/teleocichla2025/plates_source.csv`
+
+What a person decided for each Teleocichla plate: its source panel and symmetry line, and whether its region names were checked.
+
+- **Written by:** hand (the plate review page)
+- **Read by:** 04v2_teleocichla_plates.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate's id. |
+| `figure` | text |  | The article's figure and panel. |
+| `panel` | text |  | The panel's name as 04v2 cuts it, e.g. `fig4c`. |
+| `midline_top_frac` | float |  | Symmetry line x at the top, as a fraction of the width. |
+| `midline_bottom_frac` | float |  | Symmetry line x at the bottom. |
+| `midline_by` | text |  | `auto` (measured) or `hand` (set on the review page). |
+| `labels` | text |  | The labels printed on the plate, joined with `\|`. |
+| `names_checked` | int |  | 1 when a person checked the plate's region names: its outlines are then `reviewed`. |
+
+#### `atlas/teleocichla2025/region_names.csv`
+
+Which traced area of a Teleocichla plate carries which label. Areas not listed are dropped; same-name areas are joined.
+
+- **Written by:** hand (the outline review page)
+- **Read by:** 04v2_teleocichla_plates.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate's id. |
+| `area` | int |  | The area's number as 04v2 traces it. |
+| `region` | text |  | The region abbreviation. |
 
 #### `atlas/<set>/fingerprints.csv`
 
@@ -4530,6 +4686,64 @@ One row per region or background disc: its outline carried onto the CZI, the box
 | `area_um2` | float | µm² | The area on the slide: π·a·b for a disc, the shoelace formula over the mapped outline otherwise. |
 | `roi_shape` | text |  | `disc` or `polygon`. |
 | `sec_poly` | text | px (256 frame) | The outline as exported. |
+| `plate_id` | text |  | The atlas plate the section was assigned to, as the curator exported it; blank from an export before 2026-12-07. For the ROI area check (05d). |
+| `side` | text |  | `left`/`right` for one side of a region drawn on both sides of the plate, as exported; blank otherwise. |
+| `part` | int |  | Which lobe of the region this outline is, as exported. |
+| `roi_n` | int |  | The numbered ROI on the plate this outline answers, as exported. |
+| `plate_interpolated` | 0/1 |  | 1 when the section's plate is an interpolated suggestion (roi_plates.csv); blank when the export has no such column. |
+
+#### `results/qc/roi_area_qc.csv`
+
+Warn only: one row per drawn region box, with the ROI area check's verdict (ls_area_qc). 06a appends flag, ratio and lr_flag to its rows when this exists.
+
+- **Written by:** 05d_roi_area_qc.py
+- **Read by:** 06a_roi_dataset.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `scene_uid` | text |  | One section (`scene_uid`). |
+| `marker` | text |  | The marker the box file belongs to. |
+| `roi_index` | int |  | The box's place among the section's boxes in roi_boxes_<marker>.csv, counted from 1: 06a's join key. |
+| `animal` | text |  | The animal id. |
+| `plate_id` | text |  | The atlas plate. |
+| `region` | text |  | The region, side suffix stripped and a region group pooled. |
+| `side` | text |  | `left`, `right` or blank. |
+| `area_um2` | float | µm² | This box's area, from 05a. |
+| `unit_area_um2` | float | µm² | The region outline judged: every lobe of this region on this section and side, summed. |
+| `n_peer_rois` | int |  | Outlines of the same plate and region in the other animals. |
+| `n_peer_animals` | int |  | Other animals with that plate and region; each counts once. |
+| `reference_um2` | float | µm² | The median of the other animals' own medians. |
+| `ratio` | float |  | unit_area_um2 / reference_um2. |
+| `mod_z` | float |  | Modified z of ln area against the peers (robust rule only). |
+| `rule` | text |  | `too_few_peers`, `ratio` or `robust`. |
+| `flag` | text |  | `check`, `strong` or blank. |
+| `lr_ratio` | float |  | Larger over smaller of the region's left and right outline on this section, when both are drawn. |
+| `lr_flag` | text |  | `check` when lr_ratio is above `qc.roi_area.lr_ratio`. |
+| `plate_interpolated` | 0/1 |  | 1 when the plate is an interpolated suggestion: the verdict is low confidence. |
+| `reason` | text |  | The verdict in words. |
+
+#### `results/qc/roi_area_qc.png`
+
+Per region, each outline's area by plate on a log axis, one colour per animal, flagged ones ringed.
+
+- **Written by:** 05d_roi_area_qc.py
+- **Read by:** a person
+- **Format:** PNG.
+
+#### `reformatted/section_area_factor.csv`
+
+A cache for the curator's live area check: per section, µm² on the slide per curator grid unit², with the reformat-index values it was worked out under.
+
+- **Written by:** 04l_roi_curator.py
+- **Read by:** 04l_roi_curator.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `scene_uid` | text |  | One section. |
+| `area_factor` | float | µm² per grid unit² | \|det\| of 05a's grid-to-slide map. |
+| `angle` | text | ° | The reformat index's angle it was worked out under. |
+| `manual_rotation` | text | ° | The index's manual rotation. |
+| `manual_flip` | 0/1 |  | The index's manual flip. |
 
 #### `reformatted/roi_regions_used_<marker>.csv`
 
@@ -4912,13 +5126,13 @@ One row per region and background disc per section: counts, positives and densit
 | `n_nuclei` | int |  | Nuclei kept (not on an artifact, not off tissue). |
 | `n_positive` | int |  | Of those, positive: marker_median above the cut, or censored. Blank with no cut. |
 | `frac_positive` | float |  | n_positive / n_nuclei; blank where withheld. |
-| `profile_density_per_mm2` | float | per mm² | Nuclear profiles per mm², uncorrected. |
+| `profile_density_per_mm2` | float | per mm² | Nuclear profiles per mm², uncorrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `abercrombie_factor` | float |  | T / (T + h); 1.0 where withheld. |
 | `abercrombie_withheld_reason` | text |  | Why the correction was not applied, blank where it was. |
 | `mean_nucleus_diam_um` | float | µm | h: mean nucleus diameter for this marker and region. |
-| `cell_density_per_mm2` | float | per mm² | Corrected cells per mm²; blank where the denominator is withheld. |
+| `cell_density_per_mm2` | float | per mm² | Corrected cells per mm²; blank where the denominator is withheld. Per mm² of section area through one section of thickness T, not per mm³. |
 | `denominator_withheld_reason` | text |  | Why there is no count of all cells (a marker counted on its own channel). |
-| `positive_density_per_mm2` | float | per mm² | Corrected positive cells per mm². |
+| `positive_density_per_mm2` | float | per mm² | Corrected positive cells per mm². Per mm² of section area through one section of thickness T, not per mm³. |
 | `marker_median_of_roi` | float | grey value | Median of the nuclei's marker medians. |
 | `section_bg_level` | float | grey value | Median marker of the section's background nuclei. |
 | `section_bg_spread` | float | grey value | Their MAD × 1.4826. |
@@ -4926,6 +5140,9 @@ One row per region and background disc per section: counts, positives and densit
 | `section_positivity_cut` | float | grey value | level + 3 × spread. |
 | `n_censored` | int |  | Nuclei on clipped pixels. |
 | `atlas_region` | text |  | Only while a region group is switched on (`atlas_region_groups`, ls_regions): the region's name as curated, beside `region`, which then holds the pooled name (e.g. `TN` for the salmon tuberal nuclei). Absent otherwise. |
+| `qc_area_flag` | text |  | Only once 05d has run: the ROI area check's verdict on this outline (`check`, `strong` or blank). Warn only; nothing in the row depends on it. Absent otherwise. |
+| `qc_area_ratio` | float |  | Only once 05d has run: the outline's area over the median of the other animals on its plate. |
+| `qc_lr_flag` | text |  | Only once 05d has run: `check` when this region's left and right outline on the section differ by more than `qc.roi_area.lr_ratio`. |
 
 #### `results/detector_specificity.csv`
 
@@ -5118,13 +5335,13 @@ The analysis table: sheet `by_roi`, one row per region per animal (the animal is
 | `total_tissue_area_mm2` | float | mm² | Summed area of the regions those nuclei came from. |
 | `n_positive` | int |  | Positive nuclei. |
 | `frac_positive` | float |  | n_positive / n_nuclei. |
-| `positive_cells_per_mm2` | float | per mm² | Corrected. |
+| `positive_cells_per_mm2` | float | per mm² | Corrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `n_discs` | int |  | Regions summed. |
 | `n_sections` | int |  | Sections they came from. |
-| `profiles_per_mm2` | float | per mm² | Uncorrected. |
+| `profiles_per_mm2` | float | per mm² | Uncorrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `mean_nucleus_diam_um` | float | µm | h. |
 | `abercrombie_factor` | float |  | T / (T + h). |
-| `cells_per_mm2` | float | per mm² | Corrected. |
+| `cells_per_mm2` | float | per mm² | Corrected. Per mm² of section area through one section of thickness T, not per mm³. |
 | `abercrombie_withheld_reason` | text |  | Carried from 06a. |
 | `denominator_withheld_reason` | text |  | Carried from 06a. |
 

@@ -20,6 +20,8 @@ from PySide6.QtWidgets import (
     QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QStackedWidget, QSystemTrayIcon,
     QTextBrowser, QVBoxLayout, QWidget)
 
+import citations as CIT
+import ls_citations as LCIT
 import ls_project as LP
 import progress as PR
 import stages as S
@@ -436,6 +438,8 @@ class MainWindow(QMainWindow):
             act.triggered.connect(slot)
             self._actions.append(act)
         self._build_help_menu()
+        # A guide: link in an (i) card opens the guide here, at its section.
+        CIT.GUIDE_OPENER = self.open_guide_at
 
     def _build_help_menu(self):
         """Help: where to read more, where the logs are, and the slide check.
@@ -451,6 +455,8 @@ class MainWindow(QMainWindow):
                  self.start_tutorial),
                 ("User guide", "The complete guide to every screen and stage", self._open_guide),
                 ("Wiki", "Short, question-led pages on GitHub", self._open_wiki),
+                ("References", "The published methods behind each step and setting, "
+                 "with their DOIs", self._show_references),
                 (None, None, None),
                 ("Show the activity log", "What every stage printed, this session",
                  self._show_log),
@@ -470,24 +476,71 @@ class MainWindow(QMainWindow):
         menu.setToolTipsVisible(True)
 
     def _open_guide(self):
-        """The guide beside the code, rendered here; else the online copy."""
-        path = os.path.join(self.repo_root, "docs", "guides", "user-guide.md")
+        """The user guide beside the code, rendered here; else the online copy."""
+        self.open_guide_at("user-guide.md")
+
+    def open_guide_at(self, name, anchor=""):
+        """docs/guides/<name> beside the code, rendered here and scrolled to the
+        heading `anchor` names; else the online copy at that anchor."""
+        path = os.path.join(self.repo_root, "docs", "guides", name)
         if not os.path.isfile(path):
-            QDesktopServices.openUrl(QUrl(GUIDE_URL))
+            QDesktopServices.openUrl(QUrl(GUIDE_URL if name == "user-guide.md" and not anchor
+                                          else CIT.guide_url(name, anchor)))
             return
         # Not modal, and kept on self, so it can stay open beside the screen it
         # explains. setSource reads the .md as Markdown and resolves the
         # guide's own pictures (img/...) relative to the file.
         if getattr(self, "_guide", None) is None:
             self._guide = QDialog(self)
-            self._guide.setWindowTitle("User guide")
             window_fit.fit(self._guide, 900, 760)
             self._guide.browser = QTextBrowser(self._guide)
             self._guide.browser.setOpenExternalLinks(True)
             QVBoxLayout(self._guide).addWidget(self._guide.browser)
-        self._guide.browser.setSource(QUrl.fromLocalFile(path))
+        self._guide.setWindowTitle("User guide" if name == "user-guide.md"
+                                   else name.rsplit(".", 1)[0].replace("-", " ").capitalize())
+        browser = self._guide.browser
+        browser.setSource(QUrl.fromLocalFile(path))
         self._guide.show()
         self._guide.raise_()
+        if anchor:
+            self._scroll_guide_to(browser, LCIT.guide_heading(name, anchor))
+
+    @staticmethod
+    def _scroll_guide_to(browser, heading):
+        """Bring a heading to the top of the guide viewer.
+
+        Qt's Markdown reader keeps no anchors (scrollToAnchor finds nothing), so
+        this looks for the heading's own words and takes the first match that is
+        a heading, not a mention of it in the text."""
+        if not heading:
+            return
+        words = heading.replace("`", "").replace("*", "").strip()
+        doc = browser.document()
+        cursor = doc.find(words, 0)
+        while not cursor.isNull() and cursor.block().blockFormat().headingLevel() == 0:
+            cursor = doc.find(words, cursor)
+        if cursor.isNull():
+            return
+        browser.setTextCursor(cursor)
+        bar = browser.verticalScrollBar()
+        bar.setValue(bar.value() + browser.cursorRect(cursor).top())
+
+    def _show_references(self):
+        """Help > References: every paper in the registry, with where it is used."""
+        if getattr(self, "_refs", None) is None:
+            self._refs = QDialog(self)
+            self._refs.setObjectName("referencesDialog")
+            self._refs.setWindowTitle("References")
+            window_fit.fit(self._refs, 760, 700)
+            self._refs.browser = QTextBrowser(self._refs)
+            self._refs.browser.setObjectName("referencesBrowser")
+            # Links go through the same allowlist as the (i) cards.
+            self._refs.browser.setOpenLinks(False)
+            self._refs.browser.anchorClicked.connect(CIT.open_link)
+            QVBoxLayout(self._refs).addWidget(self._refs.browser)
+        self._refs.browser.setHtml(CIT.references_html())
+        self._refs.show()
+        self._refs.raise_()
 
     def _open_wiki(self):
         QDesktopServices.openUrl(QUrl(WIKI_URL))

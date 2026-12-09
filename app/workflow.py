@@ -174,7 +174,7 @@ MEASURE = Screen(
     parts=[
         ("Place the regions on the slides",
          "Maps each region from the curated image back to the slide's own pixels.",
-         ["roi_geometry_verify", "roi_geometry"]),
+         ["roi_geometry_verify", "roi_geometry", "roi_area_qc"]),
         ("Count and measure nuclei",
          "Finds nuclei, measures the marker in each, then builds the per-region table.",
          ["tune_detection", "detect", "roi_dataset"]),
@@ -440,6 +440,10 @@ PLAIN = {
     "roi_geometry_verify": "Checks that regions map back onto the slides accurately before "
                            "anything is measured.",
     "roi_geometry": "Maps every region you drew back onto the original slide.",
+    "roi_area_qc": "Warn only: flags a region outline much larger or smaller than the same "
+                   "region on the same atlas plate in the other animals, and a region whose "
+                   "left and right outline differ a lot. Takes seconds; run it before "
+                   "counting nuclei so outlines can still be fixed cheaply.",
     "tune_detection": "Measures how bright, clean and even the signal is on a sample of "
     "sections, then picks the nucleus-detection setting that suits it. One setting for "
     "the whole study; you can override it in Set up.",
@@ -537,12 +541,14 @@ def plates_ship(study):
     if not bundle:
         return False
     source = study.atlas_source
-    if source == "wullimann1996":
-        set_dir = "plates_wullimann"
-    elif source == "salmon":
+    if source == "salmon":
         set_dir = (cfg.get("atlas_plate_set") or {}).get("dir") or "plates_final"
     else:
-        return False
+        import atlas_registry as AR
+        entry = AR.BUILTIN.get(source)
+        if entry is None:
+            return False
+        set_dir = entry.set_dir
     return os.path.isfile(os.path.join(bundle, set_dir, "plates.csv"))
 
 
@@ -742,8 +748,10 @@ OPTIONS = {
     "saturation_raw": [
         _force("sections"),
         Opt("--native-sample", "int", "Full-resolution check on N sections",
-            "Also measures this many sections at full resolution, to confirm the overview "
-            "count is right. 0 skips the check.", default=30, cli_default=30, minimum=0,
+            "Also measures this many sections at full resolution and writes the ratio of "
+            "the native to the overview (1/8-level) clipped fraction, to show how much "
+            "the overview count understates clipping. Nothing is corrected with it. "
+            "0 skips the check.", default=30, cli_default=30, minimum=0,
             zero="skip"),
         _limit(),
     ],
@@ -991,6 +999,14 @@ SETTING_SECTIONS = [
      ["steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
       "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
       "steps.reagent_screen", "steps.tissue_outlines"]),
+    ("qc", "Quality checks",
+     "Warn-only checks of the curation. They flag outlines to look at again; "
+     "nothing measured changes.",
+     ["qc.roi_area.split_sides", "qc.roi_area.min_peer_animals",
+      "qc.roi_area.robust_min_animals", "qc.roi_area.ratio_small_hi",
+      "qc.roi_area.ratio_small_lo", "qc.roi_area.z_cut", "qc.roi_area.ratio_hi",
+      "qc.roi_area.ratio_lo", "qc.roi_area.strong_hi", "qc.roi_area.strong_lo",
+      "qc.roi_area.mad_floor_ln", "qc.roi_area.lr_ratio"]),
     ("training", "Training data",
      "Checked tissue outlines saved as training examples for a model that finds, "
      "turns and places brain sections. Off unless you switch it on; sharing sends "
@@ -1069,6 +1085,8 @@ BASIC = {
     "steps.mask_artifacts", "steps.censor_clipped", "steps.propose_exclusions",
     "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
     "steps.reagent_screen", "steps.tissue_outlines",
+    # The one QC switch a person is likely to want; the thresholds are advanced.
+    "qc.roi_area.split_sides",
     # The rendering colours: asked for as simple switches beside the pictures.
     "cell_detection_renderings.style.positive", "cell_detection_renderings.style.censored",
     "cell_detection_renderings.style.negative", "cell_detection_renderings.style.outside",
@@ -2188,6 +2206,7 @@ def shortfall(sid, output):
 #: Stages whose real output is a report to read, and where it is in out_root.
 REPORTS = {
     "tune_detection": ("Open report", os.path.join("qc", "detection_tuning.md")),
+    "roi_area_qc": ("Open plot", os.path.join("results", "qc", "roi_area_qc.png")),
 }
 
 

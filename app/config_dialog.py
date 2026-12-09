@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
 import atlas_registry as AR
+import citations as CIT
 import ls_channel_edit as CE
 import ls_atlas_import as AI
 import ls_config as LC
@@ -394,6 +395,7 @@ def key_info(key):
     parts = [f"<p>{_esc(key.doc)}</p>"]
     if key.note:
         parts.append(f"<p>{_esc(key.note)}</p>")
+    parts.append(CIT.evidence_html("key:" + key.path))
     if key.default is not None:
         shown = json.dumps(key.default) if not isinstance(key.default, str) else key.default
         parts.append(f"<p style='{T.QUIET}'>Default: {_esc(shown)}</p>")

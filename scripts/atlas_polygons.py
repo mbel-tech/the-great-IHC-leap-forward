@@ -173,23 +173,78 @@ def region_colour(region):
     return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
 
 
-def mirror(polys, midline):
-    """The polygons reflected about the vertical line x = `midline`.
+def _frac_or_none(text):
+    try:
+        v = float(str(text).strip())
+    except (TypeError, ValueError):
+        return None
+    return v
+
+
+def midline(plate):
+    """A plate's symmetry line, from its plates.csv row.
+
+    A float - the x of a vertical line, as a fraction of the width - is what
+    every plate had before tilted lines existed, and is still what a plate gets
+    unless BOTH `midline_top_frac` and `midline_bottom_frac` are filled and
+    differ: then it is the tuple (top, bottom), the line's x where it crosses
+    the plate's top and bottom edge. Equal ends are a vertical line and come
+    back as a float, so they take the old path exactly. None when the plate
+    gives no line at all.
+    """
+    top = _frac_or_none(plate.get("midline_top_frac"))
+    bottom = _frac_or_none(plate.get("midline_bottom_frac"))
+    if top is not None and bottom is not None:
+        return top if top == bottom else (top, bottom)
+    return _frac_or_none(plate.get("midline_frac"))
+
+
+def _reflect(v, line, size):
+    """Vertices `v` (fractions) reflected about the tilted `line` (top, bottom).
+
+    Done in pixels: a reflection across a slanted line is only perpendicular in
+    the plate's own pixel frame, so fractions of a non-square plate would skew it.
+    """
+    if not size:
+        raise ValueError("a tilted midline needs the plate size (px_w, px_h) to mirror")
+    w, h = float(size[0]), float(size[1])
+    ax, ay = line[0] * w, 0.0
+    dx, dy = (line[1] - line[0]) * w, h
+    n = (dx * dx + dy * dy) ** 0.5
+    dx, dy = dx / n, dy / n
+    out = []
+    for x, y in v:
+        px, py = x * w - ax, y * h - ay
+        t = px * dx + py * dy
+        rx, ry = 2 * t * dx - px + ax, 2 * t * dy - py + ay
+        out.append([rx / w, ry / h])
+    return out
+
+
+def mirror(polys, midline, size=None):
+    """The polygons reflected about the plate's symmetry line.
 
     Wullimann draws one hemisphere beside the micrograph of the other, so the
     reflection of each outline about the plate's midline lands on the other
     hemisphere. Vertex order is reversed so the winding stays consistent.
+
+    `midline` is a float for a vertical line x = midline (the formula every
+    existing plate has always used, unchanged), or (top, bottom) for a tilted
+    one, which also needs `size` = (px_w, px_h); see `midline()`.
     """
     out = []
     for p in polys:
         q = dict(p)
-        q["v"] = [[2 * midline - x, y] for x, y in reversed(p["v"])]
+        if isinstance(midline, tuple):
+            q["v"] = _reflect(list(reversed(p["v"])), midline, size)
+        else:
+            q["v"] = [[2 * midline - x, y] for x, y in reversed(p["v"])]
         q["mirrored"] = True
         out.append(q)
     return out
 
 
-def plate_view(polys, midline=None, statuses=("reviewed",)):
+def plate_view(polys, midline=None, statuses=("reviewed",), size=None):
     """(seeds, hulls) for one plate, in the shape 04l's page data expects.
 
     One synthetic seed per polygon, at an interior point, so everything that
@@ -198,11 +253,12 @@ def plate_view(polys, midline=None, statuses=("reviewed",)):
     reviewed, because the name on an auto-named polygon is a guess (a label with
     a leader line can sit inside the wrong cell) and the curator uses the name as
     a measurement key. Unassigned polygons are never used. With `midline`, each
-    polygon is also reflected onto the other hemisphere.
+    polygon is also reflected onto the other hemisphere (`size` is needed
+    for a tilted line; see `mirror`).
     """
     use = [p for p in polys if p["status"] in statuses and p["status"] != "unassigned" and p["region"]]
     if midline is not None:
-        use = use + mirror(use, midline)
+        use = use + mirror(use, midline, size)
     use = [dict(p) for p in use]
     pts = [interior_point(p["v"]) for p in use]
     order = reading_order(pts)
@@ -224,7 +280,7 @@ def plate_view(polys, midline=None, statuses=("reviewed",)):
     return seeds, hulls
 
 
-def registration_seeds(polys, midline, statuses=("reviewed",)):
+def registration_seeds(polys, midline, statuses=("reviewed",), size=None):
     """[{region, xf, yf}] for registering a Wullimann plate: one point per
     reviewed polygon, MIRRORED onto the micrograph half.
 
@@ -236,7 +292,7 @@ def registration_seeds(polys, midline, statuses=("reviewed",)):
     """
     use = [p for p in polys if p["status"] in statuses and p["region"]]
     out = []
-    for p in mirror(use, midline):
+    for p in mirror(use, midline, size):
         x, y = interior_point(p["v"])
         out.append({"region": p["region"], "xf": x, "yf": y})
     return out

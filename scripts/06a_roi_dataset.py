@@ -39,9 +39,10 @@ antibody is on that tissue - so it measures non-specific binding plus
 autofluorescence, not zero.
 
 **Abercrombie.** Sections are 14 um and imaged in one plane, so what is counted
-is nuclear PROFILES: a nucleus straddling the cut face still appears in the
-section it is cut into, and neighbouring sections are consecutive, so pooling
-raw counts across them counts that cell twice. N = n * T/(T + h), with h MEASURED
+is nuclear PROFILES: a section of thickness T contains a profile of every
+nucleus whose centre lies within T + h of it, so profile counts overestimate
+nuclei by (T + h)/T (Abercrombie 1946). That holds for every single section,
+whether or not its neighbours are counted. N = n * T/(T + h), with h MEASURED
 here per region and marker from the segmentation rather than taken from the
 7.0 um in config - the factor moves from 0.74 to 0.58 across a plausible range,
 and an assumed h would bury that in every density.
@@ -112,6 +113,9 @@ RESULTS = os.path.join(OUT_ROOT, "results")
 NUCLEI_CSV = os.path.join(RESULTS, "roi_nuclei.csv")
 MEAS_CSV = os.path.join(RESULTS, "roi_measurements.csv")
 SPEC_CSV = os.path.join(RESULTS, "detector_specificity.csv")
+#: 05d's ROI area check (warn only). Read when present, to append its verdict
+#: to each ROI row; absent, the file this stage writes is the one it always did.
+QC_CSV = os.path.join(RESULTS, "qc", "roi_area_qc.csv")
 #: The cut each section was counted against, at full precision (repr, so it
 #: reads back as the same float). roi_measurements.csv carries it rounded to
 #: 0.1 for reading; a nucleus whose median sits on that rounded value may be
@@ -712,6 +716,42 @@ def cut_check_lines(rows, st_discs, lookup, rc_nuc, rc_bg):
     return out
 
 
+def load_area_qc(path):
+    """{(scene_uid, marker, roi_index): 05d row}, or None when 05d has not run.
+
+    Keyed as this stage numbers its rows. Each row carries the area 05d judged,
+    so a row that no longer matches its box (05a placed again since 05d ran)
+    can be told from a current one and left off rather than pinned on the
+    wrong outline.
+    """
+    if not os.path.exists(path):
+        return None
+    out = {}
+    with open(path, newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try:
+                out[(r["scene_uid"], r.get("marker", ""), int(r["roi_index"]))] = r
+            except (KeyError, ValueError):
+                continue
+    return out
+
+
+def area_qc_columns(qc, uid, mk, i, region, outline):
+    """The three qc_* values for one row: blank unless 05d judged this outline."""
+    r = qc.get((uid, mk, i)) if qc else None
+    blank = {"qc_area_flag": "", "qc_area_ratio": "", "qc_lr_flag": ""}
+    if r is None:
+        return blank
+    try:
+        judged = float(r.get("area_um2") or "nan")
+    except ValueError:
+        return blank
+    if not (abs(judged - outline) <= 0.15 + 1e-6 * abs(outline)):
+        return blank
+    return {"qc_area_flag": r.get("flag", ""), "qc_area_ratio": r.get("ratio", ""),
+            "qc_lr_flag": r.get("lr_flag", "")}
+
+
 def main(argv=None):
     # argv is accepted and ignored: this stage has no flags, and taking it
     # lets 06e call every stage the same way instead of branching on a label.
@@ -730,6 +770,7 @@ def main(argv=None):
     # still compares like with like, and h, areas and counts pool per region.
     # The name as curated is kept in `atlas_region`.
     pool = RG.active(CONFIG)
+    area_qc = load_area_qc(QC_CSV)
     for b in G5.all_boxes():
         b["atlas_region"] = b["region"]
         b["region"] = RG.pooled_name(b["region"], pool)
@@ -1109,6 +1150,12 @@ def main(argv=None):
                     # group is on - then on every row, as the header needs - so
                     # a study that pools nothing writes the file it always did.
                     row["atlas_region"] = b["atlas_region"]
+                if area_qc is not None:
+                    # 05d's warn-only verdict on this outline. Only once 05d
+                    # has run - then on every row, as the header needs - and
+                    # LAST, so every column before them is where it was.
+                    row.update(area_qc_columns(area_qc, uid, mk, i,
+                                               b["region"], outline))
                 rows.append(row)
                 if b["roi_kind"] == "roi" and n_pos != "":
                     # Beside the row, never in it: the header is the first

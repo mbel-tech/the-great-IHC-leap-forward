@@ -19,6 +19,7 @@ against.
 import copy
 import os
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
@@ -30,7 +31,9 @@ import ls_channel_edit as E
 import ls_channel_guess as G
 import ls_channels as CH
 import slide_read as SRD
+import citations as CIT
 import theme as T
+from widgets import InfoButton
 import window_fit  # noqa: E402
 
 DEFAULT_TEXT = "(default)"
@@ -143,8 +146,14 @@ class ChannelEditor(QDialog):
         self.buttons.accepted.connect(self._ok)
         self.buttons.rejected.connect(self.reject)
 
+        head = QHBoxLayout()
+        head.addWidget(intro, 1)
+        self.info = InfoButton("Channels and markers", self._info_text)
+        self.info.setObjectName("info_channels")
+        head.addWidget(self.info, 0, Qt.AlignTop)
+
         lay = QVBoxLayout(self)
-        lay.addWidget(intro)
+        lay.addLayout(head)
         lay.addWidget(self.table, 1)
         lay.addLayout(bar)
         lay.addWidget(self.status)
@@ -289,6 +298,21 @@ class ChannelEditor(QDialog):
                          "Detected": self._detected_label(r)})
         for c, title in enumerate(self.cols):
             self.table.setCellWidget(i, c, cell[title])
+
+    def _info_text(self):
+        """The (i) above the table: what the method columns mean, and their evidence."""
+        if self.paired:
+            what = ("<p>Each scan channel is one marker, scanned on its own pass. "
+                    "<b>What it stains</b> is the marker's name in the results.</p>")
+        else:
+            what = ("<p><b>Measured in</b>: <i>nuclear</i> counts the marker inside the "
+                    "nuclei found on the counterstain; <i>own</i> finds objects on the "
+                    "marker's own channel. <b>Detector</b>: StarDist (a trained nucleus "
+                    "model) or a plain threshold. <b>Nucleus-shaped</b>: whether the "
+                    "marker's objects look like nuclei, which decides whether a nucleus "
+                    "model may be used on them.</p>")
+        return what + CIT.evidence_html("key:acquisition.markers",
+                                        "key:acquisition.marker_segmentation")
 
     @staticmethod
     def _detected_label(r):

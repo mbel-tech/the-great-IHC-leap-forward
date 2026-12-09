@@ -30,10 +30,10 @@
 # opacity, doubled across two panels, was four clouds per group to read before
 # the reader got to the statistics.
 #
-# Sections are consecutive at 14 um, so a nucleus cut by the boundary appears in
-# both and pooling raw counts across sections counts it twice. The correction is
-# not optional here, which is why the raw layer went rather than the corrected
-# one.
+# A section of thickness T contains profiles of every nucleus whose centre lies
+# within T + h, so profile counts overestimate nuclei by (T + h)/T (Abercrombie
+# 1946), in every section whether or not its neighbours are counted. That is
+# why the raw layer went rather than the corrected one.
 #
 # THE POINT IS THE ANIMAL. One mark per fish per region. The animal is the
 # experimental unit, so a figure whose points were sections drew over a hundred
@@ -106,7 +106,7 @@ series_dir <- function(name) file.path(outdir, paste0(name, sfx))
 MEASURES <- list(
   list(key = "positive", value = "positive_cells_per_mm2",
        # The label names the marker, so a PCNA figure cannot read as a pERK one.
-       ylab = bquote(.(marker_label())*"-positive"~(cells~per~mm^2)),
+       ylab = bquote(.(marker_label())*"-positive"~(cells~per~mm^2~of~section)),
        treatment = series_dir("positive_treatment"),
        phase = series_dir("positive_production_phase"),
        note = "Abercrombie-corrected",

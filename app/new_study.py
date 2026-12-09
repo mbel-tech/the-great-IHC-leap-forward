@@ -48,6 +48,7 @@ import window_fit  # noqa: E402
 ATLASES = (
     (AR.SALMON, "Salmon (Vindas), ready-made plates ship with the app"),
     (AR.WULLIMANN, "Zebrafish, Wullimann 1996, ready-made plates ship with the app"),
+    (AR.TELEOCICHLA, "Teleocichla (cichlid), Leao-Reis 2025, ready-made plates ship with the app"),
     (AD.OWN_ATLAS, "My own atlas: add it in Set up > Atlas afterwards"),
 )
 

@@ -310,6 +310,10 @@ NOT_LISTED = {
     "04v_wullimann_extract.py": "one-time cut of the Wullimann 1996 plates out of the "
                                 "book's PDF; its output ships in atlas/wullimann1996, "
                                 "so a study never runs it.",
+    "04v2_teleocichla_plates.py": "one-time cut of the Teleocichla plates (Leao-Reis "
+                                  "2025) out of the article's PDF, with their region "
+                                  "outlines; its output ships in atlas/plates_teleocichla, "
+                                  "so a study never runs it.",
 }
 
 REF = "reformatted/"

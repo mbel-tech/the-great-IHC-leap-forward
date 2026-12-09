@@ -1114,8 +1114,11 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "under <out_root>/atlas/ - its own folder, never one a built-in "
              "uses - and says how its regions are marked (`region_kind`: seeds "
              "or polygons), whether each plate carries a micrograph half "
-             "(`micrograph_half`) and whether its polygons can be mirrored "
-             "(`mirror_allowed`). `atlas_source` then accepts the entry's name. "
+             "(`micrograph_half`), on which side of the midline it sits "
+             "(`micrograph_side`: right, the default, or left) and whether its "
+             "polygons can be mirrored (`mirror_allowed`). A plate's midline may "
+             "be tilted: plates.csv `midline_top_frac` + `midline_bottom_frac`. "
+             "`atlas_source` then accepts the entry's name. "
              "An entry is judged strictly when read: a bad one is an error, not "
              "a quiet fall back to salmon.",
         consumers=["04e", "04k", "04l"]),

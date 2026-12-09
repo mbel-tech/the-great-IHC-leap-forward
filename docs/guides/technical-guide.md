@@ -2302,7 +2302,9 @@ disagree. The curator skips `unassigned` polygons. Used by `04e`, `04l`, `04x` a
 
 Shared module (standard library only). Which atlases exist and what each needs from the stages:
 `set_dir` (the plate-set folder), `reformatted_dir`, `region_kind` (`seeds` or `polygons`),
-`micrograph_half` (registration reads only the drawing half) and `mirror_allowed`. Two atlases are built
+`micrograph_half` (registration reads only the micrograph half), `micrograph_side` (`right`, the default, or
+`left`) and `mirror_allowed`. A plate's midline is `midline_frac` in plates.csv, or, for a tilted line,
+`midline_top_frac` + `midline_bottom_frac`; `atlas_polygons.midline` reads either. Two atlases are built
 in (salmon and Wullimann); a study can declare more under `atlases`. A bad declaration raises rather than
 falling back to the salmon atlas. Used by `ls_atlas.py`, `ls_atlas_import.py`, `ls_config.py` and the app's
 Set up.
@@ -2968,7 +2970,8 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_atlas_import.py` | `--kind` |  | how its regions are marked Choices: REG.KINDS. |
 | `ls_atlas_import.py` | `--name` |  | short name to register it under (lower-case letters, digits, _) |
 | `ls_atlas_import.py` | `--label` |  | a readable name for menus |
-| `ls_atlas_import.py` | `--micrograph-half` | off | each plate draws the atlas beside a micrograph (needs midline_frac) |
+| `ls_atlas_import.py` | `--micrograph-half` | off | each plate draws the atlas beside a micrograph (needs midline_frac, or midline_top_frac + midline_bottom_frac for a tilted line) |
+| `ls_atlas_import.py` | `--micrograph-side` | `right` | which side of the midline the micrograph is on Choices: ('right', 'left'). |
 | `ls_atlas_import.py` | `--mirror` | off | polygons cover one hemisphere and may be mirrored |
 | `ls_atlas_import.py` | `--no-select` | off | register it but keep the study's current atlas |
 | `ls_atlas_import.py` | `--check` | off | only judge the folder; change nothing |

@@ -382,9 +382,10 @@ def main(argv=None):
     ap.add_argument("--name", help="short name to register it under (lower-case letters, digits, _)")
     ap.add_argument("--label", help="a readable name for menus")
     ap.add_argument("--micrograph-half", action="store_true",
-                    help="each plate draws the atlas beside a micrograph (needs midline_frac)")
-    ap.add_argument("--micrograph-side", choices=REG.SIDES, default="right",
-                    help="which side of the midline the micrograph is on (default right)")
+                    help="each plate draws the atlas beside a micrograph (needs midline_frac, or "
+                         "midline_top_frac + midline_bottom_frac for a tilted line)")
+    ap.add_argument("--micrograph-side", choices=("right", "left"), default="right",
+                    help="which side of the midline the micrograph is on")
     ap.add_argument("--mirror", action="store_true", help="polygons cover one hemisphere and may be mirrored")
     ap.add_argument("--no-select", action="store_true", help="register it but keep the study's current atlas")
     ap.add_argument("--check", action="store_true", help="only judge the folder; change nothing")

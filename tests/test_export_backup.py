@@ -98,23 +98,23 @@ chk("a folder that cannot be made says why", isinstance(EB.writable(os.path.join
 # ------------------------------------------------------------------ the record
 print("--- where it is recorded ---")
 import ls_curation as CU                                       # noqa: E402
-drive_e = os.path.join(tmp, "E", "Contagion", "out")
+drive_e = os.path.join(tmp, "E", "Demo study", "out")
 CU.study_token(drive_e, create=True)
-cfg = {"out_root": drive_e, "study": {"name": "Contagion"}}
+cfg = {"out_root": drive_e, "study": {"name": "Demo study"}}
 chk("nothing recorded: None", LC.backup_dir(cfg), None)
 LC.remember_backup_dir(drive_e, os.path.join(tmp, "bk"))
 chk("settings.json answers for the output folder", LC.backup_dir(cfg), os.path.join(tmp, "bk"))
 # The same folder under another drive letter: its mark came with it.
-drive_f = os.path.join(tmp, "F", "Contagion", "out")
+drive_f = os.path.join(tmp, "F", "Demo study", "out")
 os.makedirs(os.path.dirname(drive_f))
 import shutil                                                    # noqa: E402
 shutil.copytree(drive_e, drive_f)
 chk("...and for the same study on another drive letter",
-    LC.backup_dir({"out_root": drive_f, "study": {"name": "Contagion"}}), os.path.join(tmp, "bk"))
+    LC.backup_dir({"out_root": drive_f, "study": {"name": "Demo study"}}), os.path.join(tmp, "bk"))
 copy_root = os.path.join(tmp, "copy", "out")
 CU.study_token(copy_root, create=True)
 chk("...not for another study of the same name",
-    LC.backup_dir({"out_root": copy_root, "study": {"name": "Contagion"}}), None)
+    LC.backup_dir({"out_root": copy_root, "study": {"name": "Demo study"}}), None)
 own = dict(cfg, curator_backup_dir=os.path.join(tmp, "own"))
 chk("the study's own key wins", LC.backup_dir(own), os.path.join(tmp, "own"))
 chk("an empty key falls through to settings.json",

@@ -11,7 +11,7 @@ const X = load(`{DATA, ORD, st, rows, select, render, moveSection, resetOrder,
   exportCsv, toggleFav, stepSection, isMoved, revList,
   set active(v){active=v}, get active(){return active}}`);
 
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const before = X.rows().map(d => d.uid);
 const nums = X.rows().map(d => d.order);
 if (before.length < 3) { console.error("needs three sections in the strip"); process.exit(2); }

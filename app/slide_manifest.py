@@ -38,7 +38,7 @@ UNCHECKED = "Workbook not checked"
 
 
 def _natural_key(text):
-    """LS7 < LS22 < LS120 (the copy app/slides.py keeps, for the same reason)."""
+    """AN7 < AN14 < AN220 (the copy app/slides.py keeps, for the same reason)."""
     return tuple((1, int(part)) if part.isdigit() else (0, part.lower())
                  for part in re.split(r"(\d+)", str(text)) if part != "")
 

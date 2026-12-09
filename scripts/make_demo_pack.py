@@ -4,7 +4,7 @@ Three steps, each its own command, because the middle one is a person running
 the tutorial study once in the app:
 
     python scripts/make_demo_pack.py cut --czi SLIDE.czi --scenes 3,4,6 \\
-        --study STUDY.json --practice LS22_s01a_sc03,LS22_s01a_sc04 --out PACK
+        --study STUDY.json --practice AN14_s01a_sc03,AN14_s01a_sc04 --out PACK
 
         Writes PACK/slides/<same name>.czi holding only those scenes, at native
         pixels for every channel, losslessly compressed (zstd), with the

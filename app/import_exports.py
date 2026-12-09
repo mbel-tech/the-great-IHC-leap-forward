@@ -106,7 +106,7 @@ def marker_dir(marker, names=None):
     """The directory 04a wrote this marker's sections into. Not restated here.
 
     This function used to BE the rule, as `"sections_AF568" if marker ==
-    "AF568" else "sections"` - the LS study's answer written out as though it
+    "AF568" else "sections"` - the first study's answer written out as though it
     were everyone's, and one of eight copies of it. For any other study every
     marker resolved to `sections`, so the probe below missed the directory 04o
     had actually written, the frame fell back to 256 while the page had drawn

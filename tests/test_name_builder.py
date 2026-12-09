@@ -43,7 +43,7 @@ print("--- the shape comes from the characters, never from typed text ---")
 
 chk("digits", B.infer_body("105"), r"\d+")
 chk("letters", B.infer_body("ab"), r"[A-Za-z]+")
-chk("letters then digits", B.infer_body("LS105"), r"[A-Za-z]+\d+")
+chk("letters then digits", B.infer_body("AN207"), r"[A-Za-z]+\d+")
 chk("anything else is the literal set present",
     B.infer_body("a-b"), "[\\-ab]+")
 chk("an empty run has no body", B.infer_body(""), "")
@@ -52,7 +52,7 @@ chk("an empty run has no body", B.infer_body(""), "")
 print()
 print("--- the LS example, marked up as the operator would ---")
 
-EXAMPLE = "LS105_10a.czi"
+EXAMPLE = "AN207_10a.czi"
 #            0123456789
 built, warns = B.spans_to_pattern(
     EXAMPLE, spans((0, 5, "subject"), (6, 8, "slide"), (8, 9, "replicate")))
@@ -65,9 +65,9 @@ chk("the pattern reads as the grammar it replaces", built,
 m = re.match(built, EXAMPLE)
 chk("it matches the example it came from",
     (m.group("subject"), m.group("slide"), m.group("replicate")),
-    ("LS105", "10", "a"))
+    ("AN207", "10", "a"))
 chk("the unmarked text is escaped, not treated as syntax",
-    re.match(built, "LS105X10a.czi"), None)
+    re.match(built, "AN207X10a.czi"), None)
 
 # --------------------------------------------------------------------------
 print()
@@ -110,13 +110,13 @@ for bad, why in (
 print()
 print("--- the preview is the whole point ---")
 
-NAMES = ["LS105_10a.czi", "LS105_1b.czi", "LS22_3a.czi", "notes.txt",
-         "LS45_8b copy.czi"]
+NAMES = ["AN207_10a.czi", "AN207_1b.czi", "AN14_3a.czi", "notes.txt",
+         "AN33_8b copy.czi"]
 res = B.preview(NAMES, built)
 chk("it counts both sides", (res["matched"], res["failed"]), (3, 2))
 chk("failures come first, so they are what you see",
     [r["file"] for r in res["rows"]][:2],
-    ["LS45_8b copy.czi", "notes.txt"])
+    ["AN33_8b copy.czi", "notes.txt"])
 chk("the summary says it plainly", B.summary(res),
     "3 of 5 matched — 2 did not")
 
@@ -135,7 +135,7 @@ chk("...and says so", B.summary(clean), "all 3 filenames matched")
 print()
 print("--- the problems that must be fixed, not merely accepted ---")
 
-res = B.preview(["LS105_10a.czi"], r"^(?P<other>.+)\.czi$")
+res = B.preview(["AN207_10a.czi"], r"^(?P<other>.+)\.czi$")
 chk("a pattern with no subject group is a problem", len(res["problems"]), 1)
 chk("...and says why subject matters", "joins on" in res["problems"][0], True)
 
@@ -145,17 +145,17 @@ chk("a subject with an underscore is a problem",
 chk("...and that file is not counted as matched", res["matched"], 0)
 
 # Two files reading as one section would have each overwriting the other.
-res = B.preview(["LS1_2a.czi", "LS1_2a_rescan.czi"],
+res = B.preview(["AN1_2a.czi", "AN1_2a_rescan.czi"],
                 r"^(?P<subject>[A-Za-z]+\d+)_(?P<slide>\d+)(?P<replicate>[a-z]).*\.czi$")
 chk("two files reading as the same section is a problem",
     any("same section" in p for p in res["problems"]), True)
 chk("...and both files are named", len(res["clashes"]), 1)
 
-res = B.preview(["LS105_10a.czi"], r"^(?P<subject>ZZ\d+)\.czi$")
+res = B.preview(["AN207_10a.czi"], r"^(?P<subject>ZZ\d+)\.czi$")
 chk("a pattern matching nothing is a problem",
     any("matches none" in p for p in res["problems"]), True)
 
-res = B.preview(["LS105_10a.czi"], r"^(?P<subject>[\.czi$")
+res = B.preview(["AN207_10a.czi"], r"^(?P<subject>[\.czi$")
 chk("an uncompilable pattern is a problem, not a crash",
     any("not valid" in p for p in res["problems"]), True)
 
@@ -173,10 +173,10 @@ chk("a group the pipeline does not know is carried",
 print()
 print("--- the built pattern against the whole real corpus ---")
 
-# The slides live wherever the study says they live. This was the literal
-# `D:\SLIDES HE DEC 2025 LS` until the drive became E:, at which point the
-# corpus check below stopped running and said "SKIP" - a green suite over 222
-# files it never opened. A path that only one machine can satisfy is a skip
+# The slides live wherever the study says they live. This was a literal
+# drive path until the drive letter changed, at which point the
+# corpus check below stopped running and said "SKIP" - a green suite over
+# a corpus it never opened. A path that only one machine can satisfy is a skip
 # waiting to happen; the config is the one place that knows.
 def _source_dir():
     """The study's slide folder, or "" when there is no config to read.
@@ -193,8 +193,8 @@ def _source_dir():
     here validates or derives anything from the config, so going around
     `ls_config` costs nothing it would have given.
 
-    This was the literal `D:\SLIDES HE DEC 2025 LS`. The drive became E: and
-    the check printed SKIP - a green suite over 222 files it never opened.
+    This was a literal drive path. The drive letter changed and
+    the check printed SKIP - a green suite over a corpus it never opened.
     """
     named = os.environ.get("LS_CONFIG") or os.path.join(REPO, "config.json")
     try:
@@ -219,7 +219,7 @@ else:
         res["matched"], len(names) - 3)
     chk("the odd ones out are named, not lost",
         sorted(r["file"] for r in res["rows"] if not r["ok"]),
-        ["LS53_2b-_A568.czi", "LS53_5b-_A568.czi", "LS85_7b-.czi"])
+        ["AN41_2b-_A568.czi", "AN41_5b-_A568.czi", "AN72_7b-.czi"])
     chk("...and it cannot be saved as if they did not exist",
         B.can_save(res)[0], False)
     chk("...though it can be, deliberately",
@@ -228,7 +228,7 @@ else:
     # The escape hatch is the point: the generated regex stays editable, and
     # the hand-widened one covers every file. This is the pattern now in the
     # LS study config.
-    LS = (r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    LS = (r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
           r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$")
     full = B.preview(names, LS)
     chk(f"the edited pattern reads all {len(names)}",
@@ -247,25 +247,25 @@ else:
 print()
 print("--- guided: one example, the program writes the rest ---")
 
-LS = ["LS22_1a.czi", "LS22_1b.czi", "LS45_8b.czi", "LS105_10a.czi",
-      "LS53_2b-_A568.czi", "LS85_7b-.czi", "LS45_8b_A488.czi"]
+LS = ["AN14_1a.czi", "AN14_1b.czi", "AN33_8b.czi", "AN207_10a.czi",
+      "AN41_2b-_A568.czi", "AN72_7b-.czi", "AN33_8b_A488.czi"]
 chk("the name splits into clickable pieces",
-    [t[2] for t in B.tokens("LS53_2b-_A568.czi")],
-    ["LS", "53", "_", "2", "b", "-", "_", "A", "568"])
-g = B.guess_spans("LS53_2b-_A568.czi")
+    [t[2] for t in B.tokens("AN41_2b-_A568.czi")],
+    ["AN", "41", "_", "2", "b", "-", "_", "A", "568"])
+g = B.guess_spans("AN41_2b-_A568.czi")
 chk("the program reads animal, slide and replicate",
-    B.readout("LS53_2b-_A568.czi", g), "animal LS53 · slide 2 · replicate b")
+    B.readout("AN41_2b-_A568.czi", g), "animal AN41 · slide 2 · replicate b")
 chk("...a name with no replicate letter has none",
     [s.name for s in B.guess_spans("Fish12_3.czi")], ["subject", "slide"])
-got = B.generalise("LS22_1a.czi", B.guess_spans("LS22_1a.czi"), LS)
+got = B.generalise("AN14_1a.czi", B.guess_spans("AN14_1a.czi"), LS)
 chk("a varying ending is allowed, and said so",
     (got["result"]["failed"], len(got["steps"]), "differ" in got["steps"][0]), (0, 1, True))
-m = re.match(got["pattern"], "LS53_2b-_A568.czi")
+m = re.match(got["pattern"], "AN41_2b-_A568.czi")
 chk("...and kept as an extra column", (m.group("slide"), m.group("suffix")), ("2", "-_A568"))
 chk("...files told apart only by it are not a clash",
-    B.preview(["LS53_2b.czi", "LS53_2b-_A568.czi"], got["pattern"])["problems"], [])
+    B.preview(["AN41_2b.czi", "AN41_2b-_A568.czi"], got["pattern"])["problems"], [])
 chk("a strict example needs no change", B.generalise(
-    "LS22_1a.czi", B.guess_spans("LS22_1a.czi"), LS[:4])["steps"], [])
+    "AN14_1a.czi", B.guess_spans("AN14_1a.czi"), LS[:4])["steps"], [])
 mixed = ["AB1_2a.czi", "AB1_2.czi", "ab3_4B.CZI"]
 got = B.generalise("AB1_2a.czi", B.guess_spans("AB1_2a.czi"), mixed)
 chk("case and a missing replicate are worked out", got["result"]["failed"], 0)
@@ -274,8 +274,8 @@ chk("...one change at a time, each with what it brought in",
     ["Upper and lower case are treated the same", "The replicate letter may be missing"])
 auto = B.auto(LS + ["notes.txt"])
 chk("with no one asked, the commonest shape is the example",
-    (auto["example"], auto["result"]["failed"]), ("LS22_1a.czi", 1))
-chk("a file that is not a slide is explained", B.why_not("notes.txt", "LS22_1a.czi"),
+    (auto["example"], auto["result"]["failed"]), ("AN14_1a.czi", 1))
+chk("a file that is not a slide is explained", B.why_not("notes.txt", "AN14_1a.czi"),
     "it is not a .czi file")
 
 print()

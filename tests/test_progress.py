@@ -36,16 +36,16 @@ def count(line):
 
 
 # ---------------------------------------------------------------- counters the stages print
-chk("bare counter (00d, 04g, 04j)", count("  12/454"), (12, 454, False))
+chk("bare counter (00d, 04g, 04j)", count("  12/480"), (12, 480, False))
 chk("worded counter (04f)", count("  measured 3/40"), (3, 40, False))
-chk("bracketed counter (01h, 04e)", count("  [7/120] LS53_1a -> P12  IoU 0.812"), (7, 120, False))
+chk("bracketed counter (01h, 04e)", count("  [7/120] AN41_1a -> P12  IoU 0.812"), (7, 120, False))
 chk("printf counter (01k)", count("  measured 5/90  failed 0  (1.2/s, 0.3 min)"), (5, 90, False))
-chk("05c counter", count("  4/300  LS53_1a_01  812 nuclei"), (4, 300, False))
+chk("05c counter", count("  4/300  AN41_1a_01  812 nuclei"), (4, 300, False))
 chk("complete", count("sections reformatted: 40/40"), (40, 40, False))
 
 # ---------------------------------------------------------------- things that are not counts
-chk("path is not a count", count(r"wrote D:/LS-analysis/2026/10 done"), None)
-chk("windows path is not a count", count(r"D:\LS-analysis\12/14\x"), None)
+chk("path is not a count", count(r"wrote D:/study-out/2026/10 done"), None)
+chk("windows path is not a count", count(r"D:\study-out\12/14\x"), None)
 chk("decimal is not a count", count("rate 1.5/2.0 per s"), None)
 chk("done over total is not a count", count("  5/3"), None)
 chk("zero total is not a count", count("  0/0"), None)
@@ -54,10 +54,10 @@ chk("plain text", count("Discovered 12 CZI entries"), None)
 chk("empty line", count(""), None)
 
 # ---------------------------------------------------------------- the explicit protocol
-p = PR.parse("@@progress 12/454 sections")
+p = PR.parse("@@progress 12/480 sections")
 chk("marked line is hidden from the log", (p.done, p.total, p.what, p.hidden),
-    (12, 454, "sections", True))
-chk("marked line words", PR.words(p), "12 of 454 sections (2%)")
+    (12, 480, "sections", True))
+chk("marked line words", PR.words(p), "12 of 480 sections (2%)")
 chk("marked line clamps done to total", count("@@progress 9/5"), (5, 5, True))
 chk("malformed mark is not a count", count("@@progress soon"), None)
 
@@ -124,40 +124,40 @@ chk("the row's words", PR.last_run_words({"runs": runs}, "detect"), "Last run to
 chk("a run under a minute is not worth a line", PR.last_run_words({"runs": runs}, "other"), "")
 
 # ---------------------------------------------------------------- a dropped drive, flagged
-BANNER = ("Slides drive disconnected (E:\\Slides). Paused at LS53_1a scene 3 - will resume "
+BANNER = ("Slides drive disconnected (E:\\Slides). Paused at AN41_1a scene 3 - will resume "
           "automatically when it is back. If it comes back under another drive letter, stop "
           "the run and fix the study's folders.")
 f = PR.DriveFlag()
 chk("a new flag waits for 10 s", f.after, 10.0)
 chk("nothing is due before a drop", f.due(100.0), False)
-chk("a drop is new the first time", f.lost(0.0, "E:\\Slides", "LS53_1a scene 3"), True)
+chk("a drop is new the first time", f.lost(0.0, "E:\\Slides", "AN41_1a scene 3"), True)
 chk("...not due at 9.9 s", f.due(9.9), False)
 chk("...due at 10 s", f.due(10.0), True)
 chk("the banner's words", f.flag(), BANNER)
 chk("...and once flagged it is no longer due", (f.flagged, f.due(20.0)), (True, False))
 chk("a second lost during the same drop is not new",
-    f.lost(12.0, "E:\\Slides", "LS53_1a scene 4"), False)
-chk("...but the label follows the newest", f.label, "LS53_1a scene 4")
+    f.lost(12.0, "E:\\Slides", "AN41_1a scene 4"), False)
+chk("...but the label follows the newest", f.label, "AN41_1a scene 4")
 f.notified = True
 chk("back says how long and what is redone",
-    f.back(134.0, 134.0), ("drive back after 2 min, redoing LS53_1a scene 4", True, True))
+    f.back(134.0, 134.0), ("drive back after 2 min, redoing AN41_1a scene 4", True, True))
 chk("...and the drop is over", (f.since, f.flagged, f.notified, f.due(500.0)), (None, False, False, False))
 
 f = PR.DriveFlag()
-f.lost(0.0, "E:\\Slides", "LS1 s1")
-chk("a short drop comes back unflagged", f.back(3.0, None), ("drive back after 3 s, redoing LS1 s1", False, False))
+f.lost(0.0, "E:\\Slides", "AN1 s1")
+chk("a short drop comes back unflagged", f.back(3.0, None), ("drive back after 3 s, redoing AN1 s1", False, False))
 chk("a back with no lost before it is harmless", PR.DriveFlag().back(5.0, 42.0),
     ("drive back after 42 s", False, False))
 
 f = PR.DriveFlag()
-f.lost(0.0, "E:\\Slides", "LS1 s1")
+f.lost(0.0, "E:\\Slides", "AN1 s1")
 f.flag()
 chk("a stage that ends mid-drop says it was flagged", f.ended(), True)
 chk("...and clears it", (f.since, f.flagged, f.due(99.0)), (None, False, False))
 chk("ending with no drop is a no-op", PR.DriveFlag().ended(), False)
 f = PR.DriveFlag()
 f.after = 0
-f.lost(5.0, "E:\\Slides", "LS1 s1")
+f.lost(5.0, "E:\\Slides", "AN1 s1")
 chk("a zero wait is due at once", f.due(5.0), True)
 chk("no drop has no time left", PR.DriveFlag().left(0.0), None)
 

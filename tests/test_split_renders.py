@@ -39,7 +39,7 @@ def chk(label, got, want=True):
         fails += 1
 
 
-PARENT = "LS01_s01a_sc00"
+PARENT = "AN01_s01a_sc00"
 RX, RY, RW, RH = 1000, 2000, 400, 300            # scene rectangle, CZI px
 SP.save(STUDY.out_root, {"version": 1, "cuts": {PARENT: {
     "line_overview_px": [[0, 15], [40, 15]], "overview_size": [40, 30],

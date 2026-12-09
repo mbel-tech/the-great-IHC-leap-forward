@@ -1,8 +1,8 @@
 """The reagent-control signal screen: features and scoring. numpy only.
 
 A reagent control (no primary, unstained) that nobody named is found here by how
-its marker channel LOOKS, never by how bright it is. LOGS.md (2026-08-12)
-records a ~2x background split between animal batches, so every feature below
+its marker channel LOOKS, never by how bright it is. A ~2x background
+split between animal batches is possible, so every feature below
 is invariant to an additive offset and a positive gain on any channel: a
 batch cannot move it. Absolute level and tissue/background contrast are not
 used anywhere.

@@ -1,8 +1,8 @@
 """Stage 1c - locate the AF568 saturation and decide how much it costs.
 
-35% of AF568 sections have >2% of pixels clipped at 65535, up to 47%, and the
-pattern is animal-specific (LS53 100%, LS85 86%, LS138 71%, against LS120/LS22/
-LS61 at 0%). Clipped pixels are unrecoverable, so the only useful question is
+In a bright red channel a large share of sections can have >2% of pixels clipped
+at 65535, and the pattern is usually animal-specific (some animals clipped on
+nearly every section, others on none). Clipped pixels are unrecoverable, so the only useful question is
 what the clipping actually covers:
 
   edges, folds, debris     -> cosmetic; the biology is untouched

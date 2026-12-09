@@ -48,7 +48,7 @@ def chk(label, got, want):
 p = LP.Project.open(write_study(TMP))
 p.set("pixel_size_um", 0.5, by="settings")
 p.set("pixel_size_um", 0.6, by="settings")
-p.set("groups.by_animal", {"LS1": "TREATMENT X"}, by="settings")
+p.set("groups.by_animal", {"AN1": "TREATMENT X"}, by="settings")
 p.unset("section_thickness_um", by="settings")
 p.set("acquisition.channels", [{"name": "c%d" % i, "pad": "x" * 30} for i in range(40)], by="channel_editor")
 p.note_detected("/d/a.czi", [{"name": "DAPI", "band": "blue"}, {"name": "AF568", "band": "red"}, {"name": "Ch3"}])

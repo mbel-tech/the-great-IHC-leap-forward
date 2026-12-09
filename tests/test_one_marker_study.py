@@ -1,7 +1,7 @@
 """A one-marker study runs each pass once and calls it by its own marker.
 
 The stage table is written for LS: pERK first, PCNA second, PCNA the pass the
-geometry comes from. With one marker (the Contagion slides: DAPI + AF568) the
+geometry comes from. With one marker (a one-marker study: DAPI + AF568) the
 "PCNA" artifact mask and final reformat wrote the very files their pERK twins
 write a minute later - unsuffixed, because there is only one pass - and the
 screens called the rest "marker 2", a marker the study does not have.

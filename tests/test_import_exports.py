@@ -34,25 +34,25 @@ PLATES = """\
 scene_uid,animal,marker,subset,section_order,plate_set,plate_id,plate_index,\
 plate_fp,plate_px,plate_verified,\
 plate_has_seeds,n_landmarks,n_background,transform,status,favorite,view_rotation_deg,excluded
-LS22_s01a_sc00,LS22,AF568,roi_worklist,1,plates_final,plate_009,8,edd3b3e74d7f,1409x1134,,1,3,2,affine,registered,1,0.0,0
+AN14_s01a_sc00,AN14,AF568,roi_worklist,1,plates_final,plate_009,8,edd3b3e74d7f,1409x1134,,1,3,2,affine,registered,1,0.0,0
 """
 
 LANDMARKS = """\
 scene_uid,animal,marker,section_order,plate_set,plate_id,pair,\
 sec_x,sec_y,sec_r,plate_x,plate_y,residual_px,seed_n,seed_region
-LS22_s01a_sc00,LS22,AF568,1,plates_final,plate_009,1,73.65,90.00,8.00,72.27,405.98,0.00,1,Dl
-LS22_s01a_sc00,LS22,AF568,1,plates_final,plate_009,2,146.12,109.00,8.00,111.84,496.11,0.00,2,Dl
-LS22_s01a_sc00,LS22,AF568,1,plates_final,plate_009,3,109.88,173.60,8.00,176.88,576.16,0.00,3,Dl
+AN14_s01a_sc00,AN14,AF568,1,plates_final,plate_009,1,73.65,90.00,8.00,72.27,405.98,0.00,1,Dl
+AN14_s01a_sc00,AN14,AF568,1,plates_final,plate_009,2,146.12,109.00,8.00,111.84,496.11,0.00,2,Dl
+AN14_s01a_sc00,AN14,AF568,1,plates_final,plate_009,3,109.88,173.60,8.00,176.88,576.16,0.00,3,Dl
 """
 
 REGIONS = """\
 scene_uid,animal,marker,plate_set,plate_id,roi_kind,region,region_ambiguous,ambiguity_group,\
 region_uncertain_in_atlas,sec_x,sec_y,sec_r,seed_n,n_landmarks,transform,mean_residual_px
-LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,background,__background__,0,,0,207.71,43.40,8.00,,3,,
-LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,background,__background__,0,,0,222.21,165.01,8.00,,3,,
-LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,roi,Dl,0,,0,73.65,90.00,8.00,1,3,affine,0.00
-LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,roi,Dl,0,,0,146.12,109.00,8.00,2,3,affine,0.00
-LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,roi,Dl,0,,0,109.88,173.60,8.00,3,3,affine,0.00
+AN14_s01a_sc00,AN14,AF568,plates_final,plate_009,background,__background__,0,,0,207.71,43.40,8.00,,3,,
+AN14_s01a_sc00,AN14,AF568,plates_final,plate_009,background,__background__,0,,0,222.21,165.01,8.00,,3,,
+AN14_s01a_sc00,AN14,AF568,plates_final,plate_009,roi,Dl,0,,0,73.65,90.00,8.00,1,3,affine,0.00
+AN14_s01a_sc00,AN14,AF568,plates_final,plate_009,roi,Dl,0,,0,146.12,109.00,8.00,2,3,affine,0.00
+AN14_s01a_sc00,AN14,AF568,plates_final,plate_009,roi,Dl,0,,0,109.88,173.60,8.00,3,3,affine,0.00
 """
 
 # What an export written before background discs existed looks like: no
@@ -60,7 +60,7 @@ LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,roi,Dl,0,,0,109.88,173.60,8.00,
 REGIONS_OLD = """\
 scene_uid,animal,marker,plate_set,plate_id,region,region_ambiguous,ambiguity_group,\
 region_uncertain_in_atlas,sec_x,sec_y,sec_r,seed_n,n_landmarks,transform,mean_residual_px
-LS22_s01a_sc00,LS22,AF568,plates_final,plate_009,Dl,0,,0,73.65,90.00,8.00,1,3,affine,0.00
+AN14_s01a_sc00,AN14,AF568,plates_final,plate_009,Dl,0,,0,73.65,90.00,8.00,1,3,affine,0.00
 """
 
 fails = 0
@@ -98,15 +98,15 @@ def replace_guard(d, plates):
     store = IE.ST.CurationStore(out_root)
     # One section the export mentions, one it does not - the other marker's.
     store.write(IE.ROI_KEY, json.dumps({
-        "LS22_s01a_sc00": {"plate": 1, "pairs": [], "assigned": True,
+        "AN14_s01a_sc00": {"plate": 1, "pairs": [], "assigned": True,
                            "noroi": False, "fav": False, "rot": 0, "excl": False},
-        "LS22_s01b_sc00": {"plate": 2, "pairs": [], "assigned": True,
+        "AN14_s01b_sc00": {"plate": 2, "pairs": [], "assigned": True,
                            "noroi": False, "fav": False, "rot": 0, "excl": False},
     }))
 
     # main() reads out_root from config.json, so the store is redirected here
     # rather than pointed at the real one - this test must never touch
-    # D:/LS-analysis/curation.
+    # <output folder>/curation.
     argv, real_store = sys.argv[:], IE.ST.CurationStore
 
     studies = []
@@ -129,14 +129,14 @@ def replace_guard(d, plates):
     rc = run()
     chk("plain import REFUSES", rc, 1)
     after = json.loads(store.read(IE.ROI_KEY))
-    chk("...and wrote nothing", sorted(after), "['LS22_s01a_sc00', 'LS22_s01b_sc00']")
+    chk("...and wrote nothing", sorted(after), "['AN14_s01a_sc00', 'AN14_s01b_sc00']")
 
     chk("--merge is allowed", run("--merge"), 0)
     kept = json.loads(store.read(IE.ROI_KEY))
     # Filed per study like the curator page's key (scripts/ls_curation.py): a flat
     # store is this study's, so it is what the merge read and kept.
     chk("...and keeps the unmentioned section",
-        "LS22_s01b_sc00" in kept["_studies"][studies[-1]], True)
+        "AN14_s01b_sc00" in kept["_studies"][studies[-1]], True)
     # The merge still OVERWROTE the section the export holds: what it was is
     # kept first, as 04q keeps its seed.
     cur = os.path.join(out_root, "curation")
@@ -146,7 +146,7 @@ def replace_guard(d, plates):
     if baks:
         with open(os.path.join(cur, baks[0]), encoding="utf-8") as fh:
             chk("...holding the store as it was",
-                sorted(json.load(fh)), ["LS22_s01a_sc00", "LS22_s01b_sc00"])
+                sorted(json.load(fh)), ["AN14_s01a_sc00", "AN14_s01b_sc00"])
 
 
 def other_study_kept(d, plates):
@@ -171,10 +171,10 @@ def other_study_kept(d, plates):
             # This study's own entry beside it, so the other one is not this study's
             # moved folder (see moved_study_kept).
             store.write(IE.ROI_KEY, json.dumps({
-                "_studies": {"/elsewhere/other_study": {"LS22_s01b_sc00": rec},
-                             me: {"LS22_s01a_sc00": rec}},
+                "_studies": {"/elsewhere/other_study": {"AN14_s01b_sc00": rec},
+                             me: {"AN14_s01a_sc00": rec}},
                 "_tokens": {"/elsewhere/other_study": "another-study"},
-                "_legacy": {"LS22_s01a_sc00": rec, "UNCLAIMED": rec}}))
+                "_legacy": {"AN14_s01a_sc00": rec, "UNCLAIMED": rec}}))
             rc = IE.main()
     finally:
         sys.argv = argv
@@ -183,8 +183,8 @@ def other_study_kept(d, plates):
     chk("are not orphans of this import, so it is not refused", rc, 0)
     after = json.loads(store.read(IE.ROI_KEY))
     chk("...and are kept", after["_studies"].get("/elsewhere/other_study"),
-        {"LS22_s01b_sc00": rec})
-    chk("this study's records are written under it", "LS22_s01a_sc00" in after["_studies"][me], True)
+        {"AN14_s01b_sc00": rec})
+    chk("this study's records are written under it", "AN14_s01a_sc00" in after["_studies"][me], True)
     chk("...and what is unclaimed from before filing stays, minus what was replaced",
         after.get("_legacy"), {"UNCLAIMED": rec})
 
@@ -203,7 +203,7 @@ def moved_study_kept(d, plates):
     store = IE.ST.CurationStore(out_root)
     rec = {"plate": 2, "pairs": [], "assigned": True, "noroi": False, "fav": False,
            "rot": 0, "excl": False}
-    old = {"LS22_s01b_sc00": rec, "LS22_s01a_sc00": rec}
+    old = {"AN14_s01b_sc00": rec, "AN14_s01a_sc00": rec}
     argv, real_store = sys.argv[:], IE.ST.CurationStore
     sys.argv = ["import_exports", plates]
     IE.ST.CurationStore = lambda _root: real_store(out_root)
@@ -222,7 +222,7 @@ def moved_study_kept(d, plates):
     chk("--merge is allowed", merged, 0)
     after = json.loads(store.read(IE.ROI_KEY))
     chk("...and keeps the old entry's unmentioned section under the new folder",
-        "LS22_s01b_sc00" in after["_studies"][me], True)
+        "AN14_s01b_sc00" in after["_studies"][me], True)
     chk("...and leaves the old folder's entry in place", after["_studies"].get("/old/drive/out"), old)
 
 
@@ -231,15 +231,15 @@ def moved_study_kept(d, plates):
 PLATES_2 = """\
 scene_uid,animal,marker,subset,section_order,plate_set,plate_id,plate_index,\
 plate_has_seeds,n_landmarks,n_background,transform,status,favorite,view_rotation_deg,excluded
-LS22_s01a_sc00,LS22,AF568,roi_worklist,1,plates_final,plate_009,8,1,1,0,affine,registered,1,0.0,0
-LS22_s02a_sc00,LS22,AF568,roi_worklist,2,plates_final,plate_009,8,1,1,0,affine,registered,1,0.0,0
+AN14_s01a_sc00,AN14,AF568,roi_worklist,1,plates_final,plate_009,8,1,1,0,affine,registered,1,0.0,0
+AN14_s02a_sc00,AN14,AF568,roi_worklist,2,plates_final,plate_009,8,1,1,0,affine,registered,1,0.0,0
 """
 
 LANDMARKS_2 = """\
 scene_uid,animal,marker,section_order,plate_set,plate_id,pair,\
 sec_x,sec_y,sec_r,plate_x,plate_y,residual_px,seed_n,seed_region
-LS22_s01a_sc00,LS22,AF568,1,plates_final,plate_009,1,100.00,50.00,8.00,72.27,405.98,0.00,1,Dl
-LS22_s02a_sc00,LS22,AF568,2,plates_final,plate_009,1,100.00,50.00,8.00,72.27,405.98,0.00,1,Dl
+AN14_s01a_sc00,AN14,AF568,1,plates_final,plate_009,1,100.00,50.00,8.00,72.27,405.98,0.00,1,Dl
+AN14_s02a_sc00,AN14,AF568,2,plates_final,plate_009,1,100.00,50.00,8.00,72.27,405.98,0.00,1,Dl
 """
 
 
@@ -248,9 +248,9 @@ def frames(d):
     greyscale for the other, exactly as 04o leaves it."""
     from PIL import Image
     rd = os.path.join(d, "reformatted")
-    for sub, uid, w in (("sections_AF568_rgb", "LS22_s01a_sc00", 768),
-                        ("sections_AF568", "LS22_s01a_sc00", 256),
-                        ("sections_AF568", "LS22_s02a_sc00", 256)):
+    for sub, uid, w in (("sections_AF568_rgb", "AN14_s01a_sc00", 768),
+                        ("sections_AF568", "AN14_s01a_sc00", 256),
+                        ("sections_AF568", "AN14_s02a_sc00", 256)):
         os.makedirs(os.path.join(rd, sub), exist_ok=True)
         Image.new("L", (w, w)).save(os.path.join(rd, sub, uid + ".png"))
     return rd
@@ -272,18 +272,18 @@ def per_section_frame(d):
     with temp_study(acquisition={"layout": "paired",
                                  "markers": ["AF568", "AF488"]}):
         fo = IE.frame_from_disk(rd)
-        chk("a composite section is a 768 frame", fo("LS22_s01a_sc00", "AF568"), 768.0)
-        chk("a greyscale-only section is 256", fo("LS22_s02a_sc00", "AF568"), 256.0)
+        chk("a composite section is a 768 frame", fo("AN14_s01a_sc00", "AF568"), 768.0)
+        chk("a greyscale-only section is 256", fo("AN14_s02a_sc00", "AF568"), 256.0)
         chk("an unknown section falls back to the export's own grid",
-            fo("LS22_s09z_sc00", "AF568"), 256.0)
+            fo("AN14_s09z_sc00", "AF568"), 256.0)
         chk("--no-rgb ignores the composite",
-            IE.frame_from_disk(rd, rgb=False)("LS22_s01a_sc00", "AF568"), 256.0)
+            IE.frame_from_disk(rd, rgb=False)("AN14_s01a_sc00", "AF568"), 256.0)
 
     pl = write(d, "plates2.csv", PLATES_2)
     lm = write(d, "landmarks2.csv", LANDMARKS_2)
     S, n, _ = IE.rebuild(pl, lm, frame_of=fo)
-    a = S["LS22_s01a_sc00"]
-    b = S["LS22_s02a_sc00"]
+    a = S["AN14_s01a_sc00"]
+    b = S["AN14_s02a_sc00"]
     chk("both sections rebuilt", n, 2)
     chk("the composite section is scaled by 3",
         [round(v, 2) for v in a["pairs"][0][:2]], [300.0, 150.0])
@@ -298,7 +298,7 @@ def per_section_frame(d):
     S2, _, _ = IE.rebuild(pl, lm, k=3.0)
     chk("an explicit flat k still applies to every section",
         [round(S2[u]["pairs"][0][0], 2) for u in sorted(S2)], [300.0, 300.0])
-    chk("...and is stamped as a frame", S2["LS22_s02a_sc00"]["frame"], 768.0)
+    chk("...and is stamped as a frame", S2["AN14_s02a_sc00"]["frame"], 768.0)
 
 
 def other_study_frames(d):
@@ -347,7 +347,7 @@ def main():
         # k=3.0 explicitly: this fixture is a 768 px composite section, and
         # the default is no longer a guess that every section was one.
         S, n_pairs, n_bg = IE.rebuild(pl, lm, k=3.0, regions_csv=rg)
-        e = S["LS22_s01a_sc00"]
+        e = S["AN14_s01a_sc00"]
         pairs = e["pairs"]
         bg = [p for p in pairs if len(p) > 6 and p[6] == "bg"]
         roi = [p for p in pairs if not (len(p) > 6 and p[6] == "bg")]
@@ -380,7 +380,7 @@ def main():
         chk("its landmarks still load", n2, 3)
         chk("and it contributes no background discs", nbg2, 0)
         chk("...leaving pairs untouched",
-            len(S2["LS22_s01a_sc00"]["pairs"]), 3)
+            len(S2["AN14_s01a_sc00"]["pairs"]), 3)
 
         print("\nno regions file at all:\n")
         S3, n3, nbg3 = IE.rebuild(pl, lm, k=3.0, regions_csv=os.path.join(d, "nope.csv"))
@@ -397,7 +397,7 @@ def main():
         nc = nc.replace(",registered,1,0.0,0\n", ",registered,1,0.0,0,0,1\n")
         pl_nc = write(d, "roi_plates_nc.csv", nc)
         S4, n4, _ = IE.rebuild(pl_nc, lm, k=3.0, regions_csv=rg)
-        e4 = S4["LS22_s01a_sc00"]
+        e4 = S4["AN14_s01a_sc00"]
         chk("its work comes back", (n4, e4["assigned"]), (3, True))
         chk("...and it is NOT stored as excluded by the operator", e4["excl"], False)
 

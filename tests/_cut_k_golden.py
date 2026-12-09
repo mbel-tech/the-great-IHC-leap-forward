@@ -50,7 +50,7 @@ AXIS = 1000.0
 
 
 def nucleus(uid, kind, region, idx, nid, value, diam=DIAM, cen=0, art=0,
-            animal="LS01"):
+            animal="AN01"):
     return {"scene_uid": uid, "animal": animal, "marker": "AF568",
             "roi_kind": kind, "region": region, "seed_n": "1",
             "roi_index": idx, "nucleus_id": nid, "czi_x": 0, "czi_y": 0,
@@ -59,7 +59,7 @@ def nucleus(uid, kind, region, idx, nid, value, diam=DIAM, cen=0, art=0,
             "marker_p90": value, "censored": cen, "artifact": art}
 
 
-def box(uid, kind, region, animal="LS01"):
+def box(uid, kind, region, animal="AN01"):
     return {"scene_uid": uid, "animal": animal, "marker": "AF568",
             "roi_kind": kind, "region": region, "seed_n": "1",
             "sec_x": 128, "sec_y": 128, "sec_r": 20, "czi_file": "x.czi",
@@ -93,18 +93,18 @@ def main_fixture():
         nuc.append(nucleus("S2", "background", "__background__", 2, nid, v))
     # S3 (not in test_roi_dataset): two background discs of six, so each can
     # be left out against the other - the leave-one-disc-out rate.
-    boxes.append(box("S3", "roi", "Dm", animal="LS02"))
-    boxes.append(box("S3", "background", "__background__", animal="LS02"))
-    boxes.append(box("S3", "background", "__background__", animal="LS02"))
+    boxes.append(box("S3", "roi", "Dm", animal="AN02"))
+    boxes.append(box("S3", "background", "__background__", animal="AN02"))
+    boxes.append(box("S3", "background", "__background__", animal="AN02"))
     for v in (100.0, 130.0, 150.0, 175.0, 260.0):
         nid += 1
-        nuc.append(nucleus("S3", "roi", "Dm", 1, nid, v, animal="LS02"))
+        nuc.append(nucleus("S3", "roi", "Dm", 1, nid, v, animal="AN02"))
     for idx, vals in ((2, (90.0, 95.0, 100.0, 105.0, 110.0, 150.0)),
                       (3, (85.0, 100.0, 102.0, 108.0, 112.0, 140.0))):
         for v in vals:
             nid += 1
             nuc.append(nucleus("S3", "background", "__background__", idx, nid, v,
-                               animal="LS02"))
+                               animal="AN02"))
     return nuc, boxes
 
 

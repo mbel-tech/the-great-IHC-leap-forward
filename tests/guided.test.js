@@ -22,7 +22,7 @@ const X = load(`{KEY, PLATES, DATA, st, rows, select, onSlideUser, exportCsv,
 // a plate that actually carries ROIs
 const pi = X.PLATES.findIndex(P=>P.labelled);
 const P  = X.PLATES[pi];
-els["animal"].value="LS105";
+els["animal"].value="AN207";
 const uid = X.rows()[0].uid; X.select(uid, true); X.active=uid;
 X.onSlideUser(pi);
 

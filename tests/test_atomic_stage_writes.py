@@ -59,8 +59,8 @@ def crash_at_replace(label, path, old, write):
         chk(f"{label}: previous file intact", fh.read(), old)
 
 
-OLD_CSV = "scene_uid,marker\nLS1_1a_s0,PCNA\n"
-NEW_ROWS = [{"scene_uid": "LS9_9z_s9", "marker": "pERK"}]
+OLD_CSV = "scene_uid,marker\nAN1_1a_s0,PCNA\n"
+NEW_ROWS = [{"scene_uid": "AN9_9z_s9", "marker": "pERK"}]
 
 for name in ("manifest_files.csv", "manifest_scenes.csv"):
     p = os.path.join(M.MANIFEST_DIR, name)
@@ -81,7 +81,7 @@ crash_at_replace("01 display_ranges.json", OV.RANGES_PATH, OLD_JSON,
 # And the writes still land when nothing fails.
 with contextlib.redirect_stdout(io.StringIO()):
     p = os.path.join(M.MANIFEST_DIR, "manifest_scenes.csv")
-    M._write_csv(p, NEW_ROWS + [{"scene_uid": "LS9_9z_s8", "marker": "pERK", "extra": "x"}])
+    M._write_csv(p, NEW_ROWS + [{"scene_uid": "AN9_9z_s8", "marker": "pERK", "extra": "x"}])
 with open(p, encoding="utf-8") as fh:
     chk("00 write: header carries every row's keys", fh.readline().strip(),
         "scene_uid,marker,extra")
@@ -90,7 +90,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     p = os.path.join(P2.OUT_ROOT, "pairs.csv")
     P2._write(p, NEW_ROWS)
 with open(p, encoding="utf-8") as fh:
-    chk("02 write: new rows land", fh.read(), "scene_uid,marker\nLS9_9z_s9,pERK\n")
+    chk("02 write: new rows land", fh.read(), "scene_uid,marker\nAN9_9z_s9,pERK\n")
 with contextlib.redirect_stdout(io.StringIO()):
     OV.sample_display_ranges([], {}, 1, force=True)
 with open(OV.RANGES_PATH, encoding="utf-8") as fh:

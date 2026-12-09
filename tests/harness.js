@@ -74,7 +74,7 @@ function makeEnv() {
   // on an empty list rather than on what it meant to test.
   const mk = id => ({
     checked: false, textContent: "", innerHTML: "", style: {}, title: "",
-    value: id === "animal" ? "LS105" : "0",
+    value: id === "animal" ? "AN207" : "0",
     classList: mkCL(), disabled: false, click() {},
     addEventListener() {}, querySelectorAll() { return []; },
     focus() {}, blur() {},

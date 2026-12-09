@@ -217,7 +217,7 @@ def paired_overrides(cfg):
 
     A paired study declares no channel table, so every marker takes the nuclear
     route: segment the counterstain, measure the marker inside the mask. That
-    is wrong for a pass whose counterstain plane is unusable - the LS PCNA scans
+    is wrong for a pass whose counterstain plane is unusable - PCNA scans with a noisy DAPI plane
     carry a DAPI plane that is noise at native resolution - and
     `acquisition.marker_segmentation` is where a study says so, per marker.
 

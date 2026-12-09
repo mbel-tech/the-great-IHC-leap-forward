@@ -17,7 +17,7 @@ as you go, so closing the tab does not lose work, and are exported as a CSV that
 `01i_multisection_review.py --fit` reads back.
 
 Run:  python 01j_build_curator.py
-      then open D:/LS-analysis/qc/multisection/curator.html
+      then open <output folder>/qc/multisection/curator.html
 """
 
 import argparse

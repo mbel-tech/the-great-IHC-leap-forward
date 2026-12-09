@@ -253,7 +253,7 @@ try:
     # The failure this exists to prevent has no symptom. `04n`'s num(r, k) read
     # its partner columns with `.get(k, "")`, so a renamed column and a
     # genuinely empty cell produce the same character in the same place - and
-    # the worklist still has 454 rows, still has the column, and carries no
+    # the worklist still has all its rows, still has the column, and carries no
     # numbers in it at all.
     header = ["scene_uid", "partner_focus_score", "n_pieces"]
     chk("the current name is found", IO.pick_column(header, "partner_focus_score"),

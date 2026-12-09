@@ -19,7 +19,7 @@
 # show a sample size the design does not have.
 #
 # Run:  Rscript analysis/plot_by_sample.R
-#       Rscript analysis/plot_by_sample.R D:/LS-analysis/results
+#       Rscript analysis/plot_by_sample.R <output folder>/results
 
 args <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("^--file=", "",

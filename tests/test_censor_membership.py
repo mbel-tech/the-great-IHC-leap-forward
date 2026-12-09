@@ -42,7 +42,7 @@ def write(path, rows):
 
 
 def focus(uids, marker):
-    return [{"scene_uid": u, "animal": "LS01", "section_order": str(i),
+    return [{"scene_uid": u, "animal": "AN01", "section_order": str(i),
              "marker_channel": marker} for i, u in enumerate(uids)]
 
 
@@ -54,8 +54,8 @@ with temp_study(**PAIRED) as study:
     J = load_stage("04j_censor_clipped.py")
     RF = J.RF
     pcna, perk = "AF488", "AF568"
-    pcna_uids = [f"LS01_s01b_sc{i:02d}" for i in range(6)]
-    perk_uids = [f"LS01_s01a_sc{i:02d}" for i in range(6)]
+    pcna_uids = [f"AN01_s01b_sc{i:02d}" for i in range(6)]
+    perk_uids = [f"AN01_s01a_sc{i:02d}" for i in range(6)]
     rows = focus(pcna_uids, pcna) + focus(perk_uids, perk)
 
     # PCNA: 04d's export. One excluded by 04f and accepted, one by hand, one
@@ -105,7 +105,7 @@ with temp_study(**PAIRED) as study:
     chk("the list is exactly the set 04a would index",
         [u for u, _, _ in J.sections_to_check(rows, pcna)], index_rule)
     chk("animal and section_order carried from focus.csv",
-        J.sections_to_check(rows, pcna)[0], (pcna_uids[0], "LS01", "0"))
+        J.sections_to_check(rows, pcna)[0], (pcna_uids[0], "AN01", "0"))
 
     print()
     print("--- 04g --include-excluded: every section, no index needed ---")
@@ -125,7 +125,7 @@ print()
 print("--- multiplex: one frame per scene, whatever marker ---")
 with temp_study() as study:
     J = load_stage("04j_censor_clipped.py")
-    uids = [f"LS01_s01a_sc{i:02d}" for i in range(3)]
+    uids = [f"AN01_s01a_sc{i:02d}" for i in range(3)]
     rows = focus(uids, "AF568")
     marker = J.MARKERS[0]
     write(J.RF.marker_paths(marker)["overrides"], [

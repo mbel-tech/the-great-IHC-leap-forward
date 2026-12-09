@@ -19,7 +19,7 @@ sys.path[:0] = [os.path.join(REPO, "scripts")]
 
 import czi_meta                                                 # noqa: E402
 
-PRACTICE = ["LS22_s01a_sc00", "LS22_s01a_sc01"]
+PRACTICE = ["AN14_s01a_sc00", "AN14_s01a_sc01"]
 
 
 def _sq(x, y, w, h):
@@ -64,9 +64,9 @@ def make_pack(tmp, name="pack"):
                 os.path.join("ready", "detect", "results")):
         os.makedirs(os.path.join(root, sub), exist_ok=True)
     with open(os.path.join(root, "pack.json"), "w", encoding="utf-8") as fh:
-        json.dump({"version": 1, "slide": "LS22_1a.czi", "practice_sections": PRACTICE,
+        json.dump({"version": 1, "slide": "AN14_1a.czi", "practice_sections": PRACTICE,
                    "credits": "Synthetic test pack"}, fh)
-    _header_czi(os.path.join(root, "slides", "LS22_1a.czi"))
+    _header_czi(os.path.join(root, "slides", "AN14_1a.czi"))
     with open(os.path.join(REPO, "config.example.json"), encoding="utf-8") as fh:
         cfg = json.load(fh)
     cfg["source_dir"] = cfg["out_root"] = ""
@@ -80,12 +80,12 @@ def make_pack(tmp, name="pack"):
     import openpyxl
     wb = openpyxl.Workbook()
     wb.active.append(["Fish ID", "treatment"])
-    wb.active.append([22, "Group A"])
+    wb.active.append([14, "Group A"])
     wb.save(os.path.join(root, "study", "sampling.xlsx"))
     with open(os.path.join(root, "ready", "scene_renders", "qc", "scene_renders.csv"), "w") as fh:
-        fh.write("uid,ok\nLS22_s01a_sc00,1\n")
+        fh.write("uid,ok\nAN14_s01a_sc00,1\n")
     with open(os.path.join(root, "ready", "detect", "results", "roi_nuclei.csv"), "w") as fh:
-        fh.write("uid,roi,n\nLS22_s01a_sc00,1,42\n")
+        fh.write("uid,roi,n\nAN14_s01a_sc00,1,42\n")
     with open(os.path.join(root, "answer", "ls_roi_curator_v1.json"), "w") as fh:
         json.dump(ANSWER, fh)
     return root

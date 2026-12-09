@@ -2,7 +2,7 @@
 
 28 November 2026. The editable version of this guide is the [Claude Doc](https://claude.ai/code/artifact/3935b5bd-45c5-4a2c-8b13-005fa0d0e0df); this file is a copy kept with the code.
 
-This guide takes you from a folder of slide scans to a spreadsheet of per-region cell counts using The Great IHC Leap Forward, the lab's desktop app for the LS IHC pipeline. It is written for someone who has never used the app. Read sections 1 to 3 once, then use the rest as a reference while you work.
+This guide takes you from a folder of slide scans to a spreadsheet of per-region cell counts using The Great IHC Leap Forward, the lab's desktop app for the IHC pipeline. It is written for someone who has never used the app. Read sections 1 to 3 once, then use the rest as a reference while you work.
 
 > **Up to date with the app as of 28 November 2026**: the tutorial, Match the sheet, renderings of cell detection, one-marker studies, negative reagent controls (finding them, keeping them out of the counts, the multiplier check, the corrected rate and the autofluorescence flag), the slide manifest, runs that wait out a dropped drive, and running a screen or a single stage from the command line are all covered. The pictures were taken on a made-up study, so the animal names and numbers in them are only examples.
 
@@ -27,7 +27,7 @@ Three habits will save you trouble:
 
 ## 2. What the pipeline does
 
-The pipeline turns whole-slide fluorescence scans of brain sections into counts of marker-positive cells per brain region, per animal. In the LS study the markers are pERK (recent neural activity) and PCNA (proliferation), each counterstained with DAPI, which marks every nucleus.
+The pipeline turns whole-slide fluorescence scans of brain sections into counts of marker-positive cells per brain region, per animal. Each marker is counterstained with DAPI, which marks every nucleus.
 
 There are far too many sections to measure by hand, so the program does the repetitive work and asks a person only where judgement is needed. The journey has five parts:
 
@@ -154,7 +154,7 @@ Everything the headers say is kept, not only what was used. A summary goes into 
 
 ![The Slides tab: one file whose name does not fit the pattern is shown in red; no stage can use it](img/user-guide/02-setup-slides.png)
 
-Once a folder is set, the top of the Slides tab says which folder the study reads and how many files the slide headers list. The tab gets a ✓, and counts as done on Home, only when the slides have been read, every file name fits the rule and every marker has a real name (not *Marker1* or *Channel2*). Until then it says what is left under *Still to do on this tab*, for example *2 file names don't fit the rule (Slide file names)* or *name the markers (Microscope and channels > Channels and markers...)*; the Next up card on Home says the same. For the LS study that is 444 files from `D:\SLIDES HE DEC 2025 LS`. Use the buttons only to change it.
+Once a folder is set, the top of the Slides tab says which folder the study reads and how many files the slide headers list. The tab gets a ✓, and counts as done on Home, only when the slides have been read, every file name fits the rule and every marker has a real name (not *Marker1* or *Channel2*). Until then it says what is left under *Still to do on this tab*, for example *2 file names don't fit the rule (Slide file names)* or *name the markers (Microscope and channels > Channels and markers...)*; the Next up card on Home says the same. Use the buttons only to change it.
 
 **Sampling sheet** names the workbook Results will read to unblind (section 8): an `.xlsx`, `.csv` or `.tsv` file. Leave it empty to use the one in the slide folder. **Paste from clipboard** takes the sheet copied from Excel (header row included), saves it in the study folder as `sampling sheet (pasted).tsv` and chooses it. **Check workbook** tries the join now, without unblinding anything: it reads the workbook, matches it against the study's animals and slides, writes nothing and reports how many animals and slides it matched to a group, any animal with no row, and any blank group. Use it early, so a mismatch is fixed before the measuring is done.
 
@@ -170,11 +170,11 @@ The list shows one row per candidate: a file whose name matched (the matching pa
 
 **After Save.** When Save changes which sections are negative reagent controls, it lists the stages to run again, in order, and the same list appears in the activity log: 00 Read slide headers, 02 Pair the two marker passes (paired studies), 01 Export section overviews (it samples the display ranges again by itself when one was drawn from a section now confirmed; if it says the ranges are older than that record, run it with **Redo … already done**), 04n Order the ROI queue, 05b if you have tuned detection already, then 05c and the results. 05c and 06a also show as out of date by themselves; the earlier stages do not, which is why the list is given.
 
-**How does your lab mark negative reagent controls in file names?** New study asks this under the negative reagent controls question, and the confirm list has the same choice at its top. **Nothing special** (the default) leaves the name scan as above. **A '-' at the end of the name** treats a name such as `LS45_3a-.czi` or `LS53_2b-_A568.czi` (the `-` just before `.czi`, or before a marker suffix like `_A568`) as a clear no-primary match, ticked for you. **Other text…** lets you type your lab's own mark (for example `NEG2`); it matches as a whole part of the name, not inside a longer one, upper or lower case. The `-` is not read this way unless you choose it, because in the LS study a trailing `-` marks a re-scan or a second imaging pass (`LS85_7b-` re-scans `LS85_7a`), not a control. In the confirm list, changing the choice re-lists the names at once; Save keeps it with the study. Changing it alone confirms nothing, so it asks for no stage to be run again.
+**How does your lab mark negative reagent controls in file names?** New study asks this under the negative reagent controls question, and the confirm list has the same choice at its top. **Nothing special** (the default) leaves the name scan as above. **A '-' at the end of the name** treats a name such as `AN33_3a-.czi` or `AN41_2b-_A568.czi` (the `-` just before `.czi`, or before a marker suffix like `_A568`) as a clear no-primary match, ticked for you. **Other text…** lets you type your lab's own mark (for example `NEG2`); it matches as a whole part of the name, not inside a longer one, upper or lower case. The `-` is not read this way unless you choose it, because in some labs a trailing `-` marks a re-scan or a second imaging pass (`AN72_7b-` re-scans `AN72_7a`), not a control. In the confirm list, changing the choice re-lists the names at once; Save keeps it with the study. Changing it alone confirms nothing, so it asks for no stage to be run again.
 
 **Slide manifest…** lists every animal in the slides folder: how many slides it has (`10a` and `10b` are one slide in two files) and how many files, which files, and its treatment from the workbook. It checks the folder against the workbook both ways: an animal in the workbook with no slides, and an animal with slides but no workbook row; it also flags an animal on two or more workbook rows, and two animals sharing one row. It also flags an animal with fewer slides, or fewer files, than most animals in the study, which is usually a slide that was not scanned or not copied. File names the naming rule cannot read are listed underneath. **Save as CSV** writes the table to `manifest/slide_manifest.csv` in the output folder; nothing is written otherwise. This window, and the CSV, show each animal's treatment, so someone who must stay blind while curating should not open it; the CSV is not carried in a study bundle.
 
-**Match the sheet…** opens the workbook's first rows with a menu above each column: **Animal ID** (the one column that names the animal), **Treatment** (the column, or several, holding what you want to compare; several make one group, such as `exercise · 1`), **Keep** (carried into the results at Unblind) or **Ignore**. As you choose, it compares the ID column with the animals in the slide file names: how many have a row, which slides have none (Unblind stops on these), IDs written on two rows, and one row that two animals match (by number, `1` is both `LS1` and `LS01`); Save waits until the sheet is fixed. IDs match by name, or by number when no name matches, so `22` in the sheet is `LS22`; only a cell holding one number is read as a number. An animal whose treatment cell is blank gets no group unless you add a rule, such as "when 'brackish Tank' is 303, 304, 'treatment' is exercise", and Unblind stops on it while any other animal has a group. **Save** keeps the choice in the study, and the Shotgun groups window (below) opens next; Check workbook, Shotgun groups and Unblind all use the choice, Unblind only when it runs. A study that has not made a choice and uses the LS sampling sheet is read as before.
+**Match the sheet…** opens the workbook's first rows with a menu above each column: **Animal ID** (the one column that names the animal), **Treatment** (the column, or several, holding what you want to compare; several make one group, such as `exercise · 1`), **Keep** (carried into the results at Unblind) or **Ignore**. As you choose, it compares the ID column with the animals in the slide file names: how many have a row, which slides have none (Unblind stops on these), IDs written on two rows, and one row that two animals match (by number, `1` is both `AN1` and `AN01`); Save waits until the sheet is fixed. IDs match by name, or by number when no name matches, so `14` in the sheet is `AN14`; only a cell holding one number is read as a number. An animal whose treatment cell is blank gets no group unless you add a rule, such as "when 'Tank' is 21, 22, 'treatment' is exercise", and Unblind stops on it while any other animal has a group. **Save** keeps the choice in the study, and the Shotgun groups window (below) opens next; Check workbook, Shotgun groups and Unblind all use the choice, Unblind only when it runs. A study that has not made a choice is asked to make one before the sheet is read.
 
 ![Match the sheet: a menu above each column of the workbook, and a check of how many animals have a row](img/user-guide/13-sheet-match.png)
 
@@ -190,26 +190,26 @@ Choosing a folder only records where the slides are; nothing is moved. Picking s
 | --- | --- | --- |
 | Study name | A short name, shown in the study picker |  |
 | Slides folder | The folder holding the `.czi` files | Usually set for you by the Slides tab |
-| Analysis output | Where every result is written | Needs plenty of space: the overviews alone take several GB. On the lab laptop this is `D:\LS-analysis`. |
+| Analysis output | Where every result is written | Needs plenty of space: the overviews alone take several GB. For example `D:\MyStudy\output`. |
 | Curator exports | Where the ROI curator saves its exports | Leave empty to use `<output>/exports` |
 | Negative reagent controls in this study | **no**, **yes** or **unsure**: your answer to New study's question (under **Show advanced settings**) | It only records the answer; which sections are controls is set with **Negative reagent controls…** on the Slides tab. **unsure**, or **yes** with none confirmed, makes the signal screen (01m) run. |
 
 ### Slide file names
 
-The app reads which animal and slide each file is from its name, and builds the section ID (`scene_uid`, for example `LS105_s10a_sc03`) that every later table joins on.
+The app reads which animal and slide each file is from its name, and builds the section ID (`scene_uid`, for example `AN207_s10a_sc03`) that every later table joins on.
 
-- **Filename pattern.** Usually filled in for you from the slides. To set it yourself press **Set up from an example…**. Type one of your file names (or pick one). The app splits it into pieces and shows its reading, for example *animal LS53 · slide 2 · replicate b*; to change it, press **Animal ID**, **Slide number** or **Replicate letter** and click the piece in the name (**Not in the name** if there is none). The app writes the pattern and checks it against every file. When some files do not fit, it tries the usual causes one at a time (upper/lower case, a different ending such as `-_A568`, a missing replicate letter, other separators) and lists each change it made and how many files it brought in. Files that still do not fit are listed with the likely reason. The pattern itself stays hidden unless you tick **Show the pattern**. On the card, the rule is shown as the reading of the example, for example *LS53_2.czi reads as animal LS53 · slide 2*; tick **Show advanced settings** to see the pattern there.
+- **Filename pattern.** Usually filled in for you from the slides. To set it yourself press **Set up from an example…**. Type one of your file names (or pick one). The app splits it into pieces and shows its reading, for example *animal AN41 · slide 2 · replicate b*; to change it, press **Animal ID**, **Slide number** or **Replicate letter** and click the piece in the name (**Not in the name** if there is none). The app writes the pattern and checks it against every file. When some files do not fit, it tries the usual causes one at a time (upper/lower case, a different ending such as `-_A568`, a missing replicate letter, other separators) and lists each change it made and how many files it brought in. Files that still do not fit are listed with the likely reason. The pattern itself stays hidden unless you tick **Show the pattern**. On the card, the rule is shown as the reading of the example, for example *AN41_2.czi reads as animal AN41 · slide 2*; tick **Show advanced settings** to see the pattern there.
 - **Example filename.** One real name, used for that preview.
 - **Case-insensitive names.** On by default; leave it on.
 - **Section order convention.** How the order of serial sections is worked out. There is one choice, scan order.
 
 Animal is required; slide and replicate are optional. An animal ID cannot contain an underscore `_`.
 
-In the LS study the pattern also accepts a suffix after a dash, so a name such as `LS53_2b-_A568.czi` is read like `LS53_2b.czi`.
+A pattern can also accept a suffix after a dash, so a name such as `AN41_2b-_A568.czi` is read like `AN41_2b.czi`.
 
 ### Microscope and channels
 
-| Setting | What it means | LS study value |
+| Setting | What it means | Example value |
 | --- | --- | --- |
 | Pixel size (µm) | Camera pixel size at the objective used | 0.65 |
 | Section thickness (µm) | How thick the sections were cut. Used for the Abercrombie correction. | 14 |
@@ -224,7 +224,7 @@ Without **Show advanced settings** this card shows only the section thickness, *
 
 In a paired study the table has one row per marker with two names. **Scan channel** is the name the scans give the marker's channel (AF568, AF488). Pairing matches each scan to its marker by this name, so it must be the scan's name, not the antibody; the app lists the names the slides carry and refuses any other. **What it stains** is the antibody (pERK, PCNA), which the screens show. DAPI is in every scan and is never a marker.
 
-**Find nuclei** (paired studies only) has one row per marker. Leave it on *On the counterstain (DAPI)* unless a marker's scan has no usable DAPI. For such a marker, choose *On this marker's own channel*. The LS study needs this for PCNA (AF488), because its DAPI plane is noise at full resolution. Use it only for a marker whose signal is in the nucleus, as PCNA's is. Its fraction positive and total cell density are then not reported; positive density is. Section 7 explains why.
+**Find nuclei** (paired studies only) has one row per marker. Leave it on *On the counterstain (DAPI)* unless a marker's scan has no usable DAPI. For such a marker, choose *On this marker's own channel*. A typical case is a PCNA (AF488) scan whose DAPI plane is noise at full resolution. Use it only for a marker whose signal is in the nucleus, as PCNA's is. Its fraction positive and total cell density are then not reported; positive density is. Section 7 explains why.
 
 ![Microscope and channels, with Find nuclei set to the marker's own channel for AF488 (PCNA)](img/user-guide/03-setup-microscope.png)
 
@@ -234,7 +234,7 @@ In a **multiplex** study every marker is a channel of the same scan, so the tabl
 
 **Optional steps.** Set up has an **Optional steps** tab with one switch per step a study can do without. Three change what is measured and are **off** unless you switch them on: *Mask artifacts* (bright objects inside the tissue are blanked and the nuclei on them left out of the counts), *Censor clipped pixels* (sections with too many pixels at the camera's ceiling are set aside, and nuclei holding one are flagged) and *Propose unmeasurable sections* (sections with no usable tissue are excluded automatically). The others (contact sheets, marker identity check, clipping map, negative reagent control screen) are checks that no count depends on, and are on unless you switch them off. A step that is off shows as *Off* in the stage lists with a **Turn on…** button, and Run all remaining leaves it out. Switching one of the first three marks the stages made from it *Out of date*, so nothing is mixed. The same tab lists the stages the study leaves out by itself (for example pairing in a multiplex study), with the reason. A study made before these switches existed keeps the steps it already ran: the first time it is opened you are asked whether to keep each on, and the answer is written into the study file.
 
-**A study with one marker.** List only that marker. Stages that exist only for a second marker are then shown as *Not used in this study: it is for marker 2, and this study has one marker*, and where the LS pipeline does the same work twice, once per marker, the second pass is left out with *Not used in this study: with one marker, "…" does the same work*. Run all remaining skips them, and every screen counts as done without them. The tutorial's demo study is a one-marker study (pERK only).
+**A study with one marker.** List only that marker. Stages that exist only for a second marker are then shown as *Not used in this study: it is for marker 2, and this study has one marker*, and where the original pipeline does the same work twice, once per marker, the second pass is left out with *Not used in this study: with one marker, "…" does the same work*. Run all remaining skips them, and every screen counts as done without them. The tutorial's demo study is a one-marker study (pERK only).
 
 ### Pictures
 
@@ -255,7 +255,7 @@ A change here only affects pictures made afterwards. Existing pictures stay unti
 
 | Setting | What it means | Default |
 | --- | --- | --- |
-| Scene pictures folder | Where the pictures go. Pick any folder with the folder picker, even one outside the study. | Empty, which means `scene_renders` in your Analysis output folder (`D:\LS-analysis\scene_renders` on the lab laptop) |
+| Scene pictures folder | Where the pictures go. Pick any folder with the folder picker, even one outside the study. | Empty, which means `scene_renders` in your Analysis output folder (for example `D:\MyStudy\output\scene_renders`) |
 | Scene picture resolution (µm per px) | How sharp the pictures are; larger numbers give smaller, softer pictures. The finest is 0.65, the scan's own pixels. A whole scene at 0.65 can need several GB of memory, so each scene is checked first against free memory (RAM plus the Windows page file), and one that does not fit is skipped with a message. 1.3 needs a quarter of that memory, 2.6 a sixteenth. | 2.6 |
 | Scale bar on scene pictures | A white scale bar on a black strip added **below** each picture, so no pixel of the picture is covered. Its length is worked out from the pixel size the CZI states in its own header, times how many scan pixels each picture pixel averages, so it is right at any resolution; a CZI that states no pixel size gets no bar. Switching it on or off changes pictures already drawn the next time 01l runs, without reading the scans again. | On |
 | Scene picture brightness | **Same for all**: every picture uses the dataset's brightness range, so a brighter picture means more signal. **Per scene**: each scene is stretched to its own tissue, so every picture is well exposed but brightness no longer compares. In either mode, a scene whose bright pixels are clipped is stretched on its own, so it does not come out nearly black. | Same for all |
@@ -294,7 +294,7 @@ Changing the resolution or brightness makes the next run redraw the pictures.
 
 Below the settings the card shows **the positivity cut multiplier for each marker**, read-only: k in *background median + k × spread* of each section's own background discs (see *How "positive" is decided*), 3 by default, with a row for every marker and one for "every marker (*)". It cannot be typed into here, so a stray keystroke can never move every cut in the study. It is changed only on purpose, with **Use the suggested multiplier…** on the Results screen (section 8).
 
-Markers whose nuclei are found on their own channel (PCNA in the LS study) are set on the **Microscope and channels** card, under **Find nuclei**. You no longer edit `config.json` by hand for this.
+Markers whose nuclei are found on their own channel (e.g. PCNA with a noisy DAPI plane) are set on the **Microscope and channels** card, under **Find nuclei**. You no longer edit `config.json` by hand for this.
 
 **Other settings** collects anything not yet sorted into a card. You rarely need it.
 
@@ -306,7 +306,7 @@ Prepare reads the slides, checks them, builds the atlas, and turns every section
 
 ![The Prepare screen: Your part, Run all remaining, and the first stages with their Options, Open and Redo buttons](img/user-guide/05-prepare.png)
 
-> In the LS study the first marker is pERK and the second is PCNA. Stage names in the app use your own marker names. All curation is done on the PCNA scans first and then copied onto the matching pERK scans.
+> In this guide's examples the first marker is pERK and the second is PCNA. Stage names in the app use your own marker names. In a paired study all curation is done on one marker's scans first and then copied onto the matching scans of the other.
 
 ### Common options
 
@@ -598,7 +598,7 @@ In the PCNA (AF488) scans, the DAPI plane is just noise at full resolution, so t
 4. Hand-count PCNA-positive nuclei in about six regions, including two background discs, and compare with `n_positive` from 06a.
 5. Check the median nucleus size of positive objects is roughly 7 to 9 µm.
 
-Only then run all sections. The full checklist is in `docs/nuclei-detection-after-roi-curation.md`, section 4.8.
+Only then run all sections.
 
 ### How "positive" is decided (stage 06a)
 
@@ -698,7 +698,7 @@ Once 06a has written the check, the Results screen shows a **Reagent k check (pr
 
 ### Before you unblind
 
-- **The sampling workbook.** Unless you choose another in the Unblind box, 06b looks for `large scale exp sampling data.xlsx` in the slides folder. Its header must match what the stage expects; if it does not, the stage names the mismatched columns.
+- **The sampling workbook.** 06b reads the workbook chosen in Set up > Slides (or in the Unblind box), with the columns chosen under **Match the sheet**. With no workbook or no choice of columns, it stops and says so.
 - **Check measurement is finished**, or decide consciously to look at a partial result. The spreadsheets can be rebuilt at any time, including while detection runs.
 - **Settle the positivity multiplier** if the study has no-primary negative reagent controls (see *Choosing the multiplier from the negative reagent controls*, above): apply the suggestion, or decide not to, before 06b and before the groups are filled in.
 - **Look at the coverage sheet** in `roi_dataset.xlsx`. Some animals may have few measurable sections because of saturation; note this before comparing groups.
@@ -707,7 +707,7 @@ Once 06a has written the check, the Results screen shows a **Reagent k check (pr
 
 **The R figures are switched off for now.** Build results and the hourly refresh rebuild the numbers and spreadsheets but no longer look for R or draw figures, so `results/ROI_plots/` is not updated. The R scripts are still in the `analysis/` folder (`plot_roi_figures.R`, `plot_by_sample.R`, `plot_by_slide.R`, statistics in `roi_stats.R`) and can be run by hand with `Rscript`, and the installer still includes R. Turning the figures back on is a code change in `scripts/06e_refresh_loop.py`, where the R step is commented out rather than deleted.
 
-**What not to claim.** There are no no-primary controls in the LS dataset, so absolute statements like "30% of cells are positive" are not supported. Comparisons between groups at matched brain levels are. The Results screen says the same for your own study in a line headed **What a positivity rate can claim.**, worded from the negative reagent controls it has measured (if any).
+**What not to claim.** Without no-primary controls, absolute statements like "30% of cells are positive" are not supported. Comparisons between groups at matched brain levels are. The Results screen says the same for your own study in a line headed **What a positivity rate can claim.**, worded from the negative reagent controls it has measured (if any).
 
 **If the study has negative reagent controls.** A negative reagent control is a slide or section stained without the primary antibody (secondary only), without the secondary antibody (primary only), with an isotype IgG instead, with a pre-adsorbed antibody, or unstained. Confirmed ones are kept out of every group comparison and reported on their own, in the **Negative reagent controls** sheet of `roi_dataset.xlsx` and in `results/reagent_controls.csv`. For each marker and region the sheet gives the share of nuclei the positivity rule calls positive on the control under its own cut (the rule's false-positive rate where there is no specific signal), beside the stained sections of the same marker and region. It also gives the control's level against theirs, scored against each stained section's own cut, with the median and the lowest-to-highest range shown. The level comparison is left blank, with a note, when the control has no stained section on its file or from its animal to be compared with, because across batches it measures the batch and not the reagent. With a no-primary negative reagent control reported, read an absolute positivity rate against the control's rate, not as zero background. A study without controls is as above, and a background disc is never a negative control. Negative reagent controls are measured first in detection, so a stopped run still reports them. A confirmed control with nothing measured yet for a marker is still listed, with blank numbers and a note saying why (no ROIs placed on it yet, or not reached by detection), and it does not count as a no-primary control for the limitation text until it is measured. The stained sections a control is compared with are those with ROIs placed: the ones you chose with **Change pairing…** (section 4, *Slides tab*), else those on the same slide file, else those from the same animal, else the whole study.
 
@@ -727,7 +727,7 @@ It stays provisional until it has been checked on a study with known controls, b
 
 ### Instrument characterisation (Tools menu)
 
-These stages measure the microscope, not the tissue: where the camera tiles sit and how unevenly each tile is lit. **They are done once per microscope and are already done for the LS dataset**, so a new study on the same scanner can skip them. Section export uses the correction when it exists and works without it.
+These stages measure the microscope, not the tissue: where the camera tiles sit and how unevenly each tile is lit. **They are done once per microscope**, so a new study on a scanner that has been characterised can skip them. Section export uses the correction when it exists and works without it.
 
 | Stage | What it does | Options |
 | --- | --- | --- |
@@ -749,15 +749,15 @@ Every stage is a script in `scripts/` and can also be run from a terminal; the (
 To run a whole screen without the window, for example overnight on a machine with no display, use
 
 ```
-python -m app --run prepare  D:\LS-analysis\study.json
-python -m app --run measure  D:\LS-analysis\study.json
+python -m app --run prepare  D:\MyStudy\output\study.json
+python -m app --run measure  D:\MyStudy\output\study.json
 ```
 
 To run or list a single stage:
 
 ```
-python -m app --list  D:\LS-analysis\study.json
-python -m app --stage overviews D:\LS-analysis\study.json --opt limit=3
+python -m app --list  D:\MyStudy\output\study.json
+python -m app --stage overviews D:\MyStudy\output\study.json --opt limit=3
 ```
 
 The full walk-through, with every option, the exit codes, a batch-file example and troubleshooting, is the [command-line guide](command-line-guide.md) (and its PDF).
@@ -823,7 +823,6 @@ If the drive that holds the study itself is gone, the app cannot write the recor
 - `docs/guides/pipeline-guide.md`: every stage explained in depth, with the reasoning behind it.
 - `docs/setting-up-a-study.md`: settings, channels and the segmentation choices in detail.
 - `docs/adding-your-own-atlas.md`: drawing an atlas's regions in Fiji and adding it.
-- `docs/nuclei-detection-after-roi-curation.md`: detection step by step.
 - `LOGS.md`: the running record of what went wrong and how it was fixed.
 
 ## 11. Glossary
@@ -861,8 +860,8 @@ If the drive that holds the study itself is gone, the app cannot write the recor
 | Negative reagent control | A slide or section stained without the primary antibody (secondary only), without the secondary antibody (primary only), with an isotype IgG, with a pre-adsorbed antibody, or unstained. Confirmed in Set up > Slides > **Negative reagent controls…**, kept out of the group comparisons and reported on its own. A background disc is not one. |
 | Reformat | The standard picture of a section: cleaned, upright, centred and resized to 256 × 256 pixels |
 | ROI (region) | A brain region you outlined on a section, measured as one area |
-| Scene, section | Scene: one area the scanner was told to image; in practice one brain section. Section: one thin slice of tissue (14 µm in LS). |
-| scene\_uid | The ID every table uses for a section, built from animal, slide and scene, for example `LS105_s10a_sc03` |
+| Scene, section | Scene: one area the scanner was told to image; in practice one brain section. Section: one thin slice of tissue (14 µm, for example). |
+| scene\_uid | The ID every table uses for a section, built from animal, slide and scene, for example `AN207_s10a_sc03` |
 | Signal screen | Stage 01m, *Screen for negative reagent controls*: proposes sections that look like negative reagent controls for you to confirm or reject |
 | Slide manifest | Set up > Slides > **Slide manifest…**: each animal's slides and files, checked against the sampling workbook |
 | Stage | One step of the pipeline, with a number such as `04g` and a script in `scripts/` |

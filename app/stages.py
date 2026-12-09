@@ -347,7 +347,7 @@ STAGES = [
                 "bit depth, and whether the pyramid and layer-0 frames share an "
                 "origin. Gates on drifted frames and bad bit-depth metadata; "
                 "scene overlap and pyramid levels are reported, not gated - "
-                "they are true of this dataset. See docs/czi-reading-audit.md."),
+                "they are true of real Axioscan data. See scripts/czi_read.py."),
 
     Stage("overviews", "01  Export section overviews", "Ingest and QC",
           script="01_overviews.py", reader="pylibCZIrw",

@@ -36,9 +36,9 @@ DAPI, AF568, AF488 = ns["DAPI"], ns["AF568"], ns["AF488"]
 TMP = tempfile.mkdtemp()
 SLIDES = os.path.join(TMP, "slides")
 os.makedirs(SLIDES)
-for name, chans, exp in (("LS22_1a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 120}),
-                         ("LS22_1b.czi", [DAPI, AF488], {"DAPI": 20, "AF488": 80}),
-                         ("LS45_8a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 300})):
+for name, chans, exp in (("AN14_1a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 120}),
+                         ("AN14_1b.czi", [DAPI, AF488], {"DAPI": 20, "AF488": 80}),
+                         ("AN33_8a.czi", [DAPI, AF568], {"DAPI": 20, "AF568": 300})):
     write_czi(os.path.join(SLIDES, name),
               xml(chans, exposure_ms=exp, objective=(20, 0.8, "Air"), bits=14, camera="Axiocam"))
 found = A.detect(SLIDES)
@@ -148,7 +148,7 @@ if MW:
 
     other = os.path.join(TMP, "other")
     os.makedirs(other)
-    write_czi(os.path.join(other, "LS22_1a.czi"), xml([DAPI, AF568], objective=(40, 0.95, "Air")))
+    write_czi(os.path.join(other, "AN14_1a.czi"), xml([DAPI, AF568], objective=(40, 0.95, "Air")))
     project.set("source_dir", other, by="test")
     got, path = s._slide_report()
     chk("a kept report of another folder is not used: this one is read",

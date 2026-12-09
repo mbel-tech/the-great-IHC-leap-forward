@@ -22,12 +22,12 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-PANDOC="${PANDOC:-/c/Users/marti/Downloads/pandoc-3.10.2-windows-x86_64/pandoc-3.10.2/pandoc}"
+PANDOC="${PANDOC:-pandoc}"
 PYTHON="${PYTHON:-py -3.14}"
 SOFFICE="${SOFFICE:-/c/Program Files/LibreOffice/program/soffice.exe}"
 # Where the slides live. The document is written here as well as into the repo so
 # it sits beside the data it describes.
-DATA_DIR="${LS_DATA_DIR:-/d/SLIDES HE DEC 2025 LS}"
+DATA_DIR="${LS_DATA_DIR:?set LS_DATA_DIR to the slide folder}"
 
 cd "$HERE"
 

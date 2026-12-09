@@ -61,8 +61,8 @@ class held_open:
 
 
 KEY = "ls_roi_curator_v1"
-GOOD = '{"LS1_s1":{"plate":"good"}}'
-NEW = '{"LS1_s1":{"plate":"new"}}'
+GOOD = '{"AN1_s1":{"plate":"good"}}'
+NEW = '{"AN1_s1":{"plate":"new"}}'
 
 tmp = tempfile.mkdtemp()
 
@@ -238,8 +238,8 @@ def wait_loaded(want):
     return settle(lambda: page_state() == want) and (spin(600) or True)
 
 
-OLD = {"LS1_s1": {"plate": "old"}}
-IMPORTED = {"LS1_s1": {"plate": "imported"}, "LS1_s2": {"plate": "imported"}}
+OLD = {"AN1_s1": {"plate": "old"}}
+IMPORTED = {"AN1_s1": {"plate": "imported"}, "AN1_s2": {"plate": "imported"}}
 
 out = os.path.join(tmp, "import")
 os.makedirs(os.path.join(out, "reformatted"))
@@ -268,8 +268,8 @@ backups = glob.glob(os.path.join(out, "curation", "_backup_*", KEY + ".json"))
 chk("what the import replaced is kept in a backup folder",
     [json.load(open(p, encoding="utf-8")) for p in backups], [OLD])
 
-js("S.LS1_s3 = {plate: 'after'}; save(); true")
-after = dict(IMPORTED, LS1_s3={"plate": "after"})
+js("S.AN1_s3 = {plate: 'after'}; save(); true")
+after = dict(IMPORTED, AN1_s3={"plate": "after"})
 chk("a decision made on the reloaded page is saved", settle(lambda: stored() == after), True)
 view.view.reload()
 wait_loaded(after)
@@ -287,17 +287,17 @@ chk("a backup folder is not a curation file the reconcile would adopt",
 
 print("--- an import that runs as a stage (04q) ---")
 view.hold([KEY])
-js("S.LS1_s4 = {plate: 'during'}; save(); true")
-during = dict(after, LS1_s4={"plate": "during"})
+js("S.AN1_s4 = {plate: 'during'}; save(); true")
+during = dict(after, AN1_s4={"plate": "during"})
 spin(600)
 chk("while it runs, the page's saves of that key are held back", stored(), after)
 view.release()
 chk("a run that wrote nothing releases them to the store", stored(), during)
 
 view.hold([KEY])
-js("S.LS1_s5 = {plate: 'during'}; save(); true")
+js("S.AN1_s5 = {plate: 'during'}; save(); true")
 spin(600)
-STAGE = {"LS1_s9": {"plate": "from 04q"}}
+STAGE = {"AN1_s9": {"plate": "from 04q"}}
 view.store.write(KEY, json.dumps(STAGE))                         # what 04q --write does
 view.curation_replaced([KEY])
 settle(lambda: page_state() == STAGE)
@@ -306,7 +306,7 @@ chk("a run that wrote the import keeps it", stored(), STAGE)
 chk("...and the page shows it", page_state(), STAGE)
 kept = sorted(glob.glob(os.path.join(out, "curation", "_backup_*", "from_open_page", KEY + ".json")))
 chk("...while the page's held work is kept aside, not dropped",
-    any(json.load(open(p, encoding="utf-8")).get("LS1_s5") == {"plate": "during"} for p in kept), True)
+    any(json.load(open(p, encoding="utf-8")).get("AN1_s5") == {"plate": "during"} for p in kept), True)
 server.stop()
 
 print("--- opening another project does not carry the open page's curation into it ---")
@@ -348,9 +348,9 @@ def in_file(path, key=KEY):
     return json.loads(raw) if raw else None
 
 
-A_ROI = {"LS1_s1": {"plate": "A"}}
-B_ROI = {"LS9_s1": {"plate": "B"}}
-C_ROI = {"LS5_s1": {"plate": "C"}}
+A_ROI = {"AN1_s1": {"plate": "A"}}
+B_ROI = {"AN9_s1": {"plate": "B"}}
+C_ROI = {"AN5_s1": {"plate": "C"}}
 pa = study_with("projA", A_ROI, {SIZE: "14", CUSTOM: A_CUSTOM})
 pb = study_with("projB", B_ROI)
 w = MW.MainWindow(REPO, config_path=pa)
@@ -362,8 +362,8 @@ chk("...and the ROIs added on A, restored from A's project", json.loads(js(f"loc
 
 # A decision on A's page that is still on its way to disk when B opens: the page
 # setItem()s at once, the bridge call arrives a moment later.
-js("S.LS1_s2 = {plate: 'A late'}; save(); true")
-a_late = dict(A_ROI, LS1_s2={"plate": "A late"})
+js("S.AN1_s2 = {plate: 'A late'}; save(); true")
+a_late = dict(A_ROI, AN1_s2={"plate": "A late"})
 a_gen = view.guard.gen
 w.session.open_project(None, pb, confirmed=True)
 settle(lambda: page_state() == B_ROI)
@@ -374,13 +374,13 @@ chk("...and A's landmark radius is not in it", js(f"localStorage.getItem('{SIZE}
 chk("...nor in B's project file", in_file(pb, SIZE), None)
 chk("...nor the ROIs added on A", js(f"localStorage.getItem('{CUSTOM}') === null"), True)
 chk("A's decision in flight reached A's project file", in_file(pa), a_late)
-view.bridge.saveFrom(a_gen, KEY, json.dumps(dict(a_late, LS1_s3={"plate": "A unload"})))
+view.bridge.saveFrom(a_gen, KEY, json.dumps(dict(a_late, AN1_s3={"plate": "A unload"})))
 chk("a save from A's page arriving after the switch does not reach B", in_file(pb), B_ROI)
-chk("...it goes to A, whose work it is", in_file(pa).get("LS1_s3"), {"plate": "A unload"})
-js("S.LS9_s2 = {plate: 'B new'}; save(); true")
-b_new = dict(B_ROI, LS9_s2={"plate": "B new"})
+chk("...it goes to A, whose work it is", in_file(pa).get("AN1_s3"), {"plate": "A unload"})
+js("S.AN9_s2 = {plate: 'B new'}; save(); true")
+b_new = dict(B_ROI, AN9_s2={"plate": "B new"})
 chk("a decision made on B's page is saved into B", settle(lambda: in_file(pb) == b_new), True)
-chk("...and not into A", in_file(pa).get("LS9_s2"), None)
+chk("...and not into A", in_file(pa).get("AN9_s2"), None)
 # The new project's page is on a new server port, so a new origin with its own, empty
 # localStorage - unless the port is one an earlier server had. Then the old keys are there,
 # and the seed has to empty those the new project does not have, not only fill the rest.
@@ -403,16 +403,16 @@ pc = study_with("projC", C_ROI)
 # Its project and its plain copy both changed since they last agreed, so opening it asks
 # which to keep. The question is modal - the event loop runs while it is up - and the page
 # has to start from the answer, or its first autosave puts the version not chosen back.
-LP.Project.open(pc).write_curation(KEY, json.dumps({"LS5_s1": {"plate": "C in project"}}))
-C_ROI = {"LS5_s1": {"plate": "C edited outside"}}
+LP.Project.open(pc).write_curation(KEY, json.dumps({"AN5_s1": {"plate": "C in project"}}))
+C_ROI = {"AN5_s1": {"plate": "C edited outside"}}
 with open(os.path.join(tmp, "projC", "out", "curation", KEY + ".json"), "w", encoding="utf-8") as fh:
     json.dump(C_ROI, fh)
 asked_sync = []
 QMessageBox.question = staticmethod(
     lambda *a, **k: (asked_sync.append(a[1]), spin(1500), QMessageBox.No)[2])
 b_gen = view.guard.gen
-js("S.LS9_s3 = {plate: 'B late'}; save(); true")
-b_late = dict(b_new, LS9_s3={"plate": "B late"})
+js("S.AN9_s3 = {plate: 'B late'}; save(); true")
+b_late = dict(b_new, AN9_s3={"plate": "B late"})
 w.session.set_project(LP.Project.open(pc))                       # what New study ends with
 settle(lambda: page_state() == C_ROI)
 spin(800)
@@ -422,7 +422,7 @@ chk("...the page shows it", page_state(), C_ROI)
 chk("...B's decision in flight reached B", in_file(pb), b_late)
 view.bridge.saveFrom(b_gen, KEY, json.dumps(b_late))
 chk("...and a late save from B's page stays out of it", in_file(pc), C_ROI)
-chk("A's curation is untouched by all of it", in_file(pa).get("LS9_s2"), None)
+chk("A's curation is untouched by all of it", in_file(pa).get("AN9_s2"), None)
 w.server.stop()
 
 print("--- a full browser store: the disk still gets the save, and the app says so ---")
@@ -448,8 +448,8 @@ filled = js("var n = 0, mb = 0; [1 << 20, 1 << 14, 1 << 8, 8, 1].forEach(functio
             " for (var i = 0; i < 64; i++) { try { localStorage['fill' + (n++)] = 'x'.repeat(w);"
             " if (w === 1 << 20) mb++; } catch (e) { break; } } }); mb")
 chk("the browser store fills up before 64 MB", (filled or 0) < 64, True)
-FULL = {"LS1_s1": {"plate": "decided while full"}}
-js("S = {LS1_s1: {plate: 'decided while full'}}; true")
+FULL = {"AN1_s1": {"plate": "decided while full"}}
+js("S = {AN1_s1: {plate: 'decided while full'}}; true")
 chk("a save the browser refuses still reaches disk", settle(lambda: stored() == FULL), True)
 chk("...the app shows its banner", view.save_warning.isVisible(), True)
 chk("...saying the page's own storage refused it",
@@ -469,12 +469,12 @@ chk("reloaded with the store still full, the page has only its older copy",
 # page-storage warning, whose "the file on disk has it" is the opposite of true here.
 chk("...and the app says so as it loads, in a box of its own",
     settle(lambda: any("started from an OLDER copy" in b.text() for b in boxes())), True)
-js("S.LS1_s2 = {plate: 'after reload'}; true")
+js("S.AN1_s2 = {plate: 'after reload'}; true")
 spin(1000)
 chk("...and its saves do not put that older copy over the file", stored(), FULL)
 stale = glob.glob(os.path.join(out, "curation", "_backup_*", "from_stale_page", KEY + ".json"))
 chk("...they are kept aside instead",
-    any(json.load(open(p, encoding="utf-8")).get("LS1_s2") == {"plate": "after reload"}
+    any(json.load(open(p, encoding="utf-8")).get("AN1_s2") == {"plate": "after reload"}
         for p in stale), True)
 LEAD = "Curation is NOT SAVED - this page's decisions are being set aside, not written to the file."
 chk("...the banner opens with what is true", view.save_warning.text().startswith(LEAD), True)
@@ -489,8 +489,8 @@ js("Object.keys(localStorage).filter(function (k) { return k.indexOf('fill') ===
    ".forEach(function (k) { localStorage.removeItem(k); }); true")
 view.view.reload()
 chk("with room again, a reload starts from the file", settle(lambda: page_state() == FULL), True)
-js("S.LS1_s3 = {plate: 'caught up'}; true")
-caught = dict(FULL, LS1_s3={"plate": "caught up"})
+js("S.AN1_s3 = {plate: 'caught up'}; true")
+caught = dict(FULL, AN1_s3={"plate": "caught up"})
 chk("...a decision then is saved on top of it", settle(lambda: stored() == caught), True)
 chk("once the store has room again the banner goes",
     settle(lambda: not view.save_warning.isVisible()), True)

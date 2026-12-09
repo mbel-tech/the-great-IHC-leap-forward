@@ -48,13 +48,13 @@ Two densities are reported: all nuclei and positive nuclei, each per mm² of reg
 
 ## PCNA: counted on its own channel
 
-In the LS PCNA scans the DAPI plane is noise at full resolution, so PCNA-stained nuclei are found directly on the green channel. pERK still uses DAPI. For a marker counted this way:
+In PCNA scans with a noisy DAPI plane the DAPI plane is noise at full resolution, so PCNA-stained nuclei are found directly on the green channel. pERK still uses DAPI. For a marker counted this way:
 
 - **You get positive density only.** With no counterstain there is no count of all cells, so *fraction positive* and *total cell density* are left blank, and `denominator_withheld_reason` says why.
 - **Positivity is still set per section from the background discs.** Instead of a false-positive rate, it reports false positives per mm² of background.
 - **Brightness is scaled once per section**, so a bright proliferative zone cannot hide dim nuclei.
 
-**Do a pilot before the full PCNA run.** This route has been tested on synthetic data only. Set PCNA to *On this marker's own channel* under **Find nuclei** (Set up > Microscope and channels), then run 3 sections with check pictures on, look at periventricular regions and background discs, hand-count about six regions and compare with `n_positive`, and check positive nuclei are roughly 7 to 9 µm. The full checklist is in `docs/nuclei-detection-after-roi-curation.md`, section 4.8.
+**Do a pilot before the full PCNA run.** This route has been tested on synthetic data only. Set PCNA to *On this marker's own channel* under **Find nuclei** (Set up > Microscope and channels), then run 3 sections with check pictures on, look at periventricular regions and background discs, hand-count about six regions and compare with `n_positive`, and check positive nuclei are roughly 7 to 9 µm.
 
 ## The autofluorescence flag (06l, then 06k)
 

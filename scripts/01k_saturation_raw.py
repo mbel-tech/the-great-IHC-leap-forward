@@ -16,8 +16,8 @@ column is approximately `clipping x 0.46`.
 
 Measured, before and after, on the same scenes:
 
-    LS45_1a.czi sc14   raw 0.28314   corrected 0.13611   (focus.csv: 0.13611)
-    LS53_2b.czi sc11   raw 0.42662   corrected 0.20842
+    AN33_1a.czi sc14   raw 0.28314   corrected 0.13611   (focus.csv: 0.13611)
+    AN41_2b.czi sc11   raw 0.42662   corrected 0.20842
     median |raw - corrected| = 0.104 over 10 clipping-heavy sections
 
 This backfills the two `_raw` columns onto the 2,572 rows `focus.csv` already
@@ -86,9 +86,9 @@ NATIVE_CSV = os.path.join(QC_DIR, "saturation_raw_native.csv")
 # writes the same masks during export.
 #
 # **AF488 is not clip-free, and the belief that it was came from this same bug.**
-# LOGS.md said "AF488 cannot clip, so there is nothing to censor". Measured on
-# the raw plane it clips on most sections - median 0.000007 of frame - and
-# reaches **1.3%** on the worst. It went unnoticed because the only test anyone
+# It was assumed that "AF488 cannot clip, so there is nothing to censor".
+# Measured on the raw plane it can clip on most sections, by a tiny fraction of
+# the frame on most and by over 1% on the worst. It went unnoticed because the only test anyone
 # had was the 8-bit proxy, and AF488's display high is 37,263: a PNG value of
 # 255 there means "at or above the display high", not "at the sensor ceiling",
 # so the question could not even be asked. Raw 16-bit measurement can ask it.

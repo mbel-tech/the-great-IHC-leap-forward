@@ -159,15 +159,15 @@ sys.modules["pylibCZIrw.czi"] = fake.czi
 
 L = load_stage("01l_scene_renders.py")
 
-open(os.path.join(STUDY.source_dir, "LS1_1a.czi"), "wb").close()
+open(os.path.join(STUDY.source_dir, "AN1_1a.czi"), "wb").close()
 os.makedirs(os.path.dirname(L.MANIFEST_CSV), exist_ok=True)
-UIDS = ["LS1_1a_s00", "LS1_1a_s01"]
+UIDS = ["AN1_1a_s00", "AN1_1a_s01"]
 with open(L.MANIFEST_CSV, "w", newline="", encoding="utf-8") as fh:
     w = csv.writer(fh)
     w.writerow(["scene_uid", "file", "animal", "slide", "variant",
                 "marker_channel", "scene_index", "section_order"])
     for i, uid in enumerate(UIDS):
-        w.writerow([uid, "LS1_1a.czi", "LS1", "1", "a", "AF568", i, i])
+        w.writerow([uid, "AN1_1a.czi", "AN1", "1", "a", "AF568", i, i])
 os.makedirs(L.QC_DIR, exist_ok=True)
 RANGES = {"DAPI": {"lo": 1000, "hi": 14000}, "AF568": {"lo": 200, "hi": 20000}}
 with open(L.RANGES_PATH, "w", encoding="utf-8") as fh:
@@ -239,8 +239,8 @@ chk("the index has a row per scene", sorted(rows) == UIDS, sorted(rows))
 r0 = rows.get(UIDS[0], {})
 chk("...saying how it was drawn",
     r0.get("um_per_px") == "2.60" and r0.get("block") == "4" and r0.get("range") == "dataset"
-    and r0.get("reader") == "pylibCZIrw" and r0.get("stain_only_png", "").endswith("LS1_1a_s00.png")
-    and r0.get("stain_counterstain_png", "").endswith("LS1_1a_s00.png")
+    and r0.get("reader") == "pylibCZIrw" and r0.get("stain_only_png", "").endswith("AN1_1a_s00.png")
+    and r0.get("stain_counterstain_png", "").endswith("AN1_1a_s00.png")
     and r0.get("marker_range_from") == "dataset",
     r0)
 chk("reads were banded", max(h for _, h in READS) <= L.BAND_ROWS)
@@ -358,10 +358,10 @@ run_failing("--um-px", "0.65", "--force")
 chk("nothing drawn when it does not fit",
     os.path.getmtime(pic("stain_only", UIDS[0])) == before)
 # Two CZIs this time: the limit has to hold across files, not only within one.
-open(os.path.join(STUDY.source_dir, "LS1_1b.czi"), "wb").close()
+open(os.path.join(STUDY.source_dir, "AN1_1b.czi"), "wb").close()
 kept = open(L.MANIFEST_CSV, encoding="utf-8").read()
 with open(L.MANIFEST_CSV, "a", newline="", encoding="utf-8") as fh:
-    csv.writer(fh).writerow(["LS1_1b_s00", "LS1_1b.czi", "LS1", "1", "b", "AF568", 0, 2])
+    csv.writer(fh).writerow(["AN1_1b_s00", "AN1_1b.czi", "AN1", "1", "b", "AF568", 0, 2])
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     ended = run_failing("--um-px", "0.65", "--force", "--limit", "1")
@@ -407,7 +407,7 @@ chk("the stage ends as a failure, naming the count and the list",
 listed = list(csv.DictReader(open(L.FAILURES_CSV, encoding="utf-8")))
 chk("the failures list names that scene and why",
     [r["scene_uid"] for r in listed] == [UIDS[0]]
-    and "PermissionError" in listed[0]["reason"] and listed[0]["file"] == "LS1_1a.czi",
+    and "PermissionError" in listed[0]["reason"] and listed[0]["file"] == "AN1_1a.czi",
     listed)
 run()
 chk("...and a clean run empties the list",
@@ -420,7 +420,7 @@ print("--- only the section is drawn, as in the curator ---")
 K = 8                                           # 5.2 / 0.65
 ov = np.full((round(H / K), round(W / K)), 10, np.uint8)
 ov[10:28, 15:37] = 180                          # native rows 80-224, cols 120-296
-ov_dir = os.path.join(L.OVERVIEW_DIR, "LS1", "AF568")
+ov_dir = os.path.join(L.OVERVIEW_DIR, "AN1", "AF568")
 os.makedirs(ov_dir, exist_ok=True)
 Image.fromarray(ov).save(os.path.join(ov_dir, UIDS[0] + "_DAPI.png"))
 READS.clear()
@@ -615,7 +615,7 @@ FILES = os.path.join(STUDY.out_root, "manifest", "manifest_files.csv")
 with open(FILES, "w", newline="", encoding="utf-8") as fh:
     w = csv.writer(fh)
     w.writerow(["file", "px_um", "clip_ceiling"])
-    w.writerow(["LS1_1a.czi", "0.65", "65535"])
+    w.writerow(["AN1_1a.czi", "0.65", "65535"])
 run("--force", "--no-scale-bar")
 plain = {u: (np.asarray(Image.open(pic("stain+DAPI", u))).copy(),
              np.asarray(Image.open(pic("stain_only", u))).copy()) for u in UIDS}

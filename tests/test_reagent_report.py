@@ -43,7 +43,7 @@ CHANNELS = [
 RC_BLOCK = {
     "declared": "yes",
     # A multiplex scene that is a control for pERK only: its PCNA is stained.
-    "scenes": {"LS45_s09_sc01": {"kind": "no_primary", "markers": ["pERK"],
+    "scenes": {"AN33_s09_sc01": {"kind": "no_primary", "markers": ["pERK"],
                                  "source": "manual"}},
     # A control file whose name does not parse, made-up subject: every marker.
     "files": {"NC_1.czi": {"kind": "no_primary", "markers": [], "source": "manual",
@@ -317,9 +317,9 @@ G6A = load_stage("06a_roi_dataset.py", name="lsstage_06a_rr")
 G5 = G6A.G5
 
 MANIFEST = [
-    ("LS45_s01_sc01", "LS45_1.czi", "LS45"),
-    ("LS45_s02_sc01", "LS45_2.czi", "LS45"),
-    ("LS45_s09_sc01", "LS45_9.czi", "LS45"),     # control for pERK only
+    ("AN33_s01_sc01", "AN33_1.czi", "AN33"),
+    ("AN33_s02_sc01", "AN33_2.czi", "AN33"),
+    ("AN33_s09_sc01", "AN33_9.czi", "AN33"),     # control for pERK only
     ("RC1_s01_sc01", "NC_1.czi", "RC1"),         # control for every marker
 ]
 mdir = os.path.join(STUDY.out_root, "manifest")
@@ -340,12 +340,12 @@ BOX_COLS = ["scene_uid", "animal", "marker", "roi_kind", "region", "seed_n",
             "axis_a_um", "axis_b_um"]
 # (uid, marker) -> (background medians, ROI medians, ROI diameter)
 DATA = {
-    ("LS45_s01_sc01", "pERK"): ([80, 90, 100, 110, 120], [100, 200, 150, 140], 10.0),
-    ("LS45_s02_sc01", "pERK"): ([100] * 5, [90, 120, 130, 95], 10.0),
-    ("LS45_s09_sc01", "pERK"): ([100] * 10, [90, 95, 105, 200], 40.0),
+    ("AN33_s01_sc01", "pERK"): ([80, 90, 100, 110, 120], [100, 200, 150, 140], 10.0),
+    ("AN33_s02_sc01", "pERK"): ([100] * 5, [90, 120, 130, 95], 10.0),
+    ("AN33_s09_sc01", "pERK"): ([100] * 10, [90, 95, 105, 200], 40.0),
     ("RC1_s01_sc01", "pERK"): ([100] * 10, [90, 95, 105, 200], 40.0),
-    ("LS45_s01_sc01", "PCNA"): ([50] * 5, [40, 60, 80], 6.0),
-    ("LS45_s09_sc01", "PCNA"): ([50] * 5, [40, 60, 80], 6.0),
+    ("AN33_s01_sc01", "PCNA"): ([50] * 5, [40, 60, 80], 6.0),
+    ("AN33_s09_sc01", "PCNA"): ([50] * 5, [40, 60, 80], 6.0),
     ("RC1_s01_sc01", "PCNA"): ([50] * 5, [40, 60, 80], 40.0),
 }
 
@@ -409,13 +409,13 @@ chk("every confirmed control is in reagent_controls.csv, with its kind (06k's "
     sorted({(r["scene_uid"], r["marker"], r["kind"]) for r in rep}),
     sorted((u, m, (e or {}).get("kind", "")) for (u, m), e in RR.study_lookup(G6A.CONFIG).items()))
 chk("the partial control's PCNA rows are in roi_measurements.csv",
-    ("LS45_s09_sc01", "PCNA") in pairs(meas), True)
-chk("...and its pERK rows are not", ("LS45_s09_sc01", "pERK") in pairs(meas), False)
+    ("AN33_s09_sc01", "PCNA") in pairs(meas), True)
+chk("...and its pERK rows are not", ("AN33_s09_sc01", "pERK") in pairs(meas), False)
 chk("no row of the all-marker control file", [p for p in pairs(meas) if p[0] == "RC1_s01_sc01"],
     [])
 chk("detector_specificity.csv: stained sections only", pairs(spec),
-    [("LS45_s01_sc01", "PCNA"), ("LS45_s01_sc01", "pERK"), ("LS45_s02_sc01", "pERK"),
-     ("LS45_s09_sc01", "PCNA")])
+    [("AN33_s01_sc01", "PCNA"), ("AN33_s01_sc01", "pERK"), ("AN33_s02_sc01", "pERK"),
+     ("AN33_s09_sc01", "PCNA")])
 chk("positivity_cuts.csv: stained sections only", pairs(cutsf), pairs(spec))
 chk("h is from stained nuclei only (control nuclei are 40 um)",
     sorted({r["mean_nucleus_diam_um"] for r in meas if r["roi_kind"] == "roi"}),
@@ -425,15 +425,15 @@ chk("background rows' h fallback is stained-only too",
     ["10.0", "6.0"])
 chk("reagent_controls.csv is written", rep is not None, True)
 chk("...with the partial control's pERK rows only",
-    sorted({r["marker"] for r in rep if r["scene_uid"] == "LS45_s09_sc01"}), ["pERK"])
+    sorted({r["marker"] for r in rep if r["scene_uid"] == "AN33_s09_sc01"}), ["pERK"])
 chk("...and the all-marker control for both markers",
     sorted({r["marker"] for r in rep if r["scene_uid"] == "RC1_s01_sc01"}), ["PCNA", "pERK"])
 chk("its header is COLUMNS", list(rep[0]), RR.COLUMNS)
-p9 = [r for r in rep if r["scene_uid"] == "LS45_s09_sc01"][0]
+p9 = [r for r in rep if r["scene_uid"] == "AN33_s09_sc01"][0]
 chk("same animal, other files: same_animal pairing", p9["pairing"], "same_animal")
 chk("own cut 100 -> 2 of 4 positive", (p9["n_positive"], p9["pct_positive"]), ("2", "50.0"))
 chk("file and kind come from the manifest and config", (p9["file"], p9["kind"]),
-    ("LS45_9.czi", "no_primary"))
+    ("AN33_9.czi", "no_primary"))
 chk("each paired cut: 144.5 -> 25%, 100 -> 50%",
     (p9["pct_above_paired_cut_min"], p9["pct_above_paired_cut_max"]), ("25.0", "50.0"))
 AB = (G6A.T_UM / (G6A.T_UM + 10.0)) if G6A.AB_ON else 1.0
@@ -447,11 +447,11 @@ chk("stained_positive_per_mm2 over the paired sections, by the same factor",
 rcc = read(os.path.join(tmp, "reagent_control_cuts.csv"))
 chk("reagent_control_cuts.csv: each control's own cut, positivity_cuts' columns and k",
     (pairs(rcc), list(rcc[0])),
-    ([("LS45_s09_sc01", "pERK"), ("RC1_s01_sc01", "PCNA"), ("RC1_s01_sc01", "pERK")],
+    ([("AN33_s09_sc01", "pERK"), ("RC1_s01_sc01", "PCNA"), ("RC1_s01_sc01", "pERK")],
      G6A.CUTS_COLUMNS + ["k"]))
 chk("...k is the multiplier 06a formed each cut at",
     sorted({(r["marker"], r.get("k")) for r in rcc}), [("PCNA", "3.0"), ("pERK", "3.0")])
-chk("...at full precision (repr)", float([r for r in rcc if r["scene_uid"] == "LS45_s09_sc01"]
+chk("...at full precision (repr)", float([r for r in rcc if r["scene_uid"] == "AN33_s09_sc01"]
                                         [0]["cut"]), 100.0)
 
 print("--- 06i reads both cut files ---")
@@ -466,9 +466,9 @@ finally:
     G6I.CUTS_CSV, G6I.RC_CUTS_CSV = keep_i
 chk("06i's exact cut lookup finds a control's own cut", ex.get(("RC1_s01_sc01", "pERK")),
     100.0)
-chk("...and a stained section's, as before", ex.get(("LS45_s02_sc01", "pERK")), 100.0)
+chk("...and a stained section's, as before", ex.get(("AN33_s02_sc01", "pERK")), 100.0)
 chk("...the control's printed cut, rounded as 06a writes it",
-    shown.get(("LS45_s09_sc01", "pERK")), "100.0")
+    shown.get(("AN33_s09_sc01", "pERK")), "100.0")
 chk("06i's default path is 06a's", os.path.basename(keep_i[1]),
     os.path.basename(G6A.RC_CUTS_CSV))
 rc1 = [r for r in rep if r["scene_uid"] == "RC1_s01_sc01" and r["marker"] == "pERK"][0]
@@ -510,7 +510,7 @@ print("--- animal_with_both (06b) ---")
 B = load_stage("06b_join_sampling.py", name="lsstage_06b_rr")
 sheet = os.path.join(tmp, "sampling.csv")
 with open(sheet, "w", newline="", encoding="utf-8") as fh:
-    fh.write("Fish ID,treatment\nLS45,trt\n")
+    fh.write("Fish ID,treatment\nAN33,trt\n")
 
 
 def run_06b(meas_csv):
@@ -531,14 +531,14 @@ def run_06b(meas_csv):
 
 
 code, out = run_06b(os.path.join(tmp, "roi_measurements.csv"))
-chk("06b joins LS45 (stained and control slides) and does not stop", code, 0)
+chk("06b joins AN33 (stained and control slides) and does not stop", code, 0)
 chk("...RC1, whose only scenes are controls, is not reported missing",
     "RC1" in out, False)
 meta = read(os.path.join(tmp, "animal_metadata.csv"))
-chk("...animal_metadata.csv is LS45 alone", [r["animal"] for r in meta], ["LS45"])
+chk("...animal_metadata.csv is AN33 alone", [r["animal"] for r in meta], ["AN33"])
 chk("...roi_dataset.csv holds no control row",
     [r for r in read(os.path.join(tmp, "roi_dataset.csv"))
-     if (r["scene_uid"], r["marker"]) in {("LS45_s09_sc01", "pERK"), ("RC1_s01_sc01", "pERK"),
+     if (r["scene_uid"], r["marker"]) in {("AN33_s09_sc01", "pERK"), ("RC1_s01_sc01", "pERK"),
                                           ("RC1_s01_sc01", "PCNA")}], [])
 # The proof bites: the same table with the control's rows in it stops 06b.
 leaky = os.path.join(tmp, "leaky.csv")
@@ -563,14 +563,14 @@ finally:
     G6C.NUCLEI_CSV, G6C.MEAS_CSV, G6C.G5.all_boxes = saved
 chk("06c runs", code, 0)
 chk("...and does not call the controls a 06a that is behind", "behind" in out6c.getvalue(), False)
-# Per (section, marker): LS45_s09_sc01 is a control for pERK only. A 06a that
+# Per (section, marker): AN33_s09_sc01 is a control for pERK only. A 06a that
 # has not written its stained PCNA rows yet IS behind, though the scene is a
 # control for another marker.
 lagging = os.path.join(tmp, "lagging.csv")
 with open(lagging, "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, fieldnames=list(meas[0]))
     w.writeheader()
-    w.writerows(r for r in meas if (r["scene_uid"], r["marker"]) != ("LS45_s09_sc01", "PCNA"))
+    w.writerows(r for r in meas if (r["scene_uid"], r["marker"]) != ("AN33_s09_sc01", "PCNA"))
 G6C.NUCLEI_CSV, G6C.MEAS_CSV = npath, lagging
 G6C.G5.all_boxes = lambda: G6C.G5.load_csv(bpath)
 try:
@@ -595,10 +595,10 @@ hdr = [row for row in cells if row and row[0] == "scene_uid"]
 chk("the table under it has COLUMNS", list(hdr[0][:len(RR.COLUMNS)]) if hdr else None,
     RR.COLUMNS)
 chk("coverage holds no control-only animal",
-    sorted({r[0] for r in list(wb["coverage"].iter_rows(values_only=True))[1:]}), ["LS45"])
+    sorted({r[0] for r in list(wb["coverage"].iter_rows(values_only=True))[1:]}), ["AN33"])
 chk("coverage counts the partial control only for its stained marker",
     sorted((r[0], r[1], r[5]) for r in list(wb["coverage"].iter_rows(values_only=True))[1:]),
-    [("LS45", "PCNA", 2), ("LS45", "pERK", 2)])
+    [("AN33", "PCNA", 2), ("AN33", "pERK", 2)])
 print("--- the sheet states the k 06a used ---")
 chk("the header states 06a's k", "here PCNA 3.0, pERK 3.0" in head, True)
 chk("...and no change note while the config agrees", "changed since 06a ran" in head, False)
@@ -640,7 +640,7 @@ chk("06d runs", code, 0)
 cov = list(openpyxl.load_workbook(xlsx_d)["coverage"].iter_rows(values_only=True))
 chk("06d coverage: no control slide or control marker",
     sorted((r[0], r[1]) for r in cov[1:]),
-    [("LS45_s01", "PCNA"), ("LS45_s01", "pERK"), ("LS45_s02", "pERK"), ("LS45_s09", "PCNA")])
+    [("AN33_s01", "PCNA"), ("AN33_s01", "pERK"), ("AN33_s02", "pERK"), ("AN33_s09", "PCNA")])
 
 # Controls first: 05c measures them before any stained section, so early in a
 # run 06a has only them. 06a, 06c and 06d must all carry on.
@@ -678,7 +678,7 @@ chk("06c on controls only exits 0 (06e's loop would end on 1)", code, 0)
 chk("...with the Negative reagent controls sheet alone", openpyxl.load_workbook(oxl).sheetnames,
     ["Negative reagent controls"])
 orep = read(os.path.join(only, "reagent_controls.csv"))
-late = [r for r in orep if (r["scene_uid"], r["marker"]) == ("LS45_s09_sc01", "pERK")]
+late = [r for r in orep if (r["scene_uid"], r["marker"]) == ("AN33_s09_sc01", "pERK")]
 chk("not_measured_row: a confirmed control 05c has not reached still has a row",
     len(late), 1)
 chk("...its measures blank", [late[0][c] for c in ("n_nuclei", "pct_positive", "level_ratio")]
@@ -687,10 +687,10 @@ chk("...its note says so, and why",
     late[0]["note"] if late else "",
     RR.NOT_MEASURED + ": " + G6A.WHY_NOT_DETECTED)
 chk("...kind and file still filled", (late[0]["kind"], late[0]["file"]) if late else None,
-    ("no_primary", "LS45_9.czi"))
+    ("no_primary", "AN33_9.czi"))
 sheet_rows = list(openpyxl.load_workbook(oxl)["Negative reagent controls"].iter_rows(values_only=True))
 chk("...and the 06c sheet shows it",
-    any(r and r[0] == "LS45_s09_sc01" and "not measured yet" in str(r[-1] or "")
+    any(r and r[0] == "AN33_s09_sc01" and "not measured yet" in str(r[-1] or "")
         for r in sheet_rows), True)
 chk("...a not-measured no_primary row does not switch the limitation text",
     RR.limitation_text(late), RR.NO_CONTROL_TEXT)

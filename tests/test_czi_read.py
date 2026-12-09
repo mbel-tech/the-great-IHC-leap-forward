@@ -2,10 +2,10 @@
 
 Two things it exists to stop.
 
-`scene=` was passed nowhere. 219 of 222 files have overlapping scene
+`scene=` was passed nowhere. Nearly every real file has overlapping scene
 rectangles, so a read of one scene's rectangle composites the tissue of
 whichever neighbours overlap it - 2241 of 2572 scenes, and clipped fractions
-overstated by up to 2.6x. See docs/czi-reading-audit.md finding 1.
+overstated by up to 2.6x.
 
 And `np.squeeze` was assuming the result is grayscale. A channel with an RGB
 pixel type squeezes to 3-D and every downstream shape check would compare the

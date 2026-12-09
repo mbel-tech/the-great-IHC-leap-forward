@@ -6,11 +6,11 @@ can be tested without opening a window.
 Two things this module exists to get right:
 
 **A misnamed file is invisible.** `00_manifest` matches every candidate against
-`NAME_RE` and silently skips what does not fit, so a file called `LS45_8b copy.czi`
+`NAME_RE` and silently skips what does not fit, so a file called `AN33_8b copy.czi`
 never reaches any stage and nothing ever says so. The scan reports the failures
 alongside the successes; that report is the whole point of the screen.
 
-**Nothing is copied by accident.** The dataset here is 222 files and 392.7 GB.
+**Nothing is copied by accident.** A study can be hundreds of files and hundreds of GB.
 Selecting a folder sets a path and moves nothing. Selecting scattered files makes
 hardlinks, which cost no bytes on the same volume. Copying is the last resort,
 never implicit, and always quoted in GB first.
@@ -30,7 +30,7 @@ _FALLBACK_NAME_RE = re.compile(
     re.IGNORECASE)
 
 def _natural_key(text):
-    """LS7 < LS22 < LS120, and Fish-3 < Fish-12, with no grammar assumed.
+    """AN7 < AN14 < AN220, and Fish-3 < Fish-12, with no grammar assumed.
 
     The previous key was `int(a[2:]) if a[2:].isdigit() else 0`, which sorted
     every id that was not two letters and digits into one bucket. ls_naming

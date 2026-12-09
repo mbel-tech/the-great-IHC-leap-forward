@@ -106,7 +106,7 @@ REPORT_DIR = os.path.join(OUT_ROOT, "qc", "artifacts")
 
 # NO PIXEL SIZE HERE. Every area below is in mm2 and is converted with the
 # section's own scale - focus.csv's `um_px`, through 04a.overview_um_px - not
-# with a literal. This was `UM_PX = 5.20e-3`, the LS study's overview scale,
+# with a literal. This was `UM_PX = 5.20e-3`, the first study's overview scale,
 # so for a study exported at any other scale every object area, the 1.2 mm2
 # anatomy gate and the tissue and measurable areas in the summary were wrong by
 # the square of the ratio, and nothing said so.

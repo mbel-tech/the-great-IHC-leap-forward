@@ -17,7 +17,7 @@ to everything the study produces: curation, pictures, results. The whole study
 is one folder you can move or back up.
 
 ```
-D:\LS-analysis\
+D:\MyStudy\output\
   study.json             the study (and project) file
   curation\  qc\  results\  ...
 
@@ -42,7 +42,7 @@ config…** in **Tools ▸ Switch study…** (enabled only when that file exists
 from a terminal:
 
 ```bash
-python scripts/ls_config.py --migrate "LS Dec 2025"
+python scripts/ls_config.py --migrate "Pilot Dec 2025"
 ```
 
 That **copies** it into `~/.ls-pipeline/studies/`. The original is left where
@@ -87,7 +87,7 @@ slides** on the Set up ▸ Slides tab.
 
 To set it yourself: **Set up ▸ Slide file names ▸ Set up from an example…**.
 Type or pick one of your file names. The app splits it into pieces and shows its
-reading, for example *animal LS53 · slide 2 · replicate b*; to change it, press
+reading, for example *animal AN41 · slide 2 · replicate b*; to change it, press
 **Animal ID**, **Slide number** or **Replicate letter** and click the piece
 (**Not in the name** if there is none). It writes the pattern and checks it
 against every file in the slides folder. Where files do not fit it tries the
@@ -111,7 +111,7 @@ Studies whose filenames carry less degrade on their own:
 
 | filename groups | scene uid |
 |---|---|
-| subject, slide, replicate | `LS105_s10a_sc03` |
+| subject, slide, replicate | `AN207_s10a_sc03` |
 | subject, slide | `AB12_s03_sc05` |
 | subject only | `Fish07_sc05` |
 
@@ -327,7 +327,7 @@ rather than as mistakes.
 
 Be aware of what this layer does and does not cover. The configuration,
 filename grammar and study store are general. Three things are still shaped
-around the LS salmon experiment and are being worked on separately:
+around the first experiment it was built for and are being worked on separately:
 
 - **Markers and channels.** `channels.dapi_index` / `marker_index` assume one
   nuclear channel and one marker, and the marker names `AF568`/`AF488` are
@@ -335,8 +335,3 @@ around the LS salmon experiment and are being worked on separately:
 - **The atlas.** Plate images can be swapped, but the region seeds are read
   from the Salmon Atlas PDF's vector drawing list and its text layer, neither
   of which a different atlas will reproduce.
-- **The metadata join.** Stage 06b parses one specific workbook's sheet XML
-  with eleven mandatory columns, and treatment currently reaches the figures
-  from `groups.by_animal` in the config rather than from that join.
-
-Each has its own design document under `docs/superpowers/specs/`.

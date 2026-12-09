@@ -29,7 +29,7 @@ from _fixture import use_temp_study, load_stage  # noqa: E402
 STUDY = use_temp_study(
     acquisition={"layout": "paired", "markers": ["AF568", "AF488"]},
     reagent_controls={"declared": "unsure",
-                      "scenes": {"LS1_s01a_sc02": {"kind": "no_primary", "markers": []}}})
+                      "scenes": {"AN1_s01a_sc02": {"kind": "no_primary", "markers": []}}})
 P2 = load_stage("02_pair_passes.py")
 import ls_split as SP  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
@@ -51,8 +51,8 @@ W, H = 200, 300           # overview px; 10 um/px over a 2000 x 3000 um scene
 
 
 def scene(marker, variant, i, dx=0.0):
-    return {"scene_uid": f"LS1_s01{variant}_sc{i:02d}", "file": f"LS1_1{variant}.czi",
-            "animal": "LS1", "slide": "1", "variant": variant, "marker_channel": marker,
+    return {"scene_uid": f"AN1_s01{variant}_sc{i:02d}", "file": f"AN1_1{variant}.czi",
+            "animal": "AN1", "slide": "1", "variant": variant, "marker_channel": marker,
             "scene_index": str(i), "slide_serial": str(i + 1), "section_order": str(i + 1),
             "center_x_um": str(8000.0 * i + dx), "center_y_um": "0",
             "width_um": "2000", "height_um": "3000"}
@@ -94,7 +94,7 @@ SP.save(OUT, {"version": 1, "cuts": {}})
 manifest(BASE)
 plain = run()
 chk("four matched sections", [(r["section_uid"], r["status"]) for r in plain],
-    [(f"LS1_sec{i:03d}", "matched") for i in range(1, 5)])
+    [(f"AN1_sec{i:03d}", "matched") for i in range(1, 5)])
 with open(os.path.join(OUT, "pairs.csv"), "rb") as fh:
     plain_bytes = fh.read()
 os.remove(os.path.join(OUT, "manifest", "scene_splits.json"))
@@ -103,20 +103,20 @@ with open(os.path.join(OUT, "pairs.csv"), "rb") as fh:
     chk("no record at all: same bytes", fh.read(), plain_bytes)
 
 print("--- both passes cut ---")
-pa, pb = "LS1_s01a_sc01", "LS1_s01b_sc01"
+pa, pb = "AN1_s01a_sc01", "AN1_s01b_sc01"
 record({pa: HORIZ, pb: TILT})
 manifest(SP.expand_scene_rows([dict(r) for r in BASE], SP.load(OUT)))
 rows = run()
 by = {r["section_uid"]: r for r in rows}
 chk("section uids", [r["section_uid"] for r in rows],
-    ["LS1_sec001", "LS1_sec002-1", "LS1_sec002-2", "LS1_sec003", "LS1_sec004"])
+    ["AN1_sec001", "AN1_sec002-1", "AN1_sec002-2", "AN1_sec003", "AN1_sec004"])
 chk("upper half pairs upper half",
-    (by["LS1_sec002-1"]["af568_scene_uid"], by["LS1_sec002-1"]["af488_scene_uid"]),
+    (by["AN1_sec002-1"]["af568_scene_uid"], by["AN1_sec002-1"]["af488_scene_uid"]),
     (pa + "-1", pb + "-1"))
-chk("...and both are matched", {by["LS1_sec002-1"]["status"], by["LS1_sec002-2"]["status"]},
+chk("...and both are matched", {by["AN1_sec002-1"]["status"], by["AN1_sec002-2"]["status"]},
     {"matched"})
-chk("others unchanged", [by[u] for u in ("LS1_sec001", "LS1_sec003", "LS1_sec004")],
-    [r for r in plain if r["section_uid"] in ("LS1_sec001", "LS1_sec003", "LS1_sec004")])
+chk("others unchanged", [by[u] for u in ("AN1_sec001", "AN1_sec003", "AN1_sec004")],
+    [r for r in plain if r["section_uid"] in ("AN1_sec001", "AN1_sec003", "AN1_sec004")])
 
 print("--- pairing by place, not by part number ---")
 # Sections top-right and bottom-left. Pass a's line runs as much across as
@@ -125,28 +125,28 @@ print("--- pairing by place, not by part number ---")
 record({pa: [[0, 50], [200, 250]], pb: [[0, 0], [200, 300]]})
 manifest(SP.expand_scene_rows([dict(r) for r in BASE], SP.load(OUT)))
 by = {r["section_uid"]: r for r in run()}
-chk("top-right pairs top-right", by["LS1_sec002-1"]["af488_scene_uid"], pb + "-2")
-chk("bottom-left pairs bottom-left", by["LS1_sec002-2"]["af488_scene_uid"], pb + "-1")
+chk("top-right pairs top-right", by["AN1_sec002-1"]["af488_scene_uid"], pb + "-2")
+chk("bottom-left pairs bottom-left", by["AN1_sec002-2"]["af488_scene_uid"], pb + "-1")
 
 print("--- one pass cut ---")
 record({pa: HORIZ})
 manifest(SP.expand_scene_rows([dict(r) for r in BASE], SP.load(OUT)))
 rows = run()
 by = {r["section_uid"]: r for r in rows}
-chk("halves and partner listed", sorted(u for u in by if u.startswith("LS1_sec002")),
-    ["LS1_sec002", "LS1_sec002-1", "LS1_sec002-2"])
-chk("halves unpaired", {by["LS1_sec002-1"]["status"], by["LS1_sec002-2"]["status"]},
+chk("halves and partner listed", sorted(u for u in by if u.startswith("AN1_sec002")),
+    ["AN1_sec002", "AN1_sec002-1", "AN1_sec002-2"])
+chk("halves unpaired", {by["AN1_sec002-1"]["status"], by["AN1_sec002-2"]["status"]},
     {f"unmatched_{A}"})
-chk("partner unpaired", by["LS1_sec002"]["status"], f"unmatched_{B}")
-chk("partner kept its scene", by["LS1_sec002"]["af488_scene_uid"], pb)
-chk("others unchanged", [by[u] for u in ("LS1_sec001", "LS1_sec003", "LS1_sec004")],
-    [r for r in plain if r["section_uid"] in ("LS1_sec001", "LS1_sec003", "LS1_sec004")])
+chk("partner unpaired", by["AN1_sec002"]["status"], f"unmatched_{B}")
+chk("partner kept its scene", by["AN1_sec002"]["af488_scene_uid"], pb)
+chk("others unchanged", [by[u] for u in ("AN1_sec001", "AN1_sec003", "AN1_sec004")],
+    [r for r in plain if r["section_uid"] in ("AN1_sec001", "AN1_sec003", "AN1_sec004")])
 
 print("--- one pass cut: the uncut partner keeps what 04i derived for it ---")
 PI = load_stage("04i_propagate_to_perk.py")
-held_rows = [{"section_uid": "LS1_sec002-1", PI.SOURCE_UID_COL: pa + "-1", PI.TARGET_UID_COL: ""},
-             {"section_uid": "LS1_sec002", PI.SOURCE_UID_COL: "", PI.TARGET_UID_COL: pb},
-             {"section_uid": "LS1_sec003", PI.SOURCE_UID_COL: "x", PI.TARGET_UID_COL: "y"}]
+held_rows = [{"section_uid": "AN1_sec002-1", PI.SOURCE_UID_COL: pa + "-1", PI.TARGET_UID_COL: ""},
+             {"section_uid": "AN1_sec002", PI.SOURCE_UID_COL: "", PI.TARGET_UID_COL: pb},
+             {"section_uid": "AN1_sec003", PI.SOURCE_UID_COL: "x", PI.TARGET_UID_COL: "y"}]
 chk("the partner waiting for its cut is found", PI.partner_cut_targets(held_rows), {pb})
 old_row = {k: "" for k in PI.OVERRIDE_KEYS}
 old_row.update(perk_scene_uid=pb, pcna_scene_uid=pa, extra_rotation="12.5",
@@ -159,10 +159,10 @@ chk("...where without a cut it would be dropped", m["rows"], [])
 
 print("--- reagent controls ---")
 lookup = RC.expand(STUDY.config, SP.expand_scene_rows(
-    [dict(r) for r in BASE], {"version": 1, "cuts": {"LS1_s01a_sc02": {
-        "halves": ["LS1_s01a_sc02-1", "LS1_s01a_sc02-2"]}}}))
+    [dict(r) for r in BASE], {"version": 1, "cuts": {"AN1_s01a_sc02": {
+        "halves": ["AN1_s01a_sc02-1", "AN1_s01a_sc02-2"]}}}))
 chk("a control scene's halves are controls",
-    (RC.is_control(lookup, "LS1_s01a_sc02-1", A), RC.is_control(lookup, "LS1_s01a_sc02-2", A)),
+    (RC.is_control(lookup, "AN1_s01a_sc02-1", A), RC.is_control(lookup, "AN1_s01a_sc02-2", A)),
     (True, True))
 
 print()

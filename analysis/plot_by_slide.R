@@ -17,7 +17,7 @@
 # the contrast is actually made on.
 #
 # Run:  Rscript analysis/plot_by_slide.R
-#       Rscript analysis/plot_by_slide.R D:/LS-analysis/results
+#       Rscript analysis/plot_by_slide.R <output folder>/results
 
 args <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("^--file=", "",

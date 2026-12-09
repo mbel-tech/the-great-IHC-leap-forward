@@ -10,13 +10,13 @@ const { env, load, chk, note, done } = require("./harness");
 const { store, els, blobs } = env;
 
 const CUTS = "ls_roi_curator_v1_cuts", BACKUPS = "ls_roi_curator_v1_cut_backups";
-const PARENT = "LS105_s01a_sc20", H1 = PARENT + "-1", H2 = PARENT + "-2";
-const JOINED = "LS105_s01a_sc03";      // a scene joined back since the page was last built
+const PARENT = "AN207_s01a_sc20", H1 = PARENT + "-1", H2 = PARENT + "-2";
+const JOINED = "AN207_s01a_sc03";      // a scene joined back since the page was last built
 
 let js = fs.readFileSync(path.join(__dirname, "build", "curator.js"), "utf8");
 const STUDY = JSON.parse(js.match(/const STUDY = ("[^"]*");/)[1]);
 const half = (uid, part, partnerUncut) => ({
-  uid, animal: "LS105", m: "AF568", sub: "roi_worklist", rgb: true, order: 50,
+  uid, animal: "AN207", m: "AF568", sub: "roi_worklist", rgb: true, order: 50,
   reagent_control: "", img: "sections_AF568_rgb/" + uid + ".png",
   sp: {of: PARENT, part, line: [[0, 128], [256, 128]], partner_uncut: partnerUncut}});
 // -2 first, so the order on the strip is the page's doing, not this list's.
@@ -36,7 +36,7 @@ store[BACKUPS] = filedVal({[JOINED]: {plate: 0, pairs: [], fav: true}});
 store["ls_roi_curator_v1"] = filedVal({[JOINED + "-1"]: {plate: 0, pairs: [], fav: true}});
 
 // The order set by hand before the cut: the parent swapped with sc13.
-store["ls_roi_curator_v1_order"] = filedVal({[PARENT]: 14, LS105_s01a_sc13: 50});
+store["ls_roi_curator_v1_order"] = filedVal({[PARENT]: 14, AN207_s01a_sc13: 50});
 
 const X = load(`{KEY, S, DATA, get ORDER_NOTE(){return ORDER_NOTE}, st, rows, select, save, exportCsv, status, cutJoin,
   toggleCutMode, HAS_SPLITS, get cutMode(){return cutMode},
@@ -55,7 +55,7 @@ chk("the halves' curation is set aside, not left for a later cut",
 note("--- section order set by hand before the cut ---");
 const byU = u => X.DATA.find(d => d.uid === u);
 chk("the halves take the parent's place", [byU(H1).order, byU(H2).order].join(), "14,14");
-chk("...the other section keeps its own", byU("LS105_s01a_sc13").order, 50);
+chk("...the other section keeps its own", byU("AN207_s01a_sc13").order, 50);
 chk("...and the order is not thrown away", X.ORDER_NOTE, "");
 
 note("--- the strip ---");

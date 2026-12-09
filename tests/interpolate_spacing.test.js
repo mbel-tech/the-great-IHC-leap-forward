@@ -52,7 +52,7 @@ chk("not across a barrier, not on the same plate",
     X.anchorPairs([{plate: 3}, {barrier: true, plate: null}, {plate: 5}, {plate: 5}], "A").length, 0);
 
 note("\nin the page\n");
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 els["marker"].value = "AF568";
 X.render();
 X.interpToggle(true);

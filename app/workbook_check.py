@@ -32,7 +32,7 @@ import ls_sampling as SAMPLING
 
 
 def workbook_path(cfg, options):
-    """The workbook 06b would read: its --xlsx, else the default in the slides folder."""
+    """The workbook 06b would read: its --xlsx (empty when the study has not chosen one)."""
     return SAMPLING.workbook_path(cfg, options)
 
 

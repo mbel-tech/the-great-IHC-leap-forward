@@ -60,7 +60,7 @@ const interp = X.CITATIONS.some(e => e.targets.includes("page:roi_curator.interp
 chk("the interpolation note shows its own, or nothing", !ie.hidden, interp);
 
 // ---- a focused link eats the letters -----------------------------------------
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uid = X.rows()[0].uid; X.select(uid, true); X.active = uid;
 const key = (k, extra) => fire("keydown",
   Object.assign({key: k, target: {tagName: "BODY"}, preventDefault() {}}, extra || {}));

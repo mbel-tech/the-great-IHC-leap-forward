@@ -19,7 +19,7 @@ Segment layout:
                              StartCoordinate(4) StoredSize(4)      = 20 bytes
 
 Run:  python 01e_tile_geometry.py                  # a sample of files
-      python 01e_tile_geometry.py LS45_5a.czi ...  # specific files
+      python 01e_tile_geometry.py AN33_5a.czi ...  # specific files
       python 01e_tile_geometry.py --all
 """
 

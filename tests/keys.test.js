@@ -4,7 +4,7 @@ const { env, load, chk, note, done } = require("./harness");
 const { els, fire } = env;
 
 const X = load(`{st, rows, select, isExcl, set active(v){active=v}, get active(){return active}}`);
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const uid = X.rows()[0].uid; X.select(uid, true); X.active = uid;
 const key = (k, extra) => fire("keydown",
   Object.assign({key: k, target: {tagName: "BODY"}, preventDefault() {}}, extra || {}));

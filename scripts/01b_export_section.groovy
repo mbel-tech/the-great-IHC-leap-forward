@@ -5,7 +5,7 @@
  * machinery is warranted, and as a general-purpose section dumper for QC.
  *
  * Environment overrides:
- *   EX_FILES   comma-separated CZI filenames        (default LS45_5a.czi)
+ *   EX_FILES   comma-separated CZI filenames        (required)
  *   EX_SCENES  comma-separated scene indices        (default 0)
  *   EX_UMPX    target micrometres per pixel         (default 2.6)
  *   EX_OUT     output directory                     (default qc/test_sections)
@@ -50,7 +50,9 @@ if (listPath && new File(listPath).exists()) {
     }
     println "work list: ${work.size()} files, ${work.values().sum { it.size() }} scenes"
 } else {
-    def files = (System.getenv("EX_FILES") ?: "LS45_5a.czi").split(",").collect { it.trim() }
+    def named = System.getenv("EX_FILES")
+    if (!named) throw new IllegalArgumentException("set EX_FILES to the CZI file names to export")
+    def files = named.split(",").collect { it.trim() }
     def scenes = (System.getenv("EX_SCENES") ?: "0").split(",").collect { it.trim() as int }
     files.each { work[it] = scenes }
 }

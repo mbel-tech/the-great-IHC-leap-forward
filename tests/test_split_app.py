@@ -88,10 +88,10 @@ with tempfile.TemporaryDirectory() as root:
             fh.write(json.dumps({"_studies": {me: v}}))
 
     check("no key: nothing to apply", W.cuts_pending(root), False)
-    asks({"LS1_s01a_sc01": {"ask": "cut", "clicks": [[0, 1], [256, 1]]}})
+    asks({"AN1_s01a_sc01": {"ask": "cut", "clicks": [[0, 1], [256, 1]]}})
     check("a cut not made yet", W.cuts_pending(root), True)
-    SP.save(root, {"version": 1, "cuts": {"LS1_s01a_sc01": {
-        "clicks": [[0.0, 1.0], [256.0, 1.0]], "halves": ["LS1_s01a_sc01-1", "LS1_s01a_sc01-2"],
+    SP.save(root, {"version": 1, "cuts": {"AN1_s01a_sc01": {
+        "clicks": [[0.0, 1.0], [256.0, 1.0]], "halves": ["AN1_s01a_sc01-1", "AN1_s01a_sc01-2"],
         "line_overview_px": [[0, 1], [9, 1]], "overview_size": [9, 9]}}})
     check("the same cut made: nothing to apply", W.cuts_pending(root), False)
     def page_has(uids):
@@ -99,16 +99,16 @@ with tempfile.TemporaryDirectory() as root:
                   encoding="utf-8") as fh:
             json.dump({"version": 1, "sections": [{"uid": u, "marker": "AF568"}
                                                   for u in uids]}, fh)
-    page_has(["LS1_s01a_sc01"])
+    page_has(["AN1_s01a_sc01"])
     check("made, but the page was never rebuilt with the halves", W.cuts_pending(root), True)
-    page_has(["LS1_s01a_sc01-1", "LS1_s01a_sc01-2"])
+    page_has(["AN1_s01a_sc01-1", "AN1_s01a_sc01-2"])
     check("made and on the page: nothing", W.cuts_pending(root), False)
-    asks({"LS1_s01a_sc01": {"ask": "join"}})
+    asks({"AN1_s01a_sc01": {"ask": "join"}})
     check("a join of a cut scene", W.cuts_pending(root), True)
     SP.save(root, {"version": 1, "cuts": {}})
     check("a join already made: nothing", W.cuts_pending(root), False)
-    asks({"LS1_s01a_sc02": {"ask": "cut", "clicks": [[0, 1], [256, 1]]}})
-    SP.save(root, {"version": 1, "cuts": {}, "refused": {"LS1_s01a_sc02": {"why": "x"}}})
+    asks({"AN1_s01a_sc02": {"ask": "cut", "clicks": [[0, 1], [256, 1]]}})
+    SP.save(root, {"version": 1, "cuts": {}, "refused": {"AN1_s01a_sc02": {"why": "x"}}})
     check("a cut refused: still offered (it can be tried again)", W.cuts_pending(root), True)
 
 print("--- the button ---")

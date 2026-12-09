@@ -8,9 +8,9 @@
 #
 # Screenshots in img/ were captured from the live tool served over http, so the
 # atlas plates (which sit at ../atlas/) resolve. Re-capture with the page served
-# from D:/LS-analysis, not opened as file://.
+# from D:/MyStudy/output, not opened as file://.
 set -euo pipefail
-PANDOC="${PANDOC:-/c/Users/marti/Downloads/pandoc-3.10.2-windows-x86_64/pandoc-3.10.2/pandoc}"
+PANDOC="${PANDOC:-pandoc}"
 SOFFICE="${SOFFICE:-/c/Program Files/LibreOffice/program/soffice.exe}"
 
 "$PANDOC" ROI_curator_guide.md -o ROI_curator_guide.docx \

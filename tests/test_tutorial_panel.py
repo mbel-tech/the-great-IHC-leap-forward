@@ -177,7 +177,7 @@ learner = json.loads(json.dumps(TF.ANSWER))
 learner[TF.PRACTICE[0]]["polys"][0]["v"] = [x + 70 if i % 2 == 0 else x
                                             for i, x in enumerate(learner[TF.PRACTICE[0]]
                                                                   ["polys"][0]["v"])]
-learner["LS22_s02a_sc00"] = {"plate": 5, "polys": TF.ANSWER[TF.PRACTICE[1]]["polys"]}
+learner["AN14_s02a_sc00"] = {"plate": 5, "polys": TF.ANSWER[TF.PRACTICE[1]]["polys"]}
 w.curator.store.write("ls_roi_curator_v1", json.dumps(learner))
 w.curator.exported.emit(os.path.join(OUT, "exports", "roi_landmarks_x.csv"))
 chk("only the regions file starts the check", w.findChild(QWidget, "tutCheck"), None)
@@ -196,7 +196,7 @@ app.processEvents()
 after = json.loads(w.curator.store.read("ls_roi_curator_v1"))
 chk("try again clears the practice sections' outlines",
     [bool(after[u].get("polys")) for u in TF.PRACTICE], [False, False])
-chk("...and keeps every other section's", bool(after["LS22_s02a_sc00"].get("polys")))
+chk("...and keeps every other section's", bool(after["AN14_s02a_sc00"].get("polys")))
 chk("...and keeps the plate matched", after[TF.PRACTICE[0]].get("plate"), 3)
 chk("...the step is not done yet", c.current.sid, "practice")
 w.curator.store.write("ls_roi_curator_v1", json.dumps(TF.ANSWER))

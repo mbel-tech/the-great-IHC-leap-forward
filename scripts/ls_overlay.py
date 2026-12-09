@@ -204,7 +204,7 @@ def section_values(rows):
 def reads_nucleus_shaped(value):
     """How a `nucleus_shaped` cell reads, INCLUDING when there is no cell.
 
-    THE LS COMPATIBILITY RULE, and it is the reason this is a function rather
+    THE FIRST-STUDY COMPATIBILITY RULE, and it is the reason this is a function rather
     than `== "1"` inline. A roi_nuclei.csv written before 2026-09-08 has no
     such column, and every object in it came from the nuclear channel
     segmented by StarDist, because that was the only route 05c had. Its

@@ -35,11 +35,11 @@ def chk(label, got, want=True):
 
 
 OUT = STUDY.out_root
-A, B = "LS1_s01a_sc01", "LS1_s01b_sc01"          # the two scans of one section
+A, B = "AN1_s01a_sc01", "AN1_s01b_sc01"          # the two scans of one section
 
 
 def row(uid, m="AF568"):
-    return {"uid": uid, "animal": "LS1", "m": m, "order": 2, "img": f"x/{uid}.png"}
+    return {"uid": uid, "animal": "AN1", "m": m, "order": 2, "img": f"x/{uid}.png"}
 
 
 def pairs(rows):
@@ -51,7 +51,7 @@ def pairs(rows):
 
 
 print("--- no cut ---")
-data = [row("LS1_s01a_sc00"), row(A)]
+data = [row("AN1_s01a_sc00"), row(A)]
 before = [dict(d) for d in data]
 info = CUR.split_info(data)
 chk("SPLITS says there is none", info, {"has": False, "cuts": {}, "refused": {}})
@@ -61,29 +61,29 @@ print("--- one scan cut, its partner not ---")
 SP.save(OUT, {"version": 1, "cuts": {A: {
     "line_overview_px": [[0, 50], [100, 50]], "overview_size": [100, 100],
     "halves": [A + "-1", A + "-2"]}},
-    "refused": {"LS1_s01a_sc00": {"why": "no tissue on one side"}}})
-pairs([{"section_uid": "LS1_sec002-1", "af568_scene_uid": A + "-1", "af488_scene_uid": "",
+    "refused": {"AN1_s01a_sc00": {"why": "no tissue on one side"}}})
+pairs([{"section_uid": "AN1_sec002-1", "af568_scene_uid": A + "-1", "af488_scene_uid": "",
         "status": "unmatched_AF568"},
-       {"section_uid": "LS1_sec002-2", "af568_scene_uid": A + "-2", "af488_scene_uid": "",
+       {"section_uid": "AN1_sec002-2", "af568_scene_uid": A + "-2", "af488_scene_uid": "",
         "status": "unmatched_AF568"},
-       {"section_uid": "LS1_sec002", "af568_scene_uid": "", "af488_scene_uid": B,
+       {"section_uid": "AN1_sec002", "af568_scene_uid": "", "af488_scene_uid": B,
         "status": "unmatched_AF488"}])
 CUR.half_line = lambda uid: [[0.5, 128.5], [256.5, 128.5]] if uid.endswith("-1") else None
-data = [row("LS1_s01a_sc00"), row(A + "-1"), row(A + "-2"), row(B, "AF488")]
+data = [row("AN1_s01a_sc00"), row(A + "-1"), row(A + "-2"), row(B, "AF488")]
 info = CUR.split_info(data)
 chk("SPLITS has the cut", (info["has"], info["cuts"]), (True, {A: [A + "-1", A + "-2"]}))
-chk("...and the refusal", info["refused"], {"LS1_s01a_sc00": "no tissue on one side"})
+chk("...and the refusal", info["refused"], {"AN1_s01a_sc00": "no tissue on one side"})
 by = {d["uid"]: d for d in data}
 chk("half 1 knows its parent, part and line", by[A + "-1"]["sp"],
     {"of": A, "part": 1, "partner_uncut": True, "line": [[0.5, 128.5], [256.5, 128.5]]})
 chk("half 2 without a line has none", by[A + "-2"]["sp"],
     {"of": A, "part": 2, "partner_uncut": True})
-chk("other rows have no sp", ("sp" in by["LS1_s01a_sc00"], "sp" in by[B]), (False, False))
+chk("other rows have no sp", ("sp" in by["AN1_s01a_sc00"], "sp" in by[B]), (False, False))
 chk("the uncut partner scan is told its partner was cut",
-    (by[B].get("partner_cut"), by["LS1_s01a_sc00"].get("partner_cut")), (True, None))
+    (by[B].get("partner_cut"), by["AN1_s01a_sc00"].get("partner_cut")), (True, None))
 
 print("--- both scans cut ---")
-pairs([{"section_uid": "LS1_sec002-1", "af568_scene_uid": A + "-1",
+pairs([{"section_uid": "AN1_sec002-1", "af568_scene_uid": A + "-1",
         "af488_scene_uid": B + "-1", "status": "matched"}])
 data = [row(A + "-1")]
 CUR.split_info(data)

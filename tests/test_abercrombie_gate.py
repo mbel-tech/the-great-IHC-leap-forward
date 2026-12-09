@@ -112,7 +112,7 @@ BG = [80.0, 90.0, 100.0, 110.0, 120.0]           # 5, the minimum for a cut
 
 
 def box(uid, marker, kind, region):
-    return {"scene_uid": uid, "animal": "LS01", "marker": marker,
+    return {"scene_uid": uid, "animal": "AN01", "marker": marker,
             "roi_kind": kind, "region": region, "seed_n": "1",
             "sec_x": 128, "sec_y": 128, "sec_r": 20, "czi_file": "x.czi",
             "scene_index": 0, "czi_cx": 0, "czi_cy": 0, "czi_x0": 0,
@@ -121,7 +121,7 @@ def box(uid, marker, kind, region):
 
 
 def nucleus(uid, marker, kind, region, idx, nid, value, seg_on, shaped):
-    return {"scene_uid": uid, "animal": "LS01", "marker": marker,
+    return {"scene_uid": uid, "animal": "AN01", "marker": marker,
             "roi_kind": kind, "region": region, "seed_n": "1",
             "roi_index": idx, "nucleus_id": nid, "czi_x": 0, "czi_y": 0,
             "sec_x": 128, "sec_y": 128, "area_um2": 50, "equiv_diam_um": 10.0,

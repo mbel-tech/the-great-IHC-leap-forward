@@ -23,7 +23,7 @@ reproduces the documented rule - within a scene, the subblock with the highest
 M index wins - to derive the stitched-domain field exactly.
 
 Reader: czifile (instrument characterisation only - no pixel value here reaches
-a result). See LOGS.md.
+a result).
 
 Run:  python 01h_tilefield_raw.py
       python 01h_tilefield_raw.py --files 16 --tiles 60

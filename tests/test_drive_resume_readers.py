@@ -173,14 +173,14 @@ DR.POLL = 0.05
 marker = list(K.MASK_MARKERS)[0]
 LOW = K.OV.BASE_PX_UM / K.OV.TARGET_UM
 
-FA, FB, FC = "LS05_s01a.czi", "LS05_s02a.czi", "LS05_s03a.czi"
+FA, FB, FC = "AN05_s01a.czi", "AN05_s02a.czi", "AN05_s03a.czi"
 for f in (FA, FB):
     open(os.path.join(STUDY.source_dir, f), "wb").close()
 
 
 def scene_rows(fname, slide):
     stem = fname[:-4]
-    return [{"scene_uid": f"{stem}_sc{s:02d}", "file": fname, "animal": "LS05",
+    return [{"scene_uid": f"{stem}_sc{s:02d}", "file": fname, "animal": "AN05",
              "slide": slide, "variant": "a", "marker_channel": marker,
              "scene_index": str(s), "section_order": str(s)} for s in (0, 1)]
 
@@ -255,11 +255,11 @@ chk("01k exits 1", rc, 1)
 chk("...without waiting for a drive that never left", "@@drive" in text, False)
 last = [ln for ln in text.splitlines() if ln.strip()][-1]
 chk("...naming only the failed scene",
-    [r["scene_uid"] for r in SCENES_K if r["scene_uid"] in last], ["LS05_s01a_sc01"])
+    [r["scene_uid"] for r in SCENES_K if r["scene_uid"] in last], ["AN05_s01a_sc01"])
 with open(K.OUT_CSV, newline="", encoding="utf-8") as fh:
     chk("...the scene before it is still measured",
         sorted(r["scene_uid"] for r in csv.DictReader(fh)),
-        ["LS05_s01a_sc00", "LS05_s02a_sc00", "LS05_s02a_sc01"])
+        ["AN05_s01a_sc00", "AN05_s02a_sc00", "AN05_s02a_sc01"])
 got = k_snapshot()
 chk("...its mask as uninterrupted",
     [k for k in base_k if "s01a_sc00" in k and got.get(k) != base_k[k]], [])
@@ -373,7 +373,7 @@ class _Czifile:
 
 
 H.czifile = _Czifile
-HA, HB, HC = "LS06_s01a.czi", "LS06_s02a.czi", "LS06_s03a.czi"
+HA, HB, HC = "AN06_s01a.czi", "AN06_s02a.czi", "AN06_s03a.czi"
 for f in (HA, HB):
     open(os.path.join(STUDY.source_dir, f), "wb").close()
 MANIFEST_FILES = os.path.join(STUDY.out_root, "manifest", "manifest_files.csv")
@@ -508,8 +508,8 @@ import zipfile  # noqa: E402
 V = load_stage("00b_verify_extraction.py")
 for f in glob.glob(os.path.join(STUDY.source_dir, "*")):
     os.remove(f)
-ZIPS = {"t1.zip": {"LS07_1a.czi": b"a" * 100, "LS07_2a.czi": b"b" * 50},
-        "t2.zip": {"LS07_3a.czi": b"c" * 70}}
+ZIPS = {"t1.zip": {"AN07_1a.czi": b"a" * 100, "AN07_2a.czi": b"b" * 50},
+        "t2.zip": {"AN07_3a.czi": b"c" * 70}}
 for zname, members in ZIPS.items():
     with zipfile.ZipFile(os.path.join(STUDY.source_dir, zname), "w") as z:
         for m, data in members.items():
@@ -557,7 +557,7 @@ rc, text, base_v = v_run("--crc")
 chk("uninterrupted 00b exits zero", rc, 0)
 chk("...checks every CZI", base_v.count(b",ok,"), 3)
 for what, key in (("an archive's directory", ("zip", "t2.zip")),
-                  ("a CZI's size", ("size", "LS07_2a.czi"))):
+                  ("a CZI's size", ("size", "AN07_2a.czi"))):
     DROP["at"] = key
     rc, text, got = v_run("--crc")
     chk(f"drop on {what}: it fired", DROP["at"], None)
@@ -573,11 +573,11 @@ chk("the folder gone as 00b starts: exits zero", rc, 0)
 chk("...after waiting, not finding nothing", "@@drive back" in text)
 chk("...the same status table", got, base_v)
 
-os.remove(os.path.join(STUDY.source_dir, "LS07_3a.czi"))
+os.remove(os.path.join(STUDY.source_dir, "AN07_3a.czi"))
 # Left zipped on purpose: by default 00b would extract it again.
 rc, text, got = v_run("--no-unpack")
 chk("a CZI missing with the folder there: exits 1", rc, 1)
-chk("...listed missing", b"LS07_3a.czi,t2.zip,70,,missing," in got)
+chk("...listed missing", b"AN07_3a.czi,t2.zip,70,,missing," in got)
 chk("...without waiting for a drive that never left", "@@drive" in text, False)
 
 print()

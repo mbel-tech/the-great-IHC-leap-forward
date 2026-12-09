@@ -260,7 +260,7 @@ SEPARATORS = "_-. "
 
 
 def split_ext(name):
-    """("LS53_2b-_A568", ".czi"): the extension is the last dot onward."""
+    """("AN41_2b-_A568", ".czi"): the extension is the last dot onward."""
     dot = name.rfind(".")
     return (name, "") if dot <= 0 else (name[:dot], name[dot:])
 
@@ -269,7 +269,7 @@ def tokens(example):
     """[(start, end, text)] - the clickable pieces of the name, extension left out.
 
     Runs of letters, runs of digits and single separators are pieces, so a
-    person can point at `LS`, `53`, `_`, `2` and `b` separately.
+    person can point at `AN`, `41`, `_`, `2` and `b` separately.
     """
     stem, _ext = split_ext(example)
     out, i = [], 0
@@ -296,15 +296,15 @@ def guess_spans(example):
 
     The subject is the first word (separator to separator), or its letters plus
     digits when the word goes on; the slide is the next run of digits; a single
-    letter straight after the slide is the replicate. `LS53_2b-_A568.czi` reads
-    as LS53 / 2 / b.
+    letter straight after the slide is the replicate. `AN41_2b-_A568.czi` reads
+    as AN41 / 2 / b.
     """
     toks = [t for t in tokens(example)]
     if not toks:
         return []
     spans = []
     # Subject: from the first letter-or-digit piece to the end of its word, or to
-    # the end of letters+digits if the word carries on (LS53b would be LS53).
+    # the end of letters+digits if the word carries on (AN41b would be AN41).
     words = [t for t in toks if t[2] not in SEPARATORS]
     if not words:
         return []
@@ -458,7 +458,7 @@ def why_not(name, example):
 
 
 def readout(example, spans):
-    """'animal LS53 · slide 2 · replicate b' - the reading, in words."""
+    """'animal AN41 · slide 2 · replicate b' - the reading, in words."""
     words = {SUBJECT: "animal", SLIDE: "slide", REPLICATE: "replicate"}
     return " · ".join(f"{words.get(s.name, s.name)} {s.text(example)}"
                       for s in sorted(spans, key=lambda s: s.start))

@@ -42,14 +42,14 @@ Notes:
 
 **Which file is "the study"?** It is `study.json` in the study's output folder, the folder you chose as
 *output folder* when you made the study. Every command takes its full path. The examples below use
-`D:\LS-analysis\study.json`.
+`D:\MyStudy\output\study.json`.
 
 ---
 
 ## 2. Look before you run: `--list`
 
 ```bat
-ihc --list D:\LS-analysis\study.json
+ihc --list D:\MyStudy\output\study.json
 ```
 
 `--list` prints one line per step with four columns: the step's **id**, its **group**, its **title** as the
@@ -81,7 +81,7 @@ What the states mean:
 ## 3. Run one step: `--stage`
 
 ```bat
-ihc --stage overviews D:\LS-analysis\study.json
+ihc --stage overviews D:\MyStudy\output\study.json
 ```
 
 This runs **01 Export section overviews** exactly as its Run button would:
@@ -107,8 +107,8 @@ with `--opt`, as many times as you need. An option given here applies to this ru
 in the study.
 
 ```bat
-ihc --stage overviews D:\LS-analysis\study.json --opt limit=3
-ihc --stage detect D:\LS-analysis\study.json --opt order=uid --opt qc=true
+ihc --stage overviews D:\MyStudy\output\study.json --opt limit=3
+ihc --stage detect D:\MyStudy\output\study.json --opt order=uid --opt qc=true
 ```
 
 - **On/off options:** use `true` or `false` (`yes`/`no`, `on`/`off` and `1`/`0` work too). Any other word is refused, so a typo cannot quietly switch an option off.
@@ -146,14 +146,14 @@ Both look alike, but they mean different things.
   for you to open in a browser:
 
   ```text
-  04l  ROI curator is a page you work in, not a stage to run. Open it in a browser: D:\LS-analysis\reformatted\roi_curator.html
+  04l  ROI curator is a page you work in, not a stage to run. Open it in a browser: D:\MyStudy\output\reformatted\roi_curator.html
   ```
 
 - **06b Join the experiment** unless you also add `--unblind`. This is the step that unblinds the study, so
   it never runs without you saying so explicitly:
 
   ```bat
-  ihc --stage join_sampling D:\LS-analysis\study.json --unblind
+  ihc --stage join_sampling D:\MyStudy\output\study.json --unblind
   ```
 
 ---
@@ -161,7 +161,7 @@ Both look alike, but they mean different things.
 ## 4. Run a whole screen: `--run`
 
 ```bat
-ihc --run prepare D:\LS-analysis\study.json
+ihc --run prepare D:\MyStudy\output\study.json
 ```
 
 This is the window's **Run all remaining** for one screen. The screens are `prepare`, `curate`, `measure`
@@ -193,7 +193,7 @@ longer. The steps are built for this:
 - **You see one line when it starts waiting:**
 
   ```text
-  slides drive unreachable (E:\Slides), paused at LS53_1a.czi; waiting, Ctrl+C to stop
+  slides drive unreachable (E:\Slides), paused at AN41_1a.czi; waiting, Ctrl+C to stop
   ```
 
 - **When the drive comes back, it carries on by itself:**
@@ -245,7 +245,7 @@ A batch file for an overnight run might look like this. Because `ihc` is itself 
 
 ```bat
 @echo off
-set STUDY=D:\LS-analysis\study.json
+set STUDY=D:\MyStudy\output\study.json
 
 call ihc --stage overviews "%STUDY%"        || goto failed
 call ihc --stage contactsheets "%STUDY%"    || goto failed
@@ -261,7 +261,7 @@ exit /b 1
 To keep a copy of everything a run prints, send it to a file:
 
 ```bat
-call ihc --run measure "%STUDY%" > D:\LS-analysis\measure-log.txt 2>&1
+call ihc --run measure "%STUDY%" > D:\MyStudy\output\measure-log.txt 2>&1
 ```
 
 ---

@@ -3,7 +3,7 @@ dispersed one.
 
 The CZI records fluorophores, not antibodies, so nothing in the metadata says
 which is which. Two markers of the kind this pipeline was built for have very
-different spatial signatures though - the LS study's pair as the worked example:
+different spatial signatures though - the first study's pair as the worked example:
 
   PCNA  proliferating cells sit in the periventricular germinal zones, so
         positive nuclei hug the ventricular surface and cluster tightly.

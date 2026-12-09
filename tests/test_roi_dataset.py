@@ -111,7 +111,7 @@ BOX_COLS = ["scene_uid", "animal", "marker", "roi_kind", "region", "seed_n",
 
 
 def nucleus(uid, kind, region, idx, nid, value, diam=DIAM, cen=0, art=0,
-            animal="LS01"):
+            animal="AN01"):
     return {"scene_uid": uid, "animal": animal, "marker": "AF568",
             "roi_kind": kind, "region": region, "seed_n": "1",
             "roi_index": idx, "nucleus_id": nid, "czi_x": 0, "czi_y": 0,
@@ -120,7 +120,7 @@ def nucleus(uid, kind, region, idx, nid, value, diam=DIAM, cen=0, art=0,
             "marker_p90": value, "censored": cen, "artifact": art}
 
 
-def box(uid, kind, region, animal="LS01"):
+def box(uid, kind, region, animal="AN01"):
     return {"scene_uid": uid, "animal": animal, "marker": "AF568",
             "roi_kind": kind, "region": region, "seed_n": "1",
             "sec_x": 128, "sec_y": 128, "sec_r": 20, "czi_file": "x.czi",
@@ -1530,14 +1530,14 @@ def cross_check(tmp, paths, meas):
         chk(f"06c n_nuclei matches 06a {k}", got[k]["n_nuclei"], want_n[k])
         close(f"06c area matches 06a {k}", got[k]["total_tissue_area_mm2"],
               round(want_a[k], 6), 1e-6)
-    # S2 had no cut, so the (LS01, Dm) cell mixes a disc with positives and one
+    # S2 had no cut, so the (AN01, Dm) cell mixes a disc with positives and one
     # without - which must go BLANK rather than report a partial sum.
     #
     # `in ("", None)` because openpyxl reads an empty cell back as None, not as
     # the empty string that was written. The property is "no number", and both
     # spellings satisfy it; asserting one of them would be testing openpyxl.
     chk("a cell with any uncut disc reports BLANK positivity",
-        got[("LS01", "Dm")]["n_positive"] in ("", None), True)
+        got[("AN01", "Dm")]["n_positive"] in ("", None), True)
 
 
 if __name__ == "__main__":

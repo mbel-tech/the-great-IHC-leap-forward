@@ -212,7 +212,7 @@ def resolve_paths(marker):
 
 
 # The first declared marker is the default, so a study that declares one marker
-# needs no --marker anywhere. For LS that is AF568, which is what this was.
+# needs no --marker anywhere. For the first study that is AF568, which is what this was.
 MARKER = MARKERS[0] if MARKERS else None
 GEOM_CSV, BOX_CSV = resolve_paths(MARKER)
 
@@ -314,7 +314,7 @@ SEC_GRID = RF.GRID
 #: what the mouse hit in canvas coordinates, where pixel i spans [i, i+1] and
 #: its centre is i + 0.5 (04l: `(e.clientX - ox) / k`, exported as `v / K`).
 #: Everything here - `grid_to_overview`, the matrix, 05c's membership test,
-#: the 256 masks - indexes pixel CENTRES: pixel i is at i. Measured on the LS
+#: the 256 masks - indexes pixel CENTRES: pixel i is at i. Measured on the first
 #: study before this was fixed: 3% of ROI nuclei and 6% of background-disc
 #: nuclei sat on the wrong side of their shape's edge, with about as many
 #: missing on the far side, so counts barely moved but the nuclei were the
@@ -1104,7 +1104,7 @@ def verify(n_sections=6):
     focus = {r["scene_uid"]: r for r in load_csv(FOCUS_CSV)}
     # Every marker's index, named by the writer. The literal pair that was here
     # undid the filter below one level up: it only ever found the unsuffixed
-    # file, so for any study but LS `want` came out empty, the fallback took
+    # file, so for any study but the first `want` came out empty, the fallback took
     # the OTHER marker's sections, and main() had already printed the requested
     # marker as the heading. The filter was fixed; the list feeding it was not.
     index = {}

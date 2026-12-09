@@ -101,7 +101,7 @@ import ls_project as LP                                         # noqa: E402
 proj = LP.Project.open(study)
 chk("slides inside the tutorial folder", proj.get("source_dir"), os.path.join(home, "slides"))
 chk("outputs inside the tutorial folder", proj.get("out_root"), os.path.join(home, "output"))
-chk("slide copied", os.path.isfile(os.path.join(home, "slides", "LS22_1a.czi")))
+chk("slide copied", os.path.isfile(os.path.join(home, "slides", "AN14_1a.czi")))
 chk("workbook is the unblinding stage's option", proj.stage_options("join_sampling"),
     {"--xlsx": os.path.join(home, "sampling.xlsx")})
 import ls_config as LC                                          # noqa: E402

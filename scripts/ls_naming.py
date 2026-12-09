@@ -1,7 +1,7 @@
 """Reading a slide filename, and building the key everything else joins on.
 
 One grammar, in the study config, used by both the manifest and the app's Add
-slides screen. It used to be a constant in `00_manifest.py` with `LS` written
+slides screen. It used to be a constant in `00_manifest.py` with one study's prefix written
 into it, copied into `app/slides.py` as a fallback, and re-derived twice more
 downstream from the scene uid.
 
@@ -17,11 +17,11 @@ curation JSON that holds the operator's manual work. Making its shape
 configurable would let a user orphan every prior result by editing a string.
 Only the values come from the study's own grammar:
 
-    subject + slide + replicate ->  LS105_s10a_sc03
-    subject + slide             ->  LS105_s10_sc03
-    subject alone               ->  LS105_sc03
+    subject + slide + replicate ->  AN207_s10a_sc03
+    subject + slide             ->  AN207_s10_sc03
+    subject alone               ->  AN207_sc03
 
-For the LS grammar that is byte-for-byte what 00_manifest built before.
+For the original grammar that is byte-for-byte what 00_manifest built before.
 """
 
 import os
@@ -132,7 +132,7 @@ def scene_uid(parsed, scene_index, part=None):
 def split_uid(uid):
     """The inverse of scene_uid(), or None for anything this did not build.
 
-    Replaces the second grammar 06d kept for the same job, which had `LS`
+    Replaces the second grammar 06d kept for the same job, which had a study prefix
     written into it and so could only read one study's uids.
     """
     m = UID_RE.match(uid or "")
@@ -175,7 +175,7 @@ def natural_key(text):
     Replaces `int(a[2:])` in 02_pair_passes, which raises ValueError on any id
     that is not two letters and digits, and `int(a[2:]) if a[2:].isdigit()
     else 0` in app/slides, which sorted every other shape into one bucket.
-    LS7 < LS22 < LS120, and Fish-3 < Fish-12, and A1 < B1.
+    AN7 < AN14 < AN220, and Fish-3 < Fish-12, and A1 < B1.
     """
     return tuple((1, int(part)) if part.isdigit() else (0, part.lower())
                  for part in _CHUNKS.split(str(text)) if part != "")

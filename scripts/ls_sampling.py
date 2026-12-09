@@ -18,23 +18,23 @@ The choice is the study's `sampling` block (ls_config):
 
     {"id_column": "Fish ID", "group_columns": ["treatment"],
      "ignore_columns": [], "match": "auto",
-     "fill": [{"when": "brackish Tank", "is": ["303"], "set": "treatment",
+     "fill": [{"when": "Tank", "is": ["21"], "set": "treatment",
                "to": "exercise"}]}
 
 Columns are named by header text, compared with case and spacing ignored. A
-study with no block whose sheet has the LS headers gets `legacy_mapping`, which
-is what 06b did before the choice existed.
+study with no block is asked to choose the columns; nothing is guessed at the
+join.
 
     is_text(path)                     a .csv/.tsv/.txt table rather than a workbook
     parse_text(text)                  rows of a pasted or saved text table
     write_text(path, rows)            those rows as a .tsv
     sheet_names(path)                 the worksheets, in workbook order
     table(path, sheet)                (headers, data rows)
-    mapping_for(saved, headers)       the saved choice, else the LS one, else None
+    mapping_for(saved, headers)       the saved choice, else None
     guess(headers, rows, animals)     a starting choice for the window
     join(animals, headers, rows, m)   what 06b decides per animal
     check(path, animals, saved)       that join as a report, never raising
-    workbook_path(cfg, options)       the workbook 06b reads
+    workbook_path(cfg, options)       the workbook 06b reads (its --xlsx option)
     words(report)                     the report as lines for a person
     group_key(report)                 groups.order / groups.by_animal from a check
     shotgun_state(cfg)                unasked / off / empty / on: the Shotgun choice
@@ -52,23 +52,9 @@ import random
 import re
 import zipfile
 
-#: What 06b reads when its --xlsx is left empty: this file in the slides folder.
-DEFAULT_NAME = "large scale exp sampling data.xlsx"
-
-# Which tank means which treatment, in the LS sheet. The sheet states this
-# itself on the rows written "303/304" and "307/308"; these are the same tanks
-# named singly. Only legacy_mapping uses them, as fill rules.
-EXERCISE_TANKS = {"303", "304", "307", "308"}
-CONTROL_TANKS = {"305", "306", "309", "310"}
-
-# The LS sheet's columns, by a prefix of the header cell after lower-casing and
-# collapsing whitespace. 06b uses them to recognise an LS sheet in a study that
-# has made no choice; 06c finds the environment column 06b carried by its prefix.
-COLUMN_PREFIX = {"fish": "fish id", "timepoint": "timepoint", "environment": "enviro",
-                 "brackish_tank": "brackish tank", "sea_tank": "sea water tank",
-                 "treatment": "treatment", "body_weight_g": "body weight",
-                 "fork_length_cm": "fork length", "sex": "sex", "brain_for": "brain for",
-                 "sliced_july_2025": "slicing ihc july 2025"}
+#: Header prefix of the column 06c reports as the environment, when a sheet has
+#: one (after lower-casing and collapsing whitespace).
+ENVIRONMENT_PREFIX = "enviro"
 
 #: File endings read as a text table rather than as an Excel workbook.
 TEXT_ENDINGS = (".csv", ".tsv", ".tab", ".txt")
@@ -87,30 +73,6 @@ MATCHES = ("auto", "exact", "number")
 
 def _norm(s):
     return re.sub(r"\s+", " ", str(s or "")).strip().lower()
-
-
-def resolve_columns(header):
-    """{key: column index} from the header row, or a SystemExit naming what is
-    missing. Exactly one header cell may match each prefix."""
-    cells = {i: _norm(v) for i, v in header.items()}
-    out, bad = {}, []
-    for key, prefix in COLUMN_PREFIX.items():
-        hits = [i for i, v in cells.items() if v.startswith(prefix)]
-        if len(hits) != 1:
-            bad.append(f"{key} (header starting '{prefix}': {len(hits)} matches)")
-        else:
-            out[key] = hits[0]
-    if bad:
-        raise SystemExit("the sampling workbook's header does not match: " + "; ".join(bad))
-    return out
-
-
-def read_table(path):
-    """(columns, data rows): the LS sheet with its header resolved (06c's reader)."""
-    rows = read_sheet(path)
-    if not rows:
-        raise SystemExit(f"{path}: the first worksheet is empty")
-    return resolve_columns(rows[0]), rows[1:]
 
 
 def is_text(path):
@@ -239,16 +201,12 @@ def read_sheet(path, sheet=None):
 
 
 def workbook_path(cfg, options):
-    """The workbook 06b reads: its --xlsx option, else DEFAULT_NAME in the slides folder.
+    """The workbook 06b reads: its --xlsx option, else "" (none chosen).
 
     Here so Set up's check (app/workbook_check.py) and the app's out-of-date
     test (workflow.fingerprint) name the same file 06b opens.
     """
-    chosen = (options or {}).get("--xlsx") or ""
-    if chosen:
-        return chosen
-    source = (cfg or {}).get("source_dir") or ""
-    return os.path.join(source, DEFAULT_NAME) if source else ""
+    return (options or {}).get("--xlsx") or ""
 
 
 def sheet_names(path):
@@ -316,10 +274,10 @@ def _id_text(v):
 
 
 def _number(v):
-    """The one number in an ID ("LS22" -> "22", "022" -> "22"), else "".
+    """The one number in an ID ("AN14" -> "14", "014" -> "14"), else "".
 
     Only a single run of digits is a number. Joining every digit read
-    "Tank 3 fish 1" as fish 31, and "LS2-1" as 21: a row matched to an animal
+    "Tank 3 fish 1" as fish 31, and "AN2-1" as 21: a row matched to an animal
     it does not name. Two runs are not one ID, so they match nobody by number.
     """
     runs = re.findall(r"\d+", v or "")
@@ -330,7 +288,7 @@ def match_ids(values, animals, how="auto"):
     """({animal: row index}, rule used, duplicated ids) for one ID column.
 
     `values` is the column, one per data row. exact: the cell is the animal's
-    name (case ignored). number: the digits agree, so 22 is LS22. auto: exact
+    name (case ignored). number: the digits agree, so 14 is AN14. auto: exact
     if that matches anyone, else number. A cell that names an animal twice is
     a duplicate and matches nobody: two rows for one animal cannot both be it.
     """
@@ -360,8 +318,8 @@ def match_ids(values, animals, how="auto"):
 def shared_rows(found, values):
     """[(sheet ID, [animals])] for each row that more than one animal matched.
 
-    The other half of match_ids's duplicate: by number LS1 and LS01 are both
-    row "1", and LS22 and LS22b both row "22". One row is one animal, so a row
+    The other half of match_ids's duplicate: by number AN1 and AN01 are both
+    row "1", and AN14 and AN14b both row "14". One row is one animal, so a row
     two animals claim is the sheet's word for neither, and the join refuses
     them as it refuses an animal on two rows.
     """
@@ -372,26 +330,11 @@ def shared_rows(found, values):
                    if len(names) > 1), key=lambda t: (_number(t[0]) == "", len(t[0]), t[0]))
 
 
-def legacy_mapping(headers):
-    """The LS sheet's choice, as 06b made it before there was one; None if not that sheet."""
-    try:
-        col = resolve_columns(dict(enumerate(headers)))
-    except SystemExit:
-        return None
-    tank, treat = headers[col["brackish_tank"]], headers[col["treatment"]]
-    return {"id_column": headers[col["fish"]], "group_columns": [treat],
-            "ignore_columns": [], "match": "number", "lowercase": True,
-            "fill": [{"when": tank, "is": sorted(EXERCISE_TANKS), "set": treat,
-                      "to": "exercise"},
-                     {"when": tank, "is": sorted(CONTROL_TANKS), "set": treat,
-                      "to": "control"}]}
-
-
 def mapping_for(saved, headers):
-    """The choice to use: the study's own, else the LS one if this is the LS sheet."""
+    """The choice to use: the study's own, else None (the columns are not chosen)."""
     if saved and saved.get("id_column"):
         return saved
-    return legacy_mapping(headers)
+    return None
 
 
 def problems(mapping, headers):

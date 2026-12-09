@@ -125,7 +125,7 @@ chk("a marker with no suggestion: refused", ok2, False)
 print("--- apply_after_unblinding_requires_confirmation ---")
 ROOT_B = out_root("o_blind")
 write_csv(os.path.join(ROOT_B, "results", "animal_metadata.csv"),
-          [{"animal": "LS1", "treatment": "control"}], ["animal", "treatment"])
+          [{"animal": "AN1", "treatment": "control"}], ["animal", "treatment"])
 chk("unblinded() sees 06b's output", CA.unblinded(ROOT_B), True)
 chk("...and not on a study 06b has not run on", CA.unblinded(ROOT), False)
 project = LP.Project.open(STUDY.path)

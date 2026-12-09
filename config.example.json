@@ -17,11 +17,11 @@
     "example": "AB12_3a.czi",
     "case_insensitive": true
   },
-  "_section_order_convention_note": "Confirmed by user 2026-08-11 for the LS dataset. Serial order = scene index as acquired. The scanner ran column-major (s0 top-left, s1 below it, s2 next column top), and on staggered slides such as LS120_1a no grid model reproduces the physical layout at all.",
+  "_section_order_convention_note": "Confirmed on Axioscan slides 2026-08-11. Serial order = scene index as acquired. The scanner ran column-major (s0 top-left, s1 below it, s2 next column top), and on staggered slides no grid model reproduces the physical layout at all.",
   "section_order_convention": "S_scan_order",
   "_pixel_size_um_note": "The CZI carries this too - czi_meta.py reads it from Scaling/Items/Distance[@Id='X'] - and 00_manifest checks every file's X scale against this value (0.5% tolerance) and refuses to write the manifest when one disagrees or has none. Later stages measure at this value and do not read the scale again.",
   "pixel_size_um": 0.65,
-  "_section_thickness_um_note": "NOT recoverable from the CZIs - they carry no size_z, being single-plane images of a physical section - so it has to be supplied. This is the number the Abercrombie correction needs; see detection.abercrombie below. 14.0 for the LS dataset, operator-stated 2026-08-30.",
+  "_section_thickness_um_note": "NOT recoverable from the CZIs - they carry no size_z, being single-plane images of a physical section - so it has to be supplied. This is the number the Abercrombie correction needs; see detection.abercrombie below. 14.0 for the first dataset, operator-stated 2026-08-30.",
   "section_thickness_um": 14.0,
   "overview_target_um_per_px": 5.2,
   "curation_render": {
@@ -119,7 +119,7 @@
     "sections_per_level": 1
   },
   "acquisition": {
-    "_layout_note": "`multiplex` is one scan per section carrying every marker as a channel, which is what a new study should be. `paired` is the LS layout: each marker is a separate physical scan of the same section, joined by 02_pair_passes. Paired declares no channel table, because each of its scans carries the nuclear channel plus whichever marker that pass used.",
+    "_layout_note": "`multiplex` is one scan per section carrying every marker as a channel, which is what a new study should be. `paired` is the Paired layout: each marker is a separate physical scan of the same section, joined by 02_pair_passes. Paired declares no channel table, because each of its scans carries the nuclear channel plus whichever marker that pass used.",
     "layout": "multiplex",
     "_channels_note": "One entry per channel: `name` is the identity used in every output path and the `marker` column; `role` is nuclear, marker, registration or ignore; `czi_name` is what the microscope calls it, which is how it is located in a file; `index` is the plane to fall back on. A marker also carries `segment` (nuclear or own), and for own, a `backend` and whether its objects are `nucleus_shaped`. Empty for the paired layout.",
     "channels": [
@@ -138,7 +138,7 @@
     ],
     "_markers_note": "A paired study declares no channel table, because each of its scans carries the nuclear channel plus whichever marker that pass used - so this list is the only record of what the markers are. It is NOT derived from the manifest's marker_channel column: every constant built from it is evaluated at import, and the manifest lives under out_root, which may be absent. Output paths, CSV column values and workbook sheets are built from these names, so changing one renames real files.",
     "markers": [],
-    "_marker_segmentation_note": "A paired study declares no channel table, so every marker takes the nuclear route: StarDist on the counterstain, the marker measured inside the mask. That is wrong for a pass whose counterstain plane is unusable. The LS PCNA (AF488) scans carry a DAPI plane that is noise at native resolution, so there is nothing to segment. Declaring `{\"AF488\": {\"segment\": \"own\", \"backend\": \"stardist\", \"nucleus_shaped\": true}}` segments PCNA on its own channel. Use it only for a marker whose signal is nuclear (PCNA is): StarDist is a nucleus detector. The cost is real and 06a records it: with no counterstain there is no count of all cells, so the fraction positive and the total cell density are withheld for that marker and the readout is positive density. See docs/nuclei-detection-after-roi-curation.md section 4.8.",
+    "_marker_segmentation_note": "A paired study declares no channel table, so every marker takes the nuclear route: StarDist on the counterstain, the marker measured inside the mask. That is wrong for a pass whose counterstain plane is unusable. PCNA (AF488) scans with a noisy DAPI plane carry a DAPI plane that is noise at native resolution, so there is nothing to segment. Declaring `{\"AF488\": {\"segment\": \"own\", \"backend\": \"stardist\", \"nucleus_shaped\": true}}` segments PCNA on its own channel. Use it only for a marker whose signal is nuclear (PCNA is): StarDist is a nucleus detector. The cost is real and 06a records it: with no counterstain there is no count of all cells, so the fraction positive and the total cell density are withheld for that marker and the readout is positive density. Pilot a few sections first (user guide, Measure).",
     "marker_segmentation": {}
   },
   "display": {

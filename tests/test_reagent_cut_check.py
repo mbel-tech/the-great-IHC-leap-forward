@@ -43,9 +43,9 @@ RC_BLOCK = {
     "declared": "yes",
     "scenes": {
         # A multiplex scene that is a control for pERK only: its PCNA is stained.
-        "LS45_s09_sc01": {"kind": "no_primary", "markers": ["pERK"], "source": "manual"},
+        "AN33_s09_sc01": {"kind": "no_primary", "markers": ["pERK"], "source": "manual"},
         # An isotype control: never used for the k check.
-        "LS45_s08_sc01": {"kind": "isotype", "markers": [], "source": "manual"},
+        "AN33_s08_sc01": {"kind": "isotype", "markers": [], "source": "manual"},
     },
     # A control file whose name does not parse, made-up subject: every marker.
     "files": {"NC_1.czi": {"kind": "no_primary", "markers": [], "source": "manual",
@@ -284,10 +284,10 @@ chk("...None with fewer than two usable discs",
 # ===================================================== 06a, end to end, multiplex
 print("--- 06a writes reagent_cut_check.csv ---")
 MANIFEST = [
-    ("LS45_s01_sc01", "LS45_1.czi", "LS45"),
-    ("LS45_s02_sc01", "LS45_2.czi", "LS45"),
-    ("LS45_s08_sc01", "LS45_8.czi", "LS45"),     # isotype, every marker
-    ("LS45_s09_sc01", "LS45_9.czi", "LS45"),     # no_primary for pERK only
+    ("AN33_s01_sc01", "AN33_1.czi", "AN33"),
+    ("AN33_s02_sc01", "AN33_2.czi", "AN33"),
+    ("AN33_s08_sc01", "AN33_8.czi", "AN33"),     # isotype, every marker
+    ("AN33_s09_sc01", "AN33_9.czi", "AN33"),     # no_primary for pERK only
     ("RC1_s01_sc01", "NC_1.czi", "RC1"),         # no_primary for every marker
 ]
 mdir = os.path.join(STUDY.out_root, "manifest")
@@ -312,14 +312,14 @@ B3 = [80, 90, 100, 110, 120, 99]
 SPREAD = list(range(100, 260, 10))
 # (uid, marker) -> (background discs, ROI medians)
 DATA = {
-    ("LS45_s01_sc01", "pERK"): ([B1, B2, B3], [100, 200, 150, 140]),
-    ("LS45_s02_sc01", "pERK"): ([B2, B3], [90, 120, 130, 95]),
-    ("LS45_s08_sc01", "pERK"): ([B1, B2], [1000] * 30),
-    ("LS45_s08_sc01", "PCNA"): ([B1, B2], [1000] * 30),
-    ("LS45_s09_sc01", "pERK"): ([BG], SPREAD),
+    ("AN33_s01_sc01", "pERK"): ([B1, B2, B3], [100, 200, 150, 140]),
+    ("AN33_s02_sc01", "pERK"): ([B2, B3], [90, 120, 130, 95]),
+    ("AN33_s08_sc01", "pERK"): ([B1, B2], [1000] * 30),
+    ("AN33_s08_sc01", "PCNA"): ([B1, B2], [1000] * 30),
+    ("AN33_s09_sc01", "pERK"): ([BG], SPREAD),
     ("RC1_s01_sc01", "pERK"): ([BG], SPREAD),
-    ("LS45_s01_sc01", "PCNA"): ([B1, B3], [40, 60, 80]),
-    ("LS45_s09_sc01", "PCNA"): ([B2, B3], [40, 60, 80]),
+    ("AN33_s01_sc01", "PCNA"): ([B1, B3], [40, 60, 80]),
+    ("AN33_s09_sc01", "PCNA"): ([B2, B3], [40, 60, 80]),
     ("RC1_s01_sc01", "PCNA"): ([BG], SPREAD),
 }
 
@@ -393,7 +393,7 @@ chk("one row per marker x k",
 print("--- multiplex_partial_control_k (06a) ---")
 chk("pERK: both no_primary controls (the partial one and the all-marker file)",
     {r["n_control_sections"] for r in kc if r["marker"] == "pERK"}, {"2"})
-chk("PCNA: only the all-marker file (LS45_s09 is stained for PCNA)",
+chk("PCNA: only the all-marker file (AN33_s09 is stained for PCNA)",
     {r["n_control_sections"] for r in kc if r["marker"] == "PCNA"}, {"1"})
 chk("...16 ROI nuclei per control section",
     ({r["n_control_nuclei"] for r in kc if r["marker"] == "pERK"},
@@ -402,7 +402,7 @@ print("--- isotype_not_used (06a) ---")
 chk("the isotype control (every nucleus at 1000) is in no rate",
     max(float(r["control_fp"]) for r in kc) < 1.0, True)
 want = cc(
-    {("LS45_s09_sc01", "pERK"): {"bg": BG, "roi": [(float(v), False) for v in SPREAD]},
+    {("AN33_s09_sc01", "pERK"): {"bg": BG, "roi": [(float(v), False) for v in SPREAD]},
      ("RC1_s01_sc01", "pERK"): {"bg": BG, "roi": [(float(v), False) for v in SPREAD]},
      ("RC1_s01_sc01", "PCNA"): {"bg": BG, "roi": [(float(v), False) for v in SPREAD]}},
     {}, 0.05, fp_min_nuclei=10)
@@ -418,12 +418,12 @@ for mk in ("pERK", "PCNA"):
     chk(f"{mk}: disc_fp_n at k in force = summed loo_nuclei", r3["disc_fp_n"], str(n))
     chk(f"{mk}: disc_fp at k in force = summed loo rate", r3["disc_fp"], str(round(fp / n, 4)))
 chk("the isotype section's discs are not stained discs",
-    "LS45_s08_sc01" in {x["scene_uid"] for x in spec}, False)
-chk("LS45_s09's PCNA discs (stained) feed PCNA's disc_fp",
-    ("LS45_s09_sc01", "PCNA") in {(x["scene_uid"], x["marker"]) for x in spec}, True)
+    "AN33_s08_sc01" in {x["scene_uid"] for x in spec}, False)
+chk("AN33_s09's PCNA discs (stained) feed PCNA's disc_fp",
+    ("AN33_s09_sc01", "PCNA") in {(x["scene_uid"], x["marker"]) for x in spec}, True)
 chk("roi_measurements.csv has no control row",
     {r["scene_uid"] for r in read(os.path.join(tmp, "roi_measurements.csv"))}
-    & {"LS45_s08_sc01", "RC1_s01_sc01"}, set())
+    & {"AN33_s08_sc01", "RC1_s01_sc01"}, set())
 
 print("--- 06a says what it found ---")
 chk("names the file", RR.CUT_CHECK_CSV in out6a, True)
@@ -453,7 +453,7 @@ chk("blank: None", RR.agreement({"disc_fp": "", "control_fp_lo": 0.01,
 
 print("--- no measured no_primary control, no file ---")
 code, _ = run_06a(tmp, *write_fixture(
-    tmp, keep=lambda uid, mk: uid in ("LS45_s01_sc01", "LS45_s02_sc01", "LS45_s08_sc01")))
+    tmp, keep=lambda uid, mk: uid in ("AN33_s01_sc01", "AN33_s02_sc01", "AN33_s08_sc01")))
 chk("06a runs on stained sections and an isotype control", code, 0)
 chk("...and removes the previous reagent_cut_check.csv",
     os.path.exists(os.path.join(tmp, RR.CUT_CHECK_CSV)), False)

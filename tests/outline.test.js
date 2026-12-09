@@ -20,7 +20,7 @@ const X = load(`{st, S, rows, select, drawSec, exportCsv, D_BY,
 
 const key = (k, extra) => fire("keydown", Object.assign({key: k, preventDefault() {}, target: {}}, extra || {}));
 
-els["animal"].value = "LS105";
+els["animal"].value = "AN207";
 const [A, B] = X.rows().slice(0, 2).map(d => d.uid);
 X.select(A, true); X.active = A;
 X.drawSec();

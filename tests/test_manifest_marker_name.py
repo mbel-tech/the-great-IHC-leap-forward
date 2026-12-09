@@ -3,7 +3,7 @@
 New study offers a name for each marker, and a multiplex study keeps it in the
 channel table (`czi_name: AF568`, called `pERK`). Every later stage picks its
 scenes by comparing the manifest's `marker_channel` with that name. The
-manifest used to write the scan's own AF568, so on the Contagion slides 01 wrote
+manifest used to write the scan's own AF568, so on a one-marker study 01 wrote
 no clipping masks and 01k refused the study: "no scene in manifest_scenes.csv is
 of a declared marker ['pERK']".
 

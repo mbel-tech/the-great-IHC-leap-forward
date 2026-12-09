@@ -57,13 +57,13 @@ import supervise as SV                                          # noqa: E402
 
 
 class _Run:
-    words = ["reading LS53_1a"]
+    words = ["reading AN41_1a"]
 
 
 tail = SV._tail(_Run(), 3221225477)
 chk("supervise tail: hex and words",
     ("0xC0000005" in tail, "access violation" in tail, "3221225477" in tail), (True, True, False))
-chk("supervise tail keeps the last line", "reading LS53_1a" in tail, True)
+chk("supervise tail keeps the last line", "reading AN41_1a" in tail, True)
 chk("supervise tail: small codes unchanged", "status 3" in SV._tail(_Run(), 3), True)
 
 print()

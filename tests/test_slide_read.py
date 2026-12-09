@@ -47,12 +47,12 @@ import autodetect as AD                                         # noqa: E402
 # Two folders that read differently: paired scans at 0.65 µm, and at 0.325 µm.
 PAIRED = STUDY.source_dir
 for n in range(1, 4):
-    write_czi(os.path.join(PAIRED, "LS22_%da.czi" % n), xml([DAPI, AF568]))
-    write_czi(os.path.join(PAIRED, "LS22_%db.czi" % n), xml([DAPI, AF488]))
+    write_czi(os.path.join(PAIRED, "AN14_%da.czi" % n), xml([DAPI, AF568]))
+    write_czi(os.path.join(PAIRED, "AN14_%db.czi" % n), xml([DAPI, AF488]))
 FINE = os.path.join(STUDY.root, "fine")
 os.makedirs(FINE)
 for n in range(1, 4):
-    write_czi(os.path.join(FINE, "LS45_%da.czi" % n), xml([DAPI, AF568], px_m=0.325e-6))
+    write_czi(os.path.join(FINE, "AN33_%da.czi" % n), xml([DAPI, AF568], px_m=0.325e-6))
 
 
 def summary(found):
@@ -212,10 +212,10 @@ print("--- New study: what the read found wrong is shown before the study is mad
 BAD = os.path.join(STUDY.root, "bad")
 os.makedirs(BAD)
 for n in range(1, 4):
-    write_czi(os.path.join(BAD, "LS30_%da.czi" % n), xml([DAPI, AF568]))
-    write_czi(os.path.join(BAD, "LS30_%db.czi" % n), xml([DAPI, AF488]))
+    write_czi(os.path.join(BAD, "AN18_%da.czi" % n), xml([DAPI, AF568]))
+    write_czi(os.path.join(BAD, "AN18_%db.czi" % n), xml([DAPI, AF488]))
 write_czi(os.path.join(BAD, "odd name.czi"), xml([DAPI, AF568]))
-open(os.path.join(BAD, "LS30_9a.czi"), "wb").write(b"not a czi")
+open(os.path.join(BAD, "AN18_9a.czi"), "wb").write(b"not a czi")
 
 
 def make(out, answer):

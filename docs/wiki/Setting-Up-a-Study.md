@@ -23,7 +23,7 @@ Every field has a short hint, an **(i)** with the full reasoning and which stage
 
 **Slide manifest…** lists every animal in the slides folder: how many slides it has (`10a` and `10b` are one slide in two files) and how many files, which files, and its treatment from the workbook. It checks the folder against the workbook both ways: an animal in the workbook with no slides, and an animal with slides but no workbook row; it also flags an animal on two or more workbook rows, and two animals sharing one row. It also flags an animal with fewer slides, or fewer files, than most animals in the study, which is usually a slide that was not scanned or not copied. File names the naming rule cannot read are listed underneath. **Save as CSV** writes the table to `manifest/slide_manifest.csv` in the output folder; nothing is written otherwise. This window, and the CSV, show each animal's treatment, so someone who must stay blind while curating should not open it; the CSV is not carried in a study bundle.
 
-**Match the sheet…** opens the workbook's first rows with a menu above each column: **Animal ID** (the one column that names the animal), **Treatment** (the column, or several, holding what you want to compare; several make one group, such as `exercise · 1`), **Keep** (carried into the results at Unblind) or **Ignore**. As you choose, it compares the ID column with the animals in the slide file names: how many have a row, which slides have none (Unblind stops on these), IDs written on two rows, and one row that two animals match (by number, `1` is both `LS1` and `LS01`); Save waits until the sheet is fixed. IDs match by name, or by number when no name matches, so `22` in the sheet is `LS22`; only a cell holding one number is read as a number. An animal whose treatment cell is blank gets no group unless you add a rule, such as "when 'brackish Tank' is 303, 304, 'treatment' is exercise", and Unblind stops on it while any other animal has a group. **Save** keeps the choice in the study, and the Shotgun groups window (below) opens next; Check workbook, Shotgun groups and Unblind all use the choice, Unblind only when it runs. A study that has not made a choice and uses the LS sampling sheet is read as before.
+**Match the sheet…** opens the workbook's first rows with a menu above each column: **Animal ID** (the one column that names the animal), **Treatment** (the column, or several, holding what you want to compare; several make one group, such as `exercise · 1`), **Keep** (carried into the results at Unblind) or **Ignore**. As you choose, it compares the ID column with the animals in the slide file names: how many have a row, which slides have none (Unblind stops on these), IDs written on two rows, and one row that two animals match (by number, `1` is both `AN1` and `AN01`); Save waits until the sheet is fixed. IDs match by name, or by number when no name matches, so `14` in the sheet is `AN14`; only a cell holding one number is read as a number. An animal whose treatment cell is blank gets no group unless you add a rule, such as "when 'Tank' is 21, 22, 'treatment' is exercise", and Unblind stops on it while any other animal has a group. **Save** keeps the choice in the study, and the Shotgun groups window (below) opens next; Check workbook, Shotgun groups and Unblind all use the choice, Unblind only when it runs. A study that has not made a choice is asked to make one before the sheet is read.
 
 ![Match the sheet: a menu above each column of the workbook, and a check of how many animals have a row](images/13-sheet-match.png)
 
@@ -45,16 +45,16 @@ Choosing a folder only records where the slides are; nothing is moved or copied.
 
 ## Slide file names
 
-The app reads which animal and slide each file is from its name, and builds the section ID (`scene_uid`, for example `LS105_s10a_sc03`) that every later table joins on.
+The app reads which animal and slide each file is from its name, and builds the section ID (`scene_uid`, for example `AN207_s10a_sc03`) that every later table joins on.
 
-- **Filename pattern.** Usually filled in for you from the slides. To set it yourself press **Set up from an example…** and type or pick one of your file names. The app shows its reading, for example *animal LS53 · slide 2 · replicate b*; to change it, press **Animal ID**, **Slide number** or **Replicate letter** and click that piece of the name. It then checks the pattern against every file, tries the usual causes for any that do not fit (upper/lower case, a different ending, a missing replicate letter, other separators) and lists what it changed. On the card the rule is shown as the reading of the example; tick **Show advanced settings** to see the pattern itself.
+- **Filename pattern.** Usually filled in for you from the slides. To set it yourself press **Set up from an example…** and type or pick one of your file names. The app shows its reading, for example *animal AN41 · slide 2 · replicate b*; to change it, press **Animal ID**, **Slide number** or **Replicate letter** and click that piece of the name. It then checks the pattern against every file, tries the usual causes for any that do not fit (upper/lower case, a different ending, a missing replicate letter, other separators) and lists what it changed. On the card the rule is shown as the reading of the example; tick **Show advanced settings** to see the pattern itself.
 - **Case-insensitive names.** On by default; leave it on.
 
 Animal is required; slide and replicate are optional. An animal ID cannot contain an underscore.
 
 ## Microscope and channels
 
-| Setting | What it means | LS study value |
+| Setting | What it means | Example value |
 | --- | --- | --- |
 | Pixel size (µm) | Camera pixel size at the objective used | 0.65 |
 | Section thickness (µm) | Used for the Abercrombie correction | 14 |
@@ -66,7 +66,7 @@ Without **Show advanced settings** this card shows only the section thickness, *
 
 **Channels and markers…** opens a table of channels. **Detect from a CZI file…** reads each channel's dye and colour from a real slide. The file knows the dye, not the antibody, so you type the marker name yourself. A marker's name becomes part of folder and file names, so the app asks before you rename one.
 
-**Find nuclei** (paired studies) has one row per marker. Leave it on *On the counterstain (DAPI)* unless a marker's scan has no usable DAPI. Then choose *On this marker's own channel*, and only for a marker whose signal is in the nucleus. In the LS study this is needed for PCNA, whose DAPI plane is noise at full resolution. For such a marker only the positive density is reported; see [Measure](Measure#pcna-counted-on-its-own-channel).
+**Find nuclei** (paired studies) has one row per marker. Leave it on *On the counterstain (DAPI)* unless a marker's scan has no usable DAPI. Then choose *On this marker's own channel*, and only for a marker whose signal is in the nucleus. A typical case is PCNA when the DAPI plane is noise at full resolution. For such a marker only the positive density is reported; see [Measure](Measure#pcna-counted-on-its-own-channel).
 
 ![Microscope and channels, with Find nuclei set to the marker's own channel for AF488 (PCNA)](images/03-setup-microscope.png)
 

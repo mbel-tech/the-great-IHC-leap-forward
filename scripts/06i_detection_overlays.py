@@ -114,7 +114,7 @@ order, and the run ends with one "<N> not drawn:" line over all of them. The
 index and failures tables are shared; each row names its marker.
 
 Run:  python 06i_detection_overlays.py
-      python 06i_detection_overlays.py --marker AF488 --animal LS22 LS23
+      python 06i_detection_overlays.py --marker AF488 --animal AN14 AN15
       python 06i_detection_overlays.py --limit 3 --force
       python 06i_detection_overlays.py --workers 1      # one scene at a time
 """

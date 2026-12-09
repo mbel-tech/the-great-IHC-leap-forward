@@ -746,7 +746,7 @@ class UnblindDialog(QDialog):
         label = QLabel("<b>Sampling sheet (.xlsx, .csv or .tsv)</b>")
         body.addWidget(label)
         self.field = FileField(workbook or "", button="Choose...", filter=SHEET_FILTER)
-        self.field.edit.setPlaceholderText("(the workbook in the slide folder)")
+        self.field.edit.setPlaceholderText("(choose the sampling sheet)")
         label.setBuddy(self.field.edit)
         body.addWidget(self.field)
         note = QLabel("Do this once the regions and detection settings are final. "

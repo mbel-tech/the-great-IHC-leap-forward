@@ -49,7 +49,7 @@ class _Rect:
         self.x, self.y, self.w, self.h = x, y, w, h
 
 
-GOOD, MISSING, BROKEN = "LS01_s01a.czi", "LS01_s02a.czi", "LS01_s03a.czi"
+GOOD, MISSING, BROKEN = "AN01_s01a.czi", "AN01_s02a.czi", "AN01_s03a.czi"
 
 
 class _Doc:
@@ -87,7 +87,7 @@ FAIL_CSV = os.path.join(OV.QC_DIR, "overview_failures.csv")
 
 def scene_rows(fname, slide):
     stem = fname[:-4]
-    return [{"scene_uid": f"{stem}_sc{s:02d}", "file": fname, "animal": "LS01",
+    return [{"scene_uid": f"{stem}_sc{s:02d}", "file": fname, "animal": "AN01",
              "slide": slide, "variant": "a", "marker_channel": marker,
              "scene_index": str(s), "section_order": str(s)} for s in (0, 1)]
 
@@ -192,7 +192,7 @@ DR.POLL = 0.05
 os.environ["LS_WATCH"] = STUDY.source_dir
 os.environ["LS_PROGRESS"] = "1"
 
-FA, FB, FC = "LS02_s01a.czi", "LS02_s02a.czi", "LS02_s03a.czi"
+FA, FB, FC = "AN02_s01a.czi", "AN02_s02a.czi", "AN02_s03a.czi"
 for f in (FA, FB):
     open(os.path.join(STUDY.source_dir, f), "wb").close()
 drop_scenes = scene_rows(FA, "1") + scene_rows(FB, "2")
@@ -347,12 +347,12 @@ BREAK["at"] = None
 chk("main() exits non-zero", rc != 0)
 chk("...without waiting for a drive that never left", "@@drive" in text, False)
 keys, rows = read_failures()
-chk("...only the failed scene is listed", [r["scene_uid"] for r in rows or []], ["LS02_s01a_sc01"])
+chk("...only the failed scene is listed", [r["scene_uid"] for r in rows or []], ["AN02_s01a_sc01"])
 chk("...with its error", "corrupt subblock" in (rows or [{}])[0].get("reason", ""))
 with open(OV.QC_CSV, newline="", encoding="utf-8") as fh:
     chk("...the scene before it is still exported",
         sorted(r["scene_uid"] for r in csv.DictReader(fh)),
-        ["LS02_s01a_sc00", "LS02_s02a_sc00", "LS02_s02a_sc01"])
+        ["AN02_s01a_sc00", "AN02_s02a_sc00", "AN02_s02a_sc01"])
 got = snapshot()
 chk("...and its outputs are as uninterrupted",
     [k for k in base if "s01a_sc00" in k and got.get(k) != base[k]], [])

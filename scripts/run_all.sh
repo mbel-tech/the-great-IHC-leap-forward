@@ -14,7 +14,7 @@ ROOT="$(cd "$SCRIPTS/.." && pwd)"
 LOGS="${LS_LOGS:-$ROOT/logs}"
 # Groovy cannot resolve its own path, so the config location is passed in.
 export LS_CONFIG="${LS_CONFIG:-$ROOT/config.json}"
-FIJI="${FIJI:-C:/Users/marti/Fiji.app/ImageJ-win64.exe}"
+FIJI="${FIJI:-C:/Fiji.app/ImageJ-win64.exe}"
 # pylibCZIrw has no cp314 wheel, so the CZI stages run in a 3.13 venv.
 CZIPY="${CZIPY:-$ROOT/work/czienv/Scripts/python.exe}"
 # Every stage writes under config.out_root, which is NOT the repo. Steps 4 and

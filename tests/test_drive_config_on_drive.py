@@ -118,10 +118,10 @@ DR = K.IO.drive_module()
 DR.POLL = 0.05
 marker = list(K.MASK_MARKERS)[0]
 LOW = K.OV.BASE_PX_UM / K.OV.TARGET_UM
-FA, FB = "LS05_s01a.czi", "LS05_s02a.czi"
+FA, FB = "AN05_s01a.czi", "AN05_s02a.czi"
 for f in (FA, FB):
     open(os.path.join(STUDY.source_dir, f), "wb").close()
-SCENES = [{"scene_uid": f"{f[:-4]}_sc{s:02d}", "file": f, "animal": "LS05",
+SCENES = [{"scene_uid": f"{f[:-4]}_sc{s:02d}", "file": f, "animal": "AN05",
            "slide": sl, "variant": "a", "marker_channel": marker,
            "scene_index": str(s), "section_order": str(s)}
           for f, sl in ((FA, "1"), (FB, "2")) for s in (0, 1)]

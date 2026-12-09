@@ -32,10 +32,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox")
 
 SIZE = (1360, 860)
-ANIMALS = ["LS01", "LS02", "LS03"]
+ANIMALS = ["AN01", "AN02", "AN03"]
 SLIDES = [1, 2, 3]
 PASSES = {"a": "AF568", "b": "AF488"}
-MISNAMED = "LS03_3b old copy.czi"     # one file that does not fit the naming rule
+MISNAMED = "AN03_3b old copy.czi"     # one file that does not fit the naming rule
 
 
 def _czi(path, marker):
@@ -105,7 +105,7 @@ def build_study(tmp):
         marker_identity={"AF568": "pERK", "AF488": "PCNA"},
         slide_naming={"pattern": r"^(?P<subject>[A-Za-z]+\d+)_(?P<slide>\d+)"
                                  r"(?P<replicate>[a-z])?\.czi$",
-                      "example": "LS01_1a.czi", "case_insensitive": True},
+                      "example": "AN01_1a.czi", "case_insensitive": True},
         scene_render={"out_dir": os.path.join(tmp, "scene_pictures"), "um_per_px": 2.6,
                       "source": "scan", "range": "dataset"})
     out = os.path.join(tmp, "out")
@@ -255,8 +255,8 @@ def _workbook(path):
     wb = Workbook()
     ws = wb.active
     ws.append(["Fish ID", "Tank", "Treatment", "Weight (g)", "Sampled on"])
-    for n, tank, treat, weight in ((1, 301, "control", 41.2), (2, 303, "exercise", 44.8),
-                                   (3, 304, "", 39.5)):
+    for n, tank, treat, weight in ((1, 20, "control", 41.2), (2, 21, "exercise", 44.8),
+                                   (3, 22, "", 39.5)):
         ws.append([n, tank, treat, weight, "2025-11-04"])
     wb.save(path)
 
@@ -283,8 +283,8 @@ def overlay_crop(path):
         plane[disc] += 900 if pos else 150
         kinds[i] = ("outside" if not inside(cx, cy) else "positive" if pos else "negative")
     outline = LO.shape_mask_outline(h, w, inside)
-    rec = {"picture": "roi", "region": "Dl", "marker": "pERK", "animal": "LS01", "slide": "1",
-           "scene_uid": "LS01_s01a_sc00", "roi_index": "1", "cut": "612.0",
+    rec = {"picture": "roi", "region": "Dl", "marker": "pERK", "animal": "AN01", "slide": "1",
+           "scene_uid": "AN01_s01a_sc00", "roi_index": "1", "cut": "612.0",
            "n_counted": str(sum(k != "outside" for k in kinds.values())),
            "n_positive": str(sum(k == "positive" for k in kinds.values())),
            "pct_positive": "", "n_outside": str(sum(k == "outside" for k in kinds.values())),

@@ -36,8 +36,8 @@
 # why the raw layer went rather than the corrected one.
 #
 # THE POINT IS THE ANIMAL. One mark per fish per region. The animal is the
-# experimental unit, so a figure whose points were sections drew 130 marks for a
-# comparison that has twelve fish in it, and the reader took the sample size off
+# experimental unit, so a figure whose points were sections drew over a hundred
+# marks for a comparison that has about a dozen animals in it, and the reader took the sample size off
 # the size of the cloud. What each mark carries is 06c's pooled value - that
 # animal's nuclei over that animal's measured disc area - so an animal measured
 # on nine discs is not outvoted by one measured on two. The within-animal spread
@@ -67,7 +67,7 @@
 # Every PNG is packed into results/ROI_figures.pptx, one per slide.
 #
 # Run:  Rscript analysis/plot_roi_figures.R
-#       Rscript analysis/plot_roi_figures.R D:/LS-analysis/results
+#       Rscript analysis/plot_roi_figures.R <output folder>/results
 
 args <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("^--file=", "",
@@ -224,7 +224,7 @@ animal$environment <- factor(trimws(animal$environment), levels = c("brackish", 
 animal$group4 <- factor(paste(animal$environment, animal$treatment), levels = GROUP_LEVELS)
 animal$sample <- factor(animal$sample,
                         levels = unique(animal$sample[order(
-                          as.numeric(sub("^LS", "", animal$sample)))]))
+                          as.numeric(sub("^[A-Za-z]+", "", animal$sample)))]))
 for (m in MEASURES) {
   if (!m$value %in% names(animal)) {
     stop(sprintf("no column '%s' in by_roi - rebuild the dataset:\n%s",

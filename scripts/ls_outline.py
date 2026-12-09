@@ -2,7 +2,7 @@
 
 A tissue outline is one or more OUTER rings - a torn section is several
 pieces, each its own ring. Holes are not kept: a ventricle stays inside the
-outline (see docs/superpowers/specs/2026-12-03-tissue-outlines-design.md).
+outline.
 
 Coordinates use the curator's pixel convention: pixel i spans [i, i+1], so a
 mask's edge between pixels 9 and 10 is at x = 10. That is what the page stores

@@ -29,7 +29,7 @@ import ls_naming as NM                                      # noqa: E402
 #: The grammar migrated out of 00_manifest on 2026-09-07, stated here rather
 #: than read from a config so this suite does not depend on the operator's.
 LS = {
-    "pattern": r"^(?P<subject>LS\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
+    "pattern": r"^(?P<subject>AN\d+)_(?P<slide>\d+)(?P<replicate>[a-z])"
                r"(?P<rescan>-?)(?P<pass>_[A-Za-z0-9]+)?\.czi$",
     "case_insensitive": False,
 }
@@ -51,20 +51,20 @@ print("--- real filenames, pinned to the uids the old grammar built ---")
 
 # filename, scene index, expected uid, expected name_suffix
 PINNED = [
-    ("LS105_10a.czi", 3, "LS105_s10a_sc03", ""),
-    ("LS105_1b.czi", 0, "LS105_s01b_sc00", ""),
-    ("LS120_9a.czi", 12, "LS120_s09a_sc12", ""),
-    ("LS136_2b.czi", 7, "LS136_s02b_sc07", ""),
-    ("LS22_1a.czi", 1, "LS22_s01a_sc01", ""),
-    ("LS7_3b.czi", 15, "LS7_s03b_sc15", ""),
-    ("LS85_11a.czi", 99, "LS85_s11a_sc99", ""),
+    ("AN207_10a.czi", 3, "AN207_s10a_sc03", ""),
+    ("AN207_1b.czi", 0, "AN207_s01b_sc00", ""),
+    ("AN220_9a.czi", 12, "AN220_s09a_sc12", ""),
+    ("AN236_2b.czi", 7, "AN236_s02b_sc07", ""),
+    ("AN14_1a.czi", 1, "AN14_s01a_sc01", ""),
+    ("AN7_3b.czi", 15, "AN7_s03b_sc15", ""),
+    ("AN72_11a.czi", 99, "AN72_s11a_sc99", ""),
     # Historic shapes the old regex accepted, kept so the suffix rule cannot
     # drift even though this corpus no longer carries one.
-    ("LS85_7b-.czi", 2, "LS85_s07b_sc02", "-"),
-    ("LS53_2b-_A568.czi", 4, "LS53_s02b_sc04", "-_A568"),
-    ("LS45_8b_A488.czi", 6, "LS45_s08b_sc06", "_A488"),
-    ("LS61_12a.czi", 0, "LS61_s12a_sc00", ""),
-    ("LS138_4b.czi", 8, "LS138_s04b_sc08", ""),
+    ("AN72_7b-.czi", 2, "AN72_s07b_sc02", "-"),
+    ("AN41_2b-_A568.czi", 4, "AN41_s02b_sc04", "-_A568"),
+    ("AN33_8b_A488.czi", 6, "AN33_s08b_sc06", "_A488"),
+    ("AN48_12a.czi", 0, "AN48_s12a_sc00", ""),
+    ("AN238_4b.czi", 8, "AN238_s04b_sc08", ""),
 ]
 for name, idx, uid, suffix in PINNED:
     parsed = NM.parse_name(name, PAT)
@@ -72,19 +72,19 @@ for name, idx, uid, suffix in PINNED:
     if suffix:
         chk(f"{name} -> name_suffix", parsed["name_suffix"], suffix)
 
-parsed = NM.parse_name("LS105_10a.czi", PAT)
+parsed = NM.parse_name("AN207_10a.czi", PAT)
 chk("the slide is an int, so :02d still pads",
     (parsed["slide"], parsed["replicate"]), (10, "a"))
 chk("a path is read by its basename",
-    NM.scene_uid(NM.parse_name(r"D:\slides\LS105_10a.czi", PAT), 3),
-    "LS105_s10a_sc03")
+    NM.scene_uid(NM.parse_name(r"D:\slides\AN207_10a.czi", PAT), 3),
+    "AN207_s10a_sc03")
 
 # --------------------------------------------------------------------------
 print()
 print("--- what does not match is reported, not quietly dropped ---")
 
-for bad in ("LS45_8b copy.czi", "notes.txt", "LS45.czi", "45_8b.czi",
-            "ls45_8b.czi"):
+for bad in ("AN33_8b copy.czi", "notes.txt", "AN33.czi", "45_8b.czi",
+            "an33_8b.czi"):
     chk(f"{bad!r} does not parse", NM.parse_name(bad, PAT), None)
 
 # A subject with an underscore would hand every uid reader half an id.
@@ -133,7 +133,7 @@ chk("a group the pipeline does not know is carried, not dropped",
 print()
 print("--- the uid round-trips, so nothing needs to re-parse it ---")
 
-for spec, name in ((LS, "LS105_10a.czi"),
+for spec, name in ((LS, "AN207_10a.czi"),
                    ({"pattern": slide_only.pattern}, "AB12_3.czi"),
                    ({"pattern": subject_only.pattern}, "Fish07.czi")):
     pat = NM.compile_pattern(spec)
@@ -145,12 +145,12 @@ for spec, name in ((LS, "LS105_10a.czi"),
         (p["subject"], p["slide"], p["replicate"], 4))
 
 chk("slide_key is the section's slide, which 06d groups by",
-    NM.split_uid("LS105_s10a_sc03")["slide_key"], "LS105_s10a")
+    NM.split_uid("AN207_s10a_sc03")["slide_key"], "AN207_s10a")
 
 # subject_of replaced six copies of uid.split("_")[0]. It must agree with them
 # on every uid this pipeline has ever built, and degrade to them on anything
 # else rather than raising.
-chk("subject_of reads a real uid", NM.subject_of("LS105_s10a_sc03"), "LS105")
+chk("subject_of reads a real uid", NM.subject_of("AN207_s10a_sc03"), "AN207")
 chk("...and one with no replicate", NM.subject_of("AB12_s03_sc05"), "AB12")
 chk("...and one with no slide", NM.subject_of("Fish07_sc05"), "Fish07")
 chk("...and falls back on something it did not build",
@@ -158,24 +158,24 @@ chk("...and falls back on something it did not build",
 chk("...without raising on an empty string", NM.subject_of(""), "")
 chk("a string this did not build is not a uid", NM.split_uid("nonsense"), None)
 # A scene cut in two in the ROI curator (ls_split): <uid>-1 and <uid>-2.
-chk("an uncut uid has no part", NM.split_uid("LS53_s02a_sc03")["part"], None)
-chk("a half reads its part", NM.split_uid("LS53_s02a_sc03-1")["part"], 1)
+chk("an uncut uid has no part", NM.split_uid("AN41_s02a_sc03")["part"], None)
+chk("a half reads its part", NM.split_uid("AN41_s02a_sc03-1")["part"], 1)
 chk("...and its scene and slide_key as the parent's",
-    (NM.split_uid("LS53_s02a_sc03-2")["scene"], NM.split_uid("LS53_s02a_sc03-2")["slide_key"]),
-    (3, "LS53_s02a"))
+    (NM.split_uid("AN41_s02a_sc03-2")["scene"], NM.split_uid("AN41_s02a_sc03-2")["slide_key"]),
+    (3, "AN41_s02a"))
 chk("scene_uid builds a half",
-    NM.scene_uid(NM.parse_name("LS53_2a.czi", PAT), 3, part=2), "LS53_s02a_sc03-2")
+    NM.scene_uid(NM.parse_name("AN41_2a.czi", PAT), 3, part=2), "AN41_s02a_sc03-2")
 chk("...and nothing changes without one",
-    NM.scene_uid(NM.parse_name("LS53_2a.czi", PAT), 3), "LS53_s02a_sc03")
+    NM.scene_uid(NM.parse_name("AN41_2a.czi", PAT), 3), "AN41_s02a_sc03")
 chk("...nor is an empty one", NM.split_uid(""), None)
 
 # --------------------------------------------------------------------------
 print()
 print("--- sorting ids without assuming a grammar ---")
 
-chk("LS7 < LS22 < LS120",
-    sorted(["LS120", "LS7", "LS22"], key=NM.natural_key),
-    ["LS7", "LS22", "LS120"])
+chk("AN7 < AN14 < AN220",
+    sorted(["AN220", "AN7", "AN14"], key=NM.natural_key),
+    ["AN7", "AN14", "AN220"])
 chk("and a shape the old int(a[2:]) would have crashed on",
     sorted(["Fish-12", "Fish-3", "Fish-100"], key=NM.natural_key),
     ["Fish-3", "Fish-12", "Fish-100"])
@@ -186,10 +186,10 @@ chk("and one it would have put all in one bucket",
 print()
 print("--- the whole corpus, when the drive is here ---")
 
-# The slides live wherever the study says they live. This was the literal
-# `D:\SLIDES HE DEC 2025 LS` until the drive became E:, at which point the
-# corpus check below stopped running and said "SKIP" - a green suite over 222
-# files it never opened. A path that only one machine can satisfy is a skip
+# The slides live wherever the study says they live. This was a literal
+# drive path until the drive letter changed, at which point the
+# corpus check below stopped running and said "SKIP" - a green suite over
+# a corpus it never opened. A path that only one machine can satisfy is a skip
 # waiting to happen; the config is the one place that knows.
 def _source_dir():
     """The study's slide folder, or "" when there is no config to read.
@@ -206,8 +206,8 @@ def _source_dir():
     here validates or derives anything from the config, so going around
     `ls_config` costs nothing it would have given.
 
-    This was the literal `D:\SLIDES HE DEC 2025 LS`. The drive became E: and
-    the check printed SKIP - a green suite over 222 files it never opened.
+    This was a literal drive path. The drive letter changed and
+    the check printed SKIP - a green suite over a corpus it never opened.
     """
     named = os.environ.get("LS_CONFIG") or os.path.join(REPO, "config.json")
     try:
@@ -221,7 +221,7 @@ SRC = _source_dir()
 if not SRC or not os.path.isdir(SRC):
     print("SKIP no slide drive to read: " + (SRC or "no study resolved here"))
 else:
-    OLD = re.compile(r"^(LS\d+)_(\d+)([a-z])(-?)(_[A-Za-z0-9]+)?\.czi$",
+    OLD = re.compile(r"^(AN\d+)_(\d+)([a-z])(-?)(_[A-Za-z0-9]+)?\.czi$",
                      re.IGNORECASE)
     names = sorted(f for f in os.listdir(SRC) if f.lower().endswith(".czi"))
     bad_uid = []

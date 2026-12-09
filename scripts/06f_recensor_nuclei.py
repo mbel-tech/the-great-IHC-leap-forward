@@ -30,8 +30,8 @@ position maps straight into the mask by
 
     overview_x = (czi_x - rect_x) * zoom
 
-using the scene origin `01k_saturation_raw.py` recorded. Verified on
-LS105_s05a_sc06: 5,808 of 5,808 nuclei land inside the frame.
+using the scene origin `01k_saturation_raw.py` recorded. Verified on a real
+section: every nucleus lands inside the frame.
 
 So two things move at once - a mask that is no longer an undercount, and a finer
 grid to sample it on. Both directions are reported per animal rather than folded

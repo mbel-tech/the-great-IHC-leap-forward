@@ -278,16 +278,16 @@ import state as ST                                              # noqa: E402
 cs = session_on("cur")
 cout = cs.project.get("out_root")
 os.makedirs(os.path.join(cout, "curation"), exist_ok=True)
-open(os.path.join(cout, "curation", "ls_roi_curator_v1.json"), "w").write('{"LS1_s1":{"plate":"p"}}')
+open(os.path.join(cout, "curation", "ls_roi_curator_v1.json"), "w").write('{"AN1_s1":{"plate":"p"}}')
 line = cs.sync_curation(None)
 chk("opening a project with loose curation files takes them in, and says so", ("took 1 curation file" in line, cs.project.curation_keys(), cs.dirty), (True, ["ls_roi_curator_v1"], False))
 chk("a second sync has nothing to say", cs.sync_curation(None), None)
 
 store = ST.CurationStore(cout, lambda: cs.project)
-chk("the store reads from the project", store.read("ls_roi_curator_v1"), '{"LS1_s1":{"plate":"p"}}')
-store.write("ls_roi_curator_v1", '{"LS1_s1":{"plate":"q"}}')
-chk("a curator's save lands in the project file at once", read(cs.project.path)["curation"]["ls_roi_curator_v1"]["LS1_s1"]["plate"], "q")
-chk("...and in the copy the stages read", open(store.path("ls_roi_curator_v1")).read(), '{"LS1_s1":{"plate":"q"}}')
+chk("the store reads from the project", store.read("ls_roi_curator_v1"), '{"AN1_s1":{"plate":"p"}}')
+store.write("ls_roi_curator_v1", '{"AN1_s1":{"plate":"q"}}')
+chk("a curator's save lands in the project file at once", read(cs.project.path)["curation"]["ls_roi_curator_v1"]["AN1_s1"]["plate"], "q")
+chk("...and in the copy the stages read", open(store.path("ls_roi_curator_v1")).read(), '{"AN1_s1":{"plate":"q"}}')
 chk("...without making the project unsaved", cs.dirty, False)
 chk("the seed the curators start from comes from the project", '"plate": "q"' in ST.seed_script(store).replace('\\"', '"') or "q" in ST.seed_script(store), True)
 chk("importing a browser export goes into the project too",
@@ -303,21 +303,21 @@ rstore.write("ls_roi_curator_v1", "[2]")
 chk("a read-only project's store falls back to the files, not the project", ("curation" in read(ro.project.path), rstore.read("ls_roi_curator_v1")), (False, "[2]"))
 
 print("--- conflicts are put to the person ---")
-open(store.path("ls_roi_curator_v1"), "w").write('{"LS1_s1":{"plate":"from files"}}')
-cs.project.write_curation("ls_roi_curator_v1", '{"LS1_s1":{"plate":"from project"}}')
+open(store.path("ls_roi_curator_v1"), "w").write('{"AN1_s1":{"plate":"from files"}}')
+cs.project.write_curation("ls_roi_curator_v1", '{"AN1_s1":{"plate":"from project"}}')
 asked.clear()
 answers["Curation differs"] = QMessageBox.Cancel
 line = cs.sync_curation(None)
-chk("Cancel leaves both as they are and says it is undecided", ("undecided" in line, open(store.path("ls_roi_curator_v1")).read()), (True, '{"LS1_s1":{"plate":"from files"}}'))
+chk("Cancel leaves both as they are and says it is undecided", ("undecided" in line, open(store.path("ls_roi_curator_v1")).read()), (True, '{"AN1_s1":{"plate":"from files"}}'))
 answers["Curation differs"] = QMessageBox.Yes
 line = cs.sync_curation(None)
 chk("Yes: the project wins and the files' version is backed up", (open(store.path("ls_roi_curator_v1")).read(), "previous versions kept in" in line),
-    ('{"LS1_s1":{"plate":"from project"}}', True))
-open(store.path("ls_roi_curator_v1"), "w").write('{"LS1_s1":{"plate":"from files 2"}}')
-cs.project.write_curation("ls_roi_curator_v1", '{"LS1_s1":{"plate":"from project 2"}}')
+    ('{"AN1_s1":{"plate":"from project"}}', True))
+open(store.path("ls_roi_curator_v1"), "w").write('{"AN1_s1":{"plate":"from files 2"}}')
+cs.project.write_curation("ls_roi_curator_v1", '{"AN1_s1":{"plate":"from project 2"}}')
 answers["Curation differs"] = QMessageBox.No
 cs.sync_curation(None)
-chk("No: the files' version wins", cs.project.curation_text("ls_roi_curator_v1"), '{"LS1_s1":{"plate":"from files 2"}}')
+chk("No: the files' version wins", cs.project.curation_text("ls_roi_curator_v1"), '{"AN1_s1":{"plate":"from files 2"}}')
 blank = session_on("cur_blank")
 blank.project.set("out_root", os.path.join(TMP, "does", "not", "exist"), record=False)
 chk("a missing out_root writes nothing and does not ask", (blank.sync_curation(None), os.path.exists(os.path.join(TMP, "does"))), (None, False))
@@ -577,7 +577,7 @@ if MW:
     w.session.touch()
     new_slides = os.path.join(TMP, "win2", "other_slides")
     os.makedirs(new_slides, exist_ok=True)
-    for n in ("LS1_1.czi", "LS1_2.czi"):
+    for n in ("AN1_1.czi", "AN1_2.czi"):
         open(os.path.join(new_slides, n), "wb").close()
     asked.clear()
     w.importer.chose_folder = new_slides
@@ -595,11 +595,11 @@ if MW:
     chk("a later save keeps the new folder", (w.session.save(w), read(w.config_path)["source_dir"]),
         (True, os.path.abspath(new_slides)))
     w.importer.chose_folder = None
-    w.importer._load([os.path.join(new_slides, "LS1_1.czi")])
+    w.importer._load([os.path.join(new_slides, "AN1_1.czi")])
     w.importer._apply()
     chk("picking some files of a folder keeps the list in the project",
         (w.session.project.get("source_files"), read(w.config_path).get("source_files")),
-        (["LS1_1.czi"], ["LS1_1.czi"]))
+        (["AN1_1.czi"], ["AN1_1.czi"]))
     w.importer.chose_folder = new_slides
     w.importer._load([new_slides])
     w.importer._apply()

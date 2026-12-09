@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8"><title>ROI curator</title>
 <style>
-/* LIGHT THEME (docs/ui-handoff.md 3.1 and 6.3). The page used to be dark
+/* LIGHT THEME. The page used to be dark
    throughout; it is now light around the pictures and dark only where a
    fluorescence image is shown - the section and plate canvases, the strip and
    Review thumbnails and the Review preview - because a dim marker on a white
@@ -5306,7 +5306,7 @@ function paintInterp(except){
 //
 // It does NOT guess at the reason a channel is missing for an animal - that is
 // a property of the analysis set and was decided upstream. What it can state is
-// the count it holds: "LS53 has no pERK sections here, it has 73 PCNA ones" is
+// the count it holds: "AN41 has no AF568 sections here, it has 73 AF488 ones" is
 // a fact, and it is also exactly what the operator needs in order to act.
 function emptyNote(){
   const a = el("animal").value, m = el("marker").value;
@@ -5329,8 +5329,8 @@ function emptyNote(){
 //
 // render() used to leave the panes alone when the list came back empty. active
 // went null, select() was never called, and the section canvas, the plate and
-// the whole sidebar kept showing the PREVIOUS animal - so choosing LS53, which
-// has no pERK sections at all, left LS22's section on screen under LS53's name.
+// the whole sidebar kept showing the PREVIOUS animal - so choosing AN41, which
+// has no sections of that marker at all, left AN14's section on screen under AN41's name.
 // An empty strip with someone else's tissue above it is worse than an error.
 function showEmpty(){
   const note = emptyNote();
@@ -7225,7 +7225,7 @@ function revCell(p){
   // THE 256px THUMBNAIL, at 61 KB, not the overview at 556 KB.
   //
   // The grid draws a few hundred cells at 78 px, and the overview is
-  // 1632x1862 - LS61's pERK sections alone are 98 MB of PNG against 2.3 MB
+  // 1632x1862 - one animal's sections alone can be ~100 MB of PNG against ~2 MB
   // reformatted. Loading the big ones left most cells blank behind `loading
   // ="lazy"` and the grid looked broken rather than slow.
   //

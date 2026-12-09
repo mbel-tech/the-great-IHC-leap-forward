@@ -1,10 +1,10 @@
 """The one place this pipeline reads pixels out of a CZI.
 
-It exists because of two findings in docs/czi-reading-audit.md.
+It exists because of two findings of an audit of how the CZIs were read.
 
-**Finding 1, confirmed and widespread.** `scene=` was passed nowhere. 219 of
-the 222 files have at least one overlapping pair of scene rectangles, and 2241
-of 2572 scenes are involved in an overlap, so reading a scene's rectangle
+**Finding 1, confirmed and widespread.** `scene=` was passed nowhere. Nearly every
+Axioscan file checked has at least one overlapping pair of scene rectangles, and
+most scenes are involved in an overlap, so reading a scene's rectangle
 without naming the scene composites whichever neighbours overlap it - up to
 20.6% foreign pixels, and clipped fractions overstated by up to 2.6x. `scene`
 is a required argument here, not a defaulted one: a default of None would
@@ -59,7 +59,7 @@ def read_planes(doc, rect, planes, *, scene, zoom=1.0):
 # ---------------------------------------------------------------- speed
 #
 # The scanner stores each channel as JPEG-XR tiles of 2040 x 2040 px on an
-# 1836 px pitch (docs/czi-reading-audit.md, probe A), and libCZI decodes a
+# 1836 px pitch (read from the subblock directory), and libCZI decodes a
 # whole tile for any read that touches it. A scene read in bands of 1024 rows
 # therefore decoded every tile about three times - once per band it crosses,
 # plus the 204 px overlap with the next tile row - and decoding is most of what

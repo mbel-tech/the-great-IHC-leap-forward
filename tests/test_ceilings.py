@@ -2,7 +2,7 @@
 from the manifest's clip_ceiling column, not a hardcoded 65535.
 
 A temporary manifest directory stands in for OUT_ROOT/manifest, so this test
-never reads or writes the real D:\\LS-analysis manifest.
+never reads or writes the operator's real manifest.
 
 Run:  python tests/test_ceilings.py
 """
@@ -61,10 +61,10 @@ def write_manifest(tmpdir, header, rows):
 # --- a manifest with clip_ceiling maps file -> int ---------------------------
 with tempfile.TemporaryDirectory() as tmp:
     write_manifest(tmp, ["file", "clip_ceiling"],
-                    [["LS105_1a.czi", "65535"], ["LS110_2b.czi", "65535"]])
+                    [["AN207_1a.czi", "65535"], ["AN212_2b.czi", "65535"]])
     c = OV.load_ceilings()
-    chk("file -> int mapping", c, {"LS105_1a.czi": 65535, "LS110_2b.czi": 65535})
-    chk("known file returns its recorded ceiling", OV.ceiling_for(c, "LS105_1a.czi"), 65535)
+    chk("file -> int mapping", c, {"AN207_1a.czi": 65535, "AN212_2b.czi": 65535})
+    chk("known file returns its recorded ceiling", OV.ceiling_for(c, "AN207_1a.czi"), 65535)
 
     # --- a file absent from the mapping falls back to 65535 ------------------
     chk("unknown file falls back to 65535", OV.ceiling_for(c, "NOT_A_FILE.czi"), 65535)
@@ -74,28 +74,28 @@ chk("empty mapping falls back to 65535", OV.ceiling_for({}, "anything.czi"), 655
 
 # --- a manifest with no clip_ceiling column yields an empty mapping ----------
 with tempfile.TemporaryDirectory() as tmp:
-    write_manifest(tmp, ["file", "pixel_type"], [["LS105_1a.czi", "Gray16"]])
+    write_manifest(tmp, ["file", "pixel_type"], [["AN207_1a.czi", "Gray16"]])
     c = OV.load_ceilings()
     chk("no clip_ceiling column -> empty mapping", c, {})
-    chk("...and therefore the fallback", OV.ceiling_for(c, "LS105_1a.czi"), 65535)
+    chk("...and therefore the fallback", OV.ceiling_for(c, "AN207_1a.czi"), 65535)
 
 # --- a blank or non-numeric clip_ceiling is skipped, not a crash -------------
 with tempfile.TemporaryDirectory() as tmp:
     write_manifest(tmp, ["file", "clip_ceiling"],
-                    [["LS105_1a.czi", ""], ["LS110_2b.czi", "not_a_number"],
-                     ["LS120_1c.czi", "65535"]])
+                    [["AN207_1a.czi", ""], ["AN212_2b.czi", "not_a_number"],
+                     ["AN220_1c.czi", "65535"]])
     c = OV.load_ceilings()
-    chk("blank/non-numeric rows skipped, good row kept", c, {"LS120_1c.czi": 65535})
+    chk("blank/non-numeric rows skipped, good row kept", c, {"AN220_1c.czi": 65535})
 
 # --- a non-65535 ceiling is returned faithfully -------------------------------
 # The case the whole task exists for: a synthetic 14-bit row. The real dataset
 # cannot exercise this because every channel of every file in it is 16-bit.
 with tempfile.TemporaryDirectory() as tmp:
-    write_manifest(tmp, ["file", "clip_ceiling"], [["LS999_14bit.czi", "16383"]])
+    write_manifest(tmp, ["file", "clip_ceiling"], [["AN999_14bit.czi", "16383"]])
     c = OV.load_ceilings()
-    chk("14-bit ceiling recorded faithfully", c, {"LS999_14bit.czi": 16383})
+    chk("14-bit ceiling recorded faithfully", c, {"AN999_14bit.czi": 16383})
     chk("ceiling_for returns the 14-bit value, not 65535",
-        OV.ceiling_for(c, "LS999_14bit.czi"), 16383)
+        OV.ceiling_for(c, "AN999_14bit.czi"), 16383)
 
 # --- a missing manifest file entirely: no crash, empty mapping, warning path --
 with tempfile.TemporaryDirectory() as tmp:

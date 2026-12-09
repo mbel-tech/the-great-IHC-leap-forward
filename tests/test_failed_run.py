@@ -1,8 +1,8 @@
 """A stage whose last run failed is not done, even when its outputs exist.
 
 Done is read from the output folder, and some outputs are written by another
-stage too: 01 writes 01k's `qc/saturation_raw.csv` and `qc/censor_raw/`. On the
-Contagion slides 01k refused the study, Run all remaining stopped, and the next
+stage too: 01 writes 01k's `qc/saturation_raw.csv` and `qc/censor_raw/`. On
+a one-marker study 01k refused the study, Run all remaining stopped, and the next
 Run all remaining skipped 01k as done and went on without a single clipping
 mask. A failed last run now holds a stage at todo until it succeeds.
 

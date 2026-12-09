@@ -48,9 +48,9 @@ MULTI = os.path.join(STUDY.root, "multi")
 os.makedirs(PAIRED)
 os.makedirs(MULTI)
 for n in range(1, 3):
-    write_czi(os.path.join(PAIRED, "LS22_%da.czi" % n), xml([DAPI, AF568]))
-    write_czi(os.path.join(PAIRED, "LS22_%db.czi" % n), xml([DAPI, AF488]))
-    write_czi(os.path.join(MULTI, "LS3%d_1a.czi" % n), xml([DAPI, AF488, AF568]))
+    write_czi(os.path.join(PAIRED, "AN14_%da.czi" % n), xml([DAPI, AF568]))
+    write_czi(os.path.join(PAIRED, "AN14_%db.czi" % n), xml([DAPI, AF488]))
+    write_czi(os.path.join(MULTI, "AN3%d_1a.czi" % n), xml([DAPI, AF488, AF568]))
 
 print("--- the markers the headers name ---")
 chk("paired: one per scan's marker channel", AD.markers_found(AD.detect(PAIRED)),
@@ -154,12 +154,11 @@ print("--- Set up > Slides: Check workbook ---")
 import openpyxl                                                 # noqa: E402
 import workbook_check as WC                                     # noqa: E402
 
-LIVE = ["Fish ID", "timepoint", "enviroment", "brackish Tank", "sea water  tank", "treatment",
-        "Body weight(g)", "Fork Length (cm)", "Sex", "Brain for", "slicing IHC July 2025"]
+LIVE = ["Fish ID", "timepoint", "environment", "Tank", "treatment", "Body weight(g)", "Sex"]
 good = os.path.join(STUDY.root, "groups.xlsx")
 wb = openpyxl.Workbook()
 wb.active.append(LIVE)
-wb.active.append([22, 1, "brackish", "305", None, "control", None, None, "f", "IHC", "x"])
+wb.active.append([14, 1, "env A", "23", "control", None, "f"])
 wb.save(good)
 
 import main_window as MW                                        # noqa: E402
@@ -171,13 +170,16 @@ project.set("source_dir", PAIRED, by="test")
 for key in ("slide_naming.pattern", "slide_naming.case_insensitive"):
     project.set(key, AD.detect(PAIRED).values[key], by="test")
 chk("the study's fish, from the slide names before any manifest",
-    WC.study_animals(project.cfg), ({"LS22": 4}, "slide file names"))
+    WC.study_animals(project.cfg), ({"AN14": 4}, "slide file names"))
 chk("Set up shows the workbook next to a Check button",
     hasattr(s, "workbook_field") and hasattr(s, "check_workbook_btn"), True)
 s.workbook_field.setValue(good)
 s.workbook_field.valueChanged.emit(good)
 chk("...and keeps it as 06b's own option", project.stage_options("join_sampling"),
     {"--xlsx": good})
+# The study's saved choice of columns (Set up > Slides > Match the sheet).
+project.set("sampling", {"id_column": "Fish ID", "group_columns": ["treatment"],
+                         "match": "number", "fill": []}, by="test")
 before = sorted(os.listdir(STUDY.root))
 s.check_workbook_btn.click()
 chk("...the check runs off the window's thread", s.workbook_check.busy, True)
@@ -211,7 +213,7 @@ try:
     _m = _shown[0].manifest if _shown else {"rows": []}
     chk("...one row per animal, its treatment from the workbook",
         [(r["animal"], r["treatment"], r["files"], r["status"]) for r in _m["rows"]],
-        [("LS22", "control", 4, "OK")])
+        [("AN14", "control", 4, "OK")])
     chk("...the button is back", (s.manifest_btn.isEnabled(), s.manifest_btn.text()),
         (True, "Slide manifest…"))
     chk("...the Check workbook line is left as it was", s.workbook_line.text(), line_before)
@@ -258,17 +260,17 @@ chk("...which cannot be closed unanswered the first time", _asked[0].may_cancel,
 chk("...offering the sheet's treatment column", list(_asked[0].columns), ["treatment"])
 chk("...with counts, never which fish", _asked[0].columns["treatment"], {"control": 1})
 chk("choosing keeps the study's whole key, as Load did", project.get("groups.by_animal"),
-    {"LS22": "control"})
+    {"AN14": "control"})
 chk("...and its order", project.get("groups.order"), ["control"])
 chk("...and the deck's own choice beside it", project.get("shotgun"),
     {"use": True, "column": "treatment", "order": ["control"],
-     "by_animal": {"LS22": "control"}, "labels": {"control": "Group A"}})
+     "by_animal": {"AN14": "control"}, "labels": {"control": "Group A"}})
 chk("...recorded by name only, never by value",
     [d for d in project.block.get("decisions", [])
      if (d["key"].startswith("groups.") or d["key"].startswith("shotgun."))
      and ("to" in d or "from" in d)], [])
 chk("...the screen gives counts, not which fish",
-    "1 animals" in s.groups_line.text() and "LS22" not in s.groups_line.text(), True)
+    "1 animals" in s.groups_line.text() and "AN14" not in s.groups_line.text(), True)
 chk("...and names the group by its letter only, never by its name",
     ("Group A" in s.groups_line.text(), "control" in s.groups_line.text()), (True, False))
 chk("...and Remove turns on", s.clear_groups_btn.isEnabled(), True)
@@ -338,10 +340,10 @@ import sheet_match as SM                                         # noqa: E402
 other = os.path.join(STUDY.root, "other.xlsx")
 wb = openpyxl.Workbook()
 wb.active.append(["Code", "Animal", "Diet", "Week"])
-wb.active.append(["a", "LS22", "high", 1])
-wb.active.append(["b", "LS99", "low", 2])
+wb.active.append(["a", "AN14", "high", 1])
+wb.active.append(["b", "AN99", "low", 2])
 wb.save(other)
-dlg = SM.SheetMatchDialog(other, {"LS22": 4}, "slide file names", None)
+dlg = SM.SheetMatchDialog(other, {"AN14": 4}, "slide file names", None)
 roles = [c.currentText() for c in dlg.roles]
 chk("the ID column is guessed from the slide names", roles[1], "Animal ID")
 chk("...the check says the animal has a row", "1 of 1" in dlg.check.text(), True)
@@ -353,7 +355,7 @@ chk("two treatment columns make one group (counted, never named)",
 chk("...and Save turns on", dlg.save_btn.isEnabled(), True)
 dlg.roles[0].setCurrentText("Animal ID")
 chk("one ID column: choosing another moves it", dlg.roles[1].currentText(), "Keep")
-chk("...and the check shows the slide has no row", "No row for LS22" in dlg.check.text(), True)
+chk("...and the check shows the slide has no row", "No row for AN14" in dlg.check.text(), True)
 dlg.roles[1].setCurrentText("Animal ID")
 chk("the window's choice", {k: v for k, v in dlg.mapping().items() if k != "fill"},
     {"id_column": "Animal", "group_columns": ["Diet", "Week"], "ignore_columns": [],
@@ -404,7 +406,7 @@ app.clipboard().setText("just one word")
 chk("a clipboard with no table is refused", s.paste_sheet(), None)
 chk("...and says so", "does not hold a table" in s.workbook_line.text(), True)
 app.clipboard().setText("ID\tGroup\tTreatment\tDate to tank\r\n"
-                        "LS22\tControl\tObserver\t25.11.04\r\n")
+                        "AN14\tControl\tObserver\t25.11.04\r\n")
 s.paste_sheet_btn.click()
 pasted = os.path.join(project.folder(), SAMPLING.PASTED_NAME)
 chk("Paste saves the table in the study folder and chooses it",
@@ -423,7 +425,7 @@ chk("...and the pasted sheet checks like a workbook",
     "1 of 1 animals" in s.workbook_line.text(), True)
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.No)
 try:
-    app.clipboard().setText("ID\tGroup\nLS22\tother\n")
+    app.clipboard().setText("ID\tGroup\nAN14\tother\n")
     chk("pasting again over it asks first, and No keeps the old sheet",
         (s.paste_sheet(), SAMPLING.table(pasted)[1][0][1]), (None, "Control"))
 finally:
@@ -433,14 +435,14 @@ print("--- a sheet row two animals match: refused in red, left out by name ---")
 import screens as SC                                             # noqa: E402
 shared_book = os.path.join(STUDY.root, "shared.xlsx")
 wb = openpyxl.Workbook()
-for r in (["Fish", "Group", "Tank", "Sex"], [1, "control", 305, "F"], [5, "exercise", 303, "M"]):
+for r in (["Fish", "Group", "Tank", "Sex"], [1, "control", 23, "F"], [5, "exercise", 21, "M"]):
     wb.active.append(r)
 wb.save(shared_book)
 _h, _r = SAMPLING.table(shared_book)
 _m = {"id_column": "Fish", "group_columns": ["Group"], "match": "number", "fill": []}
-_sum = SM.summary(_h, _r, ["LS1", "LS01", "LS5"], _m)
+_sum = SM.summary(_h, _r, ["AN1", "AN01", "AN5"], _m)
 chk("Match the sheet: a shared row on a four-column sheet is named",
-    (_sum["shared"], _sum["matched"]), ([("1", ["LS01", "LS1"])], 1))
+    (_sum["shared"], _sum["matched"]), ([("1", ["AN01", "AN1"])], 1))
 _join = SAMPLING.join
 SAMPLING.join = lambda *a, **k: (_ for _ in ()).throw(ValueError("boom"))
 try:
@@ -448,7 +450,7 @@ try:
     import io as _sio
     _err = _sio.StringIO()
     with _cl.redirect_stderr(_err):
-        _sum = SM.summary(_h, _r, ["LS5"], _m)
+        _sum = SM.summary(_h, _r, ["AN5"], _m)
     chk("...and a fault in the join is a problem shown, not raised out of the slot",
         any("boom" in p for p in _sum["problems"]), True)
     chk("...naming the exception's type",
@@ -458,13 +460,13 @@ try:
         (True, True))
 finally:
     SAMPLING.join = _join
-_rep = SAMPLING.check(shared_book, {"LS1": 1, "LS01": 1, "LS5": 1}, _m)
+_rep = SAMPLING.check(shared_book, {"AN1": 1, "AN01": 1, "AN5": 1}, _m)
 s._load_groups_after_check = False
 s._workbook_checked(_rep)
 chk("Check workbook: a shared row is shown in red",
     SC.COLOUR["failed"] in s.workbook_line.styleSheet(), True)
-_dup = SAMPLING.check(shared_book, {"LS5": 1}, _m)
-_dup["duplicate"] = ["LS7"]
+_dup = SAMPLING.check(shared_book, {"AN5": 1}, _m)
+_dup["duplicate"] = ["AN7"]
 s._workbook_checked(_dup)
 chk("...and so is an animal on two rows", SC.COLOUR["failed"] in s.workbook_line.styleSheet(),
     True)
@@ -473,13 +475,14 @@ _answer["do"] = lambda dlg: dlg.decline()
 s._ask_shotgun(_rep)
 _told = _asked[0].left_out.text() if _asked else ""
 chk("Shotgun groups: the shared animals are listed as left out",
-    "skips them" in _told and "LS01" in _told and "LS1" in _told, True)
+    "skips them" in _told and "AN01" in _told and "AN1" in _told, True)
 
 print("--- the Shotgun question, from the places a study is really opened ---")
 import copy as _copy                                            # noqa: E402
 s.workbook_field.setValue(good)
 s.workbook_field.valueChanged.emit(good)
-project.set("sampling", None, by="test")
+project.set("sampling", {"id_column": "Fish ID", "group_columns": ["treatment"],
+                         "match": "number", "fill": []}, by="test")
 project.cfg.pop("shotgun", None)
 _asked.clear()
 _answer["do"] = lambda dlg: dlg.decline()
@@ -525,20 +528,21 @@ chk("...and then it is", len(_asked), 2)
 # for animals the sheet cannot resolve, and this window is forced on every study.
 project.cfg.pop("shotgun", None)
 project.set("groups.order", ["control", "kept"], by="test")
-project.set("groups.by_animal", {"LS22": "control", "LS900": "kept"}, by="test")
+project.set("groups.by_animal", {"AN14": "control", "AN900": "kept"}, by="test")
 _answer["do"] = lambda dlg: dlg.use()
 w._offer_shotgun()
 _pump()
 chk("choosing groups keeps a treatment key that was already there",
-    project.get("groups.by_animal"), {"LS22": "control", "LS900": "kept"})
+    project.get("groups.by_animal"), {"AN14": "control", "AN900": "kept"})
 chk("...and its order", project.get("groups.order"), ["control", "kept"])
 chk("...while the deck gets its own choice from the sheet",
-    project.get("shotgun.by_animal"), {"LS22": "control"})
+    project.get("shotgun.by_animal"), {"AN14": "control"})
 
 # A study with no workbook at all has nothing to be told, however often it opens.
 project.cfg.pop("shotgun", None)
 project.set("groups.order", [], by="test")
 project.set("groups.by_animal", {}, by="test")
+project.set("sampling", None, by="test")
 s.workbook_field.setValue("")
 project.set_stage_options("join_sampling", {})
 _asked.clear()

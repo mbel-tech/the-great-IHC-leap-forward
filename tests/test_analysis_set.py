@@ -67,7 +67,7 @@ chk("AF488's analysis set is still pcna_analysis_set.csv",
 chk("...and any other marker gets a name derived from itself",
     os.path.basename(J.analysis_set_path("Mk9")), "Mk9_analysis_set.csv")
 
-row = J.unmeasured_row("U1", "LS1", "7")
+row = J.unmeasured_row("U1", "AN1", "7")
 chk("an unmeasured row is blank, not zero", row["in_analysis_set"], "")
 chk("...and says why", row["reason"], "no raw clipping mask - run 01k_saturation_raw.py")
 chk("...under the same columns", list(row.keys()), J.ANALYSIS_KEYS)

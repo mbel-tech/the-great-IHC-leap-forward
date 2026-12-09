@@ -2663,7 +2663,7 @@
     "polygons.csv",
     "polygons_review.csv"
    ],
-   "writer": "04x_wullimann_polygons.py (and the Fiji importer for an own atlas)",
+   "writer": "04x_wullimann_polygons.py (04v2_teleocichla_plates.py for the Teleocichla set, and the Fiji importer for an own atlas)",
    "what": "One row per enclosed area of a plate drawing: its outline and the region it names. The review page exports `polygons_review.csv`, which `04x --merge` folds back in.",
    "columns_from": "atlas_polygons.py:KEYS",
    "columns": [
@@ -2703,6 +2703,180 @@
      "units": "",
      "meaning": "The outline as `x y` pairs joined with `;`, as fractions of the plate."
     }
+   ]
+  },
+  {
+   "path": "atlas/plates_teleocichla/plates.csv",
+   "names": [],
+   "writer": "04v2_teleocichla_plates.py",
+   "what": "The Teleocichla plates (Leão-Reis et al. 2025), photo left and drawing right. Ships in the repository; a study never runs 04v2.",
+   "columns_from": "04v2_teleocichla_plates.py:PLATE_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate's id, which sorts rostral to caudal."
+    },
+    {
+     "name": "page",
+     "type": "int",
+     "units": "",
+     "meaning": "Empty: the plates come from figures, not pages."
+    },
+    {
+     "name": "image_file",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate picture's file name, beside the CSV."
+    },
+    {
+     "name": "px_w",
+     "type": "int",
+     "units": "px",
+     "meaning": "Plate picture width."
+    },
+    {
+     "name": "px_h",
+     "type": "int",
+     "units": "px",
+     "meaning": "Plate picture height."
+    },
+    {
+     "name": "n_seeds",
+     "type": "int",
+     "units": "",
+     "meaning": "Always 0: regions come from polygons.csv."
+    },
+    {
+     "name": "regions",
+     "type": "text",
+     "units": "",
+     "meaning": "The labels printed on the plate, joined with `|`."
+    },
+    {
+     "name": "source_figure",
+     "type": "text",
+     "units": "",
+     "meaning": "The article's figure and panel, e.g. `Fig. 4c`."
+    },
+    {
+     "name": "midline_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "The symmetry line's mean x, as a fraction of the width."
+    },
+    {
+     "name": "midline_top_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "The symmetry line's x at the top edge, as a fraction of the width."
+    },
+    {
+     "name": "midline_bottom_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Its x at the bottom edge."
+    }
+   ],
+   "readers": [
+    "04l_roi_curator.py",
+    "04e_register_elastix.py",
+    "ls_atlas.py"
+   ]
+  },
+  {
+   "path": "atlas/teleocichla2025/plates_source.csv",
+   "names": [
+    "plates_source.csv"
+   ],
+   "writer": "hand (the plate review page)",
+   "what": "What a person decided for each Teleocichla plate: its source panel and symmetry line, and whether its region names were checked.",
+   "columns_from": "04v2_teleocichla_plates.py:SOURCE_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate's id."
+    },
+    {
+     "name": "figure",
+     "type": "text",
+     "units": "",
+     "meaning": "The article's figure and panel."
+    },
+    {
+     "name": "panel",
+     "type": "text",
+     "units": "",
+     "meaning": "The panel's name as 04v2 cuts it, e.g. `fig4c`."
+    },
+    {
+     "name": "midline_top_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Symmetry line x at the top, as a fraction of the width."
+    },
+    {
+     "name": "midline_bottom_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Symmetry line x at the bottom."
+    },
+    {
+     "name": "midline_by",
+     "type": "text",
+     "units": "",
+     "meaning": "`auto` (measured) or `hand` (set on the review page)."
+    },
+    {
+     "name": "labels",
+     "type": "text",
+     "units": "",
+     "meaning": "The labels printed on the plate, joined with `|`."
+    },
+    {
+     "name": "names_checked",
+     "type": "int",
+     "units": "",
+     "meaning": "1 when a person checked the plate's region names: its outlines are then `reviewed`."
+    }
+   ],
+   "readers": [
+    "04v2_teleocichla_plates.py"
+   ]
+  },
+  {
+   "path": "atlas/teleocichla2025/region_names.csv",
+   "names": [
+    "region_names.csv"
+   ],
+   "writer": "hand (the outline review page)",
+   "what": "Which traced area of a Teleocichla plate carries which label. Areas not listed are dropped; same-name areas are joined.",
+   "columns_from": "04v2_teleocichla_plates.py:NAME_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate's id."
+    },
+    {
+     "name": "area",
+     "type": "int",
+     "units": "",
+     "meaning": "The area's number as 04v2 traces it."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "The region abbreviation."
+    }
+   ],
+   "readers": [
+    "04v2_teleocichla_plates.py"
    ]
   },
   {
@@ -4761,9 +4935,228 @@
      "type": "text",
      "units": "px (256 frame)",
      "meaning": "The outline as exported."
+    },
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The atlas plate the section was assigned to, as the curator exported it; blank from an export before 2026-12-07. For the ROI area check (05d)."
+    },
+    {
+     "name": "side",
+     "type": "text",
+     "units": "",
+     "meaning": "`left`/`right` for one side of a region drawn on both sides of the plate, as exported; blank otherwise."
+    },
+    {
+     "name": "part",
+     "type": "int",
+     "units": "",
+     "meaning": "Which lobe of the region this outline is, as exported."
+    },
+    {
+     "name": "roi_n",
+     "type": "int",
+     "units": "",
+     "meaning": "The numbered ROI on the plate this outline answers, as exported."
+    },
+    {
+     "name": "plate_interpolated",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when the section's plate is an interpolated suggestion (roi_plates.csv); blank when the export has no such column."
     }
    ],
    "format": "`--limit N` writes `<name>.trialN.csv`. A trial run writes beside this file and never over it; nothing reads the trial file and the app's Done check does not count it."
+  },
+  {
+   "path": "results/qc/roi_area_qc.csv",
+   "names": [
+    "roi_area_qc.csv"
+   ],
+   "writer": "05d_roi_area_qc.py",
+   "what": "Warn only: one row per drawn region box, with the ROI area check's verdict (ls_area_qc). 06a appends flag, ratio and lr_flag to its rows when this exists.",
+   "columns_from": "05d_roi_area_qc.py:COLUMNS",
+   "readers": [
+    "06a_roi_dataset.py"
+   ],
+   "columns": [
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section (`scene_uid`)."
+    },
+    {
+     "name": "marker",
+     "type": "text",
+     "units": "",
+     "meaning": "The marker the box file belongs to."
+    },
+    {
+     "name": "roi_index",
+     "type": "int",
+     "units": "",
+     "meaning": "The box's place among the section's boxes in roi_boxes_<marker>.csv, counted from 1: 06a's join key."
+    },
+    {
+     "name": "animal",
+     "type": "text",
+     "units": "",
+     "meaning": "The animal id."
+    },
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The atlas plate."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "The region, side suffix stripped and a region group pooled."
+    },
+    {
+     "name": "side",
+     "type": "text",
+     "units": "",
+     "meaning": "`left`, `right` or blank."
+    },
+    {
+     "name": "area_um2",
+     "type": "float",
+     "units": "µm²",
+     "meaning": "This box's area, from 05a."
+    },
+    {
+     "name": "unit_area_um2",
+     "type": "float",
+     "units": "µm²",
+     "meaning": "The region outline judged: every lobe of this region on this section and side, summed."
+    },
+    {
+     "name": "n_peer_rois",
+     "type": "int",
+     "units": "",
+     "meaning": "Outlines of the same plate and region in the other animals."
+    },
+    {
+     "name": "n_peer_animals",
+     "type": "int",
+     "units": "",
+     "meaning": "Other animals with that plate and region; each counts once."
+    },
+    {
+     "name": "reference_um2",
+     "type": "float",
+     "units": "µm²",
+     "meaning": "The median of the other animals' own medians."
+    },
+    {
+     "name": "ratio",
+     "type": "float",
+     "units": "",
+     "meaning": "unit_area_um2 / reference_um2."
+    },
+    {
+     "name": "mod_z",
+     "type": "float",
+     "units": "",
+     "meaning": "Modified z of ln area against the peers (robust rule only)."
+    },
+    {
+     "name": "rule",
+     "type": "text",
+     "units": "",
+     "meaning": "`too_few_peers`, `ratio` or `robust`."
+    },
+    {
+     "name": "flag",
+     "type": "text",
+     "units": "",
+     "meaning": "`check`, `strong` or blank."
+    },
+    {
+     "name": "lr_ratio",
+     "type": "float",
+     "units": "",
+     "meaning": "Larger over smaller of the region's left and right outline on this section, when both are drawn."
+    },
+    {
+     "name": "lr_flag",
+     "type": "text",
+     "units": "",
+     "meaning": "`check` when lr_ratio is above `qc.roi_area.lr_ratio`."
+    },
+    {
+     "name": "plate_interpolated",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when the plate is an interpolated suggestion: the verdict is low confidence."
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "units": "",
+     "meaning": "The verdict in words."
+    }
+   ]
+  },
+  {
+   "path": "results/qc/roi_area_qc.png",
+   "names": [
+    "roi_area_qc.png"
+   ],
+   "writer": "05d_roi_area_qc.py",
+   "what": "Per region, each outline's area by plate on a log axis, one colour per animal, flagged ones ringed.",
+   "format": "PNG.",
+   "readers": [],
+   "columns": []
+  },
+  {
+   "path": "reformatted/section_area_factor.csv",
+   "names": [
+    "section_area_factor.csv"
+   ],
+   "writer": "04l_roi_curator.py",
+   "what": "A cache for the curator's live area check: per section, µm² on the slide per curator grid unit², with the reformat-index values it was worked out under.",
+   "columns_from": "04l_roi_curator.py:AREA_FACTOR_COLS",
+   "readers": [
+    "04l_roi_curator.py"
+   ],
+   "columns": [
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section."
+    },
+    {
+     "name": "area_factor",
+     "type": "float",
+     "units": "µm² per grid unit²",
+     "meaning": "|det| of 05a's grid-to-slide map."
+    },
+    {
+     "name": "angle",
+     "type": "text",
+     "units": "°",
+     "meaning": "The reformat index's angle it was worked out under."
+    },
+    {
+     "name": "manual_rotation",
+     "type": "text",
+     "units": "°",
+     "meaning": "The index's manual rotation."
+    },
+    {
+     "name": "manual_flip",
+     "type": "0/1",
+     "units": "",
+     "meaning": "The index's manual flip."
+    }
+   ]
   },
   {
    "path": "reformatted/roi_regions_used_<marker>.csv",
@@ -6062,7 +6455,7 @@
      "name": "profile_density_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Nuclear profiles per mm², uncorrected."
+     "meaning": "Nuclear profiles per mm², uncorrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "abercrombie_factor",
@@ -6086,7 +6479,7 @@
      "name": "cell_density_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected cells per mm²; blank where the denominator is withheld."
+     "meaning": "Corrected cells per mm²; blank where the denominator is withheld. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "denominator_withheld_reason",
@@ -6098,7 +6491,7 @@
      "name": "positive_density_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected positive cells per mm²."
+     "meaning": "Corrected positive cells per mm². Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "marker_median_of_roi",
@@ -6141,6 +6534,24 @@
      "type": "text",
      "units": "",
      "meaning": "Only while a region group is switched on (`atlas_region_groups`, ls_regions): the region's name as curated, beside `region`, which then holds the pooled name (e.g. `TN` for the salmon tuberal nuclei). Absent otherwise."
+    },
+    {
+     "name": "qc_area_flag",
+     "type": "text",
+     "units": "",
+     "meaning": "Only once 05d has run: the ROI area check's verdict on this outline (`check`, `strong` or blank). Warn only; nothing in the row depends on it. Absent otherwise."
+    },
+    {
+     "name": "qc_area_ratio",
+     "type": "float",
+     "units": "",
+     "meaning": "Only once 05d has run: the outline's area over the median of the other animals on its plate."
+    },
+    {
+     "name": "qc_lr_flag",
+     "type": "text",
+     "units": "",
+     "meaning": "Only once 05d has run: `check` when this region's left and right outline on the section differ by more than `qc.roi_area.lr_ratio`."
     }
    ]
   },
@@ -6851,7 +7262,7 @@
      "name": "positive_cells_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected."
+     "meaning": "Corrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "n_discs",
@@ -6869,7 +7280,7 @@
      "name": "profiles_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Uncorrected."
+     "meaning": "Uncorrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "mean_nucleus_diam_um",
@@ -6887,7 +7298,7 @@
      "name": "cells_per_mm2",
      "type": "float",
      "units": "per mm²",
-     "meaning": "Corrected."
+     "meaning": "Corrected. Per mm² of section area through one section of thickness T, not per mm³."
     },
     {
      "name": "abercrombie_withheld_reason",

@@ -6,7 +6,8 @@ serves as the pass/fail test for whatever correction is applied.
 The artifact is multiplicative and periodic at the tile pitch, so it shows up as
 a single sharp peak in the spatial-frequency spectrum of the tissue-mean profile
 along each axis. Detrending first removes real anatomy, which varies far more
-slowly than the ~1.3 mm tile pitch.
+slowly than the ~1.19 mm tile pitch (1836 px at 0.65 um/px; the tile itself
+is 2040 px, ~1.33 mm).
 
 Reported amplitude is peak-to-trough of the folded tile profile, as a percentage
 of mean signal - i.e. "detections near a tile centre see N% more signal than

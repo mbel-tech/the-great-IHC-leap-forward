@@ -45,7 +45,7 @@ import ls_config as C                                       # noqa: E402
 #: borrowing a sibling's config fails this suite. 04v is the one exception: it
 #: cuts the Wullimann book PDF into the repo's atlas/ folder, reads no study,
 #: and has to run where no study config exists.
-NO_OWN_LOADER = {"04v_wullimann_extract.py"}
+NO_OWN_LOADER = {"04v_wullimann_extract.py", "04v2_teleocichla_plates.py"}
 
 failures = []
 
@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
     stages = [s for s in a if s != "_failed"]
     chk("every numbered stage was probed",
         len(stages), len(P.stage_files()))
-    chk("...and that is 61", len(P.stage_files()), 61)   # 01m, 06l, 06k, then 04r, 04s, 04t, 04u, 04y joined
+    chk("...and that is 63", len(P.stage_files()), 63)   # 01m, 06l, 06k, then 04r, 04s, 04t, 04u, 04y, 05d, 04v2 joined
 
     # The probe rewrites the config's own path to {config}, so this asserts the
     # stage resolved to the file we named and not to the repo's config.json.

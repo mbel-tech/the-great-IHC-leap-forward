@@ -79,7 +79,7 @@ A key marked *required* has to be present before any stage will run.
 | `channels.dapi_index` | int | `0` | `05c` | Which CZI channel plane is the nuclear counterstain. |
 | `channels.marker_index` | int | `1` | `05c` | Which CZI channel plane carries the marker. |
 | `marker_identity` | raw |  | recorded here, read by no stage | Which fluorophore is which marker. Filled in by 00c_channel_identity.py or under 'What it stains' in the app's channel editor, then confirmed by the operator. |
-| `detection.nucleus_diameter_um` | float | `7.0` | `05c` | Expected nucleus diameter, the scale StarDist is run at. |
+| `detection.nucleus_diameter_um` | float | `7.0` | `05c` | Expected nucleus diameter. A recorded value, not a detection setting: 05c reads it but nothing uses it, and StarDist runs at the native pixel size whatever it says. |
 | `detection.abercrombie.enabled` | bool | `true` | `06a` | Correct counted nuclear profiles to nuclei. |
 | `detection.threshold.mad_k` | float | `3.0` | `05c` | How many robust standard deviations above the background median a pixel must be to count as signal, for the `threshold` backend. |
 | `detection.threshold.min_area_um2` | float | `5.0` | `05c` | The smallest object the `threshold` backend will report, in square micrometres. |
@@ -87,11 +87,23 @@ A key marked *required* has to be present before any stage will run.
 | `detection.stardist.nms_thresh` | float |  | `05c` | StarDist's overlap threshold: how much two candidate nuclei may overlap before the weaker is dropped. Empty uses the model's own (0.3). |
 | `detection.stardist.use_auto` | bool | `true` | `05c` | Use the detection settings 05b tuned from the slides' signal quality. |
 | `detection.auto` | raw |  | `05c` | What 05b measured about each marker's signal and the detection settings it chose from that. |
-| `atlas_source` | str | `"salmon"` | `04e`, `04k`, `04l`, `04w`, `04x` | Which atlas the run uses: salmon (the default), wullimann1996, or one you imported. |
+| `atlas_source` | str | `"salmon"` | `04e`, `04k`, `04l`, `04w`, `04x` | Which atlas the run uses: salmon (the default), wullimann1996, teleocichla2025, or one you imported. |
 | `atlas_rebuild_plates` | bool | `false` | `app` | Build the built-in atlas's plates again from its source instead of using the plates that ship with the app. |
 | `atlas_polygon_mirror` | bool | `false` | `04l` | Draw the plate outlines on both sides of the brain in the ROI curator, numbered 1a/1b, 2a/2b... For an atlas whose outlines cover one hemisphere (Wullimann); greyed out for any other. |
-| `atlas_region_groups.tuberal` | bool | `false` | `04l`, `06a` | Treat the salmon atlas's four tuberal nuclei as one region, TN, in the ROI curator and in the results. |
-| `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon and wullimann1996: {name: {set_dir, region_kind, ...}}. |
+| `atlas_region_groups.tuberal` | bool | `false` | `04l`, `06a`, `05d` | Treat the salmon atlas's four tuberal nuclei as one region, TN, in the ROI curator and in the results. |
+| `qc.roi_area.split_sides` | bool | `false` | `05d`, `04l` | In the ROI area check, compare a left outline only with left outlines and a right only with right ones, on the same plate. |
+| `qc.roi_area.min_peer_animals` | int | `2` | `05d`, `04l` | Fewest other animals on the same plate and region before an ROI's area is judged at all. |
+| `qc.roi_area.robust_min_animals` | int | `5` | `05d`, `04l` | Other animals from which the robust z rule is used instead of the ratio alone. |
+| `qc.roi_area.ratio_small_hi` | float | `2.5` | `05d`, `04l` | With few other animals: flag an ROI larger than this many times their median. |
+| `qc.roi_area.ratio_small_lo` | float | `0.4` | `05d`, `04l` | With few other animals: flag an ROI smaller than this fraction of their median. |
+| `qc.roi_area.z_cut` | float | `3.5` | `05d`, `04l` | Robust rule: modified z score (median/MAD of ln area) above which an ROI may be flagged (Iglewicz & Hoaglin's 3.5). |
+| `qc.roi_area.ratio_hi` | float | `2.0` | `05d`, `04l` | Robust rule: an ROI must also be larger than this many times the median to be flagged. |
+| `qc.roi_area.ratio_lo` | float | `0.5` | `05d`, `04l` | Robust rule: or smaller than this fraction of the median. |
+| `qc.roi_area.strong_hi` | float | `3.0` | `05d`, `04l` | A flagged ROI larger than this many times the median is marked strong. |
+| `qc.roi_area.strong_lo` | float | `0.33` | `05d`, `04l` | A flagged ROI smaller than this fraction of the median is marked strong. |
+| `qc.roi_area.mad_floor_ln` | float | `0.15` | `05d`, `04l` | Smallest spread (MAD of ln area) the robust rule assumes, so near-identical outlines do not flag a trivial difference. |
+| `qc.roi_area.lr_ratio` | float | `1.5` | `05d`, `04l` | Flag a region whose left and right outline on one section differ by more than this factor. |
+| `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon, wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}. |
 | `atlas_plate_set.dir` | str | `"plates_final"` | `04e`, `04k`, `04l` | Which plate set the ROI curator and the registration use. |
 | `atlas_figure_sections.two_sections` | str_opt |  | `04a3b` | Inclusive figure-number range, as a string, of merged figures holding two sections each - e.g. "31-47". Empty leaves every figure at whatever 04a2 detected. |
 | `atlas_figure_sections.drop_inset_boxes` | raw | `{}` | `04a3b` | Merged figure id -> the 1-based index of the box to drop, counted top to bottom. |

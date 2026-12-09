@@ -149,6 +149,10 @@ step 14 "infer which fluorophore is pERK and which is PCNA" \
 #   python 05a_roi_geometry.py <roi_regions.csv>
 step 15 "place the curated ROIs on the slide (needs a curator export)" \
   python 05a_roi_geometry.py || true
+# Seconds, warn only: outlines far off the same region on the same plate in
+# the other animals. Nothing measured changes; results/qc/roi_area_qc.csv.
+step 16 "check ROI areas per atlas plate (warn only)" \
+  python 05d_roi_area_qc.py || true
 
 # 05c is NOT run here. It needs StarDist and TensorFlow, which the packaged app
 # deliberately does not carry, and it is the one stage measured in hours rather

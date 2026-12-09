@@ -13,8 +13,14 @@ starts at the mosaic origin. So tile boundaries land at exact multiples of the
 pitch in stitched coordinates, and every pitch x pitch cell sees the same
 illumination pattern, whatever the stitcher did in the overlaps.
 
-Taking the median across thousands of such cells, spanning sections whose tissue
-falls at random positions relative to the grid, leaves illumination alone.
+Each section is first divided by a smooth tissue-only baseline (anatomy), and
+the ratios inside tissue are folded onto one field grid. Ratios outside
+RATIO_CLIP (0.4-2.5) are dropped, and each field cell is the MEAN of the ratios
+that remain (a sum and a count per cell, not a median). Averaged over many
+cells, spanning sections whose tissue falls at random positions relative to the
+grid, that leaves illumination alone. Cells with fewer than
+MIN_SAMPLES_PER_CELL samples are filled with the median of the other cells, and
+the field is smoothed and normalised to mean 1.
 
   build   fold exported sections into a correction field
   verify  apply the field and re-measure the artifact

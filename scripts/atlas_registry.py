@@ -20,8 +20,11 @@ that the stage asks for instead:
                           only that half.
     mirror_allowed        `atlas_polygon_mirror` applies: the outlines cover one
                           hemisphere and can be reflected about the midline.
+    micrograph_side       "right" (Wullimann: drawing left, micrograph right) or
+                          "left" (photo left, drawing right), for an atlas
+                          with `micrograph_half`. Default "right".
 
-Two built-in atlases, plus any the study declares under `atlases` in its config
+Three built-in atlases, plus any the study declares under `atlases` in its config
 (see `ls_atlas_import.py`). The module is standard library only, so `ls_config`
 and `ls_atlas` can both import it without a cycle.
 
@@ -35,11 +38,14 @@ from collections import namedtuple
 
 Entry = namedtuple("Entry", [
     "name", "label", "set_dir", "reformatted_dir", "region_kind",
-    "micrograph_half", "mirror_allowed", "builtin"])
+    "micrograph_half", "mirror_allowed", "builtin", "micrograph_side"],
+    defaults=("right",))
 
 SALMON = "salmon"
 WULLIMANN = "wullimann1996"
 WULLIMANN_SET = "plates_wullimann"
+TELEOCICHLA = "teleocichla2025"
+TELEOCICHLA_SET = "plates_teleocichla"
 
 KINDS = ("seeds", "polygons")
 
@@ -48,16 +54,24 @@ BUILTIN = {
                   "seeds", False, False, True),
     WULLIMANN: Entry(WULLIMANN, "Wullimann 1996 zebrafish (outlined cross sections)",
                      WULLIMANN_SET, WULLIMANN_SET, "polygons", True, True, True),
+    # Leao-Reis et al. 2025 (doi:10.1002/ar.70095): photo on the left, drawing on
+    # the right, outlines on one hemisphere.
+    TELEOCICHLA: Entry(TELEOCICHLA, "Teleocichla, Leao-Reis 2025 (outlined cross sections)",
+                       TELEOCICHLA_SET, TELEOCICHLA_SET, "polygons", True, True, True,
+                       "left"),
 }
 
 # Set directories the built-ins use. A custom atlas may not take one: plate ids
 # collide between sets (`plate_012` names a different picture in each), and the
 # reformatted/ folders are keyed by the same name.
-RESERVED_DIRS = frozenset(["plates", "plates_merged", "plates_final", WULLIMANN_SET])
+RESERVED_DIRS = frozenset(["plates", "plates_merged", "plates_final", WULLIMANN_SET,
+                           TELEOCICHLA_SET])
 
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
 _DIR_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,60}$")
-_FIELDS = {"label", "set_dir", "region_kind", "micrograph_half", "mirror_allowed"}
+_FIELDS = {"label", "set_dir", "region_kind", "micrograph_half", "mirror_allowed",
+           "micrograph_side"}
+SIDES = ("right", "left")
 
 
 def _custom(name, spec):
@@ -88,12 +102,15 @@ def _custom(name, spec):
             raise ValueError("%s.%s must be true or false" % (where, flag))
     if spec.get("mirror_allowed") and kind != "polygons":
         raise ValueError("%s: only polygon atlases can be mirrored" % where)
+    side = spec.get("micrograph_side", "right")
+    if side not in SIDES:
+        raise ValueError("%s.micrograph_side must be \"right\" or \"left\"" % where)
     label = spec.get("label")
     if label is not None and not isinstance(label, str):
         raise ValueError("%s.label must be text" % where)
     return Entry(name, label or name, set_dir, set_dir, kind,
                  bool(spec.get("micrograph_half", False)),
-                 bool(spec.get("mirror_allowed", False)), False)
+                 bool(spec.get("mirror_allowed", False)), False, side)
 
 
 def entries(cfg=None):

@@ -111,11 +111,12 @@ If you use this software in research, cite the archived release you used. Each G
 deposited on Zenodo, which gives every version its own DOI plus one concept DOI that always
 resolves to the latest version:
 
-> Bellio, M. (2026). *The Great IHC Leap Forward* (Version 2.3) [Computer software]. Zenodo.
+> Bellio, M. (2026). *The Great IHC Leap Forward* (Version 2.9) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.24305481
 
 This concept DOI always resolves to the latest version. Each version also has its own DOI, listed
-on the Zenodo record, for citing the exact one you used: v2.3 is
+on the Zenodo record, for citing the exact one you used: v2.9 (2026-12-04) is
+[10.5281/zenodo.24818520](https://doi.org/10.5281/zenodo.24818520), and v2.3 is
 [10.5281/zenodo.24305482](https://doi.org/10.5281/zenodo.24305482). The same metadata is in
 [`CITATION.cff`](CITATION.cff), so GitHub's **Cite this repository** button (top right of the
 repository page) gives it in APA and BibTeX.
@@ -125,7 +126,7 @@ repository page) gives it in APA and BibTeX.
   author    = {Bellio, Martina},
   title     = {The Great IHC Leap Forward},
   year      = {2026},
-  version   = {2.3},
+  version   = {2.9},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.24305481},
   url       = {https://github.com/mbel-tech/the-great-IHC-leap-forward}

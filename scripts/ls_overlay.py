@@ -295,6 +295,20 @@ def counts_line(rec):
             f"{rec['n_censored']} censored")
 
 
+#: Box columns 05a appends for the ROI area check (05d). Nothing is drawn from
+#: them, so they stay out of the picture fingerprints: a study measured before
+#: the check keeps its crops and pictures after 05a writes them.
+AREA_QC_BOX_FIELDS = ("plate_id", "side", "part", "roi_n", "plate_interpolated")
+
+
+def box_signature(boxes):
+    """Box rows as the picture fingerprints hash them: each row's sorted
+    items, without AREA_QC_BOX_FIELDS. For a row without those columns this
+    is exactly what was hashed before they existed."""
+    return [sorted((k, v) for k, v in b.items() if k not in AREA_QC_BOX_FIELDS)
+            for b in boxes]
+
+
 def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide,
                      tissue_path=None):
     """sha1 of what a section's crops are drawn from, as 05c knows it.
@@ -312,7 +326,7 @@ def data_fingerprint(rows, exact_cut, boxes, geometry, npz_path, animal, slide,
     for r in rows:
         h.update(("\x1f".join(r) + "\n").encode("utf-8"))
     h.update(b"\x1ecut\x1e" + repr(exact_cut).encode("utf-8"))
-    h.update(b"\x1eboxes\x1e" + json.dumps([sorted(b.items()) for b in boxes])
+    h.update(b"\x1eboxes\x1e" + json.dumps(box_signature(boxes))
              .encode("utf-8"))
     h.update(b"\x1egeometry\x1e" + json.dumps(sorted((geometry or {}).items()))
              .encode("utf-8"))

@@ -18,7 +18,8 @@ qupath/
 results/
 logs/
 
-# Atlas plates ship with the code, with their authors' permission - see
+# Atlas plates ship with the code, with their authors' permission or under their
+# licence (CC BY for the Teleocichla article) - see
 # atlas/README.md for the citations. Only the sets listed here; anything else
 # a run drops into atlas/ stays local.
 /atlas/*
@@ -28,6 +29,8 @@ logs/
 !/atlas/plates_final/
 !/atlas/plates_wullimann/
 !/atlas/wullimann1996/
+!/atlas/plates_teleocichla/
+!/atlas/teleocichla2025/
 /atlas/*/fingerprints.csv
 /atlas/*/qc/
 

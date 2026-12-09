@@ -67,7 +67,7 @@ REAGENT_PRESETS = (tuple(ls_reagent_controls.NAMING_PRESETS) if ls_reagent_contr
 #: one list. A study's own atlases (the `atlases` block) are judged by the
 #: registry at use; this is the list a fresh study is offered.
 ATLAS_SOURCES = (tuple(atlas_registry.BUILTIN) if atlas_registry
-                 else ("salmon", "wullimann1996"))
+                 else ("salmon", "wullimann1996", "teleocichla2025"))
 
 #: The two acquisition layouts. From ls_channels, which owns the concept, so
 #: the spec's `choices` and the validator agree with the module that judges
@@ -310,8 +310,10 @@ SPEC = [
         "Camera pixel size at the objective used, in micrometres.",
         required=True, materialise=True, example=0.65,
         note="The CZI carries this too - czi_meta.py reads it from "
-             "Scaling/Items/Distance[@Id='X'] - so a future revision should "
-             "check this value against the files rather than trust it.",
+             "Scaling/Items/Distance[@Id='X'] - and 00_manifest checks every "
+             "file's X scale against this value (0.5% tolerance) and refuses "
+             "to write the manifest when one disagrees or has none. Later "
+             "stages measure at this value and do not read the scale again.",
         consumers=["01c", "01e", "01f", "01_overviews", "05a", "05c", "06a"]),
 
     Key("section_thickness_um", "float",
@@ -395,8 +397,10 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "pixel values differ slightly from `scan` and the edges of "
              "saturated (clipped) patches can look a little softer. Only the "
              "scene pictures change. Nothing is measured from them: detection "
-             "and counting (05c), clipping masks, the overviews and the curator "
-             "pictures always read the scan's own pixels, whatever this says. "
+             "and counting (05c) and the curator pictures read the scan's own "
+             "full-resolution pixels, whatever this says; the overviews and "
+             "the section clipping masks (01) are read at 5.2 um/px and so "
+             "come from Zeiss's stored 1/8 copy, also whatever this says. "
              "Fastest at 1.3, 2.6 or 5.2 um/px, where Zeiss stored a copy; at "
              "0.65 both choices read the scan itself. Changing it redraws the "
              "pictures on the next run.",
@@ -637,9 +641,14 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         note="Off unless switched on. With it off 04j is not part of the study: "
              "no section is set aside, the ROI queue holds every reformatted "
              "section and 05c writes censored = 0 for every nucleus. A clipped "
-             "pixel has lost its value, so with this off intensity statistics "
-             "include values that are lower bounds; counts and positivity are "
-             "not affected. A study that ran 04j before this switch existed "
+             "pixel has lost its value, so with this off the mean and 90th-"
+             "percentile intensities include values that are lower bounds. "
+             "Positivity can differ too: with this on, a nucleus holding a "
+             "clipped pixel counts as positive whatever its median and is left "
+             "out of the cut; with it off no nucleus is forced positive and the "
+             "nuclear median decides for every nucleus. So counts and positive "
+             "counts can differ slightly from a run with it on, as well as "
+             "through the sections it sets aside. A study that ran 04j before this switch existed "
              "keeps it on until this is set to false.",
         consumers=["04a", "04l", "04m", "04n", "04p", "05a", "05c", "app"]),
 
@@ -878,7 +887,9 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     # ---- detection -------------------------------------------------------
     Key("detection.nucleus_diameter_um", "float",
-        "Expected nucleus diameter, the scale StarDist is run at.",
+        "Expected nucleus diameter. A recorded value, not a detection "
+        "setting: 05c reads it but nothing uses it, and StarDist runs at the "
+        "native pixel size whatever it says.",
         required=True, default=7.0, consumers=["05c"]),
 
     Key("detection.abercrombie.enabled", "bool",
@@ -892,18 +903,18 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "h=7 the factor is 0.667 - uncorrected counts are 50% too high. "
              "h is MEASURED per marker and region from the nuclear-counterstain "
              "segmentation, not taken from nucleus_diameter_um above: that "
-             "value is a detection-scale assumption, and the factor moves from "
+             "value is a recorded assumption nothing measures with, and the factor moves from "
              "0.737 to 0.583 across a plausible 5-10 um range, so using it "
              "would bury an unmeasured constant in every density. Abercrombie "
              "assumes spherical, randomly positioned objects and applies no "
              "lost-caps correction; the unbiased alternative is the optical or "
              "physical disector, which needs z-stacks a single-plane dataset "
              "does not have. Report raw and corrected counts side by side and "
-             "say which is which. This is also why it is enabled rather than "
-             "optional: where sections are cut consecutively, adjacent "
-             "sections are not independent tissue - a nucleus cut by the "
-             "boundary appears in both - so summing or averaging raw profile "
-             "counts across neighbours double-counts it.",
+             "say which is which. It is enabled by default because the "
+             "overcount is a property of every section, consecutive or not: "
+             "a section of thickness T contains profiles of every nucleus "
+             "whose centre lies within T + h, so profile counts overestimate "
+             "nuclei by (T + h)/T.",
         consumers=["06a"]),
 
     Key("detection.threshold.mad_k", "float",
@@ -979,8 +990,8 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     # ---- atlas -----------------------------------------------------------
     Key("atlas_source", "str",
-        "Which atlas the run uses: salmon (the default), wullimann1996, or one "
-        "you imported.",
+        "Which atlas the run uses: salmon (the default), wullimann1996, "
+        "teleocichla2025, or one you imported.",
         default="salmon", label="Atlas", choices=list(ATLAS_SOURCES),
         note="salmon takes its plates from atlas_pdf and atlas_plate_set. "
              "wullimann1996 is the zebrafish cross-section atlas: 04w builds "
@@ -988,7 +999,11 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "outlines into numbered polygons, and atlas_plate_set is then "
              "ignored. Plate ids differ between the two (wplate_NNN), and the "
              "plate fingerprint the importers already check catches rows made "
-             "against another plate set. An atlas made elsewhere is brought in "
+             "against another plate set. teleocichla2025 is the Teleocichla "
+             "(cichlid) atlas from Leao-Reis et al. 2025: 27 cross sections, "
+             "photo on the left and outlined drawing on the right (tplate_NN, "
+             "plates_teleocichla), cut once by 04v2 and shipped ready-made. "
+             "An atlas made elsewhere is brought in "
              "with `python scripts/ls_atlas_import.py` or the Import atlas "
              "button, which registers it under `atlases` and is then a valid "
              "value here.",
@@ -1032,19 +1047,81 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "again; ROIs drawn as TN stay TN. The atlas files never change. "
              "Changing it puts 06a and everything after it out of date; build "
              "the curator page again to see it there.",
-        consumers=["04l", "06a"]),
+        consumers=["04l", "06a", "05d"]),
+
+    # ---- quality checks (warn only) ----------------------------------------
+    # The ROI area check (05d, the curator's warning, 06a's qc_* columns).
+    # Defaults are ls_area_qc.DEFAULTS; a config without this block uses them
+    # and is never rewritten for it. Nothing measured depends on any of these.
+    Key("qc.roi_area.split_sides", "bool",
+        "In the ROI area check, compare a left outline only with left outlines "
+        "and a right only with right ones, on the same plate.",
+        default=False, label="Keep left and right separate in the ROI area check",
+        note="Off: a left and a right outline are two ROIs of the same region "
+             "and both are compared with every outline of that region on that "
+             "plate in the other animals. The left/right pair check runs "
+             "either way. Warn only: nothing measured changes.",
+        consumers=["05d", "04l"]),
+    Key("qc.roi_area.min_peer_animals", "int",
+        "Fewest other animals on the same plate and region before an ROI's "
+        "area is judged at all.", default=2, minimum=1,
+        label="ROI area check: fewest other animals", consumers=["05d", "04l"]),
+    Key("qc.roi_area.robust_min_animals", "int",
+        "Other animals from which the robust z rule is used instead of the "
+        "ratio alone.", default=5, minimum=2,
+        label="ROI area check: animals for the robust rule", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_small_hi", "float",
+        "With few other animals: flag an ROI larger than this many times "
+        "their median.", default=2.5, minimum=1.0,
+        label="ROI area check: few animals, flag above (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_small_lo", "float",
+        "With few other animals: flag an ROI smaller than this fraction of "
+        "their median.", default=0.4, minimum=0.0, maximum=1.0,
+        label="ROI area check: few animals, flag below (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.z_cut", "float",
+        "Robust rule: modified z score (median/MAD of ln area) above which an "
+        "ROI may be flagged (Iglewicz & Hoaglin's 3.5).", default=3.5, minimum=0.0,
+        label="ROI area check: modified z cut", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_hi", "float",
+        "Robust rule: an ROI must also be larger than this many times the "
+        "median to be flagged.", default=2.0, minimum=1.0,
+        label="ROI area check: robust, flag above (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.ratio_lo", "float",
+        "Robust rule: or smaller than this fraction of the median.",
+        default=0.5, minimum=0.0, maximum=1.0,
+        label="ROI area check: robust, flag below (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.strong_hi", "float",
+        "A flagged ROI larger than this many times the median is marked strong.",
+        default=3.0, minimum=1.0,
+        label="ROI area check: strong above (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.strong_lo", "float",
+        "A flagged ROI smaller than this fraction of the median is marked strong.",
+        default=0.33, minimum=0.0, maximum=1.0,
+        label="ROI area check: strong below (x median)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.mad_floor_ln", "float",
+        "Smallest spread (MAD of ln area) the robust rule assumes, so near-"
+        "identical outlines do not flag a trivial difference.",
+        default=0.15, minimum=0.0,
+        label="ROI area check: smallest spread (ln)", consumers=["05d", "04l"]),
+    Key("qc.roi_area.lr_ratio", "float",
+        "Flag a region whose left and right outline on one section differ by "
+        "more than this factor.", default=1.5, minimum=1.0,
+        label="ROI area check: left/right differ by more than", consumers=["05d", "04l"]),
 
     Key("atlases", "raw",
-        "Atlases this study registered itself, beside the built-in salmon and "
-        "wullimann1996: {name: {set_dir, region_kind, ...}}.",
+        "Atlases this study registered itself, beside the built-in salmon, "
+        "wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}.",
         default={}, ui=False, example={},
         note="Written by `python scripts/ls_atlas_import.py` (or the app's "
              "Import atlas button), not by hand. Each entry names a plate set "
              "under <out_root>/atlas/ - its own folder, never one a built-in "
              "uses - and says how its regions are marked (`region_kind`: seeds "
              "or polygons), whether each plate carries a micrograph half "
-             "(`micrograph_half`) and whether its polygons can be mirrored "
-             "(`mirror_allowed`). `atlas_source` then accepts the entry's name. "
+             "(`micrograph_half`), on which side of the midline it sits "
+             "(`micrograph_side`: right, the default, or left) and whether its "
+             "polygons can be mirrored (`mirror_allowed`). A plate's midline may "
+             "be tilted: plates.csv `midline_top_frac` + `midline_bottom_frac`. "
+             "`atlas_source` then accepts the entry's name. "
              "An entry is judged strictly when read: a bad one is an error, not "
              "a quiet fall back to salmon.",
         consumers=["04e", "04k", "04l"]),

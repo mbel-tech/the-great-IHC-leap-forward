@@ -392,7 +392,7 @@ def fingerprint(uid, marker, rows=None, cut=None, boxes=None, context=None):
     for r in rows:
         h.update(("\x1f".join(r) + "\n").encode("utf-8"))
     h.update(b"\x1ecut\x1e" + str(cut).encode("utf-8"))
-    h.update(b"\x1eboxes\x1e" + json.dumps([sorted(b.items()) for b in boxes])
+    h.update(b"\x1eboxes\x1e" + json.dumps(LO.box_signature(boxes))
              .encode("utf-8"))
     h.update(b"\x1econtext\x1e" + json.dumps(context, sort_keys=True)
              .encode("utf-8"))

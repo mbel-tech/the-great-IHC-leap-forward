@@ -151,6 +151,42 @@ def micrograph_x0(plate, whole_plate=False):
     return int(round(float(mid) * int(plate["px_w"])))
 
 
+def micrograph_window(plate, side="right", whole_plate=False):
+    """(x0, x1, keep): the columns of the plate registration reads, and which of
+    their pixels are micrograph.
+
+    `keep` is None when every pixel in the columns is micrograph - always for a
+    vertical line, where the right-hand window is exactly `micrograph_x0`'s, so
+    a plate without a tilted line registers as it always has. For a tilted line
+    (`atlas_polygons.midline` gives (top, bottom)) the columns run to the far end
+    of the line and `keep` (bool, rows x columns) is False on the drawing side,
+    whose pixels are then blanked. `side` is the registry's `micrograph_side`.
+    """
+    w = int(plate["px_w"])
+    if whole_plate or not AT.entry(CONFIG).micrograph_half:
+        return 0, w, None
+    line = AP.midline(plate)
+    if line is None:
+        return 0, w, None
+    if not isinstance(line, tuple):
+        if side == "left":
+            x = int(round(float(line) * w))
+            return (0, x, None) if x else (0, w, None)
+        x0 = micrograph_x0(plate, whole_plate)
+        return x0, w, None
+    h = int(plate["px_h"])
+    top, bottom = line[0] * w, line[1] * w
+    rows = (np.arange(h) + 0.5) / h
+    xl = top + (bottom - top) * rows                       # line's x on each row
+    if side == "left":
+        x0, x1 = 0, int(np.ceil(max(top, bottom)))
+    else:
+        x0, x1 = int(np.floor(min(top, bottom))), w
+    cols = np.arange(x0, x1) + 0.5
+    keep = cols[None, :] < xl[:, None] if side == "left" else cols[None, :] > xl[:, None]
+    return x0, x1, keep
+
+
 def crop_affine(A, x0):
     """The landmark affine for a plate cropped from column `x0`.
 
@@ -162,7 +198,7 @@ def crop_affine(A, x0):
     return A @ T
 
 
-def coverage_mask(shape_crop, A_crop, shape_out):
+def coverage_mask(shape_crop, A_crop, shape_out, keep=None):
     """uint8 mask of where the cropped plate lands in the section's frame.
 
     Without it the zeros that fill the rest of the section frame count as image
@@ -170,7 +206,7 @@ def coverage_mask(shape_crop, A_crop, shape_out):
     other hemisphere against nothing.
     """
     from scipy import ndimage
-    ones = np.ones(shape_crop, np.float32)
+    ones = np.ones(shape_crop, np.float32) if keep is None else keep.astype(np.float32)
     return (warp_plate_into_section(ones, A_crop, shape_out) > 0.5).astype(np.uint8)
 
 
@@ -193,8 +229,9 @@ def load_seeds(plate_id, px_w, px_h, plate=None):
     # A polygon plate has no seed dots: its regions are outlines, and each
     # reviewed one contributes a point on the micrograph half.
     polys = AP.read_polygons(os.path.join(PLATE_DIR, "polygons.csv")).get(plate_id)
-    if polys and plate and plate.get("midline_frac"):
-        for r in AP.registration_seeds(polys, float(plate["midline_frac"])):
+    line = AP.midline(plate) if plate else None
+    if polys and line is not None:
+        for r in AP.registration_seeds(polys, line, size=(px_w, px_h)):
             seeds.append({"region": r["region"], "x": r["xf"] * px_w, "y": r["yf"] * px_h})
         return seeds
     path = os.path.join(PLATE_DIR, "seeds.csv")
@@ -423,12 +460,14 @@ def run_from_landmarks(itk, args):
         # Wullimann: register the micrograph half only. The landmarks and seeds
         # stay in the full-plate frame; only the image is cropped, and the
         # crop's matrix carries the shift.
-        x0 = micrograph_x0(p, args.whole_plate)
+        x0, x1, keep = micrograph_window(p, AT.entry(CONFIG).micrograph_side, args.whole_plate)
         mask = None
-        if x0:
-            plate = plate[:, x0:]
+        if (x0, x1) != (0, plate.shape[1]) or keep is not None:
+            plate = plate[:, x0:x1]
+            if keep is not None:
+                plate = plate * keep               # drawing side blanked (0 = paper)
             A_img = crop_affine(A, x0)
-            mask = coverage_mask(plate.shape, A_img, section.shape)
+            mask = coverage_mask(plate.shape, A_img, section.shape, keep)
             if mask.sum() < 0.05 * mask.size:
                 print(f"  !! {uid}: the micrograph lands on under 5% of the section "
                       "(landmarks on the wrong half?) - skipped")

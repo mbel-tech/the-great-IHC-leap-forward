@@ -1895,6 +1895,13 @@ On request, once someone has counted crops on the count check page and pressed E
 clicks with the nuclei detection saved, crop by crop. Nothing is detected again and no count changes;
 Measure's *Open report* button opens the report.
 
+**What it checks.** Nucleus detection on the plane detection segments for each marker, not the
+positivity cut: a nucleus counts whether or not it is above the marker's cut. It scores every saved
+nucleus centred in the crop, including ones that 06a later leaves out of the per-region counts (outside
+the drawn region, on an artifact, off the tissue). The report says how many of the scored detections are
+not in `results/roi_nuclei.csv`, and `count_check_crops.csv` gives that per crop
+(`detected_not_in_roi_nuclei`).
+
 **Which clicks.** The newest export of each person. An export made before the sample was drawn is
 ignored, because a new sample reuses the crop ids; the report says how many were. A crop counts only once
 its person ticked *done*; a done crop with no clicks is a real crop with no nuclei. A crop whose saved
@@ -1908,19 +1915,23 @@ nucleus nobody clicked is a false positive, and a **split candidate** when it si
 nuclei whose centre lies inside the crop count.
 
 **What it reports**, per person and marker, and per region:
+- the number of crops and of animals behind each row;
 - recall (how many of the clicked nuclei detection found), precision (how many of the detections were
-  clicked) and F1;
-- the bias of the count, as the mean of log(detected + 0.5) − log(clicked + 0.5) with its 95% limits
-  (Bland–Altman), and the plot of it;
-- how that bias changes with density (the slope and its 95% CI), shown as information only;
+  clicked) and F1, with 95% intervals for recall and precision from resampling the animals (2000
+  times, seeded by `count_check.seed`);
+- the count bias, as the mean of log(detected + 0.5) − log(clicked + 0.5) with its 95% interval and
+  its 95% limits (Bland–Altman), and the plot of it;
+- the density bias: how that log ratio changes with the mean of the detected and clicked densities,
+  per 1000 nuclei/mm² (`density_slope_per_1000`, with its 95% CI), shown as information only. Crops from
+  one animal are not independent, so read its interval as optimistic;
 - recall in the dimmest, middle and brightest third of the clicked nuclei, by the brightness of the plane
-  detection segments for that marker around each click;
+  detection segments for that marker around each click relative to the other clicks in the same crop;
 - false positives per mm² in the background crops, which are left out of everything else;
 - with two people on the same crops, how well they agree: the ceiling detection can be held to.
 
 **Pass or fail.** Per marker: recall at least 0.85, precision at least 0.85 and the mean log ratio within
-0.10 of zero (`count_check.accept.*`), as fixed when the sample was drawn. If the settings changed since,
-the report says so and still judges by the sample-time values.
+0.10 of zero (`count_check.accept.*`), as recorded when the sample was drawn, judged on the point
+estimates. If the settings changed since, the report says so and still judges by the sample-time values.
 
 **By group.** `--by-group` adds the bias per treatment group (from 06b). It is off by default, and the
 report marks that table as unblinded.
@@ -1952,8 +1963,9 @@ not; such a difference means the re-run is not exactly what detection ran, and t
 
 **Advice**, per person and marker. The cut in force is *fine* when its F1 is within 0.02 of the best F1 over
 every size and cut. Enlarging is *worth considering for new studies* when the best F1 at 1.5x or 2x beats
-the best at native size by more than 0.03. Either way, a change applies to new studies only; existing
-results are unchanged.
+the best at native size by more than 0.03. The best is picked on the same crops it is scored on, so it is
+optimistic, and the advice says so. Either way, a change applies to new studies only; existing results
+are unchanged.
 
 \newpage
 

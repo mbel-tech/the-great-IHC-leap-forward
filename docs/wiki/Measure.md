@@ -54,7 +54,7 @@ In PCNA scans with a noisy DAPI plane the DAPI plane is noise at full resolution
 - **Positivity is still set per section from the background discs.** Instead of a false-positive rate, it reports false positives per mm² of background.
 - **Brightness is scaled once per section**, so a bright proliferative zone cannot hide dim nuclei.
 
-**Do a pilot before the full PCNA run.** This route has been tested on synthetic data only. Set PCNA to *On this marker's own channel* under **Find nuclei** (Set up > Microscope and channels), then run 3 sections with check pictures on, look at periventricular regions and background discs, hand-count about six regions and compare with `n_positive`, and check positive nuclei are roughly 7 to 9 µm.
+**Do a pilot before the full PCNA run.** This route has been tested on synthetic data only. Set PCNA to *On this marker's own channel* under **Find nuclei** (Set up > Microscope and channels), then run 3 sections with check pictures on, look at periventricular regions and background discs, then check positive nuclei are roughly 7 to 9 µm. Replace the hand count with the count check: run *Count check* (05e), click every nucleus on the crops it makes, run *Count check report* (06m), and read recall, precision and density bias, plus the own-channel recall-by-intensity table. Optionally run 06n to see how other probability cuts and scales would do.
 
 ## The autofluorescence flag (06l, then 06k)
 

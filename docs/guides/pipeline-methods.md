@@ -791,6 +791,14 @@ left), and the flag must reach a precision of at least 0.8 at a score of 0.5, me
 flagged half. Until then nothing is censored by
 it, and its rate is reported as provisional.
 
+## 12.2 Validation against hand counts
+
+Totals can agree while the detections do not: a missed nucleus in one place and a spurious one in another cancel in a sum. The count check therefore compares nuclei one by one. Stage 05e draws a stratified, blind sample of crops from the regions of interest (plus a few background crops), cut at native pixel size; the crop stays 1:1 and the 8-bit stretch used to show it is for display only. The page shows no group, treatment or detection. A person clicks every nucleus on each crop.
+
+Stage 06m matches each click to a detected nucleus in the saved outlines: a click that falls under an outline counts for that nucleus, otherwise the nearest centroid within `count_check.match_tol_frac` times the nucleus diameter, each nucleus used once. From the matches it reports recall (clicked nuclei that were found), precision (detections that were clicked), the density bias (the mean of log(detected + 0.5) minus log(human + 0.5) over crops, with its 95% limits) and a Bland and Altman (1986) plot of those per-crop differences. With two annotators it also reports their agreement on the crops both marked done, using each annotator's newest export. For a marker counted on its own channel it adds recall by intensity. A crop whose saved outlines are missing or no longer match the sampled box is skipped with a reason, never scored against the wrong labels.
+
+The acceptance criteria (`count_check.accept.*`) are written into the sample file when the sample is drawn, so they cannot be moved after the result is seen. Stage 06n re-runs StarDist on the annotated crops over the probability-cut grid of the tuning stage and at scales 1.0, 1.5 and 2.0; it only advises, and only for new studies. None of this changes a count, a cut or an exported value: it adds files, and 06a adds the columns `qc_merge_frac` and `qc_merge_flag` after its existing ones. Caicedo et al. (2019, *Cytometry A*) also score nucleus segmentation against hand annotation by matching objects.
+
 # 13. Blinding
 
 No stage described in this document reads the treatment group. Every intermediate file is keyed
@@ -917,6 +925,9 @@ B, Arnould A, Mestdagh W, De Moor B, De Smet F, Bosisio F, Antoranz A (2024). Qu
 immunofluorescence images using artificial intelligence. *Cell Reports Physical Science*
 5(10):102220. https://doi.org/10.1016/j.xcrp.2024.102220
 
+Bland JM, Altman DG (1986). Statistical methods for assessing agreement between two methods of
+clinical measurement. *Lancet* 1(8476):307–310. https://doi.org/10.1016/S0140-6736(86)90837-8
+
 Bookstein FL (1989). Principal warps: thin-plate splines and the decomposition of deformations.
 *IEEE Transactions on Pattern Analysis and Machine Intelligence* 11(6):567–585.
 
@@ -926,6 +937,10 @@ Cytochemistry* 59(1):6–12. https://doi.org/10.1369/jhc.2010.956920
 Caicedo JC, Goodman A, Karhohs KW, et al. (2019). Nucleus segmentation across imaging
 experiments: the 2018 Data Science Bowl. *Nature Methods* 16(12):1247–1253.
 https://doi.org/10.1038/s41592-019-0612-7
+
+Caicedo JC, Roth J, Goodman A, et al. (2019). Evaluation of deep learning strategies for nucleus
+segmentation in fluorescence images. *Cytometry Part A* 95(9):952–965.
+https://doi.org/10.1002/cyto.a.23863
 
 Carey H, Pegios M, Martin L, Saleeba C, Turner AJ, Everett NA, Bjerke IE, Puchades MA, Bjaalie
 JG, McMullan S (2023). DeepSlice: rapid fully automatic registration of mouse brain imaging to a

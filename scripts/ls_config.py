@@ -1155,17 +1155,20 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         default=True, label="Merged-nuclei flag on",
         consumers=["06a"]),
     Key("qc.merge.area_factor", "float",
-        "A detection larger than this many times the ROI's median area may be "
-        "a merge.", default=2.0, minimum=1.0,
+        "A detection whose area is above this many times the marker's median "
+        "nucleus area across the study counts as a likely merge. The median "
+        "uses nucleus-shaped, uncensored nuclei only.", default=2.0, minimum=1.0,
         label="Merged-nuclei flag: area (x median)",
         consumers=["06a"]),
     Key("qc.merge.solidity_min", "float",
-        "A large detection with solidity below this counts as merged.",
+        "Any detection with solidity below this counts as a likely merge, whatever "
+        "its area. Solidity is only read when the nucleus features file is there.",
         default=0.85, minimum=0.0, maximum=1.0,
         label="Merged-nuclei flag: solidity below",
         consumers=["06a"]),
     Key("qc.merge.frac_flag", "float",
-        "Flag an ROI when at least this fraction of its detections look merged.",
+        "Flag an ROI when the fraction of its detections that look merged is strictly "
+        "above this. An ROI at exactly this fraction is not flagged.",
         default=0.15, minimum=0.0, maximum=1.0,
         label="Merged-nuclei flag: fraction of nuclei",
         consumers=["06a"]),

@@ -95,9 +95,10 @@ chk("centroid outside window ignored", (r["n_detected"], r["fp"], r["tp"]), (1, 
 lab = blank(); block(lab, 5, 5, 6, 1); block(lab, 5, 9, 6, 2)   # touching pair
 r = K.match_points(lab, [(7, 7), (12, 7)], 4, WIN)
 chk("two points two labels", (r["tp"], r["merges"]), (2, 0))
-lab = blank(); block(lab, 5, 5, 6, 1); block(lab, 5, 14, 6, 2)
-r = K.match_points(lab, [(7, 7), (12, 7)], 6, WIN)   # (12, 7) is in the gap, nearer label 1
-chk("background point prefers unmatched label", (r["tp"], r["merges"]), (2, 0))
+lab = blank(); block(lab, 5, 5, 6, 1); block(lab, 5, 20, 6, 2)   # centroids x=7.5, x=22.5
+r = K.match_points(lab, [(7, 7), (12, 7)], 11, WIN)   # (12, 7) is background, nearest label 1
+chk("background point goes to nearest centroid (merge)",
+    (r["tp"], r["merges"], r["fp"], r["fn"]), (1, 1, 1, 1))
 r = K.match_points(blank(), [(7, 7)], 4, WIN)
 chk("point on empty crop is a miss", (r["tp"], r["fn"], r["missed"]), (0, 1, [0]))
 r = K.match_points(blank(), [], 4, WIN)

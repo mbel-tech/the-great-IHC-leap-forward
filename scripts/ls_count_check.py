@@ -115,8 +115,8 @@ def match_points(labels, points, tol_px, window, split_px=None):
     the same box.
 
     A point under a detected label goes to that label. Any other point goes to
-    the nearest detected centroid within `tol_px`, preferring a label that has
-    no point yet. A label takes one true positive (the point nearest its
+    the nearest detected centroid within `tol_px`, whether or not that label
+    already has a point (if it does, that is a merge). A label takes one true positive (the point nearest its
     centroid); further points on it are misses and the label counts once in
     `merges`. A label with no point is a false positive; one whose centroid is
     within `split_px` (default 2 * tol_px) of a matched label's is also a
@@ -150,12 +150,10 @@ def match_points(labels, points, tol_px, window, split_px=None):
     for i, x, y in loose:
         near = sorted((math.hypot(cents[l][0] - x, cents[l][1] - y), l) for l in ids)
         near = [(d, l) for d, l in near if d <= tol_px]
-        free = [(d, l) for d, l in near if l not in owner]
-        pick = free[0] if free else (near[0] if near else None)
-        if pick is None:
-            missed.append(i)
+        if near:
+            owner.setdefault(near[0][1], []).append(i)
         else:
-            owner.setdefault(pick[1], []).append(i)
+            missed.append(i)
 
     matched, merges = [], 0
     for lab in sorted(owner):

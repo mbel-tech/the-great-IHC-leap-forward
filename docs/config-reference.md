@@ -103,6 +103,18 @@ A key marked *required* has to be present before any stage will run.
 | `qc.roi_area.strong_lo` | float | `0.33` | `05d`, `04l` | A flagged ROI smaller than this fraction of the median is marked strong. |
 | `qc.roi_area.mad_floor_ln` | float | `0.15` | `05d`, `04l` | Smallest spread (MAD of ln area) the robust rule assumes, so near-identical outlines do not flag a trivial difference. |
 | `qc.roi_area.lr_ratio` | float | `1.5` | `05d`, `04l` | Flag a region whose left and right outline on one section differ by more than this factor. |
+| `count_check.crops_per_marker` | int | `36` | not read yet; will be `05e`, `06m`, `06n` | Crops drawn per marker for the count check. |
+| `count_check.background_crops` | int | `4` | not read yet; will be `05e`, `06m`, `06n` | Extra crops per marker placed outside the ROIs, to count false positives. |
+| `count_check.crop_um` | float | `120.0` | not read yet; will be `05e`, `06m`, `06n` | Side of a count-check crop, in micrometres. |
+| `count_check.seed` | int | `1` | not read yet; will be `05e`, `06m`, `06n` | Seed for drawing the count-check sample; the same seed gives the same crops. |
+| `count_check.match_tol_frac` | float | `0.5` | not read yet; will be `05e`, `06m`, `06n` | A point with no nucleus under it still matches a detection whose centre is within this fraction of a nucleus diameter. |
+| `count_check.accept.recall_min` | float | `0.85` | not read yet; will be `05e`, `06m`, `06n` | Count check passes a marker when recall is at least this. |
+| `count_check.accept.precision_min` | float | `0.85` | not read yet; will be `05e`, `06m`, `06n` | Count check passes a marker when precision is at least this. |
+| `count_check.accept.abs_log_bias_max` | float | `0.1` | not read yet; will be `05e`, `06m`, `06n` | Count check passes a marker when the mean log ratio of detected to human counts is within this of zero. |
+| `qc.merge.enabled` | bool | `true` | not read yet; will be `06a` | Flag ROIs where many detections look like merged nuclei. |
+| `qc.merge.area_factor` | float | `2.0` | not read yet; will be `06a` | A detection larger than this many times the ROI's median area may be a merge. |
+| `qc.merge.solidity_min` | float | `0.85` | not read yet; will be `06a` | A large detection with solidity below this counts as merged. |
+| `qc.merge.frac_flag` | float | `0.15` | not read yet; will be `06a` | Flag an ROI when at least this fraction of its detections look merged. |
 | `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon, wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}. |
 | `atlas_plate_set.dir` | str | `"plates_final"` | `04e`, `04k`, `04l` | Which plate set the ROI curator and the registration use. |
 | `atlas_figure_sections.two_sections` | str_opt |  | `04a3b` | Inclusive figure-number range, as a string, of merged figures holding two sections each - e.g. "31-47". Empty leaves every figure at whatever 04a2 detected. |

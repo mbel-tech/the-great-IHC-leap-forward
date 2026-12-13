@@ -4,7 +4,8 @@ const { env, load, chk, note, done } = require("./harness");
 const { store, blobs } = env;
 
 const X = load(`{KEY, STUDY, DATA, newState, addPoint, removeNear, undo, progress, toCsv,
-  exportName, openStore, setDone}`, "count_check");
+  exportName, openStore, setDone, useAnnotator, fromStored, toStored, clickToCrop}`,
+  "count_check");
 
 chk("the storage key is the one the app mirrors", X.KEY, "ls_count_check_v1");
 chk("the crop list is an array", Array.isArray(X.DATA), true);
@@ -71,5 +72,57 @@ const other = {_studies: {"/elsewhere": {"x": {annotator: "z", points: {}, done:
 const o = X.openStore(JSON.stringify(other));
 chk("another study's entry is not opened as this one's", o.mine === null, true);
 chk("...and is kept", "/elsewhere" in o.store._studies, true);
+
+note("");
+// Each annotator's clicks are filed under their own name: a second person
+// starts empty, never inherits or relabels the first one's work, and the
+// export carries only the person whose name is in the box.
+const w = X.newState();
+X.useAnnotator(w, "ann");
+X.addPoint(w, "cc_M_001", 1, 1);
+X.setDone(w, "cc_M_001", true);
+X.useAnnotator(w, "bob");
+chk("a new name starts with no points", Object.keys(w.points).length, 0);
+chk("...and nothing marked done", Object.keys(w.done).length, 0);
+chk("...and no undo history from the other person", X.undo(w), false);
+X.addPoint(w, "cc_M_002", 7, 7);
+const bobCsv = X.toCsv(w).trim().split("\n");
+chk("the export carries only the current annotator",
+    bobCsv.slice(1).every(l => l.startsWith("bob,")) && bobCsv.length === 2, true);
+X.useAnnotator(w, "ann");
+chk("switching back restores that annotator's own points",
+    JSON.stringify(w.points), JSON.stringify({cc_M_001: [[1, 1]]}));
+chk("...and own done marks", !!w.done["cc_M_001"], true);
+chk("...without the other person's clicks", "cc_M_002" in w.points, false);
+const stored = JSON.parse(JSON.stringify(X.toStored(w)));
+chk("the stored entry files work per annotator",
+    Object.keys(stored.by).sort().join(","), "ann,bob");
+const back = X.fromStored(stored);
+chk("...and opens as the last annotator with their work",
+    [back.annotator, (back.points.cc_M_001 || []).length], ["ann", 1]);
+X.useAnnotator(back, "bob");
+chk("...and the other annotator's work is still there",
+    (back.points.cc_M_002 || []).length, 1);
+const typed = X.newState();
+for (const n of ["c", "ca", "cat"]) X.useAnnotator(typed, n);
+chk("names passed while typing leave no empty entries",
+    Object.keys(X.toStored(typed).by).length, 0);
+const old = X.fromStored({annotator: "ann", points: {cc_M_001: [[3, 4]]},
+                          done: {cc_M_001: true}});
+chk("a store saved before per-annotator filing opens as that annotator's",
+    [old.annotator, old.points.cc_M_001.length, !!old.done.cc_M_001], ["ann", 1, true]);
+X.useAnnotator(old, "bob");
+chk("...and a new name does not inherit it", Object.keys(old.points).length, 0);
+
+note("");
+// The click lands on the crop pixel under the pointer: the canvas has no
+// border, and whatever clientLeft/clientTop it has is taken off.
+const rect = {left: 10, top: 20, width: 400, height: 300};
+chk("click at the canvas origin is crop (0, 0)",
+    JSON.stringify(X.clickToCrop(10, 20, rect, 0, 0, 4)), JSON.stringify({x: 0, y: 0}));
+chk("click maps by zoom", JSON.stringify(X.clickToCrop(50, 60, rect, 0, 0, 4)),
+    JSON.stringify({x: 10, y: 10}));
+chk("a border width is taken off", JSON.stringify(X.clickToCrop(51, 61, rect, 1, 1, 4)),
+    JSON.stringify({x: 10, y: 10}));
 
 done();

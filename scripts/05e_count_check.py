@@ -31,7 +31,9 @@ and --new-sample refuses while a points export exists unless --force is too.
 THE PAGE (`count_check/count_check.html`) carries the crop list and nothing
 else about a crop: no detections, no section, no group. Its export is
 count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv with the columns
-annotator, crop_id, x_px, y_px, crop_done.
+annotator, crop_id, x_px, y_px, crop_done. The clicks are kept in the browser
+per study, per sample and per annotator name: a second person who types their
+name starts empty, and the export carries only the name in the box.
 
     python scripts/05e_count_check.py                  # draw (once), crops, page
     python scripts/05e_count_check.py --new-sample     # draw again
@@ -370,8 +372,10 @@ label{color:var(--dim)}
 #rule b{color:var(--fg)}
 #need{display:none;color:var(--warn);font-weight:600}
 #view{padding:14px;overflow:auto;max-height:calc(100vh - 150px)}
+/* outline, not border: a border inside box-sizing:border-box shrinks the
+   bitmap and shifts every click by its width */
 #crop{image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;
-      border:1px solid var(--line);background:#000}
+      border:0;outline:1px solid var(--line);background:#000}
 #info{color:var(--dim)}
 #prog b{color:var(--ok)}
 footer{padding:8px 16px;color:var(--dim);font-size:12px}
@@ -413,7 +417,60 @@ const TOKEN = __TOKEN__;
 const SAMPLE = __SAMPLE__;
 const el = id => document.getElementById(id);
 
-const newState = () => ({annotator: "", points: {}, done: {}, history: []});
+const newState = () => ({annotator: "", points: {}, done: {}, history: [], by: {}});
+const nameKey = n => String(n || "").trim();
+const hasWork = w => !!w && (Object.keys(w.points || {}).some(k => (w.points[k] || []).length)
+                             || Object.keys(w.done || {}).some(k => w.done[k]));
+
+// Each annotator's points and done marks are filed under their own name. A
+// new name starts empty; going back to a name restores that person's work;
+// nothing moves from one name to another.
+function useAnnotator(st, name){
+  st.by = st.by || {};
+  const was = nameKey(st.annotator);
+  if(was) st.by[was] = {points: st.points, done: st.done};
+  st.annotator = name;
+  const k = nameKey(name);
+  const mine = (k && st.by[k]) || {points: {}, done: {}};
+  st.points = mine.points || {};
+  st.done = mine.done || {};
+  st.history = [];
+  return st;
+}
+
+// What is stored for this study and sample: the name in the box, and each
+// annotator's own work (empty entries left out).
+function toStored(st){
+  const by = {};
+  for(const [k, w] of Object.entries(st.by || {})) if(hasWork(w)) by[k] = w;
+  const k = nameKey(st.annotator);
+  if(k && hasWork({points: st.points, done: st.done})) by[k] = {points: st.points, done: st.done};
+  else if(k) delete by[k];
+  return {annotator: st.annotator, by};
+}
+
+// The state a stored entry opens as. An entry saved before per-annotator
+// filing ({annotator, points, done}) is that annotator's work.
+function fromStored(entry){
+  const st = newState();
+  if(!entry) return st;
+  const by = {};
+  for(const [k, w] of Object.entries(entry.by || {}))
+    by[k] = {points: (w && w.points) || {}, done: (w && w.done) || {}};
+  if(!entry.by && (entry.points || entry.done)){
+    const k = nameKey(entry.annotator);
+    if(k) by[k] = {points: entry.points || {}, done: entry.done || {}};
+  }
+  st.by = by;
+  return useAnnotator(st, entry.annotator || "");
+}
+
+// Crop pixel under a click: the offset into the canvas's content box (its
+// clientLeft/clientTop, a border if one is ever set, taken off) over the zoom.
+function clickToCrop(clientX, clientY, rect, clientLeft, clientTop, zoom){
+  return {x: (clientX - rect.left - (clientLeft || 0)) / zoom,
+          y: (clientY - rect.top - (clientTop || 0)) / zoom};
+}
 
 function addPoint(st, id, x, y){
   (st.points[id] = st.points[id] || []).push([x, y]);
@@ -506,13 +563,13 @@ function openStore(raw){
 }
 
 const OPENED = openStore(localStorage.getItem(KEY));
-const state = Object.assign(newState(), OPENED.mine || {}, {history: []});
+const state = fromStored(OPENED.mine);
 let cur = 0, zoom = 4, img = null;
 
 function save(){
   const now = openStore(localStorage.getItem(KEY)).store;
   const mine = now._studies[STUDY] = now._studies[STUDY] || {};
-  mine[SAMPLE] = {annotator: state.annotator, points: state.points, done: state.done};
+  mine[SAMPLE] = toStored(state);
   now._tokens[STUDY] = TOKEN;
   localStorage.setItem(KEY, JSON.stringify(now));
 }
@@ -571,7 +628,7 @@ const needName = () => {
 };
 
 el("annotator").addEventListener("input", e => {
-  state.annotator = e.target.value; needName(); save();
+  useAnnotator(state, e.target.value); needName(); save(); render();
 });
 el("prev").addEventListener("click", () => go(-1));
 el("next").addEventListener("click", () => go(1));
@@ -585,8 +642,9 @@ el("done").addEventListener("change", e => {
 });
 el("crop").addEventListener("click", e => {
   const c = DATA[cur]; if(!c || !needName()) return;
-  const r = el("crop").getBoundingClientRect();
-  const x = (e.clientX - r.left) / zoom, y = (e.clientY - r.top) / zoom;
+  const cv = el("crop");
+  const {x, y} = clickToCrop(e.clientX, e.clientY, cv.getBoundingClientRect(),
+                             cv.clientLeft, cv.clientTop, zoom);
   if(x < 0 || y < 0 || x >= c.w || y >= c.h) return;
   if(!removeNear(state, c.id, x, y, Math.max(1.5, 6 / zoom))) addPoint(state, c.id, x, y);
   save(); render();

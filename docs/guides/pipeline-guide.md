@@ -1697,8 +1697,9 @@ every nucleus in them, and 06m can then say how well the saved detections agree 
 **What is sampled.** Per marker, 36 crops inside regions and 4 inside background discs by default
 (`count_check.crops_per_marker`, `count_check.background_crops`), only from boxes detection saved
 outlines for and only from stained sections: negative reagent controls are left out, as 05b leaves
-them out. The draw goes round animals, regions and the detected density's tertile in turn, so a
-small sample still covers each of them, and it is seeded (`count_check.seed`): the same study and
+them out. The draw goes round the animals first and then, within each animal, round its regions and
+the detected density's tertiles, so a sample smaller than the number of strata still covers every
+animal; it is seeded (`count_check.seed`): the same study and
 seed give the same crops. The detected density only spreads the sample; it is never shown. The
 treatment group is never read.
 
@@ -1721,7 +1722,9 @@ included, debris skipped); a click on a point removes it and `z` undoes. Tick *d
 finished, also when it holds no nuclei. The page never shows detections, section names or groups.
 Export writes `count_check_points_<name>_<DD.MM.YYYY_HH.MM>.csv` (`annotator, crop_id, x_px, y_px,
 crop_done`, points in crop pixels); a done crop with no points writes one row with empty x and y.
-A second person can count the same crops under their own name.
+A second person can count the same crops under their own name: the page keeps each name's clicks
+apart, so a new name starts with an empty page, going back to a name brings its clicks back, and
+Export carries only the name in the box.
 
 ## 06a  Per-ROI dataset {#stage-roi_dataset}
 

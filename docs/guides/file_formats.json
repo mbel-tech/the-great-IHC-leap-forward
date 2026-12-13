@@ -5244,7 +5244,7 @@
     "count_check.html"
    ],
    "writer": "05e_count_check.py",
-   "what": "The count check page (Curate > Count check): the crops, one at a time, to click every nucleus on. Holds no detections, sections or groups. Its working state is in the storage key `ls_count_check_v1`, filed per study and per sample.",
+   "what": "The count check page (Curate > Count check): the crops, one at a time, to click every nucleus on. Holds no detections, sections or groups. Its working state is in the storage key `ls_count_check_v1`, filed per study, per sample and per annotator name: a second person starts with no clicks, and the export carries only the name in the box.",
    "format": "Self-contained HTML; the crops are read from `crops/` beside it.",
    "readers": [
     "the app"

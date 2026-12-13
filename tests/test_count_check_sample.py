@@ -258,6 +258,14 @@ with temp_study(acquisition=PAIRED) as study:
         chk(f"no {word!r} on the page", word in html, False)
     chk("no section name on the page", [u for u in UIDS if u in html], [])
     chk("the storage key is the one the app mirrors", "ls_count_check_v1" in html)
+    import re as _re
+    rule = _re.search(r"#crop\{([^}]*)\}", html)
+    rule = rule.group(1) if rule else ""
+    # A border inside box-sizing:border-box shrinks the bitmap by 2 CSS px and
+    # shifts every click; the frame is an outline, which takes no space.
+    chk("the crop canvas has no border, only an outline",
+        ("border:0" in rule and "outline:" in rule
+         and not _re.search(r"border:\s*[1-9]", rule)), True)
 
     print()
     print("--- test_sample_stable ---")

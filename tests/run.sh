@@ -122,6 +122,9 @@ if [ "$SKIP_PAGES" = "0" ]; then
   # assumed - the page built with and without the flag is byte-identical.
   build_page 04l_roi_curator.py curator --worklist --rgb --no-seed
   build_page 04k_level_curator.py level_curator
+  # --page-only: the page from the sample on disk (none in the synthetic
+  # study, so an empty crop list); no slide is read and nothing else written.
+  build_page 05e_count_check.py count_check --page-only
 fi
 
 # Page suites that assert facts only the real study has - a count of its

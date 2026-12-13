@@ -1687,6 +1687,42 @@ this off.
 > per marker, placed where the count stops depending on it, not tuned until the data gave a
 > pleasing answer.
 
+## 05e  Count check {#stage-count_check}
+
+*`scripts/05e_count_check.py` → `results/qc/count_check_sample.csv`, `results/qc/count_check_sample.json`, `count_check/crops/<crop_id>.png`, `count_check/count_check.html`*
+
+On request, after detection. It draws a small, blind sample of crops so that a person can click
+every nucleus in them, and 06m can then say how well the saved detections agree with a person.
+
+**What is sampled.** Per marker, 36 crops inside regions and 4 inside background discs by default
+(`count_check.crops_per_marker`, `count_check.background_crops`), only from boxes detection saved
+outlines for and only from stained sections: negative reagent controls are left out, as 05b leaves
+them out. The draw goes round animals, regions and the detected density's tertile in turn, so a
+small sample still covers each of them, and it is seeded (`count_check.seed`): the same study and
+seed give the same crops. The detected density only spreads the sample; it is never shown. The
+treatment group is never read.
+
+**The crop.** A square of `count_check.crop_um` (120 µm) at the scan's own pixels, kept one nucleus
+diameter from the box edge where the box allows, with its centre inside the drawn region. A box
+smaller than that gives a smaller crop, recorded at its real size. It is read off the plane detection
+segments for that marker (DAPI, or the marker's own channel) and saved as an 8-bit PNG stretched to
+its own 1–99.8 percentiles, one pixel for one pixel, never resampled.
+
+**One sample per study.** `results/qc/count_check_sample.csv` is written once and kept: running the
+stage again only cuts crops that are missing. `count_check_sample.json` records when the sample was
+drawn and the acceptance criteria in force then (`count_check.accept.*`), which 06m judges by.
+`--new-sample` draws again, and refuses while a points export exists unless `--force` is given too,
+because a new sample reuses the crop ids.
+
+**The page.** Curate > Count check, once the stage has run. One crop at a time, zoom 1–8× with
+square pixels, brightness and contrast sliders that change the display only, and a scale bar. Enter
+your name, then click the centre of every nucleus whose centre lies inside the frame (dim ones
+included, debris skipped); a click on a point removes it and `z` undoes. Tick *done* when a crop is
+finished, also when it holds no nuclei. The page never shows detections, section names or groups.
+Export writes `count_check_points_<name>_<DD.MM.YYYY_HH.MM>.csv` (`annotator, crop_id, x_px, y_px,
+crop_done`, points in crop pixels); a done crop with no points writes one row with empty x and y.
+A second person can count the same crops under their own name.
+
 ## 06a  Per-ROI dataset {#stage-roi_dataset}
 
 *`scripts/06a_roi_dataset.py` → `results/roi_measurements.csv`, `results/detector_specificity.csv`*

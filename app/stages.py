@@ -890,6 +890,20 @@ STAGES = [
                 "StarDist, measures the marker under each nuclear mask. One row "
                 "per nucleus; hours, resumable per section."),
 
+    # After 05d (and 05c, which it needs). On request, never in Run all
+    # remaining (workflow.ON_REQUEST); its page is a Curate tab once built.
+    Stage("count_check", "05e  Count check", "Quantification",
+          script="05e_count_check.py", reader="pylibCZIrw",
+          curator="count_check/count_check.html",
+          outputs=["results/qc/count_check_sample.csv", "count_check/count_check.html"],
+          needs=["detect"], operator=True,
+          blurb="Draws a blind sample of crops per marker (36 in regions, 4 in "
+                "background discs by default, spread over animals, regions and "
+                "detected density), cuts each at native pixels, and builds a page "
+                "to click every nucleus on. The sample is kept between runs. The "
+                "page shows no detections and no groups; 06m scores the saved "
+                "detections against the clicks."),
+
     Stage("roi_dataset", "06a  Per-ROI dataset", "Quantification",
           script="06a_roi_dataset.py",
           outputs=["results/roi_measurements.csv", "results/detector_specificity.csv"],

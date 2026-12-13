@@ -5115,6 +5115,183 @@
    "columns": []
   },
   {
+   "path": "results/qc/count_check_sample.csv",
+   "names": [
+    "count_check_sample.csv"
+   ],
+   "writer": "05e_count_check.py",
+   "what": "The count check's blind crop sample, one row per crop, written once per study and kept (05e --new-sample draws again).",
+   "columns_from": "05e_count_check.py:COLUMNS",
+   "readers": [],
+   "columns": [
+    {
+     "name": "crop_id",
+     "type": "text",
+     "units": "",
+     "meaning": "`cc_<marker>_<NNN>`, stable for the life of the sample; the page and its export name crops by it."
+    },
+    {
+     "name": "marker",
+     "type": "text",
+     "units": "",
+     "meaning": "The marker whose boxes and plane the crop comes from."
+    },
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section (`scene_uid`)."
+    },
+    {
+     "name": "animal",
+     "type": "text",
+     "units": "",
+     "meaning": "The animal id."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "The box's region (`__background__` for a background disc)."
+    },
+    {
+     "name": "roi_kind",
+     "type": "text",
+     "units": "",
+     "meaning": "`roi` or `background`."
+    },
+    {
+     "name": "roi_index",
+     "type": "int",
+     "units": "",
+     "meaning": "The box's place among the section's boxes in roi_boxes_<marker>.csv, counted from 1, background boxes included: 05c's index and the outlines' `roi<NN>` key."
+    },
+    {
+     "name": "x0",
+     "type": "int",
+     "units": "px",
+     "meaning": "Left edge of the crop window, CZI native pixels."
+    },
+    {
+     "name": "y0",
+     "type": "int",
+     "units": "px",
+     "meaning": "Top edge of the crop window, CZI native pixels."
+    },
+    {
+     "name": "w",
+     "type": "int",
+     "units": "px",
+     "meaning": "Window width: `count_check.crop_um` in native pixels, or less when the box is smaller."
+    },
+    {
+     "name": "h",
+     "type": "int",
+     "units": "px",
+     "meaning": "Window height, as w."
+    },
+    {
+     "name": "um_per_px",
+     "type": "float",
+     "units": "µm/px",
+     "meaning": "Native pixel size of the section."
+    },
+    {
+     "name": "segmented_on",
+     "type": "text",
+     "units": "",
+     "meaning": "The plane the crop was read from: the one 05c segments for the marker."
+    },
+    {
+     "name": "density_tertile",
+     "type": "int",
+     "units": "",
+     "meaning": "0, 1 or 2: the box's detected density tertile within the marker, used only to spread the sample; blank for background crops."
+    }
+   ]
+  },
+  {
+   "path": "results/qc/count_check_sample.json",
+   "names": [
+    "count_check_sample.json"
+   ],
+   "writer": "05e_count_check.py",
+   "what": "When the count check's sample was drawn and the acceptance criteria in force then, which 06m judges by.",
+   "format": "JSON: `{\"created\": ISO time, \"criteria\": {\"recall_min\", \"precision_min\", \"abs_log_bias_max\", \"density_slope_ci_excludes_zero\"}, \"seed\": int, \"crop_um\": float, \"nucleus_diameter_um\": float}`.",
+   "readers": [],
+   "columns": []
+  },
+  {
+   "path": "count_check/crops/<crop_id>.png",
+   "names": [
+    "<crop_id>.png"
+   ],
+   "writer": "05e_count_check.py",
+   "what": "One count-check crop: 8-bit, the window's own 1-99.8 percentile stretch, native pixels, never resampled.",
+   "format": "PNG, greyscale uint8, exactly w x h of the sample row.",
+   "readers": [
+    "count_check/count_check.html"
+   ],
+   "columns": []
+  },
+  {
+   "path": "count_check/count_check.html",
+   "names": [
+    "count_check.html"
+   ],
+   "writer": "05e_count_check.py",
+   "what": "The count check page (Curate > Count check): the crops, one at a time, to click every nucleus on. Holds no detections, sections or groups. Its working state is in the storage key `ls_count_check_v1`, filed per study and per sample.",
+   "format": "Self-contained HTML; the crops are read from `crops/` beside it.",
+   "readers": [
+    "the app"
+   ],
+   "columns": []
+  },
+  {
+   "path": "count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv (count check export)",
+   "names": [
+    "count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv"
+   ],
+   "writer": "05e_count_check.py (Export, in the page)",
+   "what": "One person's clicks on the count-check crops, filed in its stamped folder under export_dir. A crop marked done with no points has one row with empty x and y.",
+   "readers": [],
+   "column_sources": [
+    "05e_count_check.py"
+   ],
+   "columns": [
+    {
+     "name": "annotator",
+     "type": "text",
+     "units": "",
+     "meaning": "The name entered on the page."
+    },
+    {
+     "name": "crop_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The crop (count_check_sample.csv)."
+    },
+    {
+     "name": "x_px",
+     "type": "float",
+     "units": "px",
+     "meaning": "Point x in crop pixels from the crop's left edge; blank on a done crop's empty row."
+    },
+    {
+     "name": "y_px",
+     "type": "float",
+     "units": "px",
+     "meaning": "Point y in crop pixels from the crop's top edge; blank as x_px."
+    },
+    {
+     "name": "crop_done",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when the person marked the crop done."
+    }
+   ]
+  },
+  {
    "path": "reformatted/section_area_factor.csv",
    "names": [
     "section_area_factor.csv"

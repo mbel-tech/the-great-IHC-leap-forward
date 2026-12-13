@@ -438,6 +438,15 @@ function useAnnotator(st, name){
   return st;
 }
 
+// The name box was committed (Enter, or the box lost focus): switch to the
+// trimmed name. Case still counts. Not called per keystroke, so half a name
+// never opens an entry of its own.
+function commitAnnotator(st, raw){
+  const name = nameKey(raw);
+  if(name !== nameKey(st.annotator) || name !== st.annotator) useAnnotator(st, name);
+  return st;
+}
+
 // What is stored for this study and sample: the name in the box, and each
 // annotator's own work (empty entries left out).
 function toStored(st){
@@ -627,8 +636,8 @@ const needName = () => {
   return ok;
 };
 
-el("annotator").addEventListener("input", e => {
-  useAnnotator(state, e.target.value); needName(); save(); render();
+el("annotator").addEventListener("change", e => {
+  commitAnnotator(state, e.target.value); needName(); save(); render();
 });
 el("prev").addEventListener("click", () => go(-1));
 el("next").addEventListener("click", () => go(1));

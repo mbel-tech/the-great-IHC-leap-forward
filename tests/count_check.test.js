@@ -4,7 +4,7 @@ const { env, load, chk, note, done } = require("./harness");
 const { store, blobs } = env;
 
 const X = load(`{KEY, STUDY, DATA, newState, addPoint, removeNear, undo, progress, toCsv,
-  exportName, openStore, setDone, useAnnotator, fromStored, toStored, clickToCrop}`,
+  exportName, openStore, setDone, useAnnotator, commitAnnotator, fromStored, toStored, clickToCrop}`,
   "count_check");
 
 chk("the storage key is the one the app mirrors", X.KEY, "ls_count_check_v1");
@@ -113,6 +113,30 @@ chk("a store saved before per-annotator filing opens as that annotator's",
     [old.annotator, old.points.cc_M_001.length, !!old.done.cc_M_001], ["ann", 1, true]);
 X.useAnnotator(old, "bob");
 chk("...and a new name does not inherit it", Object.keys(old.points).length, 0);
+
+note("");
+// The name box switches the annotator when the box is committed (Enter or
+// leaving it: the "change" event), not on each keystroke; the name is trimmed
+// (case still counts).
+const cm = X.newState();
+X.commitAnnotator(cm, "  ann ");
+chk("a committed name is trimmed", cm.annotator, "ann");
+X.addPoint(cm, "cc_M_001", 1, 1);
+X.commitAnnotator(cm, "ann");
+chk("committing the same name again changes nothing", (cm.points.cc_M_001 || []).length, 1);
+X.commitAnnotator(cm, "ann  ");
+chk("...also with stray spaces", (cm.points.cc_M_001 || []).length, 1);
+X.commitAnnotator(cm, "Ann");
+chk("names are case-sensitive: Ann is not ann", Object.keys(cm.points).length, 0);
+X.commitAnnotator(cm, " ann");
+chk("...and going back restores ann's work", (cm.points.cc_M_001 || []).length, 1);
+X.commitAnnotator(cm, "   ");
+chk("a blank name is no name", cm.annotator, "");
+const pageSrc = require("fs").readFileSync(
+  require("path").join(__dirname, "build", "count_check.js"), "utf8");
+chk("the page commits the name on change, not on input",
+    /el\("annotator"\)\.addEventListener\("change"/.test(pageSrc)
+    && !/el\("annotator"\)\.addEventListener\("input"/.test(pageSrc), true);
 
 note("");
 // The click lands on the crop pixel under the pointer: the canvas has no

@@ -162,9 +162,26 @@ def same_files(a, b):
     names = sorted(os.listdir(a))
     if names != sorted(os.listdir(b)):
         return f"different files: {names} vs {sorted(os.listdir(b))}"
-    diff = [n for n in names if open(os.path.join(a, n), "rb").read()
-            != open(os.path.join(b, n), "rb").read()]
+    diff = [n for n in names if _without_merge_cols(os.path.join(a, n))
+            != _without_merge_cols(os.path.join(b, n))]
     return diff
+
+
+def _without_merge_cols(path):
+    """The file's bytes; for 06a's roi_measurements.csv, without the two
+    trailing qc_merge_* columns added since the base (06a's merged-nuclei
+    flag), so the base's own columns are still compared byte for byte."""
+    raw = open(path, "rb").read()
+    if not path.endswith("roi_measurements.csv"):
+        return raw
+    import csv
+    import io
+    rows = list(csv.reader(io.StringIO(raw.decode("utf-8"), newline="")))
+    if not rows or rows[0][-2:] != ["qc_merge_frac", "qc_merge_flag"]:
+        return raw
+    out = io.StringIO(newline="")
+    csv.writer(out, lineterminator="\r\n").writerows(r[:-2] for r in rows)
+    return out.getvalue().encode("utf-8")
 
 
 GOLD_FILES = sorted(os.listdir(GOLDEN)) if os.path.isdir(GOLDEN) else []

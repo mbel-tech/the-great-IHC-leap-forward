@@ -1687,6 +1687,45 @@ this off.
 > per marker, placed where the count stops depending on it, not tuned until the data gave a
 > pleasing answer.
 
+## 05e  Count check {#stage-count_check}
+
+*`scripts/05e_count_check.py` → `results/qc/count_check_sample.csv`, `results/qc/count_check_sample.json`, `count_check/crops/<crop_id>.png`, `count_check/count_check.html`*
+
+On request, after detection. It draws a small, blind sample of crops so that a person can click
+every nucleus in them, and 06m can then say how well the saved detections agree with a person.
+
+**What is sampled.** Per marker, 36 crops inside regions and 4 inside background discs by default
+(`count_check.crops_per_marker`, `count_check.background_crops`), only from boxes detection saved
+outlines for and only from stained sections: negative reagent controls are left out, as 05b leaves
+them out. The draw goes round the animals first and then, within each animal, round its regions and
+the detected density's tertiles, so a sample smaller than the number of strata still covers every
+animal; it is seeded (`count_check.seed`): the same study and
+seed give the same crops. The detected density only spreads the sample; it is never shown. The
+treatment group is never read.
+
+**The crop.** A square of `count_check.crop_um` (120 µm) at the scan's own pixels, kept one nucleus
+diameter from the box edge where the box allows, with its centre inside the drawn region. A box
+smaller than that gives a smaller crop, recorded at its real size. It is read off the plane detection
+segments for that marker (DAPI, or the marker's own channel) and saved as an 8-bit PNG stretched to
+its own 1–99.8 percentiles, one pixel for one pixel, never resampled.
+
+**One sample per study.** `results/qc/count_check_sample.csv` is written once and kept: running the
+stage again only cuts crops that are missing. `count_check_sample.json` records when the sample was
+drawn and the acceptance criteria in force then (`count_check.accept.*`), which 06m judges by.
+`--new-sample` draws again, and refuses while a points export exists unless `--force` is given too,
+because a new sample reuses the crop ids.
+
+**The page.** Curate > Count check, once the stage has run. One crop at a time, zoom 1–8× with
+square pixels, brightness and contrast sliders that change the display only, and a scale bar. Enter
+your name, then click the centre of every nucleus whose centre lies inside the frame (dim ones
+included, debris skipped); a click on a point removes it and `z` undoes. Tick *done* when a crop is
+finished, also when it holds no nuclei. The page never shows detections, section names or groups.
+Export writes `count_check_points_<name>_<DD.MM.YYYY_HH.MM>.csv` (`annotator, crop_id, x_px, y_px,
+crop_done`, points in crop pixels); a done crop with no points writes one row with empty x and y.
+A second person can count the same crops under their own name: the page keeps each name's clicks
+apart, so a new name starts with an empty page, going back to a name brings its clicks back, and
+Export carries only the name in the box.
+
 ## 06a  Per-ROI dataset {#stage-roi_dataset}
 
 *`scripts/06a_roi_dataset.py` → `results/roi_measurements.csv`, `results/detector_specificity.csv`*
@@ -1848,6 +1887,85 @@ any marker that had too few control nuclei. `qc/af_review.png` shows for each ma
 `qc/af_review.csv` says which nucleus each picture is, with an empty column to label them by hand. The
 flag stays a flag until that labelling of the random flagged row, on a study with known controls, shows a precision of at least 0.8.
 
+## 06m  Count check report {#stage-count_check_report}
+
+*`scripts/06m_count_check_report.py` → `results/qc/count_check_crops.csv`, `results/qc/count_check_summary.csv`, `results/qc/count_check_report.md`, `results/qc/count_check_bland_altman.png`*
+
+On request, once someone has counted crops on the count check page and pressed Export. It compares the
+clicks with the nuclei detection saved, crop by crop. Nothing is detected again and no count changes;
+Measure's *Open report* button opens the report.
+
+**What it checks.** Nucleus detection on the plane detection segments for each marker, not the
+positivity cut: a nucleus counts whether or not it is above the marker's cut. It scores every saved
+nucleus centred in the crop, including ones that 06a later leaves out of the per-region counts (outside
+the drawn region, on an artifact, off the tissue). The report says how many of the scored detections are
+not in `results/roi_nuclei.csv`, and `count_check_crops.csv` gives that per crop
+(`detected_not_in_roi_nuclei`).
+
+**Which clicks.** The newest export of each person. An export made before the sample was drawn is
+ignored, because a new sample reuses the crop ids; the report says how many were. A crop counts only once
+its person ticked *done*; a done crop with no clicks is a real crop with no nuclei. A crop whose saved
+outlines are gone, or no longer sit where its box is now (detection or the regions were redone after the
+sample was drawn), is skipped and listed under *Skipped* rather than scored against the wrong nuclei.
+
+**Matching.** A click on a detected nucleus belongs to it. A click on no nucleus goes to the nearest
+detected centre within half a nucleus diameter (`count_check.match_tol_frac`). A nucleus takes one click
+as a hit; further clicks on it are a **merge** (two nuclei found as one) and count as misses. A detected
+nucleus nobody clicked is a false positive, and a **split candidate** when it sits next to a hit. Only
+nuclei whose centre lies inside the crop count.
+
+**What it reports**, per person and marker, and per region:
+- the number of crops and of animals behind each row;
+- recall (how many of the clicked nuclei detection found), precision (how many of the detections were
+  clicked) and F1, with 95% intervals for recall and precision from resampling the animals (2000
+  times, seeded by `count_check.seed`);
+- the count bias, as the mean of log(detected + 0.5) − log(clicked + 0.5) with its 95% interval and
+  its 95% limits (Bland–Altman), and the plot of it;
+- the density bias: how that log ratio changes with the mean of the detected and clicked densities,
+  per 1000 nuclei/mm² (`density_slope_per_1000`, with its 95% CI), shown as information only. Crops from
+  one animal are not independent, so read its interval as optimistic;
+- recall in the dimmest, middle and brightest third of the clicked nuclei, by the brightness of the plane
+  detection segments for that marker around each click relative to the other clicks in the same crop;
+- false positives per mm² in the background crops, which are left out of everything else;
+- with two people on the same crops, how well they agree: the ceiling detection can be held to.
+
+**Pass or fail.** Per marker: recall at least 0.85, precision at least 0.85 and the mean log ratio within
+0.10 of zero (`count_check.accept.*`), as recorded when the sample was drawn, judged on the point
+estimates. If the settings changed since, the report says so and still judges by the sample-time values.
+
+**By group.** `--by-group` adds the bias per treatment group (from 06b). It is off by default, and the
+report marks that table as unblinded.
+
+## 06n  Count check: threshold and scale test {#stage-count_check_rerun}
+
+*`scripts/06n_count_check_rerun.py` → `results/qc/count_check_rerun.csv`, `results/qc/count_check_rerun.md`*
+
+On request, after the count check report. It asks two questions of the crops people clicked: would another
+probability cut have found the clicked nuclei better, and would StarDist do better on an enlarged image?
+It is **advice for new studies only**. It writes no settings and changes no count; Measure's *Open report*
+button opens the report. It needs StarDist, so like detection it runs from source, not from the packaged
+app.
+
+**Which crops.** The region crops (never the background crops) someone marked done in their newest export,
+skipped and listed on the same rules as the report: saved outlines missing or no longer on the crop's box.
+A crop is also skipped when its section has no intensity range recorded by detection and the marker needs
+one.
+
+**The re-run.** Each crop's whole box is read and normalised exactly as detection did, then enlarged 1.5x
+and 2x by linear interpolation (never shrunk). StarDist runs once per size, and each cut from 0.30 to 0.80
+in steps of 0.05 is applied to that one prediction, plus the cut in force if it is not on that grid. The
+clicks, the crop window and the matching tolerance are enlarged with the image, and each person is scored
+with the report's matcher.
+
+**Reproduction check.** At native size and the cut in force the re-run should find as many nuclei centred
+in each crop as detection saved. The report says `reproduced: k of n crops` and lists the crops where it did
+not; such a difference means the re-run is not exactly what detection ran, and the tables still report.
+
+**Advice**, per person and marker. The cut in force is *fine* when its F1 is within 0.02 of the best F1 over
+every size and cut. Enlarging is *worth considering for new studies* when the best F1 at 1.5x or 2x beats
+the best at native size by more than 0.03. The best is picked on the same crops it is scored on, so it is
+optimistic, and the advice says so. Either way, a change applies to new studies only; existing results
+are unchanged.
 
 \newpage
 

@@ -890,6 +890,20 @@ STAGES = [
                 "StarDist, measures the marker under each nuclear mask. One row "
                 "per nucleus; hours, resumable per section."),
 
+    # After 05d (and 05c, which it needs). On request, never in Run all
+    # remaining (workflow.ON_REQUEST); its page is a Curate tab once built.
+    Stage("count_check", "05e  Count check", "Quantification",
+          script="05e_count_check.py", reader="pylibCZIrw",
+          curator="count_check/count_check.html",
+          outputs=["results/qc/count_check_sample.csv", "count_check/count_check.html"],
+          needs=["detect"], operator=True,
+          blurb="Draws a blind sample of crops per marker (36 in regions, 4 in "
+                "background discs by default, spread over animals, regions and "
+                "detected density), cuts each at native pixels, and builds a page "
+                "to click every nucleus on. The sample is kept between runs. The "
+                "page shows no detections and no groups; 06m scores the saved "
+                "detections against the clicks."),
+
     Stage("roi_dataset", "06a  Per-ROI dataset", "Quantification",
           script="06a_roi_dataset.py",
           outputs=["results/roi_measurements.csv", "results/detector_specificity.csv"],
@@ -901,7 +915,9 @@ STAGES = [
                     "reagent_controls.files", "reagent_controls.scenes",
                     "reagent_controls.paired_with", "positivity.cut_k",
                     "positivity.fp_target", "positivity.fp_min_nuclei",
-                    "atlas_region_groups.tuberal"],
+                    "atlas_region_groups.tuberal",
+                    "qc.merge.enabled", "qc.merge.area_factor", "qc.merge.solidity_min",
+                    "qc.merge.frac_flag"],
           blurb="Positivity cut from each section's own background discs "
                 "(median + k x 1.4826 x MAD, k = positivity.cut_k, 3 by default), "
                 "the detector's false-positive "
@@ -943,6 +959,33 @@ STAGES = [
                 "The pixels read are for the strip only. Exit 1 when no marker reaches "
                 "the training gate means not enough control nuclei to train, not a "
                 "crash: it says how many it had."),
+
+    # On request after 05e, once someone has exported points (workflow.ON_REQUEST).
+    Stage("count_check_report", "06m  Count check report", "Quantification",
+          script="06m_count_check_report.py", reader="pylibCZIrw",
+          outputs=["results/qc/count_check_summary.csv"],
+          needs=["count_check"],
+          blurb="Scores the saved detections against the count check's clicks (newest "
+                "export per person): per crop true and false positives, misses, merges "
+                "and split candidates; per marker and region recall, precision, the "
+                "Bland-Altman bias of the log count ratio, its slope on density, recall "
+                "by intensity tertile and background false positives per mm2; agreement "
+                "between two people. Pass/fail against the criteria fixed when the "
+                "sample was drawn. Never re-detects; no count changes."),
+
+    # On request after 06m (workflow.ON_REQUEST). StarDist, so cli_only like 05c.
+    Stage("count_check_rerun", "06n  Count check: threshold and scale test", "Quantification",
+          script="06n_count_check_rerun.py", reader="pylibCZIrw",
+          outputs=["results/qc/count_check_rerun.csv"],
+          needs=["count_check_report"],
+          cli_only=detect_cli_reason,
+          blurb="Re-runs StarDist on the count check's annotated region crops only, at "
+                "native size and upsampled 1.5x and 2x (never downsampled), and scores "
+                "every probability cut of the tuning grid against the clicks with 06m's "
+                "matcher. Says whether the cut in force is within 0.02 F1 of the best and "
+                "whether upsampling gains more than 0.03, and how many crops the re-run "
+                "reproduced. Advice for new studies only: writes no settings, no count "
+                "changes."),
 
     # ---- Beyond blinding ----------------------------------------------------
     Stage("join_sampling", "06b  Join the experiment", "Beyond blinding",
@@ -999,7 +1042,9 @@ STAGES = [
                     "reagent_controls.files", "reagent_controls.scenes",
                     "reagent_controls.paired_with", "positivity.cut_k",
                     "positivity.fp_target", "positivity.fp_min_nuclei",
-                    "atlas_region_groups.tuberal"],
+                    "atlas_region_groups.tuberal",
+                    "qc.merge.enabled", "qc.merge.area_factor", "qc.merge.solidity_min",
+                    "qc.merge.frac_flag"],
           blurb="06a, 06c and 06d in one run, then the figures for every "
                 "measured marker - the same pass the hourly loop makes, made "
                 "once. 06b, the unblinding join, stays its own step. The R "

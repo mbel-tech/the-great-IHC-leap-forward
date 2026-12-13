@@ -42,6 +42,7 @@ KEYS = [
     "ls_atlas_curator_v1",         # 04b's page, retired but a browser may hold it
     "ls_roi_curator_v1_cuts",      # Scissors: the cuts and joins asked for (04y makes them)
     "ls_roi_curator_v1_cut_backups",  # a cut section's curation, put back by Join back
+    "ls_count_check_v1",           # 05e's count check page: the points clicked, filed per study
 ]
 
 # Keys whose refusal by the page's own storage is not news to the operator. The rolling

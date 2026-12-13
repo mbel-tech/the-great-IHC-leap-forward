@@ -640,7 +640,7 @@ class CurateScreen(QWidget):
         self.row_holder = QVBoxLayout()
         lay.addLayout(self.row_holder)
         self.rows = {}
-        for sid in ("atlas_reframe", "roi_curator"):
+        for sid in ("atlas_reframe", "roi_curator", "count_check"):
             row = StageRow(S.BY_ID[sid], W.options_for(sid))
             row.open_btn.setVisible(False)
             row.run_clicked.connect(lambda s: self.run_requested.emit([s]))
@@ -865,7 +865,8 @@ class CurateScreen(QWidget):
         slowed every launch.
         """
         if self.current is None and self.sids and self._study is not None:
-            first = next((s for s in self.sids if not W.decided(s, self._study)), self.sids[0])
+            first = next((s for s in self.sids if s not in W.OPTIONAL_CURATORS
+                          and not W.decided(s, self._study)), self.sids[0])
             self.show_curator(first)
 
 

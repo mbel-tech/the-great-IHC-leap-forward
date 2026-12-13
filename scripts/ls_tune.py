@@ -327,6 +327,34 @@ def constrain(curve_stained, curve_control, area_stained_mm2, area_control_mm2,
     return above[0], f"moved from {at:g}: control false detections above target"
 
 
+def iter_instances(model, x, thresholds, nms_thresh=None, n_tiles=None):
+    """Yield (prob_thresh, label image) of one normalised image at each cut.
+
+    The network runs ONCE and only the non-maximum suppression is repeated,
+    as in `count_curve`; a model without `_instances_from_prediction` is asked
+    for instances at each cut instead. One label image at a time, so a caller
+    on a large (upsampled) image holds one, not one per cut.
+    """
+    fast = hasattr(model, "_instances_from_prediction") and hasattr(model, "predict")
+    if fast:
+        prob, dist = model.predict(x, n_tiles=n_tiles, show_tile_progress=False)
+    for p in thresholds:
+        kw = {"prob_thresh": float(p)}
+        if nms_thresh is not None:
+            kw["nms_thresh"] = float(nms_thresh)
+        if fast:
+            labels, _ = model._instances_from_prediction(x.shape, prob, dist, **kw)
+        else:
+            labels, _ = model.predict_instances(
+                x, n_tiles=n_tiles, verbose=False, show_tile_progress=False, **kw)
+        yield float(p), np.asarray(labels)
+
+
+def instances_by_threshold(model, x, thresholds, nms_thresh, n_tiles):
+    """{prob_thresh: label image} of one normalised image (`iter_instances`)."""
+    return dict(iter_instances(model, x, thresholds, nms_thresh, n_tiles))
+
+
 def count_curve(model, images, thresholds, nms_thresh=None, n_tiles_for=None):
     """[(prob_thresh, total objects)] over `images`, already normalised.
 

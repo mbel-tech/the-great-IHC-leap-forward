@@ -794,9 +794,12 @@ The full table, generated from the code:
 | `roi_area_qc` | 05d Check ROI areas per atlas plate | Quantification | `05d_roi_area_qc.py` | roi_geometry | `results/qc/roi_area_qc.csv` | none |  | yes |
 | `tune_detection` | 05b Check signal quality and tune detection | Quantification | `05b_tune_detection.py` | roi_geometry | `qc/detection_tuning.md` | pylibCZIrw |  | yes |
 | `detect` | 05c Detect and measure nuclei | Quantification | `05c_detect_rois.py` | roi_geometry, tune_detection | `results/roi_nuclei.csv` | pylibCZIrw |  | from source only (needs StarDist) |
+| `count_check` | 05e Count check | Quantification | `05e_count_check.py` | detect | `results/qc/count_check_sample.csv`, `count_check/count_check.html` | pylibCZIrw | person | yes |
 | `roi_dataset` | 06a Per-ROI dataset | Quantification | `06a_roi_dataset.py` | detect | `results/roi_measurements.csv`, `results/detector_specificity.csv` | none |  | yes |
 | `nucleus_features` | 06l Per-nucleus shape and texture | Quantification | `06l_nucleus_features.py` | detect | `results/nucleus_features.csv` | pylibCZIrw |  | yes |
 | `af_score` | 06k Autofluorescence flag | Quantification | `06k_af_score.py` | roi_dataset, nucleus_features | `results/af_scores.csv` | pylibCZIrw |  | yes |
+| `count_check_report` | 06m Count check report | Quantification | `06m_count_check_report.py` | count_check | `results/qc/count_check_summary.csv` | pylibCZIrw |  | yes |
+| `count_check_rerun` | 06n Count check: threshold and scale test | Quantification | `06n_count_check_rerun.py` | count_check_report | `results/qc/count_check_rerun.csv` | pylibCZIrw |  | from source only (needs StarDist) |
 | `join_sampling` | 06b Join the experiment | Beyond blinding | `06b_join_sampling.py` | roi_dataset | `results/roi_dataset.csv`, `results/animal_metadata.csv` | none |  | yes |
 | `excel_sample` | 06c Spreadsheet - per sample | Beyond blinding | `06c_excel_dataset.py` | roi_dataset | `results/roi_dataset.xlsx` | none |  | yes |
 | `excel_slide` | 06d Spreadsheet - per slide | Beyond blinding | `06d_excel_by_slide.py` | roi_dataset | `results/roi_dataset_by_slide.xlsx` | none |  | yes |
@@ -2026,6 +2029,32 @@ fixed cheaply.
 - **Failure and re-run:** always exits 0 when it can read the boxes; nothing measured changes and no
   stage waits on it. Re-run after any new 05a.
 
+### `05e_count_check.py`
+
+Stage `count_check`, on request after 05c. Draws the count check's blind crop sample, cuts the crops
+and builds the page a person clicks nuclei on (Curate > Count check).
+
+- **Reads:** `reformatted/roi_boxes_<marker>.csv` and the geometry (through 05a, loaded as 05c's
+  `G5`), the saved outlines `detection_outlines/<marker>/<uid>.npz` (only boxes with a `roi<NN>` key
+  whose origin is still the box's are sampled), `results/roi_nuclei.csv` (the detected density per
+  box, for the strata only) and the CZI plane 05c segments for the marker. Reagent controls are left
+  out (`ls_reagent_controls.reagent_order`). Never the group key.
+- **Writes:** `results/qc/count_check_sample.csv` (`COLUMNS`, one row per crop; `roi_index` is 05c's,
+  background boxes counted), `results/qc/count_check_sample.json` (`created`, `criteria`, `seed`,
+  `crop_um`, `nucleus_diameter_um`), `count_check/crops/<crop_id>.png` (uint8, the window's own
+  1-99.8 % stretch, native pixels) and `count_check/count_check.html` (storage key
+  `ls_count_check_v1`, filed per study and per sample). The page exports
+  `count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv`.
+- **How:** `ls_count_check.stratified_sample`, round-robin over animals first and then over (region,
+  density tertile) within each animal for region boxes, and over animals for background discs, with a
+  seeded shuffle at each level; `ls_count_check.place_window` for the window.
+- **Settings:** `count_check.crops_per_marker`, `count_check.background_crops`,
+  `count_check.crop_um`, `count_check.seed`, `count_check.accept.*` (recorded in the json),
+  `detection.nucleus_diameter_um` (the window's margin).
+- **Failure and re-run:** exits 1 when nothing can be sampled. A re-run keeps the sample and cuts only
+  missing crops; `--new-sample` draws again and exits 2 while a points export exists unless `--force`;
+  `--page-only` rebuilds the page and reads no slide.
+
 ### `06a_roi_dataset.py`
 
 Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blind.
@@ -2035,6 +2064,13 @@ Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blin
   `qc_lr_flag` (appended last), joined on (scene_uid, marker, roi_index) and only where 05d judged the
   same area, so a stale check is never pinned on a changed outline. Without 05d's file the columns are
   absent and the file is the one it always was.
+- **Merged-nuclei flag:** `qc_merge_frac` and `qc_merge_flag`, the last two columns, on every row (blank
+  when `qc.merge.enabled` is false, on a background disc, for a marker that is not nucleus-shaped, and for
+  an ROI with no nuclei). A nucleus looks merged when its area is above `qc.merge.area_factor` times the
+  marker's median area (nucleus-shaped, uncensored nuclei over the whole study), or, when 06l's
+  `results/nucleus_features.csv` exists, its solidity is below `qc.merge.solidity_min`; without that file
+  the area test stands alone. The fraction is over all the ROI's kept nuclei (the set `n_nuclei` counts);
+  the flag is `1` above `qc.merge.frac_flag`. Warn only; no other column depends on it. 06m reads the flag.
 - **Writes:** `results/roi_measurements.csv`, `results/positivity_cuts.csv`,
   `results/detector_specificity.csv` and `results/roi_geometry_changed.csv`; and
   `results/reagent_controls.csv` and `results/reagent_control_cuts.csv` (each control's own cut and the k it
@@ -2300,6 +2336,66 @@ Stage `nucleus_features` (Quantification, run on request). Shape and marker text
   unit returns.
 - `roi_nuclei.csv` is read and never written.
 
+### `06m_count_check_report.py`
+
+Stage `count_check_report` (Quantification, run on request after 05e). Scores the saved detections against
+the count check's clicks. Never re-detects; no count changes.
+
+- **Reads:** `results/qc/count_check_sample.csv` and `.json` (05e), the newest
+  `count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv` per annotator found by 05e's
+  `annotation_files()` (an export stamped, else modified, before the sample's `created` is ignored and
+  counted), each crop's box labels from `detection_outlines/<marker>/<uid>.npz` (06l's `load_outlines`;
+  06l's `box_mismatch` skips a crop whose box has no key or whose origin or shape changed), the boxes
+  (05a), each ROI crop window off the plane 05c segments for its marker (05e's `plane_for`),
+  `results/roi_nuclei.csv` (05c; which saved labels it counted), 06a's `qc_merge_flag` when `results/roi_measurements.csv` has it, and with `--by-group` only,
+  `results/animal_metadata.csv` (06b) and `groups.by_animal`.
+- **Writes:** `results/qc/count_check_crops.csv` (`CROP_COLUMNS`, per annotator and done crop),
+  `results/qc/count_check_summary.csv` (`SUMMARY_COLUMNS`, per annotator, marker and region, `ALL` for
+  the marker row), `results/qc/count_check_report.md` and `results/qc/count_check_bland_altman.png`.
+- **How:** labels are cut out of the box with a two-diameter margin so edge nuclei keep their centroid;
+  `ls_count_check.match_points` with `count_check.match_tol_frac` x nucleus diameter (from the sample
+  json); `bland_altman` and `mean_ci` (t-based CI of the count bias), `bootstrap_prf` (recall and
+  precision CIs, 2000 resamples of animals, seeded by `count_check.seed`), `density_slope` on
+  `mean_density_per_1000` (the log ratio on ((human + detected) / 2) / area, per 1000 nuclei/mm²) and
+  `verdict` (point estimates) for the stats; recall per intensity tertile, the intensity being the
+  plane's mean in a disc of 0.3 x nucleus diameter around each point divided by the median over the
+  crop's points, tertiles cut per marker over every annotator's points. Each crop's scored labels are
+  checked against `results/roi_nuclei.csv` (`detected_not_in_roi_nuclei`): 06m validates nucleus
+  detection on the segmented plane, not the positivity cut, and scores labels 06a may later leave out.
+  Background crops give only `bg_fp_per_mm2`. Two annotators are compared on crops both marked done
+  with `match_point_sets` (the ceiling).
+- **Settings:** `count_check.match_tol_frac`; `count_check.accept.*` only to say when they differ from
+  the sample-time criteria, which are the ones used.
+- **Failure and re-run:** exits 1 with no sample or no export made since it. A CZI read that fails leaves
+  the intensity columns blank with a note in the report. A re-run rewrites all four outputs.
+
+### `06n_count_check_rerun.py`
+
+Stage `count_check_rerun` (Quantification, run on request after 06m; `cli_only` without StarDist, like
+05c). The threshold and scale test on the annotated crops. Advice for new studies only: writes no settings
+and changes no count.
+
+- **Reads:** what 06m reads for the crops (the sample and its json, the newest export per annotator since
+  the sample, the saved outlines and 06l's `box_mismatch`, the boxes), each done ROI crop's whole box off
+  the plane 05c segments for its marker (05e's `plane_for`), and the section range in
+  `results/roi_normalisation.csv` for a marker that shares one (05c's `needs_shared_norm`).
+- **Writes:** `results/qc/count_check_rerun.csv` (`COLUMNS`, per annotator, marker, scale and cut) and
+  `results/qc/count_check_rerun.md`. Nothing else; never the config.
+- **How:** `ls_segment.stardist_input` as 05c, then `scipy.ndimage.zoom(order=1)` by `SCALES` (1.0, 1.5,
+  2.0; `upsample` refuses a scale under 1). `model.predict` once per scale and one NMS per cut in
+  `ls_tune.PROB_GRID` (plus the cut in force, 05c's `stardist_settings` else the model's own, when off the
+  grid) through `ls_tune.iter_instances`, at the nms_thresh in force. `ls_count_check.match_points` with
+  the window, the points and `count_check.match_tol_frac` x nucleus diameter all times the scale.
+  Reproduction: at 1.0 and the cut in force, the labels centred in the window against the saved outlines'
+  (`reproduced: k of n crops`). Advice: the cut in force is fine within 0.02 F1 of the best over every
+  scale and cut; upsampling is worth considering when the best upsampled F1 beats the best native one by
+  more than 0.03.
+- **Settings:** `count_check.match_tol_frac`; `detection.stardist.*` and `detection.auto` only to find the
+  cut in force.
+- **Failure and re-run:** exits 1 with no sample, no export made since it, or no done ROI crop to re-run.
+  A box that cannot be read or that 05c would refuse as flat is skipped and listed. A re-run rewrites both
+  outputs.
+
 ### `atlas_pdf.py`
 
 Shared module. Decides which image XObjects on a salmon atlas page are plates. Since the 2026-09
@@ -2459,6 +2555,13 @@ stage imports `CONFIG`, `OUT_ROOT` and `SOURCE_DIR` from it. Its command line is
 `python scripts/ls_config.py --check | --path | --print <key> | --studies | --migrate | --write-example | --docs`;
 the last two regenerate `config.example.json` and `docs/config-reference.md` from `SPEC`.
 
+### `ls_count_check.py`
+
+The count check's pure logic, no file or config access: where a crop window sits in its box
+(`place_window`), the seeded round-robin sample (`stratified_sample`), density tertiles, matching one
+person's points to the detected labels of a crop (`match_points`) and the agreement statistics. Used
+by 05e, 06m and 06n.
+
 ### `ls_curation.py`
 
 Shared module: curation filed per study inside one `localStorage` key. Every page served from one origin
@@ -2496,6 +2599,12 @@ Shared module for 04u: `settings` (the `roi_pictures` block with defaults, check
 (the study's choice, else a colour-blind-safe palette dealt in sorted order of region name),
 `combine`, `histogram` / `range_from`, `thick_line_mask`, `label_tag`, `bar_patch`, `strip`,
 `picture_name`, `group_folder`, `fingerprint`. Reads no config at import, so the app can import it.
+
+### `ls_merge_qc.py`
+
+The merged-nuclei flag's pure arithmetic, no file or config access: the per-marker median area
+(`marker_median_area`), the share of an ROI's nuclei that look merged (`roi_merge_fraction`), the flag
+(`merge_flag`) and the two 06a column values (`merge_columns`). Used by 06a.
 
 ### `ls_outline.py`
 
@@ -2942,6 +3051,10 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `05c_detect_rois.py` | `--no-overlays` | off | do not draw the ROI and background-disc crops into cell_detection_renderings/ as sections are measured (06i can draw them later) |
 | `05c_detect_rois.py` | `--backfill-status` | off | measure nothing: add the usable area of each ROI (results/roi_box_status.csv) for sections measured before this stage recorded it, from the masks as they are now, so 06a divides their counts by the tissue the outline covers and not the whole outline |
 | `05d_roi_area_qc.py` | (none) |  |  |
+| `05e_count_check.py` | `--new-sample` | off | draw the sample again (refused while a points export exists) |
+| `05e_count_check.py` | `--force` | off | with --new-sample: draw again even though points were exported |
+| `05e_count_check.py` | `--page-only` | off | rebuild the page from the sample on disk; read no slide |
+| `05e_count_check.py` | `--out` | `PAGE_HTML` | where to write the page (default: count_check/count_check.html under out_root). tests/run.sh points this at tests/build/ |
 | `06a_roi_dataset.py` | (none) |  |  |
 | `06b_join_sampling.py` | `--xlsx` |  |  |
 | `06c_excel_dataset.py` | `--out` | `XLSX` |  |
@@ -2972,6 +3085,8 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `06l_nucleus_features.py` | `--marker` |  | only this marker (default: every marker with boxes) Choices: G5.MARKERS. |
 | `06l_nucleus_features.py` | `--limit` | `0` | read at most N sections this run; run again to go on |
 | `06l_nucleus_features.py` | `--force` | off | read sections again even when their features are current. A section's old rows are dropped before it is read: one that then fails is left with none (absent, not stale) |
+| `06m_count_check_report.py` | `--by-group` | off | add a per-group bias table from 06b's animal_metadata.csv (unblinded; off by default) |
+| `06n_count_check_rerun.py` | (none) |  |  |
 | `atlas_pdf.py` | (none) |  |  |
 | `atlas_polygons.py` | (none) |  |  |
 | `atlas_registry.py` | (none) |  |  |
@@ -3017,6 +3132,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_citations.py` | (none) |  |  |
 | `ls_coloc.py` | (none) |  |  |
 | `ls_config.py` | (none) |  |  |
+| `ls_count_check.py` | (none) |  |  |
 | `ls_curation.py` | (none) |  |  |
 | `ls_drive.py` | (none) |  |  |
 | `ls_exitcode.py` | (none) |  |  |
@@ -3024,6 +3140,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_io.py` | (none) |  |  |
 | `ls_jsonio.py` | (none) |  |  |
 | `ls_layouts.py` | (none) |  |  |
+| `ls_merge_qc.py` | (none) |  |  |
 | `ls_naming.py` | (none) |  |  |
 | `ls_nucleus_features.py` | (none) |  |  |
 | `ls_outline.py` | (none) |  |  |
@@ -4730,6 +4847,178 @@ Per region, each outline's area by plate on a log axis, one colour per animal, f
 - **Read by:** a person
 - **Format:** PNG.
 
+#### `results/qc/count_check_sample.csv`
+
+The count check's blind crop sample, one row per crop, written once per study and kept (05e --new-sample draws again).
+
+- **Written by:** 05e_count_check.py
+- **Read by:** 06m_count_check_report.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `crop_id` | text |  | `cc_<marker>_<NNN>`, stable for the life of the sample; the page and its export name crops by it. |
+| `marker` | text |  | The marker whose boxes and plane the crop comes from. |
+| `scene_uid` | text |  | One section (`scene_uid`). |
+| `animal` | text |  | The animal id. |
+| `region` | text |  | The box's region (`__background__` for a background disc). |
+| `roi_kind` | text |  | `roi` or `background`. |
+| `roi_index` | int |  | The box's place among the section's boxes in roi_boxes_<marker>.csv, counted from 1, background boxes included: 05c's index and the outlines' `roi<NN>` key. |
+| `x0` | int | px | Left edge of the crop window, CZI native pixels. |
+| `y0` | int | px | Top edge of the crop window, CZI native pixels. |
+| `w` | int | px | Window width: `count_check.crop_um` in native pixels, or less when the box is smaller. |
+| `h` | int | px | Window height, as w. |
+| `um_per_px` | float | µm/px | Native pixel size of the section. |
+| `segmented_on` | text |  | The plane the crop was read from: the one 05c segments for the marker. |
+| `density_tertile` | int |  | 0, 1 or 2: the box's detected density tertile within the marker, used only to spread the sample; blank for background crops. |
+
+#### `results/qc/count_check_sample.json`
+
+When the count check's sample was drawn and the acceptance criteria in force then, which 06m judges by.
+
+- **Written by:** 05e_count_check.py
+- **Read by:** 06m_count_check_report.py
+- **Format:** JSON: `{"created": ISO time, "criteria": {"recall_min", "precision_min", "abs_log_bias_max", "density_slope_ci_excludes_zero"}, "seed": int, "crop_um": float, "nucleus_diameter_um": float}`.
+
+#### `count_check/crops/<crop_id>.png`
+
+One count-check crop: 8-bit, the window's own 1-99.8 percentile stretch, native pixels, never resampled.
+
+- **Written by:** 05e_count_check.py
+- **Read by:** count_check/count_check.html
+- **Format:** PNG, greyscale uint8, exactly w x h of the sample row.
+
+#### `count_check/count_check.html`
+
+The count check page (Curate > Count check): the crops, one at a time, to click every nucleus on. Holds no detections, sections or groups. Its working state is in the storage key `ls_count_check_v1`, filed per study, per sample and per annotator name: a second person starts with no clicks, and the export carries only the name in the box.
+
+- **Written by:** 05e_count_check.py
+- **Read by:** the app
+- **Format:** Self-contained HTML; the crops are read from `crops/` beside it.
+
+#### `count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv (count check export)`
+
+One person's clicks on the count-check crops, filed in its stamped folder under export_dir. A crop marked done with no points has one row with empty x and y.
+
+- **Written by:** 05e_count_check.py (Export, in the page)
+- **Read by:** 06m_count_check_report.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `annotator` | text |  | The name entered on the page. |
+| `crop_id` | text |  | The crop (count_check_sample.csv). |
+| `x_px` | float | px | Point x in crop pixels from the crop's left edge; blank on a done crop's empty row. |
+| `y_px` | float | px | Point y in crop pixels from the crop's top edge; blank as x_px. |
+| `crop_done` | 0/1 |  | 1 when the person marked the crop done. |
+
+#### `results/qc/count_check_crops.csv`
+
+The count check scored: one row per annotator and crop they marked done (newest export per annotator; a crop whose saved outlines no longer match its box is skipped and listed in the report). It checks nucleus detection on the plane 05c segments, not the positivity cut, and scores every saved label centred in the window, including labels 06a later leaves out (outside the ROI shape, artifact, off-tissue).
+
+- **Written by:** 06m_count_check_report.py
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `annotator` | text |  | The name entered on the page. |
+| `crop_id` | text |  | The crop (count_check_sample.csv). |
+| `marker` | text |  | The crop's marker. |
+| `region` | text |  | The box's region (`__background__` for a background crop). |
+| `scene_uid` | text |  | One section (`scene_uid`). |
+| `n_human` | int |  | The person's points inside the window; 0 for a done crop with no points. |
+| `n_detected` | int |  | Saved labels whose centroid lies inside the window. |
+| `tp` | int |  | Labels matched by a point (a point under the label, else the nearest centroid within `count_check.match_tol_frac` x nucleus diameter). |
+| `fp` | int |  | Labels no point matched. |
+| `fn` | int |  | Points no label took: unmatched points plus the extra points of a merge. |
+| `merges` | int |  | Labels that took two or more points. |
+| `split_candidates` | int |  | False positives whose centroid is within one nucleus diameter of a matched label. |
+| `human_per_mm2` | float | 1/mm² | n_human over the window's area. |
+| `log_ratio` | float |  | log(n_detected + 0.5) - log(n_human + 0.5). |
+| `roi_merge_flag` | 0/1 |  | 06a's `qc_merge_flag` for the crop's ROI; blank while 06a has no such column. |
+| `detected_not_in_roi_nuclei` | int |  | Detected labels scored in the crop (centroid in the window) that are not in results/roi_nuclei.csv for its (scene_uid, marker, roi_index): saved labels 05c did not count there. Blank without roi_nuclei.csv. |
+
+#### `results/qc/count_check_summary.csv`
+
+The count check per annotator, marker and region (region `ALL` for the marker row), over ROI crops; background crops give only bg_fp_per_mm2. Pass/fail on the ALL row, on the point estimates, against the criteria in count_check_sample.json; the CIs are information.
+
+- **Written by:** 06m_count_check_report.py
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `annotator` | text |  | The name entered on the page. |
+| `marker` | text |  | The marker. |
+| `region` | text |  | A region, or `ALL` for the marker row. |
+| `crops` | int |  | ROI crops scored. |
+| `animals` | int |  | Animals behind the row (the units the recall and precision CIs resample). |
+| `precision` | float |  | tp / (tp + fp), pooled over the crops. |
+| `precision_ci_low` | float |  | Lower bound of the bootstrap 95% CI of precision: animals resampled with replacement, 2000 times, seeded by count_check.seed (2.5th percentile). Blank with fewer than 2 animals. |
+| `precision_ci_high` | float |  | Upper bound of that CI (97.5th percentile). |
+| `recall` | float |  | tp / (tp + fn), pooled over the crops. |
+| `recall_ci_low` | float |  | Lower bound of the bootstrap 95% CI of recall over animals (as precision_ci_low). |
+| `recall_ci_high` | float |  | Upper bound of that CI. |
+| `f1` | float |  | 2 tp / (2 tp + fp + fn). |
+| `bias` | float |  | Count bias: the mean log ratio, log(detected + 0.5) - log(human + 0.5), over the crops (Bland-Altman bias). |
+| `bias_ci_low` | float |  | Lower bound of the t-based 95% CI of the mean log ratio (n - 1 df, crops; crops from one animal are not independent). |
+| `bias_ci_high` | float |  | Upper bound of that CI. |
+| `loa_low` | float |  | Bias - 1.96 SD of the log ratios. |
+| `loa_high` | float |  | Bias + 1.96 SD of the log ratios. |
+| `density_slope_per_1000` | float | per 1000 nuclei/mm² | Density bias: OLS slope of the log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, in 1000 nuclei/mm²; information, not a pass condition. |
+| `slope_ci_low_per_1000` | float | per 1000 nuclei/mm² | Lower 95% bound of the slope (t, n-2 df). |
+| `slope_ci_high_per_1000` | float | per 1000 nuclei/mm² | Upper 95% bound of the slope. |
+| `recall_dim` | float |  | Recall of the points in the marker's dimmest intensity tertile (mean of the segmented plane in a disc of 0.3 x nucleus diameter, divided by the median of that over the human points in the same crop). |
+| `recall_mid` | float |  | Recall of the middle tertile. |
+| `recall_bright` | float |  | Recall of the brightest tertile. |
+| `bg_fp_per_mm2` | float | 1/mm² | Background crops: detections no point matched, per mm²; ALL row only. |
+| `segmented_on` | text |  | The plane 05c segments for the marker (the sample's segmented_on). |
+| `pass_recall` | 0/1 |  | recall >= recall_min; ALL row only. |
+| `pass_precision` | 0/1 |  | precision >= precision_min; ALL row only. |
+| `pass_bias` | 0/1 |  | \|bias\| <= abs_log_bias_max; ALL row only. |
+
+#### `results/qc/count_check_report.md`
+
+The count check report (Measure > Open report): what it validates (nucleus detection, not the positivity cut; every saved label centred in the window) and how many scored detections are not in roi_nuclei.csv, exports read and ignored, criteria, verdict per marker with 95% CIs and the crops and animals behind it, per region, density bias (per 1000 nuclei/mm²), recall by relative intensity tertile, background false positives, merges and splits, agreement between annotators, caveats, skipped crops; with --by-group an unblinded per-group table.
+
+- **Written by:** 06m_count_check_report.py
+- **Read by:** a person
+- **Format:** Markdown.
+
+#### `results/qc/count_check_bland_altman.png`
+
+Bland-Altman of the count check, one panel per marker: log ratio against mean log count per crop, one colour per annotator, bias and 95% limits.
+
+- **Written by:** 06m_count_check_report.py
+- **Read by:** a person
+- **Format:** PNG.
+
+#### `results/qc/count_check_rerun.csv`
+
+The count check's threshold and scale test: StarDist re-run on the annotated ROI crops' boxes at 1.0x, 1.5x and 2.0x (upsampling only) and scored at every cut in ls_tune.PROB_GRID (plus the cut in force when it is off the grid), one row per annotator, marker, scale and cut. Advice for new studies only; no setting or count changes.
+
+- **Written by:** 06n_count_check_rerun.py
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `annotator` | text |  | The name entered on the page; each annotator is scored on their newest export. |
+| `marker` | text |  | The marker. |
+| `scale` | float |  | Upsampling factor of the box fed to StarDist: 1.0, 1.5 or 2.0. |
+| `prob_thresh` | float |  | StarDist's probability cut; nms_thresh is the one in force. |
+| `crops` | int |  | Done ROI crops scored. |
+| `precision` | float |  | tp / (tp + fp), pooled over the crops (06m's matcher, window, points and tolerance times the scale). |
+| `recall` | float |  | tp / (tp + fn), pooled over the crops. |
+| `f1` | float |  | 2 tp / (2 tp + fp + fn). |
+| `bias` | float |  | Mean of log(detected + 0.5) - log(human + 0.5) over the crops. |
+| `density_slope_per_1000` | float | per 1000 nuclei/mm² | OLS slope of the log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, in 1000 nuclei/mm² (as 06m); information. |
+| `in_force` | 0/1 |  | 1 on the row at native size and the cut 05c uses for the marker. |
+
+#### `results/qc/count_check_rerun.md`
+
+The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1; the best is chosen on the same crops it is scored on, so it is optimistic), the best cut per scale and the crops skipped.
+
+- **Written by:** 06n_count_check_rerun.py
+- **Read by:** a person
+- **Format:** Markdown.
+
 #### `reformatted/section_area_factor.csv`
 
 A cache for the curator's live area check: per section, µm² on the slide per curator grid unit², with the reformat-index values it was worked out under.
@@ -4938,7 +5227,7 @@ Sections measured with no artifact mask, so `artifact` is 0 there because nothin
 Every detected nucleus's outline, so 06i can draw them and 06l measure their shape without detecting again.
 
 - **Written by:** 05c_detect_rois.py
-- **Read by:** 06i_detection_overlays.py, 06l_nucleus_features.py
+- **Read by:** 06i_detection_overlays.py, 06l_nucleus_features.py, 06m_count_check_report.py
 - **Format:** Compressed NumPy archive: `roiNN` (uint32 label image of box NN, 0 = background) and `roiNN_origin` (the box's CZI x, y).
 
 #### `results/nucleus_features.csv`
@@ -5105,7 +5394,7 @@ Sections 06i could not draw, and why.
 One row per region and background disc per section: counts, positives and densities. Keyed by animal only; no group yet.
 
 - **Written by:** 06a_roi_dataset.py
-- **Read by:** 06b_join_sampling.py, 06c_excel_dataset.py, 06i_detection_overlays.py
+- **Read by:** 06b_join_sampling.py, 06c_excel_dataset.py, 06i_detection_overlays.py, 06m_count_check_report.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -5143,6 +5432,8 @@ One row per region and background disc per section: counts, positives and densit
 | `qc_area_flag` | text |  | Only once 05d has run: the ROI area check's verdict on this outline (`check`, `strong` or blank). Warn only; nothing in the row depends on it. Absent otherwise. |
 | `qc_area_ratio` | float |  | Only once 05d has run: the outline's area over the median of the other animals on its plate. |
 | `qc_lr_flag` | text |  | Only once 05d has run: `check` when this region's left and right outline on the section differ by more than `qc.roi_area.lr_ratio`. |
+| `qc_merge_frac` | float |  | Share of the ROI's nuclei that look merged: larger than `qc.merge.area_factor` times the marker's median nucleus area (nucleus-shaped, uncensored nuclei across the study), or, where 06l's `nucleus_features.csv` exists, solidity below `qc.merge.solidity_min`. Blank when `qc.merge.enabled` is false, for a background disc, for a marker that is not nucleus-shaped, and for an ROI with no nuclei. Warn only. |
+| `qc_merge_flag` | text |  | `1` when `qc_merge_frac` is above `qc.merge.frac_flag`, `0` when it is not, blank when `qc_merge_frac` is blank. Warn only; nothing in the row depends on it. |
 
 #### `results/detector_specificity.csv`
 
@@ -5300,7 +5591,7 @@ Sections whose regions changed after detection; 06a refuses them until 05c measu
 One row per animal: its row of the sampling sheet and the group it joined to. Written only at unblinding.
 
 - **Written by:** 06b_join_sampling.py
-- **Read by:** a person
+- **Read by:** 06m_count_check_report.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -5312,7 +5603,7 @@ One row per animal: its row of the sampling sheet and the group it joined to. Wr
 
 #### `results/roi_dataset.csv`
 
-roi_measurements.csv with the animal's metadata columns added to every row.
+roi_measurements.csv with the animal's metadata columns added to every row: 06a's columns in their order, then the sheet's, then 06a's `qc_merge_frac` and `qc_merge_flag` last (added after this table was released, so no released column moves).
 
 - **Written by:** 06b_join_sampling.py
 - **Read by:** 06c_excel_dataset.py

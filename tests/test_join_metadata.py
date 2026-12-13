@@ -365,6 +365,51 @@ with tempfile.TemporaryDirectory() as tmp:
     code, _last = run_06b(book, choice)
     chk("a study with no groups at all still joins its columns", code, 0)
 
+print("--- 06b puts 06a's merged-nuclei columns last in roi_dataset.csv ---")
+# roi_dataset.csv was released as 06a's columns then the sheet's. 06a's new
+# qc_merge_frac / qc_merge_flag must not land between the two: they go after
+# the sampling columns, and every other column keeps its place and value.
+with tempfile.TemporaryDirectory() as tmp:
+    head = ["animal", "roi_kind", "value", "qc_area_flag", "qc_area_ratio",
+            "qc_merge_frac", "qc_merge_flag"]
+    meas = [{"animal": "AN1", "roi_kind": "roi", "value": "1", "qc_area_flag": "0",
+             "qc_area_ratio": "1.1", "qc_merge_frac": "0.2", "qc_merge_flag": "1"},
+            {"animal": "AN2", "roi_kind": "roi", "value": "2", "qc_area_flag": "1",
+             "qc_area_ratio": "0.4", "qc_merge_frac": "0.05", "qc_merge_flag": "0"}]
+    with open(B.MEAS_CSV, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=head)
+        w.writeheader()
+        w.writerows(meas)
+    book = os.path.join(tmp, "s.xlsx")
+    wb = openpyxl.Workbook()
+    for r in (["Fish", "Group", "Tank"], [1, "control", 23], [2, "exercise", 21]):
+        wb.active.append(r)
+    wb.save(book)
+    choice = {"id_column": "Fish", "group_columns": ["Group"], "match": "number", "fill": []}
+    code, _last = run_06b(book, choice)
+    chk("06b joins a table with the merge columns", code, 0)
+    with open(B.DATASET_CSV, newline="", encoding="utf-8") as fh:
+        rd = csv.DictReader(fh)
+        cols, ds = rd.fieldnames, list(rd)
+    chk("qc_merge_frac and qc_merge_flag are the last two columns",
+        cols[-2:], ["qc_merge_frac", "qc_merge_flag"])
+    old_cols = [c for c in cols if c not in ("qc_merge_frac", "qc_merge_flag")]
+    chk("...06a's other columns first, in their order (qc_area_* where they were)",
+        old_cols[:5], head[:5])
+    chk("...then the sampling columns, as before",
+        "treatment" in old_cols[5:] and "tank" in old_cols[5:], True)
+    chk("...every value unchanged",
+        [{k: r[k] for k in head} for r in ds], meas)
+    with open(B.MEAS_CSV, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=head[:5])
+        w.writeheader()
+        w.writerows([{k: r[k] for k in head[:5]} for r in meas])
+    code, _last = run_06b(book, choice)
+    with open(B.DATASET_CSV, newline="", encoding="utf-8") as fh:
+        cols2 = csv.DictReader(fh).fieldnames
+    chk("an older 06a table (no merge columns) joins as before",
+        (code, cols2[:5], "qc_merge_flag" in cols2), (0, head[:5], False))
+
 print("--- 06c's environment follows 06b's join ---")
 # 06c read the environment from the DEFAULT workbook path itself, kept only
 # all-digit IDs and prefixed a fixed letter code: a workbook passed with --xlsx gave none, and

@@ -199,6 +199,29 @@ def load_outlines(marker, uid):
 CENTROID_TOL = 0.5
 
 
+def box_mismatch(outlines, ri, boxes):
+    """Why box `ri`'s saved outlines cannot be trusted as the box's now, or None.
+
+    The box must exist, have a `roi<NN>` key, and that key's origin and shape
+    must be the box's (05c re-run or 05a moved the box since). 06m skips a
+    count-check crop on the same test.
+    """
+    if ri < 1 or ri > len(boxes):
+        return (f"roi{ri:02d}: the section has no such box any more "
+                f"({len(boxes)} boxes)")
+    if ri not in outlines:
+        return f"roi{ri:02d}: no outlines saved for this box"
+    labels, x0, y0 = outlines[ri]
+    b = boxes[ri - 1]
+    if (x0, y0) != (int(b["czi_x0"]), int(b["czi_y0"])):
+        return (f"roi{ri:02d}: outlines were made at ({x0}, {y0}), the "
+                f"box is now at ({b['czi_x0']}, {b['czi_y0']})")
+    if labels.shape != (int(b["czi_h"]), int(b["czi_w"])):
+        return (f"roi{ri:02d}: outlines are {labels.shape}, the box is "
+                f"{b['czi_h']}x{b['czi_w']}")
+    return None
+
+
 def check(outlines, keys, boxes):
     """{roi_index: [nucleus_id, ...]} to measure; NotDone when the saved
     outlines do not hold what roi_nuclei.csv says they do.
@@ -217,16 +240,11 @@ def check(outlines, keys, boxes):
         if ri < 1 or ri > len(boxes):
             raise NotDone(f"roi{ri:02d}: roi_nuclei.csv has rows for a box the "
                           f"section does not have ({len(boxes)} boxes)")
-        if ri not in outlines:
-            raise NotDone(f"roi{ri:02d}: no outlines saved for this box")
+        why = box_mismatch(outlines, ri, boxes)
+        if why:
+            raise NotDone(why)
         labels, x0, y0 = outlines[ri]
         b = boxes[ri - 1]
-        if (x0, y0) != (int(b["czi_x0"]), int(b["czi_y0"])):
-            raise NotDone(f"roi{ri:02d}: outlines were made at ({x0}, {y0}), the "
-                          f"box is now at ({b['czi_x0']}, {b['czi_y0']})")
-        if labels.shape != (int(b["czi_h"]), int(b["czi_w"])):
-            raise NotDone(f"roi{ri:02d}: outlines are {labels.shape}, the box is "
-                          f"{b['czi_h']}x{b['czi_w']}")
         if len(set(nids)) != len(nids):
             raise NotDone(f"roi{ri:02d}: a nucleus_id is in roi_nuclei.csv twice")
         cents = D5.centroids(labels, x0, y0)

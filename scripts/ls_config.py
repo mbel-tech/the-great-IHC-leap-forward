@@ -1108,6 +1108,71 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "more than this factor.", default=1.5, minimum=1.0,
         label="ROI area check: left/right differ by more than", consumers=["05d", "04l"]),
 
+    # ---- count check (hand-counted crops vs. the saved detections) ---------
+    # Read by 05e (sample), 06m (score) and 06n (scale and threshold test), which
+    # land after the keys do. Nothing measured depends on any of these.
+    Key("count_check.crops_per_marker", "int",
+        "Crops drawn per marker for the count check.", default=36, minimum=1,
+        label="Count check: crops per marker",
+        consumers=["05e", "06m", "06n"]),
+    Key("count_check.background_crops", "int",
+        "Extra crops per marker placed outside the ROIs, to count false "
+        "positives.", default=4, minimum=0,
+        label="Count check: background crops per marker",
+        consumers=["05e", "06m", "06n"]),
+    Key("count_check.crop_um", "float",
+        "Side of a count-check crop, in micrometres.", default=120.0, minimum=1.0,
+        label="Count check: crop side (µm)",
+        consumers=["05e", "06m", "06n"]),
+    Key("count_check.seed", "int",
+        "Seed for drawing the count-check sample; the same seed gives the same "
+        "crops.", default=1,
+        label="Count check: sample seed",
+        consumers=["05e", "06m", "06n"]),
+    Key("count_check.match_tol_frac", "float",
+        "A point with no nucleus under it still matches a detection whose centre "
+        "is within this fraction of a nucleus diameter.", default=0.5,
+        minimum=0.0, label="Count check: match tolerance (x nucleus diameter)",
+        consumers=["06m", "06n"]),
+    Key("count_check.accept.recall_min", "float",
+        "Count check passes a marker when recall is at least this.",
+        default=0.85, minimum=0.0, maximum=1.0,
+        label="Count check: recall at least",
+        consumers=["05e", "06m", "06n"]),
+    Key("count_check.accept.precision_min", "float",
+        "Count check passes a marker when precision is at least this.",
+        default=0.85, minimum=0.0, maximum=1.0,
+        label="Count check: precision at least",
+        consumers=["05e", "06m", "06n"]),
+    Key("count_check.accept.abs_log_bias_max", "float",
+        "Count check passes a marker when the mean log ratio of detected to "
+        "human counts is within this of zero.", default=0.10, minimum=0.0,
+        label="Count check: largest mean log bias",
+        consumers=["05e", "06m", "06n"]),
+    # The merged-nuclei flag (06a's trailing columns). Warn only.
+    Key("qc.merge.enabled", "bool",
+        "Flag ROIs where many detections look like merged nuclei.",
+        default=True, label="Merged-nuclei flag on",
+        consumers=["06a"]),
+    Key("qc.merge.area_factor", "float",
+        "A detection whose area is above this many times the marker's median "
+        "nucleus area across the study counts as a likely merge. The median "
+        "uses nucleus-shaped, uncensored nuclei only.", default=2.0, minimum=1.0,
+        label="Merged-nuclei flag: area (x median)",
+        consumers=["06a"]),
+    Key("qc.merge.solidity_min", "float",
+        "Any detection with solidity below this counts as a likely merge, whatever "
+        "its area. Solidity is only read when the nucleus features file is there.",
+        default=0.85, minimum=0.0, maximum=1.0,
+        label="Merged-nuclei flag: solidity below",
+        consumers=["06a"]),
+    Key("qc.merge.frac_flag", "float",
+        "Flag an ROI when the fraction of its detections that look merged is strictly "
+        "above this. An ROI at exactly this fraction is not flagged.",
+        default=0.15, minimum=0.0, maximum=1.0,
+        label="Merged-nuclei flag: fraction of nuclei",
+        consumers=["06a"]),
+
     Key("atlases", "raw",
         "Atlases this study registered itself, beside the built-in salmon, "
         "wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}.",

@@ -202,6 +202,24 @@
       "strong_lo": 0.33,
       "mad_floor_ln": 0.15,
       "lr_ratio": 1.5
+    },
+    "merge": {
+      "enabled": true,
+      "area_factor": 2.0,
+      "solidity_min": 0.85,
+      "frac_flag": 0.15
+    }
+  },
+  "count_check": {
+    "crops_per_marker": 36,
+    "background_crops": 4,
+    "crop_um": 120.0,
+    "seed": 1,
+    "match_tol_frac": 0.5,
+    "accept": {
+      "recall_min": 0.85,
+      "precision_min": 0.85,
+      "abs_log_bias_max": 0.1
     }
   },
   "_atlases_note": "Written by `python scripts/ls_atlas_import.py` (or the app's Import atlas button), not by hand. Each entry names a plate set under <out_root>/atlas/ - its own folder, never one a built-in uses - and says how its regions are marked (`region_kind`: seeds or polygons), whether each plate carries a micrograph half (`micrograph_half`), on which side of the midline it sits (`micrograph_side`: right, the default, or left) and whether its polygons can be mirrored (`mirror_allowed`). A plate's midline may be tilted: plates.csv `midline_top_frac` + `midline_bottom_frac`. `atlas_source` then accepts the entry's name. An entry is judged strictly when read: a bad one is an error, not a quiet fall back to salmon.",

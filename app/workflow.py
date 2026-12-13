@@ -178,6 +178,11 @@ MEASURE = Screen(
         ("Count and measure nuclei",
          "Finds nuclei, measures the marker in each, then builds the per-region table.",
          ["tune_detection", "detect", "roi_dataset"]),
+        ("Count check",
+         "On request: a blind sample of crops to click every nucleus on (Curate > Count "
+         "check), then a report of how well detection agrees with that person, and a "
+         "test of other detection settings on those crops (advice for new studies).",
+         ["count_check", "count_check_report", "count_check_rerun"]),
         ("Nucleus shape and texture",
          "For the autofluorescence check only, on request: the shape of every nucleus "
          "found and how grainy its stain is. Reads the slides again, never redetects.",
@@ -276,7 +281,8 @@ VIEW_ONLY = {"scene_renders", "detection_overlays", "roi_pictures"}
 #: should not pay for on every Run all remaining. 06l's features are read by the
 #: autofluorescence score only, and that score (06k) needs reagent controls a
 #: study may not have.
-ON_REQUEST = {"nucleus_features", "af_score"}
+ON_REQUEST = {"nucleus_features", "af_score", "count_check", "count_check_report",
+              "count_check_rerun"}
 
 #: Sends this study's training examples outside the computer: only ever when a
 #: person presses it, after its own confirmation.
@@ -451,6 +457,20 @@ PLAIN = {
               "As each section is done it also draws that section's rendering of cell detection "
               "pictures, one per region, for checking the counts by eye. "
               "Takes hours; can be stopped and resumed.",
+    "count_check": "On request: picks a blind sample of small pictures from your regions and "
+                   "background, for you to click every nucleus on in Curate > Count check. "
+                   "Your clicks are then compared with what detection found. The sample is "
+                   "kept, so running it again changes nothing.",
+    "count_check_report": "On request, after you have clicked the count check crops and "
+                          "exported: compares your clicks with what detection found, and "
+                          "says per marker whether detection finds enough of the nuclei, "
+                          "finds few that are not there, and counts neither too many nor "
+                          "too few. Nothing is counted again.",
+    "count_check_rerun": "On request, after the count check report: runs detection again on "
+                         "the crops you clicked only, at its normal size and enlarged, at "
+                         "every strictness setting, and says whether the setting in use is "
+                         "about the best and whether enlarging would help. Advice for new "
+                         "studies only; nothing in this study changes.",
     "recensor": "Recomputes the saturation flag on an older results file.",
     "off_tissue": "Flags nuclei outside the tissue on an older results file.",
     "seg_provenance": "Adds missing detection details to an older results file.",
@@ -484,6 +504,15 @@ PLAIN = {
 
 # The (i) text for a curator tab: what you do there and what Export hands on.
 CURATOR_HELP = {
+    "count_check": "<p>Enter your name, then click the centre of every nucleus whose "
+                   "centre lies inside the frame. Include dim nuclei; skip debris. Click "
+                   "a point again to remove it, press <b>z</b> to undo. Tick <b>done</b> "
+                   "when a crop is finished, also when it has no nuclei.</p>"
+                   "<p>Zoom, brightness and contrast change the display only. The page "
+                   "never shows what detection found, or which group an animal is in.</p>"
+                   "<p><b>Export</b> writes "
+                   "<code>count_check_points_&lt;name&gt;_&lt;date&gt;.csv</code>; a "
+                   "second person can count the same crops under their own name.</p>",
     "atlas_reframe": "<p>Each atlas figure may show several brain sections. Draw one box "
                      "around each; boxes are proposed from the tissue bands, so only "
                      "figures with several sections usually need a look.</p>"
@@ -507,6 +536,12 @@ CURATOR_HELP = {
 #: export, which lands beside the page (or, stamped, under the export folder).
 DECISION_FILES = {
     "atlas_reframe": ["atlas/plate_boxes.csv"],
+    # 05e's page: one export per annotator and time, filed in a stamped folder.
+    "count_check": ["count_check/count_check_points_*.csv",
+                    "{export}/count_check_points_*.csv",
+                    "{export}/*/count_check_points_*.csv",
+                    "{backup}/count_check_points_*.csv",
+                    "{backup}/*/count_check_points_*.csv"],
     "roi_curator": ["reformatted/roi_regions*.csv", "reformatted/*/roi_regions*.csv",
                     "{export}/roi_regions*.csv", "{export}/*/roi_regions*.csv",
                     # Saved on this computer when the output folder could not be
@@ -1000,13 +1035,19 @@ SETTING_SECTIONS = [
       "steps.contact_sheets", "steps.marker_identity", "steps.clipping_map",
       "steps.reagent_screen", "steps.tissue_outlines"]),
     ("qc", "Quality checks",
-     "Warn-only checks of the curation. They flag outlines to look at again; "
+     "Warn-only checks. They flag outlines, regions or counts to look at again; "
      "nothing measured changes.",
      ["qc.roi_area.split_sides", "qc.roi_area.min_peer_animals",
       "qc.roi_area.robust_min_animals", "qc.roi_area.ratio_small_hi",
       "qc.roi_area.ratio_small_lo", "qc.roi_area.z_cut", "qc.roi_area.ratio_hi",
       "qc.roi_area.ratio_lo", "qc.roi_area.strong_hi", "qc.roi_area.strong_lo",
-      "qc.roi_area.mad_floor_ln", "qc.roi_area.lr_ratio"]),
+      "qc.roi_area.mad_floor_ln", "qc.roi_area.lr_ratio",
+      "qc.merge.enabled", "qc.merge.area_factor", "qc.merge.solidity_min",
+      "qc.merge.frac_flag",
+      "count_check.crops_per_marker", "count_check.background_crops",
+      "count_check.crop_um", "count_check.seed", "count_check.match_tol_frac",
+      "count_check.accept.recall_min", "count_check.accept.precision_min",
+      "count_check.accept.abs_log_bias_max"]),
     ("training", "Training data",
      "Checked tissue outlines saved as training examples for a model that finds, "
      "turns and places brain sections. Off unless you switch it on; sharing sends "
@@ -1889,7 +1930,7 @@ def progress(screen_sid, study):
 def _curate_by_section(study):
     """True when Curate's progress is the ROI curator's sections: every other
     curator is finished and there is a worklist to count against."""
-    sids = curators(study)
+    sids = required_curators(study)
     return ("roi_curator" in sids and curated_sections(study) is not None
             and all(curator_finished(s, study) for s in sids if s != "roi_curator"))
 
@@ -1907,7 +1948,7 @@ def step_progress(screen_sid, study):
         if _curate_by_section(study):
             counts = [c for _m, c in curation_passes(study)]
             return sum(n for n, _m in counts), sum(m for _n, m in counts)
-        sids = curators(study)
+        sids = required_curators(study)
         done = sum(1 for sid in sids
                    if decided(sid, study) and S.BY_ID[sid].done(study.out_root, study.names))
         return done, len(sids)
@@ -1974,10 +2015,24 @@ def progress_words(screen_sid, done, total, study=None):
     return f"{done} of {total} {unit}"
 
 
+#: Curate tabs that are checks, not decisions the pipeline waits on: shown
+#: once their page is built, and never counted in Curate's progress or named
+#: as the next thing to do.
+OPTIONAL_CURATORS = ("count_check",)
+
+
 def curators(study):
     """The Curate tabs this study uses, in order."""
-    return [sid for sid in ("atlas_reframe", "roi_curator")
-            if applies(S.BY_ID[sid], study)[0]]
+    return ([sid for sid in ("atlas_reframe", "roi_curator")
+             if applies(S.BY_ID[sid], study)[0]]
+            + [sid for sid in OPTIONAL_CURATORS
+               if applies(S.BY_ID[sid], study)[0] and study is not None
+               and os.path.exists(os.path.join(study.out_root, S.BY_ID[sid].curator))])
+
+
+def required_curators(study):
+    """curators(study) without the optional checks: what Curate's progress counts."""
+    return [sid for sid in curators(study) if sid not in OPTIONAL_CURATORS]
 
 
 #: Stages that finish successfully with some items left undone, and the line in
@@ -2207,6 +2262,10 @@ def shortfall(sid, output):
 REPORTS = {
     "tune_detection": ("Open report", os.path.join("qc", "detection_tuning.md")),
     "roi_area_qc": ("Open plot", os.path.join("results", "qc", "roi_area_qc.png")),
+    "count_check_report": ("Open report", os.path.join("results", "qc",
+                                                      "count_check_report.md")),
+    "count_check_rerun": ("Open report", os.path.join("results", "qc",
+                                                     "count_check_rerun.md")),
 }
 
 
@@ -2956,7 +3015,7 @@ def next_up(study, setup_ok=True, setup_missing=()):
     plan, held = run_plan("prepare", study)
     if plan:
         return "prepare", "Run Prepare. It goes straight through to the ROI curator.", None
-    for sid in curators(study):
+    for sid in required_curators(study):
         st = S.BY_ID[sid]
         if not st.done(study.out_root, study.names):
             continue

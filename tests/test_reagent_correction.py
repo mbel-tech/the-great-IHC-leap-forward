@@ -467,8 +467,20 @@ print("--- roi_measurements_unchanged ---")
 # The hash of roi_measurements.csv for this fixture, taken at the commit before
 # this task (87a8753): the correction adds a file, never a byte to this one.
 MEAS_SHA_BEFORE = "1e0d1de021e6e5c12a65371fe936def48e4697aa762e94f6e364b544cd5a9462"
-chk("roi_measurements.csv byte-identical to before this task",
-    sha(os.path.join(tmp, "roi_measurements.csv")), MEAS_SHA_BEFORE)
+def sha_without_merge_cols(path):
+    """The hash of the file less its two trailing qc_merge_* columns (06a's
+    merged-nuclei flag, added since): every column that was there is compared
+    byte for byte, in its place."""
+    with open(path, newline="", encoding="utf-8") as fh:
+        rows = list(csv.reader(fh))
+    assert rows[0][-2:] == ["qc_merge_frac", "qc_merge_flag"], rows[0][-3:]
+    out = io.StringIO(newline="")
+    csv.writer(out, lineterminator="\r\n").writerows(r[:-2] for r in rows)
+    return hashlib.sha256(out.getvalue().encode("utf-8")).hexdigest()
+
+
+chk("roi_measurements.csv byte-identical to before this task (less the merge flag's two columns)",
+    sha_without_merge_cols(os.path.join(tmp, "roi_measurements.csv")), MEAS_SHA_BEFORE)
 
 print("--- no no_primary control: no file ---")
 G6A.CONFIG["reagent_controls"] = {"declared": "no"}

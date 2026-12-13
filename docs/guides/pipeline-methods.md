@@ -791,6 +791,16 @@ left), and the flag must reach a precision of at least 0.8 at a score of 0.5, me
 flagged half. Until then nothing is censored by
 it, and its rate is reported as provisional.
 
+## 12.2 Validation against hand counts
+
+Totals can agree while the detections do not: a missed nucleus in one place and a spurious one in another cancel in a sum. The count check therefore compares nuclei one by one. Stage 05e draws a stratified, blind sample of crops from the regions of interest (plus a few background crops), going round the animals first and then round region and detected-density tertile within each animal, so even a small sample covers every animal. Each crop is cut at native pixel size; it stays 1:1 and the 8-bit stretch used to show it is for display only. Crops sit at the most central valid position of each ROI box (one nucleus diameter from its edge, centre inside the drawn region), so ROI edges are under-sampled. The page shows no group, treatment or detection. A person clicks every nucleus on each crop; each person's clicks are kept under their own name.
+
+What this validates is nucleus detection on the plane 05c segments for the marker, not the positivity cut: a nucleus counts whether or not it is above the marker's cut. It also scores every saved label centred in the crop window, including labels that 06a later leaves out of the per-ROI counts (outside the ROI shape, on an artifact, off the tissue); 06m reports how many of the scored detections are absent from `results/roi_nuclei.csv`.
+
+Stage 06m matches each click to a detected nucleus in the saved outlines: a click that falls under an outline counts for that nucleus, otherwise the nearest centroid within `count_check.match_tol_frac` times the nucleus diameter. A nucleus takes one click as a hit; further clicks on the same detected nucleus count as a merge (two nuclei found as one), and the extra clicks as misses. From the matches it reports recall (clicked nuclei that were found) and precision (detections that were clicked), each with a percentile bootstrap 95% CI that resamples animals (2000 resamples, seeded by `count_check.seed`; shown only with 6 or more animals, and approximate); the count bias, the mean of log(detected + 0.5) minus log(human + 0.5) over crops, with a 95% CI from the same animal bootstrap (animals resampled, mean of their crops' log ratios; same 6-animal minimum), its 95% limits and a Bland and Altman (1986) plot of those per-crop differences; and the density bias, the slope of that log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, per 1000 nuclei/mm², as information. The crops of one animal are not independent, which the bootstrap intervals respect; the density slope's interval does not, and is optimistic when a few animals give most crops. With two annotators it also reports their agreement on the crops both marked done, using each annotator's newest export. It adds recall by intensity tertile, the intensity of each click being relative to the median of the clicks in the same crop, so a brighter section does not fill the top tertile (a crop with fewer than 5 clicks is left out of the tertiles; the same division removes between-section brightness by design, so the table cannot show lower recall in globally dim sections). Pass or fail is judged on the point estimates, not the intervals. A crop whose saved outlines are missing or no longer match the sampled box is skipped with a reason, never scored against the wrong labels.
+
+The acceptance criteria (`count_check.accept.*`) are recorded in the sample file when the sample is drawn, and the report says when the config differs; pass or fail is judged on the point estimates. Stage 06n re-runs StarDist on the annotated crops over the probability-cut grid of the tuning stage and at scales 1.0, 1.5 and 2.0; it only advises, and only for new studies, and its best setting is chosen on the same crops it is scored on, so it is optimistic. None of this changes a count, a cut or an exported value: it adds files, and 06a adds the columns `qc_merge_frac` and `qc_merge_flag` after its existing ones (in `roi_dataset.csv`, 06b puts them last, after the sampling columns). A nucleus counts as possibly merged when its area is more than `qc.merge.area_factor` times the marker's study-wide median nucleus area, or, when 06l's `nucleus_features.csv` exists, its solidity is below `qc.merge.solidity_min`; `qc_merge_frac` is the share of such nuclei in the ROI, and the ROI is flagged when that share is strictly above `qc.merge.frac_flag`. Caicedo et al. (2019, *Cytometry A*) also score nucleus segmentation against hand annotation by matching objects.
+
 # 13. Blinding
 
 No stage described in this document reads the treatment group. Every intermediate file is keyed
@@ -917,6 +927,9 @@ B, Arnould A, Mestdagh W, De Moor B, De Smet F, Bosisio F, Antoranz A (2024). Qu
 immunofluorescence images using artificial intelligence. *Cell Reports Physical Science*
 5(10):102220. https://doi.org/10.1016/j.xcrp.2024.102220
 
+Bland JM, Altman DG (1986). Statistical methods for assessing agreement between two methods of
+clinical measurement. *Lancet* 1(8476):307–310. https://doi.org/10.1016/S0140-6736(86)90837-8
+
 Bookstein FL (1989). Principal warps: thin-plate splines and the decomposition of deformations.
 *IEEE Transactions on Pattern Analysis and Machine Intelligence* 11(6):567–585.
 
@@ -926,6 +939,10 @@ Cytochemistry* 59(1):6–12. https://doi.org/10.1369/jhc.2010.956920
 Caicedo JC, Goodman A, Karhohs KW, et al. (2019). Nucleus segmentation across imaging
 experiments: the 2018 Data Science Bowl. *Nature Methods* 16(12):1247–1253.
 https://doi.org/10.1038/s41592-019-0612-7
+
+Caicedo JC, Roth J, Goodman A, et al. (2019). Evaluation of deep learning strategies for nucleus
+segmentation in fluorescence images. *Cytometry Part A* 95(9):952–965.
+https://doi.org/10.1002/cyto.a.23863
 
 Carey H, Pegios M, Martin L, Saleeba C, Turner AJ, Everett NA, Bjerke IE, Puchades MA, Bjaalie
 JG, McMullan S (2023). DeepSlice: rapid fully automatic registration of mouse brain imaging to a

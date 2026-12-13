@@ -26,7 +26,9 @@ nothing.
 
 Writes:
     results/animal_metadata.csv   one row per animal
-    results/roi_dataset.csv       the analysis table
+    results/roi_dataset.csv       the analysis table: 06a's columns, then the
+                                  sheet's, then 06a's qc_merge_frac and
+                                  qc_merge_flag last (TRAILING)
 
 Run:  python 06b_join_sampling.py
       python 06b_join_sampling.py --xlsx "D:/path/to/sampling.xlsx"
@@ -68,6 +70,10 @@ DATASET_CSV = os.path.join(RESULTS, "roi_dataset.csv")
 # through this module.
 import ls_sampling as SAMPLING  # noqa: E402
 from ls_sampling import _norm, read_sheet  # noqa: E402,F401
+
+#: 06a columns added after roi_dataset.csv was released: written last, after
+#: the sampling columns, so no released column moves.
+TRAILING = ("qc_merge_frac", "qc_merge_flag")
 
 #: No default workbook: the study names it (Set up > Slides, or --xlsx).
 DEFAULT_XLSX = ""
@@ -142,7 +148,12 @@ def main():
     for r in meas:
         m = meta.get(r["animal"], {})
         out.append({**r, **{k: m.get(k, "") for k in carry}})
-    IO.atomic_write_csv(DATASET_CSV, out, list(out[0].keys()))
+    # roi_dataset.csv was released as 06a's columns, then the sheet's. 06a's
+    # merged-nuclei columns came later, so they go at the very end, after the
+    # sheet's: every released column keeps its place.
+    order = [k for k in out[0].keys() if k not in TRAILING] + [
+        k for k in TRAILING if k in out[0]]
+    IO.atomic_write_csv(DATASET_CSV, out, order)
 
     print("=" * 72)
     print(f"{len(animals)} animals -> {META_CSV}")

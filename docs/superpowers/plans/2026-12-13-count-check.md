@@ -42,9 +42,9 @@
 
 1. **A box smaller than the crop window** (a small nucleus ROI). The window should be clamped to the box, and the crop should still be valid and recorded with its real size. Test in Task 1 (`place_window`).
 2. **A crop whose npz is missing or whose origin/shape no longer matches the box** (05c re-run after the sample was drawn). That crop should be skipped with a reason, never scored against the wrong labels. Test in Task 3.
-3. **Two annotators, or one annotator exporting several times.** Use only the newest export per annotator. Inter-annotator stats only cover crops both marked done. Test in Task 4.
+3. **Two annotators, or one annotator exporting several times.** Use only the newest export per annotator. Inter-annotator stats only cover crops both marked done. Test in Task 3.
 4. **Crops not marked done, or with zero points but marked done** (a genuinely empty crop). A not-done crop is excluded. A done crop with zero points is a valid crop with n_human=0. Test in Task 3.
-5. **A study measured before 06l ran** (no `nucleus_features.csv`). The merge flag falls back to area only, and an old 06a output keeps working. Test in Task 6.
+5. **A study measured before 06l ran** (no `nucleus_features.csv`). The merge flag falls back to area only, and an old 06a output keeps working. Test in Task 5.
 
 ---
 

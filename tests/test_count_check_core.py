@@ -120,6 +120,32 @@ chk("stratified: all 6 strata first", len({(r["region"], r["t"]) for r in a[:6]}
 chk("stratified: different seed differs", a == K.stratified_sample(rows, 12, ("region", "t"), 8), False)
 chk("stratified: n above size", len(K.stratified_sample(rows, 99, ("region",), 1)), 30)
 
+# The draw goes round the animals first, then round (region, tertile) within
+# each animal: a sample smaller than the number of strata still spans every
+# animal, and not only the alphabetically first ones.
+grid = [{"id": f"{a}-{r}-{t}-{k}", "animal": f"A{a:02d}", "region": "pqrs"[r], "tertile": t}
+        for a in range(1, 13) for r in range(4) for t in range(3) for k in range(2)]
+pick = K.stratified_sample(grid, 36, ("animal", "region", "tertile"), 1)
+per = {}
+for r in pick:
+    per.setdefault(r["animal"], []).append((r["region"], r["tertile"]))
+chk("animals first: 36 of 144 strata span all 12 animals", len(per), 12)
+chk("...three crops each", sorted({len(v) for v in per.values()}), [3])
+chk("...in three different strata within each animal",
+    all(len(set(v)) == 3 for v in per.values()), True)
+chk("animals first: 12 crops still span all 12 animals",
+    len({r["animal"] for r in K.stratified_sample(grid, 12, ("animal", "region", "tertile"), 3)}),
+    12)
+chk("animals first: deterministic", pick,
+    K.stratified_sample(grid, 36, ("animal", "region", "tertile"), 1))
+bgs = [{"id": f"bg{a}-{k}", "animal": f"A{a:02d}"} for a in range(1, 13) for k in range(3)]
+bpick = K.stratified_sample(bgs, 4, ("animal",), 1)
+chk("background crops: four distinct animals", len({r["animal"] for r in bpick}), 4)
+firsts = set()
+for sd in range(1, 9):
+    firsts |= {r["animal"] for r in K.stratified_sample(bgs, 4, ("animal",), sd)}
+chk("...not always the first four animals (seeded order)", len(firsts) > 4, True)
+
 chk("tertile", K.density_tertile([5, 1, 3, 2, 6, 4]), [2, 0, 1, 0, 2, 1])
 chk("tertile empty", K.density_tertile([]), [])
 
@@ -138,8 +164,32 @@ near("bland_altman loa", ba["loa_high"] - ba["bias"], 1.96 * float(np.std([0.1, 
 s = K.density_slope([1.0, 2.0, 3.0, 4.0], [10, 20, 30, 40])
 near("slope", s["slope"], 0.1); near("slope se", s["se"], 0.0, 1e-9)
 near("slope ci", s["ci_low"], 0.1, 1e-9)
+# The density is the mean of the two counts per area, per 1000 nuclei/mm2,
+# so the human count is not on both axes.
+near("mean density per 1000/mm2", K.mean_density_per_1000(30, 10, 0.01), 2.0)
+near("mean density, no area", K.mean_density_per_1000(3, 1, 0.0), float("nan"))
 s = K.density_slope([1, 2], [1, 2])
 chk("slope n<3 nan", math.isnan(s["slope"]) and s["n"] == 2, True)
+# t-based 95% CI of a mean, and a bootstrap over animals for recall/precision.
+lo, hi = K.mean_ci([0.1, -0.1, 0.3, 0.1])
+from scipy import stats as _st
+half = _st.t.ppf(0.975, 3) * float(np.std([0.1, -0.1, 0.3, 0.1], ddof=1)) / 2.0
+near("mean_ci low", lo, 0.1 - half); near("mean_ci high", hi, 0.1 + half)
+chk("mean_ci one value: nan", all(math.isnan(v) for v in K.mean_ci([0.2])), True)
+units = [("A1", 8, 2, 2), ("A2", 9, 1, 0), ("A3", 5, 5, 3), ("A1", 1, 0, 1)]
+bs = K.bootstrap_prf(units, reps=500, seed=1)
+p_all, r_all, _f = K.prf(23, 8, 6)
+chk("bootstrap: recall CI brackets the pooled recall",
+    bs["recall_ci_low"] <= r_all <= bs["recall_ci_high"], True)
+chk("bootstrap: precision CI brackets the pooled precision",
+    bs["precision_ci_low"] <= p_all <= bs["precision_ci_high"], True)
+chk("bootstrap: the CI has width", bs["recall_ci_high"] > bs["recall_ci_low"], True)
+chk("bootstrap: deterministic by seed", bs, K.bootstrap_prf(units, reps=500, seed=1))
+chk("bootstrap: counts animals, not crops", bs["animals"], 3)
+one = K.bootstrap_prf([("A1", 8, 2, 2), ("A1", 1, 0, 1)], reps=100, seed=1)
+chk("bootstrap: one animal gives no interval",
+    all(math.isnan(one[k]) for k in ("recall_ci_low", "recall_ci_high")), True)
+
 crit = {"recall_min": 0.85, "precision_min": 0.85, "abs_log_bias_max": 0.10}
 chk("verdict pass", K.verdict({"recall": 0.9, "precision": 0.85, "bias": -0.05}, crit),
     {"recall": True, "precision": True, "bias": True})
@@ -160,7 +210,9 @@ spec = {k.path: k for k in C.SPEC}
 for path, val in want.items():
     chk("config " + path, spec[path].default if path in spec else "missing", val)
     if path in spec:
-        want_cons = ["06a"] if path.startswith("qc.") else ["05e", "06m", "06n"]
+        want_cons = (["06a"] if path.startswith("qc.")
+                     else ["06m", "06n"] if path == "count_check.match_tol_frac"
+                     else ["05e", "06m", "06n"])
         chk("consumers " + path, sorted(spec[path].consumers), want_cons)
 
 print()

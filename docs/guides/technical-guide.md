@@ -2045,8 +2045,9 @@ and builds the page a person clicks nuclei on (Curate > Count check).
   1-99.8 % stretch, native pixels) and `count_check/count_check.html` (storage key
   `ls_count_check_v1`, filed per study and per sample). The page exports
   `count_check_points_<annotator>_<DD.MM.YYYY_HH.MM>.csv`.
-- **How:** `ls_count_check.stratified_sample` over (animal, region, density tertile) for region boxes
-  and over animal for background discs, `ls_count_check.place_window` for the window.
+- **How:** `ls_count_check.stratified_sample`, round-robin over animals first and then over (region,
+  density tertile) within each animal for region boxes, and over animals for background discs, with a
+  seeded shuffle at each level; `ls_count_check.place_window` for the window.
 - **Settings:** `count_check.crops_per_marker`, `count_check.background_crops`,
   `count_check.crop_um`, `count_check.seed`, `count_check.accept.*` (recorded in the json),
   `detection.nucleus_diameter_um` (the window's margin).

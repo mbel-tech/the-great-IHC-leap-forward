@@ -107,7 +107,7 @@ A key marked *required* has to be present before any stage will run.
 | `count_check.background_crops` | int | `4` | `05e`, `06m`, `06n` | Extra crops per marker placed outside the ROIs, to count false positives. |
 | `count_check.crop_um` | float | `120.0` | `05e`, `06m`, `06n` | Side of a count-check crop, in micrometres. |
 | `count_check.seed` | int | `1` | `05e`, `06m`, `06n` | Seed for drawing the count-check sample; the same seed gives the same crops. |
-| `count_check.match_tol_frac` | float | `0.5` | `05e`, `06m`, `06n` | A point with no nucleus under it still matches a detection whose centre is within this fraction of a nucleus diameter. |
+| `count_check.match_tol_frac` | float | `0.5` | `06m`, `06n` | A point with no nucleus under it still matches a detection whose centre is within this fraction of a nucleus diameter. |
 | `count_check.accept.recall_min` | float | `0.85` | `05e`, `06m`, `06n` | Count check passes a marker when recall is at least this. |
 | `count_check.accept.precision_min` | float | `0.85` | `05e`, `06m`, `06n` | Count check passes a marker when precision is at least this. |
 | `count_check.accept.abs_log_bias_max` | float | `0.1` | `05e`, `06m`, `06n` | Count check passes a marker when the mean log ratio of detected to human counts is within this of zero. |

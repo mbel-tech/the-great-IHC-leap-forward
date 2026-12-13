@@ -24,8 +24,9 @@ def place_window(box, side_px, margin_px, inside):
     but clamped to the box, so a small box gives a smaller crop (w, h are its
     real size). Among positions that keep `margin_px` from the box edge it
     takes the one nearest the box centre whose window centre satisfies
-    `inside(x, y)`. When no margin fits on an axis, or nothing satisfies
-    `inside`, the window is centred in the box.
+    `inside(x, y)`. When the margin does not fit on either axis (one is
+    enough), or no position satisfies `inside`, the window is centred in the
+    box on both axes.
     """
     bx, by = int(box["czi_x0"]), int(box["czi_y0"])
     bw, bh = int(box["czi_w"]), int(box["czi_h"])
@@ -63,25 +64,45 @@ def place_window(box, side_px, margin_px, inside):
 
 
 def stratified_sample(rows, n, keys, seed):
-    """Up to `n` distinct rows, round-robin over the strata `keys` define.
+    """Up to `n` distinct rows, round-robin over animals first, then over the
+    other strata within each animal.
 
-    Strata are visited in sorted order; rows inside a stratum are shuffled by
-    `random.Random(seed)`. Same input and seed give the same list.
+    `keys[0]` is the top level (the animal); the rest of `keys` together make
+    the stratum within it. Each draw takes the next top-level group in turn,
+    and from it the next of its strata in turn, so a sample smaller than the
+    number of strata still spans every top-level group. The order of the
+    groups, of the strata within each group and of the rows within each
+    stratum are each shuffled by `random.Random(seed)`. Same input and seed
+    give the same list.
     """
     rng = random.Random(seed)
-    strata = {}
+    top, inner = keys[0], tuple(keys[1:])
+    tree = {}
     for row in rows:
-        strata.setdefault(tuple(str(row.get(k)) for k in keys), []).append(row)
-    queues = []
-    for key in sorted(strata):
-        q = list(strata[key])
-        rng.shuffle(q)
-        queues.append(q)
+        sub = tree.setdefault(str(row.get(top)), {})
+        sub.setdefault(tuple(str(row.get(k)) for k in inner), []).append(row)
+    groups = []
+    for g in sorted(tree):
+        strata = []
+        for key in sorted(tree[g]):
+            q = list(tree[g][key])
+            rng.shuffle(q)
+            strata.append(q)
+        rng.shuffle(strata)
+        groups.append([strata, 0])                # strata, the next one to draw from
+    rng.shuffle(groups)
     out = []
-    while len(out) < n and any(queues):
-        for q in queues:
-            if q and len(out) < n:
-                out.append(q.pop())
+    while len(out) < n and any(q for g in groups for q in g[0]):
+        for g in groups:
+            if len(out) >= n:
+                break
+            strata = g[0]
+            for step in range(len(strata)):
+                k = (g[1] + step) % len(strata)
+                if strata[k]:
+                    out.append(strata[k].pop())
+                    g[1] = k + 1
+                    break
     return out
 
 
@@ -224,8 +245,67 @@ def bland_altman(ratios):
             "loa_high": bias + 1.96 * sd, "n": n}
 
 
+def mean_ci(values):
+    """(low, high): the t-based 95% CI of the mean (n-1 df); NaN below n=2."""
+    v = np.asarray([x for x in values if x == x], dtype=float)
+    n = int(v.size)
+    if n < 2:
+        return NAN, NAN
+    from scipy import stats
+    half = float(stats.t.ppf(0.975, n - 1)) * float(v.std(ddof=1)) / math.sqrt(n)
+    m = float(v.mean())
+    return m - half, m + half
+
+
+def bootstrap_prf(units, reps=2000, seed=1):
+    """Bootstrap 95% CIs of pooled recall and precision over animals.
+
+    `units` is [(animal, tp, fp, fn)], one per crop. Animals (not crops) are
+    resampled with replacement `reps` times (numpy, seeded); each replicate
+    pools the counts of the animals drawn. The CI is the 2.5 and 97.5
+    percentiles of the replicates that are defined. Fewer than two animals
+    give NaN: there is nothing to resample over.
+    """
+    per = {}
+    for a, tp, fp, fn in units:
+        t = per.setdefault(str(a), [0, 0, 0])
+        t[0] += tp
+        t[1] += fp
+        t[2] += fn
+    out = {"animals": len(per), "recall_ci_low": NAN, "recall_ci_high": NAN,
+           "precision_ci_low": NAN, "precision_ci_high": NAN}
+    if len(per) < 2:
+        return out
+    arr = np.array([per[a] for a in sorted(per)], dtype=float)
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, len(arr), size=(int(reps), len(arr)))
+    tot = arr[idx].sum(axis=1)                    # reps x (tp, fp, fn)
+    tp, fp, fn = tot[:, 0], tot[:, 1], tot[:, 2]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rec = tp / (tp + fn)
+        prec = tp / (tp + fp)
+    for name, v in (("recall", rec), ("precision", prec)):
+        v = v[np.isfinite(v)]
+        if v.size:
+            lo, hi = np.percentile(v, (2.5, 97.5))
+            out[name + "_ci_low"], out[name + "_ci_high"] = float(lo), float(hi)
+    return out
+
+
+def mean_density_per_1000(detected, human, area_mm2):
+    """The mean of the two counts per area, in 1000 nuclei/mm2: the x of the
+    density slope (Bland-Altman: the mean, so neither count is on both axes)."""
+    if not area_mm2 or area_mm2 <= 0:
+        return NAN
+    return (detected + human) / 2.0 / area_mm2 / 1000.0
+
+
 def density_slope(ratios, densities):
-    """OLS slope of log ratio on density, with SE and 95% CI (t, n-2 df)."""
+    """OLS slope of log ratio on density, with SE and 95% CI (t, n-2 df).
+
+    The slope is per unit of `densities`; the stages pass
+    mean_density_per_1000, so it is per 1000 nuclei/mm2.
+    """
     y = np.asarray(ratios, dtype=float)
     x = np.asarray(densities, dtype=float)
     n = int(y.size)

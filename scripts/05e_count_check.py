@@ -10,8 +10,10 @@ WHAT IS SAMPLED. Boxes from 05a's `roi_boxes_<marker>.csv` that 05c saved
 outlines for (a `roi<NN>` key in `detection_outlines/<marker>/<uid>.npz`
 whose origin is still the box's), on stained sections only: a reagent control
 is left out, as 05b leaves it out (ls_reagent_controls.reagent_order). The
-draw is a seeded round-robin over (animal, region, detected-density tertile)
-for ROI boxes and over animal for background discs (ls_count_check). The
+draw is a seeded round-robin over animals first, then over (region,
+detected-density tertile) within each animal, for ROI boxes, and over animals
+for background discs (ls_count_check.stratified_sample), so a sample smaller
+than the number of strata still spans every animal. The
 density comes from 05c's roi_nuclei.csv and only stratifies: it is never on
 the page. The group key is never read.
 

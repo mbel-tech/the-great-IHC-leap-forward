@@ -270,23 +270,24 @@ def to_uint8(raw):
     return LO.grey(raw, lo, hi)
 
 
-def write_crops(rows, redo=False):
-    """Cut the PNG of every sample row that has none (all of them with `redo`)."""
+def read_windows(rows, on_missing_geom):
+    """Yield (label, unit) per (marker, section) of `rows`; `unit()` opens the CZI
+    once and returns [(crop_id, float32 window)] off the plane 05c segments for the
+    marker. The caller runs it under D5.per_section and decides what to do with the
+    arrays. A section with no geometry any more goes to
+    `on_missing_geom(uid, marker, rows_of_that_section)` and is skipped."""
     from pylibCZIrw import czi as pyczi
-    os.makedirs(CROP_DIR, exist_ok=True)
-    todo = {}
+    by_sec, geoms = {}, {}
     for r in rows:
-        if redo or not os.path.exists(os.path.join(CROP_DIR, r["crop_id"] + ".png")):
-            todo.setdefault((r["marker"], r["scene_uid"]), []).append(r)
-    geoms = {}
-    for (marker, uid), rs in sorted(todo.items()):
+        by_sec.setdefault((r["marker"], r["scene_uid"]), []).append(r)
+    for (marker, uid), rs in sorted(by_sec.items()):
         if marker not in geoms:
             G5.use_marker(marker)
-            geoms[marker] = {g["scene_uid"]: g for g in G5.load_csv(G5.GEOM_CSV)}
+            geoms[marker] = ({g["scene_uid"]: g for g in G5.load_csv(G5.GEOM_CSV)}
+                             if os.path.exists(G5.GEOM_CSV) else {})
         g = geoms[marker].get(uid)
         if g is None:
-            print(f"!! {uid} ({marker}) has no geometry any more (05a re-run?); "
-                  f"{len(rs)} crop(s) not cut: " + ", ".join(r["crop_id"] for r in rs))
+            on_missing_geom(uid, marker, rs)
             continue
         path = os.path.join(CONFIG["source_dir"], g["czi_file"])
         plane = plane_for(marker)
@@ -302,12 +303,29 @@ def write_crops(rows, redo=False):
                     if raw.shape != (h, w):
                         raise CR.ReadError(f"{r['crop_id']}: read {raw.shape}, "
                                            f"expected {(h, w)}")
-                    got.append((r["crop_id"], to_uint8(raw)))
+                    got.append((r["crop_id"], raw))
             return got
 
-        for crop_id, img in D5.per_section(unit, label=f"{uid} ({g['czi_file']})"):
-            IO.save_image(img, os.path.join(CROP_DIR, crop_id + ".png"), format="PNG")
-    return sum(len(v) for k, v in todo.items() if k[1] in geoms.get(k[0], {}))
+        yield f"{uid} ({g['czi_file']})", unit
+
+
+def write_crops(rows, redo=False):
+    """Cut the PNG of every sample row that has none (all of them with `redo`)."""
+    os.makedirs(CROP_DIR, exist_ok=True)
+    todo = [r for r in rows
+            if redo or not os.path.exists(os.path.join(CROP_DIR, r["crop_id"] + ".png"))]
+    missing = set()
+
+    def gone(uid, marker, rs):
+        missing.update(r["crop_id"] for r in rs)
+        print(f"!! {uid} ({marker}) has no geometry any more (05a re-run?); "
+              f"{len(rs)} crop(s) not cut: " + ", ".join(r["crop_id"] for r in rs))
+
+    for label, unit in read_windows(todo, gone):
+        for crop_id, raw in D5.per_section(unit, label=label):
+            IO.save_image(to_uint8(raw), os.path.join(CROP_DIR, crop_id + ".png"),
+                          format="PNG")
+    return len([r for r in todo if r["crop_id"] not in missing])
 
 
 # ---- the page ----------------------------------------------------------------

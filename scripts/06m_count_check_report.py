@@ -324,45 +324,20 @@ def disc_means(raw, points, radius):
 
 def read_windows(rows):
     """({crop_id: window array}, [notes]): each row's window off the plane 05c
-    segments for its marker (05e.plane_for), one CZI opening per section."""
-    from pylibCZIrw import czi as pyczi
+    segments for its marker (05e.read_windows), one CZI opening per section."""
     got, notes = {}, []
-    by_sec, geoms = {}, {}
-    for r in rows:
-        by_sec.setdefault((r["marker"], r["scene_uid"]), []).append(r)
-    for (marker, uid), rs in sorted(by_sec.items()):
-        if marker not in geoms:
-            G5.use_marker(marker)
-            geoms[marker] = ({g["scene_uid"]: g for g in G5.load_csv(G5.GEOM_CSV)}
-                             if os.path.exists(G5.GEOM_CSV) else {})
-        g = geoms[marker].get(uid)
-        if g is None:
-            notes.append(f"{uid} ({marker}): no geometry; intensity not read for "
-                         f"{len(rs)} crop(s)")
-            continue
-        path = os.path.join(CONFIG["source_dir"], g["czi_file"])
-        plane = E.plane_for(marker)
 
-        def unit(rs=rs, g=g, path=path, plane=plane):
-            out = {}
-            with CR.open_czi(path, int(float(g.get("scene_w") or 0)) or None,
-                             pyczi=pyczi) as doc:
-                for r in rs:
-                    x0, y0, w, h = (int(r[k]) for k in ("x0", "y0", "w", "h"))
-                    raw = CR.read_plane(doc, D5._Rect(x0, y0, w, h), plane,
-                                        scene=int(g["scene_index"])).astype(np.float32)
-                    if raw.shape != (h, w):
-                        raise CR.ReadError(f"{r['crop_id']}: read {raw.shape}, "
-                                           f"expected {(h, w)}")
-                    out[r["crop_id"]] = raw
-            return out
+    def gone(uid, marker, rs):
+        notes.append(f"{uid} ({marker}): no geometry; intensity not read for "
+                     f"{len(rs)} crop(s)")
 
+    for label, unit in E.read_windows(rows, gone):
         try:
-            got.update(D5.per_section(unit, label=f"{uid} ({g['czi_file']})"))
+            got.update(D5.per_section(unit, label=label))
         except Exception as exc:                            # noqa: BLE001
             if D5.is_stop(exc):
                 raise
-            notes.append(f"{uid} ({marker}): intensity not read ({exc})")
+            notes.append(f"{label}: intensity not read ({exc})")
     return got, notes
 
 
@@ -491,6 +466,7 @@ def agreement(ann, sample, crops_tol):
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             both = [c for c in by_id if c in crops_tol
+                    and by_id[c]["roi_kind"] != "background"
                     and (ann[a].get(c) or {}).get("done") and (ann[b].get(c) or {}).get("done")]
             for marker in sorted({by_id[c]["marker"] for c in both}):
                 cs = [c for c in both if by_id[c]["marker"] == marker]

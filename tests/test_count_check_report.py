@@ -377,6 +377,20 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     lay_out(M, study)
     chk("no exports: exit 1", run(M, ["06m"]), 1)
 
+    print()
+    print("--- agreement leaves background crops out ---")
+    smp = [{"crop_id": "c1", "marker": MARKER, "roi_kind": "roi"},
+           {"crop_id": "c2", "marker": MARKER, "roi_kind": "roi"},
+           {"crop_id": "c3", "marker": MARKER, "roi_kind": "background"}]
+    pts = {"c1": [(10, 10), (50, 50)], "c2": [(10, 10), (50, 50), (90, 90)], "c3": []}
+    pts2 = {"c1": [(10, 10)], "c2": [(10, 10), (50, 50), (90, 90)], "c3": []}
+    pair = {who: {c: {"done": True, "points": p[c]} for c in p}
+            for who, p in (("a", pts), ("b", pts2))}
+    got = M.agreement(pair, smp, {"c1": 5.0, "c2": 5.0, "c3": 5.0})
+    chk("one row, counting only the 2 ROI crops", [g[3] for g in got], [2])
+    chk("...and the empty background crop adds no 0 to the log ratios",
+        got[0][5]["n"], 2)
+
 print()
 if failures:
     print(f"{len(failures)} FAILED")

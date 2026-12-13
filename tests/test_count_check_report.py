@@ -260,7 +260,7 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     chk("crops columns as specified", list(crops[0].keys()),
         ["annotator", "crop_id", "marker", "region", "scene_uid", "n_human", "n_detected",
          "tp", "fp", "fn", "merges", "split_candidates", "human_per_mm2", "log_ratio",
-         "roi_merge_flag"])
+         "roi_merge_flag", "detected_not_in_roi_nuclei"])
     by = {(r["annotator"], r["crop_id"]): r for r in crops}
     nums = ("n_human", "n_detected", "tp", "fp", "fn", "merges", "split_candidates")
     c1 = by.get(("ann", "cc_AF488_001"), {})
@@ -275,10 +275,14 @@ with temp_study(acquisition=PAIRED_OWN) as study:
         round(math.log(6.5) - math.log(5.5), 4))
     chk("roi_merge_flag blank without 06a's column", c1.get("roi_merge_flag"), "")
     chk("summary columns as specified", list(summ[0].keys()),
-        ["annotator", "marker", "region", "crops", "precision", "recall", "f1", "bias",
-         "loa_low", "loa_high", "density_slope", "slope_ci_low", "slope_ci_high",
-         "recall_dim", "recall_mid", "recall_bright", "bg_fp_per_mm2", "segmented_on",
-         "pass_recall", "pass_precision", "pass_bias"])
+        ["annotator", "marker", "region", "crops", "animals", "precision",
+         "precision_ci_low", "precision_ci_high", "recall", "recall_ci_low",
+         "recall_ci_high", "f1", "bias", "bias_ci_low", "bias_ci_high", "loa_low",
+         "loa_high", "density_slope_per_1000", "slope_ci_low_per_1000",
+         "slope_ci_high_per_1000", "recall_dim", "recall_mid", "recall_bright",
+         "bg_fp_per_mm2", "segmented_on", "pass_recall", "pass_precision", "pass_bias"])
+    chk("crops columns end with the not-in-roi_nuclei count",
+        list(crops[0].keys())[-1], "detected_not_in_roi_nuclei")
     s_all = {(r["annotator"], r["region"]): r for r in summ if r["marker"] == MARKER}
     a = s_all.get(("ann", "ALL"), {})
     # ROI crops 1, 2, 6: tp 5, fp 3+0+1, fn 2.
@@ -293,6 +297,67 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     chk("per-region rows too", sorted(r for (w, r) in s_all if w == "ann"), ["ALL", "Dm"])
     chk("segmented_on recorded", a.get("segmented_on"), MARKER)
     chk("density slope reported as information", "density" in md.lower())
+
+    print()
+    print("--- density slope on the mean density, per 1000 nuclei/mm2 ---")
+    roi_c = [by[("ann", c)] for c in ("cc_AF488_001", "cc_AF488_002", "cc_AF488_006")]
+    ys = [math.log(int(r["n_detected"]) + 0.5) - math.log(int(r["n_human"]) + 0.5)
+          for r in roi_c]
+    xs = [M.CC.mean_density_per_1000(int(r["n_detected"]), int(r["n_human"]), area_mm2)
+          for r in roi_c]
+    want = M.CC.density_slope(ys, xs)
+    chk("slope regresses the log ratio on (human + detected) / 2 / area, per 1000",
+        round(float(a.get("density_slope_per_1000", "nan")), 4), round(want["slope"], 4))
+    chk("...not rounded away (non-zero at 4 decimals)",
+        float(a.get("density_slope_per_1000", 0)) != 0.0, True)
+    chk("...with its CI", (round(float(a.get("slope_ci_low_per_1000", "nan")), 4),
+                           round(float(a.get("slope_ci_high_per_1000", "nan")), 4)),
+        (round(want["ci_low"], 4), round(want["ci_high"], 4)))
+    chk("the report gives the slope's unit", "per 1000 nuclei/mm²" in md)
+    chk("...and says crops from one animal are not independent",
+        "not independent" in md)
+
+    print()
+    print("--- uncertainty: bias CI (t) and bootstrap over animals ---")
+    lo, hi = M.CC.mean_ci(ys)
+    chk("bias CI is the t-based 95% CI of the mean log ratio",
+        (round(float(a.get("bias_ci_low", "nan")), 4), round(float(a.get("bias_ci_high", "nan")), 4)),
+        (round(lo, 4), round(hi, 4)))
+    chk("animals behind the row", a.get("animals"), "2")
+    bs = M.CC.bootstrap_prf([("A1", 3, 3, 2), ("A2", 2, 0, 0), ("A1", 0, 1, 0)],
+                            reps=2000, seed=1)
+    chk("recall CI: bootstrap over animals, 2000 reps, seed from the sample",
+        (round(float(a.get("recall_ci_low", "nan")), 4), round(float(a.get("recall_ci_high", "nan")), 4)),
+        (round(bs["recall_ci_low"], 4), round(bs["recall_ci_high"], 4)))
+    chk("precision CI likewise",
+        (round(float(a.get("precision_ci_low", "nan")), 4),
+         round(float(a.get("precision_ci_high", "nan")), 4)),
+        (round(bs["precision_ci_low"], 4), round(bs["precision_ci_high"], 4)))
+    chk("pass/fail stays on the point estimate", a.get("pass_recall"), "1")
+    chk("the verdict table names crops and animals",
+        "| Animals |" in md.split("## Verdict", 1)[-1].split("\n## ")[0])
+
+    print()
+    print("--- intensity relative to the crop's median ---")
+    chk("relative intensity: each value over the crop median",
+        M.relative_to_median([2.0, 4.0, 6.0, float("nan")])[:3], [0.5, 1.0, 1.5])
+    chk("...NaN kept", math.isnan(M.relative_to_median([2.0, float("nan")])[1]), True)
+    chk("...a zero median gives NaN", all(math.isnan(v) for v in M.relative_to_median([0.0, 0.0])),
+        True)
+    chk("the report says the tertiles are of relative intensity",
+        "median" in md.split("## Recall by intensity tertile", 1)[-1].split("\n## ")[0])
+
+    print()
+    print("--- what it validates ---")
+    head = md.split("## Exports read", 1)[0]
+    chk("the report says it checks detection, not the positivity cut",
+        "not the positivity cut" in head)
+    chk("...and that it scores labels 06a may later exclude", "06a" in head)
+    chk("without roi_nuclei.csv, the not-counted total is said to be unavailable",
+        "roi_nuclei.csv" in head and "not available" in head)
+    chk("...and the crop column is blank", c1.get("detected_not_in_roi_nuclei"), "")
+    chk("a caveat on clicks and centroids at the window edge",
+        "window edge" in md)
     chk("the Bland-Altman plot is written", os.path.getsize(M.BA_PNG) > 1000)
 
     print()
@@ -369,6 +434,25 @@ with temp_study(acquisition=PAIRED_OWN) as study:
          by2[("ann", "cc_AF488_002")]["roi_merge_flag"],
          by2[("ann", "cc_AF488_006")]["roi_merge_flag"]), ("1", "0", ""))
     md3 = open(M.REPORT_MD, encoding="utf-8").read()
+
+    print()
+    print("--- detections absent from roi_nuclei.csv ---")
+    # Crop 1 (A1_01a roi 2) scores labels 1-6; roi_nuclei.csv has 1-4 there.
+    # Crops 2, 3 and 6 have no rows: every scored label there is absent.
+    write_csv(os.path.join(study.out_root, "results", "roi_nuclei.csv"),
+              ["scene_uid", "animal", "marker", "roi_kind", "region", "roi_index",
+               "nucleus_id"],
+              [["A1_01a", "A1", MARKER, "roi", "Dm", 2, n] for n in (1, 2, 3, 4)]
+              + [["A1_01a", "A1", "AF568", "roi", "Dm", 4, 1]])
+    chk("runs", run(M, ["06m"]), 0)
+    by4 = {(r["annotator"], r["crop_id"]): r for r in read(M.CROPS_CSV)}
+    chk("per crop: scored labels not in roi_nuclei.csv",
+        [by4[("ann", c)]["detected_not_in_roi_nuclei"] for c in
+         ("cc_AF488_001", "cc_AF488_002", "cc_AF488_003", "cc_AF488_006")],
+        ["2", "2", "1", "1"])
+    md4 = open(M.REPORT_MD, encoding="utf-8").read()
+    chk("the report gives the total over the scored crops",
+        "6 of the 10 detected nuclei scored" in md4.split("## Exports read", 1)[0])
     chk("no flagged-vs-unflagged table without flags",
         "Merges per crop in ROIs flagged vs not flagged" in md, False)
     chk("flagged-vs-unflagged table shown once flags are present",

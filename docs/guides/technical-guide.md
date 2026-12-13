@@ -2346,18 +2346,24 @@ the count check's clicks. Never re-detects; no count changes.
   `annotation_files()` (an export stamped, else modified, before the sample's `created` is ignored and
   counted), each crop's box labels from `detection_outlines/<marker>/<uid>.npz` (06l's `load_outlines`;
   06l's `box_mismatch` skips a crop whose box has no key or whose origin or shape changed), the boxes
-  (05a), each ROI crop window off the plane 05c segments for its marker (05e's `plane_for`), 06a's
-  `qc_merge_flag` when `results/roi_measurements.csv` has it, and with `--by-group` only,
+  (05a), each ROI crop window off the plane 05c segments for its marker (05e's `plane_for`),
+  `results/roi_nuclei.csv` (05c; which saved labels it counted), 06a's `qc_merge_flag` when `results/roi_measurements.csv` has it, and with `--by-group` only,
   `results/animal_metadata.csv` (06b) and `groups.by_animal`.
 - **Writes:** `results/qc/count_check_crops.csv` (`CROP_COLUMNS`, per annotator and done crop),
   `results/qc/count_check_summary.csv` (`SUMMARY_COLUMNS`, per annotator, marker and region, `ALL` for
   the marker row), `results/qc/count_check_report.md` and `results/qc/count_check_bland_altman.png`.
 - **How:** labels are cut out of the box with a two-diameter margin so edge nuclei keep their centroid;
   `ls_count_check.match_points` with `count_check.match_tol_frac` x nucleus diameter (from the sample
-  json); `bland_altman`, `density_slope`, `verdict` for the stats; recall per intensity tertile, the
-  intensity being the plane's mean in a disc of 0.3 x nucleus diameter around each point, tertiles cut
-  per marker over every annotator's points. Background crops give only `bg_fp_per_mm2`. Two annotators
-  are compared on crops both marked done with `match_point_sets` (the ceiling).
+  json); `bland_altman` and `mean_ci` (t-based CI of the count bias), `bootstrap_prf` (recall and
+  precision CIs, 2000 resamples of animals, seeded by `count_check.seed`), `density_slope` on
+  `mean_density_per_1000` (the log ratio on ((human + detected) / 2) / area, per 1000 nuclei/mm²) and
+  `verdict` (point estimates) for the stats; recall per intensity tertile, the intensity being the
+  plane's mean in a disc of 0.3 x nucleus diameter around each point divided by the median over the
+  crop's points, tertiles cut per marker over every annotator's points. Each crop's scored labels are
+  checked against `results/roi_nuclei.csv` (`detected_not_in_roi_nuclei`): 06m validates nucleus
+  detection on the segmented plane, not the positivity cut, and scores labels 06a may later leave out.
+  Background crops give only `bg_fp_per_mm2`. Two annotators are compared on crops both marked done
+  with `match_point_sets` (the ceiling).
 - **Settings:** `count_check.match_tol_frac`; `count_check.accept.*` only to say when they differ from
   the sample-time criteria, which are the ones used.
 - **Failure and re-run:** exits 1 with no sample or no export made since it. A CZI read that fails leaves
@@ -4883,7 +4889,7 @@ One count-check crop: 8-bit, the window's own 1-99.8 percentile stretch, native 
 
 #### `count_check/count_check.html`
 
-The count check page (Curate > Count check): the crops, one at a time, to click every nucleus on. Holds no detections, sections or groups. Its working state is in the storage key `ls_count_check_v1`, filed per study and per sample.
+The count check page (Curate > Count check): the crops, one at a time, to click every nucleus on. Holds no detections, sections or groups. Its working state is in the storage key `ls_count_check_v1`, filed per study, per sample and per annotator name: a second person starts with no clicks, and the export carries only the name in the box.
 
 - **Written by:** 05e_count_check.py
 - **Read by:** the app
@@ -4906,7 +4912,7 @@ One person's clicks on the count-check crops, filed in its stamped folder under 
 
 #### `results/qc/count_check_crops.csv`
 
-The count check scored: one row per annotator and crop they marked done (newest export per annotator; a crop whose saved outlines no longer match its box is skipped and listed in the report).
+The count check scored: one row per annotator and crop they marked done (newest export per annotator; a crop whose saved outlines no longer match its box is skipped and listed in the report). It checks nucleus detection on the plane 05c segments, not the positivity cut, and scores every saved label centred in the window, including labels 06a later leaves out (outside the ROI shape, artifact, off-tissue).
 
 - **Written by:** 06m_count_check_report.py
 - **Read by:** a person
@@ -4928,10 +4934,11 @@ The count check scored: one row per annotator and crop they marked done (newest 
 | `human_per_mm2` | float | 1/mm² | n_human over the window's area. |
 | `log_ratio` | float |  | log(n_detected + 0.5) - log(n_human + 0.5). |
 | `roi_merge_flag` | 0/1 |  | 06a's `qc_merge_flag` for the crop's ROI; blank while 06a has no such column. |
+| `detected_not_in_roi_nuclei` | int |  | Detected labels scored in the crop (centroid in the window) that are not in results/roi_nuclei.csv for its (scene_uid, marker, roi_index): saved labels 05c did not count there. Blank without roi_nuclei.csv. |
 
 #### `results/qc/count_check_summary.csv`
 
-The count check per annotator, marker and region (region `ALL` for the marker row), over ROI crops; background crops give only bg_fp_per_mm2. Pass/fail on the ALL row, against the criteria in count_check_sample.json.
+The count check per annotator, marker and region (region `ALL` for the marker row), over ROI crops; background crops give only bg_fp_per_mm2. Pass/fail on the ALL row, on the point estimates, against the criteria in count_check_sample.json; the CIs are information.
 
 - **Written by:** 06m_count_check_report.py
 - **Read by:** a person
@@ -4942,16 +4949,23 @@ The count check per annotator, marker and region (region `ALL` for the marker ro
 | `marker` | text |  | The marker. |
 | `region` | text |  | A region, or `ALL` for the marker row. |
 | `crops` | int |  | ROI crops scored. |
+| `animals` | int |  | Animals behind the row (the units the recall and precision CIs resample). |
 | `precision` | float |  | tp / (tp + fp), pooled over the crops. |
+| `precision_ci_low` | float |  | Lower bound of the bootstrap 95% CI of precision: animals resampled with replacement, 2000 times, seeded by count_check.seed (2.5th percentile). Blank with fewer than 2 animals. |
+| `precision_ci_high` | float |  | Upper bound of that CI (97.5th percentile). |
 | `recall` | float |  | tp / (tp + fn), pooled over the crops. |
+| `recall_ci_low` | float |  | Lower bound of the bootstrap 95% CI of recall over animals (as precision_ci_low). |
+| `recall_ci_high` | float |  | Upper bound of that CI. |
 | `f1` | float |  | 2 tp / (2 tp + fp + fn). |
-| `bias` | float |  | Mean log ratio (Bland-Altman bias). |
+| `bias` | float |  | Count bias: the mean log ratio, log(detected + 0.5) - log(human + 0.5), over the crops (Bland-Altman bias). |
+| `bias_ci_low` | float |  | Lower bound of the t-based 95% CI of the mean log ratio (n - 1 df, crops; crops from one animal are not independent). |
+| `bias_ci_high` | float |  | Upper bound of that CI. |
 | `loa_low` | float |  | Bias - 1.96 SD of the log ratios. |
 | `loa_high` | float |  | Bias + 1.96 SD of the log ratios. |
-| `density_slope` | float | mm² | OLS slope of the log ratio on human density; information, not a pass condition. |
-| `slope_ci_low` | float | mm² | Lower 95% bound of the slope (t, n-2 df). |
-| `slope_ci_high` | float | mm² | Upper 95% bound of the slope. |
-| `recall_dim` | float |  | Recall of the points in the marker's dimmest intensity tertile (mean of the segmented plane in a disc of 0.3 x nucleus diameter). |
+| `density_slope_per_1000` | float | per 1000 nuclei/mm² | Density bias: OLS slope of the log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, in 1000 nuclei/mm²; information, not a pass condition. |
+| `slope_ci_low_per_1000` | float | per 1000 nuclei/mm² | Lower 95% bound of the slope (t, n-2 df). |
+| `slope_ci_high_per_1000` | float | per 1000 nuclei/mm² | Upper 95% bound of the slope. |
+| `recall_dim` | float |  | Recall of the points in the marker's dimmest intensity tertile (mean of the segmented plane in a disc of 0.3 x nucleus diameter, divided by the median of that over the human points in the same crop). |
 | `recall_mid` | float |  | Recall of the middle tertile. |
 | `recall_bright` | float |  | Recall of the brightest tertile. |
 | `bg_fp_per_mm2` | float | 1/mm² | Background crops: detections no point matched, per mm²; ALL row only. |
@@ -4962,7 +4976,7 @@ The count check per annotator, marker and region (region `ALL` for the marker ro
 
 #### `results/qc/count_check_report.md`
 
-The count check report (Measure > Open report): exports read and ignored, criteria, verdict per marker, per region, density bias, recall by intensity tertile, background false positives, merges and splits, agreement between annotators, skipped crops; with --by-group an unblinded per-group table.
+The count check report (Measure > Open report): what it validates (nucleus detection, not the positivity cut; every saved label centred in the window) and how many scored detections are not in roi_nuclei.csv, exports read and ignored, criteria, verdict per marker with 95% CIs and the crops and animals behind it, per region, density bias (per 1000 nuclei/mm²), recall by relative intensity tertile, background false positives, merges and splits, agreement between annotators, caveats, skipped crops; with --by-group an unblinded per-group table.
 
 - **Written by:** 06m_count_check_report.py
 - **Read by:** a person
@@ -4994,12 +5008,12 @@ The count check's threshold and scale test: StarDist re-run on the annotated ROI
 | `recall` | float |  | tp / (tp + fn), pooled over the crops. |
 | `f1` | float |  | 2 tp / (2 tp + fp + fn). |
 | `bias` | float |  | Mean of log(detected + 0.5) - log(human + 0.5) over the crops. |
-| `density_slope` | float | mm² | OLS slope of the log ratio on human density (per mm²); information. |
+| `density_slope_per_1000` | float | per 1000 nuclei/mm² | OLS slope of the log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, in 1000 nuclei/mm² (as 06m); information. |
 | `in_force` | 0/1 |  | 1 on the row at native size and the cut 05c uses for the marker. |
 
 #### `results/qc/count_check_rerun.md`
 
-The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1), the best cut per scale and the crops skipped.
+The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1; the best is chosen on the same crops it is scored on, so it is optimistic), the best cut per scale and the crops skipped.
 
 - **Written by:** 06n_count_check_rerun.py
 - **Read by:** a person

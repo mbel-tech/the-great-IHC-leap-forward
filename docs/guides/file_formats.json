@@ -5303,7 +5303,7 @@
     "count_check_crops.csv"
    ],
    "writer": "06m_count_check_report.py",
-   "what": "The count check scored: one row per annotator and crop they marked done (newest export per annotator; a crop whose saved outlines no longer match its box is skipped and listed in the report).",
+   "what": "The count check scored: one row per annotator and crop they marked done (newest export per annotator; a crop whose saved outlines no longer match its box is skipped and listed in the report). It checks nucleus detection on the plane 05c segments, not the positivity cut, and scores every saved label centred in the window, including labels 06a later leaves out (outside the ROI shape, artifact, off-tissue).",
    "columns_from": "06m_count_check_report.py:CROP_COLUMNS",
    "readers": [],
    "columns": [
@@ -5396,6 +5396,12 @@
      "type": "0/1",
      "units": "",
      "meaning": "06a's `qc_merge_flag` for the crop's ROI; blank while 06a has no such column."
+    },
+    {
+     "name": "detected_not_in_roi_nuclei",
+     "type": "int",
+     "units": "",
+     "meaning": "Detected labels scored in the crop (centroid in the window) that are not in results/roi_nuclei.csv for its (scene_uid, marker, roi_index): saved labels 05c did not count there. Blank without roi_nuclei.csv."
     }
    ]
   },
@@ -5405,7 +5411,7 @@
     "count_check_summary.csv"
    ],
    "writer": "06m_count_check_report.py",
-   "what": "The count check per annotator, marker and region (region `ALL` for the marker row), over ROI crops; background crops give only bg_fp_per_mm2. Pass/fail on the ALL row, against the criteria in count_check_sample.json.",
+   "what": "The count check per annotator, marker and region (region `ALL` for the marker row), over ROI crops; background crops give only bg_fp_per_mm2. Pass/fail on the ALL row, on the point estimates, against the criteria in count_check_sample.json; the CIs are information.",
    "columns_from": "06m_count_check_report.py:SUMMARY_COLUMNS",
    "readers": [],
    "columns": [
@@ -5434,16 +5440,46 @@
      "meaning": "ROI crops scored."
     },
     {
+     "name": "animals",
+     "type": "int",
+     "units": "",
+     "meaning": "Animals behind the row (the units the recall and precision CIs resample)."
+    },
+    {
      "name": "precision",
      "type": "float",
      "units": "",
      "meaning": "tp / (tp + fp), pooled over the crops."
     },
     {
+     "name": "precision_ci_low",
+     "type": "float",
+     "units": "",
+     "meaning": "Lower bound of the bootstrap 95% CI of precision: animals resampled with replacement, 2000 times, seeded by count_check.seed (2.5th percentile). Blank with fewer than 2 animals."
+    },
+    {
+     "name": "precision_ci_high",
+     "type": "float",
+     "units": "",
+     "meaning": "Upper bound of that CI (97.5th percentile)."
+    },
+    {
      "name": "recall",
      "type": "float",
      "units": "",
      "meaning": "tp / (tp + fn), pooled over the crops."
+    },
+    {
+     "name": "recall_ci_low",
+     "type": "float",
+     "units": "",
+     "meaning": "Lower bound of the bootstrap 95% CI of recall over animals (as precision_ci_low)."
+    },
+    {
+     "name": "recall_ci_high",
+     "type": "float",
+     "units": "",
+     "meaning": "Upper bound of that CI."
     },
     {
      "name": "f1",
@@ -5455,7 +5491,19 @@
      "name": "bias",
      "type": "float",
      "units": "",
-     "meaning": "Mean log ratio (Bland-Altman bias)."
+     "meaning": "Count bias: the mean log ratio, log(detected + 0.5) - log(human + 0.5), over the crops (Bland-Altman bias)."
+    },
+    {
+     "name": "bias_ci_low",
+     "type": "float",
+     "units": "",
+     "meaning": "Lower bound of the t-based 95% CI of the mean log ratio (n - 1 df, crops; crops from one animal are not independent)."
+    },
+    {
+     "name": "bias_ci_high",
+     "type": "float",
+     "units": "",
+     "meaning": "Upper bound of that CI."
     },
     {
      "name": "loa_low",
@@ -5470,28 +5518,28 @@
      "meaning": "Bias + 1.96 SD of the log ratios."
     },
     {
-     "name": "density_slope",
+     "name": "density_slope_per_1000",
      "type": "float",
-     "units": "mm²",
-     "meaning": "OLS slope of the log ratio on human density; information, not a pass condition."
+     "units": "per 1000 nuclei/mm²",
+     "meaning": "Density bias: OLS slope of the log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, in 1000 nuclei/mm²; information, not a pass condition."
     },
     {
-     "name": "slope_ci_low",
+     "name": "slope_ci_low_per_1000",
      "type": "float",
-     "units": "mm²",
+     "units": "per 1000 nuclei/mm²",
      "meaning": "Lower 95% bound of the slope (t, n-2 df)."
     },
     {
-     "name": "slope_ci_high",
+     "name": "slope_ci_high_per_1000",
      "type": "float",
-     "units": "mm²",
+     "units": "per 1000 nuclei/mm²",
      "meaning": "Upper 95% bound of the slope."
     },
     {
      "name": "recall_dim",
      "type": "float",
      "units": "",
-     "meaning": "Recall of the points in the marker's dimmest intensity tertile (mean of the segmented plane in a disc of 0.3 x nucleus diameter)."
+     "meaning": "Recall of the points in the marker's dimmest intensity tertile (mean of the segmented plane in a disc of 0.3 x nucleus diameter, divided by the median of that over the human points in the same crop)."
     },
     {
      "name": "recall_mid",
@@ -5543,7 +5591,7 @@
     "count_check_report.md"
    ],
    "writer": "06m_count_check_report.py",
-   "what": "The count check report (Measure > Open report): exports read and ignored, criteria, verdict per marker, per region, density bias, recall by intensity tertile, background false positives, merges and splits, agreement between annotators, skipped crops; with --by-group an unblinded per-group table.",
+   "what": "The count check report (Measure > Open report): what it validates (nucleus detection, not the positivity cut; every saved label centred in the window) and how many scored detections are not in roi_nuclei.csv, exports read and ignored, criteria, verdict per marker with 95% CIs and the crops and animals behind it, per region, density bias (per 1000 nuclei/mm²), recall by relative intensity tertile, background false positives, merges and splits, agreement between annotators, caveats, skipped crops; with --by-group an unblinded per-group table.",
    "format": "Markdown.",
    "readers": [],
    "columns": []
@@ -5624,10 +5672,10 @@
      "meaning": "Mean of log(detected + 0.5) - log(human + 0.5) over the crops."
     },
     {
-     "name": "density_slope",
+     "name": "density_slope_per_1000",
      "type": "float",
-     "units": "mm²",
-     "meaning": "OLS slope of the log ratio on human density (per mm²); information."
+     "units": "per 1000 nuclei/mm²",
+     "meaning": "OLS slope of the log ratio on the mean of the two densities, ((human + detected) / 2) / crop area, in 1000 nuclei/mm² (as 06m); information."
     },
     {
      "name": "in_force",
@@ -5643,7 +5691,7 @@
     "count_check_rerun.md"
    ],
    "writer": "06n_count_check_rerun.py",
-   "what": "The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1), the best cut per scale and the crops skipped.",
+   "what": "The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1; the best is chosen on the same crops it is scored on, so it is optimistic), the best cut per scale and the crops skipped.",
    "format": "Markdown.",
    "readers": [],
    "columns": []

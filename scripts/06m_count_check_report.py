@@ -5,6 +5,13 @@ check page. Nothing is detected again and no count changes: the detected
 objects are the label images 05c saved (detection_outlines/<marker>/<uid>.npz),
 and the human ones are the points in count_check_points_*.csv.
 
+WHAT IT VALIDATES. Nucleus detection on the plane 05c segments for the marker,
+not the positivity cut. It scores every saved label centred in the window,
+including labels 06a later leaves out of the per-ROI counts (outside the ROI
+shape, on an artifact, off the tissue). Per crop it counts how many scored
+labels are absent from results/roi_nuclei.csv for that (scene_uid, marker,
+roi_index) (`detected_not_in_roi_nuclei`), and the report gives the total.
+
 WHICH EXPORTS. Every points export 05e's annotation_files() finds (beside the
 page, in the export folder, in the backup folder). Only the newest per
 annotator is read, newest by the _DD.MM.YYYY_HH.MM stamp in its name (its
@@ -25,17 +32,22 @@ tolerance is count_check.match_tol_frac x the nucleus diameter in pixels.
 Merges count as misses; split candidates are false positives near a match.
 
 AGGREGATES per annotator, marker and region (region ALL for the marker row),
-over ROI crops: precision, recall, F1, the Bland-Altman bias and 95% limits of
-log(detected + 0.5) - log(human + 0.5), the OLS slope of that log ratio on the
-human density (information, not a pass condition), and recall by intensity
-tertile. Intensity is the mean of the plane 05c segments for the marker
-(segmented_on) in a disc of radius 0.3 x nucleus diameter around each human
-point, read once per crop window from the CZI; tertiles are cut within each
-marker over every annotator's points. Background crops give only
-bg_fp_per_mm2: detections no human point matched, per mm2.
+over ROI crops: crops and animals, precision, recall and F1 (with bootstrap
+95% CIs over animals: BOOT_REPS resamples seeded by count_check.seed), the
+count bias (mean of log(detected + 0.5) - log(human + 0.5), with its t-based
+95% CI) and its Bland-Altman 95% limits, the density bias (the OLS slope of
+that log ratio on the mean of the two densities, ((human + detected) / 2) /
+area, per 1000 nuclei/mm2; information, not a pass condition), and recall by
+intensity tertile. Intensity is the mean of the plane 05c segments for the
+marker (segmented_on) in a disc of radius 0.3 x nucleus diameter around each
+human point, read once per crop window from the CZI, divided by the median of
+that over the human points in the same crop (relative intensity); tertiles
+are cut within each marker over every annotator's points. Background crops
+give only bg_fp_per_mm2: detections no human point matched, per mm2.
 
-VERDICT per marker against the criteria fixed in count_check_sample.json when
-the sample was drawn (recall_min, precision_min, abs_log_bias_max). When the
+VERDICT per marker, on the point estimates, against the criteria recorded in
+count_check_sample.json when the sample was drawn (recall_min, precision_min,
+abs_log_bias_max). When the
 config's count_check.accept.* differ, the report says so and still uses the
 sample-time values.
 
@@ -103,16 +115,23 @@ META_CSV = os.path.join(RESULTS, "animal_metadata.csv")
 
 CROP_COLUMNS = ["annotator", "crop_id", "marker", "region", "scene_uid", "n_human",
                 "n_detected", "tp", "fp", "fn", "merges", "split_candidates",
-                "human_per_mm2", "log_ratio", "roi_merge_flag"]
-SUMMARY_COLUMNS = ["annotator", "marker", "region", "crops", "precision", "recall", "f1",
-                   "bias", "loa_low", "loa_high", "density_slope", "slope_ci_low",
-                   "slope_ci_high", "recall_dim", "recall_mid", "recall_bright",
-                   "bg_fp_per_mm2", "segmented_on", "pass_recall", "pass_precision",
-                   "pass_bias"]
+                "human_per_mm2", "log_ratio", "roi_merge_flag",
+                "detected_not_in_roi_nuclei"]
+SUMMARY_COLUMNS = ["annotator", "marker", "region", "crops", "animals", "precision",
+                   "precision_ci_low", "precision_ci_high", "recall", "recall_ci_low",
+                   "recall_ci_high", "f1", "bias", "bias_ci_low", "bias_ci_high",
+                   "loa_low", "loa_high", "density_slope_per_1000",
+                   "slope_ci_low_per_1000", "slope_ci_high_per_1000", "recall_dim",
+                   "recall_mid", "recall_bright", "bg_fp_per_mm2", "segmented_on",
+                   "pass_recall", "pass_precision", "pass_bias"]
 
 TOL_FRAC = float((CONFIG.get("count_check") or {}).get("match_tol_frac", 0.5))
 #: Intensity disc radius, as a fraction of the nucleus diameter.
 DISC_FRAC = 0.3
+#: Bootstrap replicates (animals resampled) for the recall and precision CIs.
+BOOT_REPS = 2000
+#: 05c's per-nucleus table: which saved labels it counted.
+NUCLEI_CSV = D5.NUCLEI_CSV
 #: The criteria that decide pass/fail; any other key in the json is shown only.
 PASS_KEYS = ("recall_min", "precision_min", "abs_log_bias_max")
 
@@ -214,6 +233,38 @@ def merge_flags(path=None):
             except (KeyError, ValueError):
                 continue
             out[k] = (r.get("qc_merge_flag") or "").strip()
+    return out
+
+
+def nucleus_ids(keys, path=None):
+    """{(scene_uid, marker, roi_index): {nucleus_id}} from 05c's roi_nuclei.csv,
+    for `keys` only; None without the file (or without those columns)."""
+    path = path or NUCLEI_CSV
+    if not os.path.exists(path):
+        return None
+    want = {(u, m, int(i)) for u, m, i in keys}
+    out = {k: set() for k in want}
+    with open(path, newline="", encoding="utf-8") as fh:
+        rd = csv.reader(fh)
+        head = next(rd, None) or []
+        try:
+            iu, im, ir, ino = (head.index(c) for c in
+                               ("scene_uid", "marker", "roi_index", "nucleus_id"))
+        except ValueError:
+            return None
+        top = max(iu, im, ir, ino)
+        for row in rd:
+            if len(row) <= top:
+                continue
+            try:
+                k = (row[iu], row[im], int(row[ir]))
+            except ValueError:
+                continue
+            if k in want:
+                try:
+                    out[k].add(int(float(row[ino])))
+                except ValueError:
+                    pass
     return out
 
 
@@ -322,6 +373,17 @@ def disc_means(raw, points, radius):
     return out
 
 
+def relative_to_median(values):
+    """Each value over the median of the finite values (NaN kept; NaN for all
+    when that median is not above zero). One crop's intensities are put on a
+    common footing this way before tertiles are cut across sections."""
+    fin = [v for v in values if v == v]
+    med = float(np.median(fin)) if fin else CC.NAN
+    if not med == med or med <= 0:
+        return [CC.NAN] * len(values)
+    return [v / med if v == v else CC.NAN for v in values]
+
+
 def read_windows(rows):
     """({crop_id: window array}, [notes]): each row's window off the plane 05c
     segments for its marker (05e.read_windows), one CZI opening per section."""
@@ -343,8 +405,11 @@ def read_windows(rows):
 
 # ---- scoring -----------------------------------------------------------------
 
-def score(sample, ann, crops_ctx, windows, flags):
-    """Per (annotator, done crop) records, in sample order."""
+def score(sample, ann, crops_ctx, windows, flags, counted_ids=None):
+    """Per (annotator, done crop) records, in sample order.
+
+    `counted_ids` is nucleus_ids(): with it, each record carries how many of
+    the scored detected labels are absent from roi_nuclei.csv."""
     recs = []
     for who in sorted(ann):
         for row in sample:
@@ -358,7 +423,12 @@ def score(sample, ann, crops_ctx, windows, flags):
             res = CC.match_points(ctx["labels"], pts, ctx["tol_px"], ctx["window"])
             ints = [CC.NAN] * len(pts)
             if cid in windows:
-                ints = disc_means(windows[cid], a["points"], DISC_FRAC * ctx["diam_px"])
+                ints = relative_to_median(
+                    disc_means(windows[cid], a["points"], DISC_FRAC * ctx["diam_px"]))
+            scored = sorted({lab for _i, lab in res["matched"]} | set(res["false"]))
+            key = (row["scene_uid"], row["marker"], int(row["roi_index"]))
+            absent = ("" if counted_ids is None
+                      else sum(1 for lab in scored if lab not in counted_ids.get(key, set())))
             hit = {i for i, _lab in res["matched"]}
             counted = sorted(hit | set(res["missed"]))
             flag = flags.get((row["scene_uid"], row["marker"], int(row["roi_index"])), "")
@@ -371,13 +441,14 @@ def score(sample, ann, crops_ctx, windows, flags):
                                        "split_candidates")},
                 "human_per_mm2": res["n_human"] / ctx["area_mm2"],
                 "log_ratio": CC.log_ratio(res["n_detected"], res["n_human"]),
-                "roi_merge_flag": flag,
+                "roi_merge_flag": flag, "detected_not_in_roi_nuclei": absent,
                 "points": [(ints[i], i in hit) for i in counted]})
     return recs
 
 
 def tertile_cuts(recs):
-    """{marker: (q1, q2)} over every annotator's ROI points with an intensity."""
+    """{marker: (q1, q2)} over every annotator's ROI points with an intensity
+    (relative to the median of the points in the same crop)."""
     vals = {}
     for r in recs:
         if not r["background"]:
@@ -385,17 +456,33 @@ def tertile_cuts(recs):
     return {m: tuple(np.quantile(v, [1 / 3, 2 / 3])) for m, v in vals.items() if len(v) >= 3}
 
 
-def aggregate(recs, cuts=None):
-    """The summary numbers of a list of ROI crop records."""
+def aggregate(recs, cuts=None, seed=None):
+    """The summary numbers of a list of ROI crop records.
+
+    The density slope regresses the log ratio on the mean of the two
+    densities, ((human + detected) / 2) / area, in 1000 nuclei/mm2, so it is
+    per 1000 nuclei/mm2. The bias CI is t-based over crops; the recall and
+    precision CIs are a bootstrap over animals (BOOT_REPS, seeded by `seed`,
+    count_check.seed when None)."""
     tp, fp, fn = (sum(r[k] for r in recs) for k in ("tp", "fp", "fn"))
     p, rc, f = CC.prf(tp, fp, fn)
     ratios = [r["log_ratio"] for r in recs]
     ba = CC.bland_altman(ratios)
-    ds = CC.density_slope(ratios, [r["human_per_mm2"] for r in recs])
-    out = {"crops": len(recs), "tp": tp, "fp": fp, "fn": fn, "precision": p, "recall": rc,
-           "f1": f, "bias": ba["bias"], "loa_low": ba["loa_low"], "loa_high": ba["loa_high"],
-           "density_slope": ds["slope"], "slope_ci_low": ds["ci_low"],
-           "slope_ci_high": ds["ci_high"], "merges": sum(r["merges"] for r in recs),
+    blo, bhi = CC.mean_ci(ratios)
+    dens = [CC.mean_density_per_1000(r["n_detected"], r["n_human"], r["area_mm2"])
+            for r in recs]
+    ds = CC.density_slope(ratios, dens)
+    bs = CC.bootstrap_prf([(r.get("animal", ""), r["tp"], r["fp"], r["fn"]) for r in recs],
+                          reps=BOOT_REPS, seed=E.SEED if seed is None else seed)
+    out = {"crops": len(recs), "animals": bs["animals"], "tp": tp, "fp": fp, "fn": fn,
+           "precision": p, "recall": rc, "f1": f,
+           "precision_ci_low": bs["precision_ci_low"],
+           "precision_ci_high": bs["precision_ci_high"],
+           "recall_ci_low": bs["recall_ci_low"], "recall_ci_high": bs["recall_ci_high"],
+           "bias": ba["bias"], "bias_ci_low": blo, "bias_ci_high": bhi,
+           "loa_low": ba["loa_low"], "loa_high": ba["loa_high"],
+           "density_slope_per_1000": ds["slope"], "slope_ci_low_per_1000": ds["ci_low"],
+           "slope_ci_high_per_1000": ds["ci_high"], "merges": sum(r["merges"] for r in recs),
            "split_candidates": sum(r["split_candidates"] for r in recs),
            "recall_dim": CC.NAN, "recall_mid": CC.NAN, "recall_bright": CC.NAN}
     if cuts:
@@ -428,7 +515,7 @@ def _f(v, nd=4):
     return v
 
 
-def summary_rows(recs, sample, criteria):
+def summary_rows(recs, sample, criteria, seed=None):
     """Rows of count_check_summary.csv, and {(annotator, marker): verdict}."""
     seg = {}
     for r in sample:
@@ -441,7 +528,7 @@ def summary_rows(recs, sample, criteria):
         regions = sorted({r["region"] for r in roi})
         for region in ["ALL"] + regions:
             part = roi if region == "ALL" else [r for r in roi if r["region"] == region]
-            s = aggregate(part, cuts.get(marker))
+            s = aggregate(part, cuts.get(marker), seed)
             row = {"annotator": who, "marker": marker, "region": region,
                    **{k: _f(s[k]) for k in SUMMARY_COLUMNS if k in s},
                    "segmented_on": "/".join(sorted(seg.get(marker, {""}))),
@@ -527,6 +614,13 @@ def _rng(lo, hi, nd=3):
     return f"{_p(lo, nd)} to {_p(hi, nd)}" if lo == lo and hi == hi else "-"
 
 
+def _ci(s, k, nd=3):
+    """`value (low to high)`, or the value alone when the CI is undefined."""
+    lo, hi = s.get(k + "_ci_low", CC.NAN), s.get(k + "_ci_high", CC.NAN)
+    v = _p(s.get(k, CC.NAN), nd)
+    return f"{v} ({_rng(lo, hi, nd)})" if lo == lo and hi == hi else v
+
+
 def _pf(ok):
     return "pass" if ok else "FAIL"
 
@@ -537,6 +631,20 @@ def write_report(path, ctx):
     lines.append(f"Sample drawn {meta.get('created', '(unknown)')}: {ctx['n_sample']} crops. "
                  f"Nucleus diameter {ctx['diam_um']:g} µm; a point with no nucleus under it "
                  f"matches a detection within {TOL_FRAC:g} x that.")
+    lines += ["", "**What this checks.** Nucleus detection on the plane 05c segments for "
+              "each marker, not the positivity cut: a nucleus counts whether or not it is "
+              "above the marker's cut. It scores every saved label centred in the crop "
+              "window, including labels that 06a later leaves out of the per-ROI counts "
+              "(outside the ROI shape, on an artifact, off the tissue)."]
+    nc = ctx.get("not_counted")
+    if nc is None:
+        lines.append("How many of the scored detections are not in `results/roi_nuclei.csv` "
+                     "is not available: that file is missing.")
+    else:
+        lines.append(f"{nc[0]} of the {nc[1]} detected nuclei scored (over {nc[2]} crops) "
+                     f"are not in `results/roi_nuclei.csv` for their ROI, so 05c did not "
+                     f"count them there (per crop: `detected_not_in_roi_nuclei` in "
+                     f"`{os.path.basename(CROPS_CSV)}`).")
     lines += ["", "## Exports read", "", "| Annotator | File | Made |", "|---|---|---|"]
     for who, p in sorted(ctx["newest"].items()):
         lines.append(f"| {who} | `{os.path.basename(p)}` | {export_time(p):%Y-%m-%d %H:%M} |")
@@ -555,45 +663,60 @@ def write_report(path, ctx):
     lines += ["", "## Criteria", "",
               f"Recall at least {float(crit['recall_min']):g}, precision at least "
               f"{float(crit['precision_min']):g}, |mean log ratio| at most "
-              f"{float(crit['abs_log_bias_max']):g} (fixed when the sample was drawn). The "
+              f"{float(crit['abs_log_bias_max']):g} (recorded when the sample was drawn; "
+              f"the report says when the config differs). Pass or fail is judged on the "
+              f"point estimates; the 95% CIs show how far they can be trusted. The "
               f"density slope is shown as information, not a pass condition."]
     if ctx["criteria_note"]:
         lines += ["", "**" + ctx["criteria_note"] + "**"]
 
     lines += ["", "## Verdict", "",
-              "| Annotator | Marker | ROI crops | Recall | Precision | F1 | Bias (log) | "
-              "95% limits | Recall | Precision | Bias |",
-              "|---|---|---|---|---|---|---|---|---|---|---|"]
+              "The count bias is the mean log ratio, log(detected + 0.5) - log(human + 0.5), "
+              "with its t-based 95% CI over crops. Recall and precision CIs are a bootstrap "
+              f"over animals ({BOOT_REPS} resamples, seeded by `count_check.seed`).", "",
+              "| Annotator | Marker | ROI crops | Animals | Recall (95% CI) | "
+              "Precision (95% CI) | F1 | Bias (log) (95% CI) | 95% limits | Recall | "
+              "Precision | Bias |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for (who, marker), (s, v) in sorted(ctx["verdicts"].items()):
-        lines.append(f"| {who} | {marker} | {s['crops']} | {_p(s['recall'])} | "
-                     f"{_p(s['precision'])} | {_p(s['f1'])} | {_p(s['bias'])} | "
-                     f"{_rng(s['loa_low'], s['loa_high'])} | {_pf(v['recall'])} | "
-                     f"{_pf(v['precision'])} | {_pf(v['bias'])} |")
+        lines.append(f"| {who} | {marker} | {s['crops']} | {s['animals']} | "
+                     f"{_ci(s, 'recall')} | {_ci(s, 'precision')} | {_p(s['f1'])} | "
+                     f"{_ci(s, 'bias')} | {_rng(s['loa_low'], s['loa_high'])} | "
+                     f"{_pf(v['recall'])} | {_pf(v['precision'])} | {_pf(v['bias'])} |")
 
     lines += ["", "## Per region", "",
-              "| Annotator | Marker | Region | Crops | Recall | Precision | F1 | Bias |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| Annotator | Marker | Region | Crops | Animals | Recall | Precision | F1 | "
+              "Bias |",
+              "|---|---|---|---|---|---|---|---|---|"]
     def _c(v):
         return _p(float(v)) if v != "" else ""
 
     for r in ctx["summary"]:
         if r["region"] != "ALL":
             lines.append(f"| {r['annotator']} | {r['marker']} | {r['region']} | {r['crops']} | "
-                         f"{_c(r['recall'])} | {_c(r['precision'])} | {_c(r['f1'])} | "
-                         f"{_c(r['bias'])} |")
+                         f"{r['animals']} | {_c(r['recall'])} | {_c(r['precision'])} | "
+                         f"{_c(r['f1'])} | {_c(r['bias'])} |")
 
     lines += ["", "## Density bias (information)", "",
-              "OLS slope of the log ratio on the human density (per mm²), with its 95% CI. "
-              "A CI excluding zero means detection under- or over-counts more where nuclei "
-              "are dense. Not a pass condition.", "",
-              "| Annotator | Marker | Slope | 95% CI |", "|---|---|---|---|"]
+              "OLS slope of the log ratio on the mean of the two densities, "
+              "((human + detected) / 2) / crop area, per 1000 nuclei/mm² (the slope's unit), "
+              "with its 95% CI (t, n - 2 df). The mean is used, as in a Bland-Altman plot, "
+              "so the human count is not on both axes. A CI excluding zero means detection "
+              "under- or over-counts more where nuclei are dense. Not a pass condition. "
+              "The crops of one animal are not independent, so this CI (and the bias CI) "
+              "is optimistic when a few animals give most crops.", "",
+              "| Annotator | Marker | Slope per 1000 nuclei/mm² | 95% CI |",
+              "|---|---|---|---|"]
     for (who, marker), (s, _v) in sorted(ctx["verdicts"].items()):
-        lines.append(f"| {who} | {marker} | {_p(s['density_slope'], 6) or '-'} | "
-                     f"{_rng(s['slope_ci_low'], s['slope_ci_high'], 6)} |")
+        lines.append(f"| {who} | {marker} | {_p(s['density_slope_per_1000'], 4) or '-'} | "
+                     f"{_rng(s['slope_ci_low_per_1000'], s['slope_ci_high_per_1000'], 4)} |")
 
     lines += ["", "## Recall by intensity tertile", "",
               f"Intensity: mean of the segmented plane in a disc of {DISC_FRAC:g} x the nucleus "
-              "diameter around each human point; tertiles within each marker.", "",
+              "diameter around each human point, divided by the median of that over every "
+              "human point in the same crop (relative intensity, so sections stained or "
+              "scanned brighter do not fill the top tertile); tertiles of that within each "
+              "marker.", "",
               "| Annotator | Marker | Dim | Mid | Bright |", "|---|---|---|---|---|"]
     for (who, marker), (s, _v) in sorted(ctx["verdicts"].items()):
         lines.append(f"| {who} | {marker} | {_p(s['recall_dim'])} | {_p(s['recall_mid'])} | "
@@ -653,10 +776,19 @@ def write_report(path, ctx):
                 mine = [r for r in roi if r["annotator"] == who and r["marker"] == marker]
                 for g in sorted({groups.get(r["animal"], "") for r in mine}):
                     part = [r for r in mine if groups.get(r["animal"], "") == g]
-                    s = aggregate(part)
+                    s = aggregate(part, seed=int(meta.get("seed", E.SEED)))
                     lines.append(f"| {who} | {marker} | {g or '(none)'} | {s['crops']} | "
                                  f"{_p(s['bias'])} | {_p(s['recall'])} | "
                                  f"{_p(s['precision'])} |")
+
+    lines += ["", "## Caveats", "",
+              "- The crops of one animal are not independent; the bootstrap CIs resample "
+              "animals, the t-based CIs do not.",
+              "- At the window edge a click inside the frame can belong to a nucleus whose "
+              "detected centroid lies just outside it (or the reverse): that click is then a "
+              "miss, or that detection is not scored. Matching is not adjusted for this.",
+              "- Crops sit at the most central valid position of each ROI box, so ROI edges "
+              "are under-sampled."]
 
     lines += ["", "## Skipped", ""]
     if ctx["skipped"]:
@@ -719,8 +851,16 @@ def main():
     for n in notes:
         print("!! " + n)
 
-    recs = score(sample, ann, ctxs, windows, merge_flags())
-    summary, verdicts = summary_rows(recs, sample, criteria)
+    counted = nucleus_ids({(r["scene_uid"], r["marker"], int(r["roi_index"]))
+                           for r in sample if r["crop_id"] in ctxs})
+    recs = score(sample, ann, ctxs, windows, merge_flags(), counted)
+    seed = int(meta.get("seed", E.SEED))
+    summary, verdicts = summary_rows(recs, sample, criteria, seed)
+    not_counted = None
+    if counted is not None:
+        once = {r["crop_id"]: r for r in recs}
+        not_counted = (sum(r["detected_not_in_roi_nuclei"] for r in once.values()),
+                       sum(r["n_detected"] for r in once.values()), len(once))
     os.makedirs(QC_DIR, exist_ok=True)
     IO.atomic_write_csv(CROPS_CSV, [{k: _f(r[k], 2 if k == "human_per_mm2" else 4)
                                      for k in CROP_COLUMNS} for r in recs], CROP_COLUMNS)
@@ -733,7 +873,7 @@ def main():
         "meta": meta, "recs": recs, "n_sample": len(sample), "diam_um": diam_um,
         "newest": newest, "ignored": ignored, "ann": ann, "sample": sample,
         "criteria": criteria, "criteria_note": note, "verdicts": verdicts,
-        "summary": summary, "intensity_notes": notes,
+        "summary": summary, "intensity_notes": notes, "not_counted": not_counted,
         "agreement": agreement(ann, sample, tol),
         "by_group": (groups_by_animal() or {}) if args.by_group else None,
         "skipped": skipped})

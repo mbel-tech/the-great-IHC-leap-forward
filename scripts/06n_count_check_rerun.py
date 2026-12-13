@@ -35,7 +35,11 @@ mismatch means the re-run is not what 05c ran, and the table still reports.
 ADVICE per annotator and marker: the cut in force is "fine" when its F1 at
 native size is within 0.02 of the best F1 over every scale and cut. Upsampling
 is "worth considering for new studies" when the best F1 at 1.5x or 2x beats the
-best at native size by more than 0.03.
+best at native size by more than 0.03. The best is chosen on the same crops it
+is scored on, so it is optimistic, and the advice says so.
+
+The CSV's density_slope_per_1000 is 06m's density slope: the log ratio on the
+mean of the two densities, per 1000 nuclei/mm2.
 
 Writes results/qc/count_check_rerun.csv and results/qc/count_check_rerun.md,
 and nothing else.
@@ -81,7 +85,7 @@ QC_DIR = E.QC_DIR
 RERUN_CSV = os.path.join(QC_DIR, "count_check_rerun.csv")
 RERUN_MD = os.path.join(QC_DIR, "count_check_rerun.md")
 COLUMNS = ["annotator", "marker", "scale", "prob_thresh", "crops", "precision", "recall",
-           "f1", "bias", "density_slope", "in_force"]
+           "f1", "bias", "density_slope_per_1000", "in_force"]
 
 #: Upsampling only: never below native size.
 SCALES = (1.0, 1.5, 2.0)
@@ -264,11 +268,11 @@ def table(recs, force):
         tp, fp, fn = (sum(r[k] for r, _a in items) for k in ("tp", "fp", "fn"))
         prec, rec, f1 = CC.prf(tp, fp, fn)
         ratios = [CC.log_ratio(r["n_detected"], r["n_human"]) for r, _a in items]
-        dens = [r["n_human"] / a for r, a in items]
+        dens = [CC.mean_density_per_1000(r["n_detected"], r["n_human"], a) for r, a in items]
         rows.append({"annotator": who, "marker": marker, "scale": s, "prob_thresh": p,
                      "crops": len(items), "precision": prec, "recall": rec, "f1": f1,
                      "bias": CC.bland_altman(ratios)["bias"],
-                     "density_slope": CC.density_slope(ratios, dens)["slope"],
+                     "density_slope_per_1000": CC.density_slope(ratios, dens)["slope"],
                      "in_force": s == 1.0 and abs(p - force[marker]) < _SAME})
     return rows
 
@@ -311,6 +315,9 @@ def advice(rows, force_cut):
                 lines.append(f"Upsampling does not raise F1 by more than {UPSAMPLE_F1:g} "
                              f"(best {bu['f1']:.3f} at {bu['scale']:g}x against "
                              f"{bn['f1']:.3f} at native size): native size is enough.")
+    if here is not None:
+        lines.append("The best is chosen on the same crops it is scored on, so its F1 is "
+                     "optimistic: a gap this small may not hold on other crops.")
     lines.append("Any change of settings this suggests is for new studies only; existing "
                  "results are unchanged, and this stage writes no settings.")
     return lines
@@ -322,7 +329,7 @@ def _csv_row(r):
     return {"annotator": r["annotator"], "marker": r["marker"], "scale": repr(float(r["scale"])),
             "prob_thresh": repr(round(float(r["prob_thresh"]), 6)), "crops": r["crops"],
             **{k: M._f(r[k]) for k in ("precision", "recall", "f1", "bias")},
-            "density_slope": M._f(r["density_slope"], 6),
+            "density_slope_per_1000": M._f(r["density_slope_per_1000"], 6),
             "in_force": "1" if r["in_force"] else "0"}
 
 
@@ -376,7 +383,10 @@ def write_report(path, ctx):
         b = _best(part)
         lines.append(f"| {who} | {marker} | {s:g}x | {b['prob_thresh']:g} | {p3(b['f1'])} | "
                      f"{p3(b['precision'])} | {p3(b['recall'])} | {p3(b['bias'])} |")
-    lines += ["", f"Every scale and cut: `{os.path.basename(RERUN_CSV)}`.", "",
+    lines += ["", f"Every scale and cut: `{os.path.basename(RERUN_CSV)}`. Its "
+              "`density_slope_per_1000` is the OLS slope of the log ratio on the mean of the "
+              "two densities, ((human + detected) / 2) / crop area, per 1000 nuclei/mm², as "
+              "06m reports it.", "",
               "## Skipped", ""]
     if ctx["skipped"]:
         lines += [f"- `{cid}`: {why}" for cid, why in ctx["skipped"]]

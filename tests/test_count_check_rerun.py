@@ -320,7 +320,7 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     print("--- csv ---")
     chk("columns", list(rows[0].keys()) if rows else [],
         ["annotator", "marker", "scale", "prob_thresh", "crops", "precision", "recall",
-         "f1", "bias", "density_slope", "in_force"])
+         "f1", "bias", "density_slope_per_1000", "in_force"])
     force = [r for r in rows if r["in_force"] == "1"]
     chk("one row in force", len(force), 1)
     if force:
@@ -348,6 +348,9 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     chk("an advice section", "## Advice" in md)
     chk("...says new studies only", "new studies only" in md.lower())
     chk("...and that existing results are unchanged", "unchanged" in md.lower())
+    chk("...and that the best was picked on the crops it is scored on (optimistic)",
+        "optimistic" in md.split("## Advice", 1)[-1].split("\n## ")[0])
+    chk("the density slope's unit is given", "per 1000 nuclei/mm²" in md)
 
     print()
     print("--- test_never_writes_config ---")
@@ -378,6 +381,8 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     chk("...the cut is then not called fine", "is fine" in text, False)
     chk("...new studies only, existing results unchanged",
         "new studies only" in text.lower() and "unchanged" in text.lower())
+    chk("...and the best is said to be optimistic (chosen on the crops it is scored on)",
+        "optimistic" in text and "same crops" in text)
     fine = R.advice(grid(lambda s, p: 0.80 + (0.015 if p == 0.6 else 0.0)), 0.5)
     text = "\n".join(fine)
     chk("the cut in force within 0.02 of best: fine", "is fine" in text)
@@ -387,6 +392,19 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     small = R.advice(grid(lambda s, p: 0.80 + (0.025 if s == 1.5 else 0.0)), 0.5)
     chk("upsampling gaining 0.025 (not over 0.03) is not advised",
         "worth considering" in "\n".join(small), False)
+
+print()
+print("--- density slope on the mean density, per 1000 nuclei/mm2 ---")
+with temp_study(acquisition=PAIRED_OWN) as study:
+    R = load_stage("06n_count_check_rerun.py")
+    res = [{"n_human": h, "n_detected": d, "tp": min(h, d), "fp": max(0, d - h),
+            "fn": max(0, h - d)} for h, d in ((10, 12), (30, 28), (50, 41), (5, 6))]
+    recs = [("ann", "AF488", f"c{i}", 1.0, 0.5, r, 0.01) for i, r in enumerate(res)]
+    row = R.table(recs, {"AF488": 0.5})[0]
+    ys = [R.CC.log_ratio(r["n_detected"], r["n_human"]) for r in res]
+    xs = [R.CC.mean_density_per_1000(r["n_detected"], r["n_human"], 0.01) for r in res]
+    chk("06n's slope is on the mean density per 1000 nuclei/mm2",
+        round(row["density_slope_per_1000"], 9), round(R.CC.density_slope(ys, xs)["slope"], 9))
 
 print()
 print("--- test_upsample_grid ---")

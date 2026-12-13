@@ -1133,7 +1133,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "A point with no nucleus under it still matches a detection whose centre "
         "is within this fraction of a nucleus diameter.", default=0.5,
         minimum=0.0, label="Count check: match tolerance (x nucleus diameter)",
-        consumers=["05e", "06m", "06n"], consumers_pending=True),
+        consumers=["05e", "06m", "06n"]),
     Key("count_check.accept.recall_min", "float",
         "Count check passes a marker when recall is at least this.",
         default=0.85, minimum=0.0, maximum=1.0,

@@ -5122,7 +5122,9 @@
    "writer": "05e_count_check.py",
    "what": "The count check's blind crop sample, one row per crop, written once per study and kept (05e --new-sample draws again).",
    "columns_from": "05e_count_check.py:COLUMNS",
-   "readers": [],
+   "readers": [
+    "06m_count_check_report.py"
+   ],
    "columns": [
     {
      "name": "crop_id",
@@ -5218,7 +5220,9 @@
    "writer": "05e_count_check.py",
    "what": "When the count check's sample was drawn and the acceptance criteria in force then, which 06m judges by.",
    "format": "JSON: `{\"created\": ISO time, \"criteria\": {\"recall_min\", \"precision_min\", \"abs_log_bias_max\", \"density_slope_ci_excludes_zero\"}, \"seed\": int, \"crop_um\": float, \"nucleus_diameter_um\": float}`.",
-   "readers": [],
+   "readers": [
+    "06m_count_check_report.py"
+   ],
    "columns": []
   },
   {
@@ -5254,7 +5258,9 @@
    ],
    "writer": "05e_count_check.py (Export, in the page)",
    "what": "One person's clicks on the count-check crops, filed in its stamped folder under export_dir. A crop marked done with no points has one row with empty x and y.",
-   "readers": [],
+   "readers": [
+    "06m_count_check_report.py"
+   ],
    "column_sources": [
     "05e_count_check.py"
    ],
@@ -5290,6 +5296,268 @@
      "meaning": "1 when the person marked the crop done."
     }
    ]
+  },
+  {
+   "path": "results/qc/count_check_crops.csv",
+   "names": [
+    "count_check_crops.csv"
+   ],
+   "writer": "06m_count_check_report.py",
+   "what": "The count check scored: one row per annotator and crop they marked done (newest export per annotator; a crop whose saved outlines no longer match its box is skipped and listed in the report).",
+   "columns_from": "06m_count_check_report.py:CROP_COLUMNS",
+   "readers": [],
+   "columns": [
+    {
+     "name": "annotator",
+     "type": "text",
+     "units": "",
+     "meaning": "The name entered on the page."
+    },
+    {
+     "name": "crop_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The crop (count_check_sample.csv)."
+    },
+    {
+     "name": "marker",
+     "type": "text",
+     "units": "",
+     "meaning": "The crop's marker."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "The box's region (`__background__` for a background crop)."
+    },
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section (`scene_uid`)."
+    },
+    {
+     "name": "n_human",
+     "type": "int",
+     "units": "",
+     "meaning": "The person's points inside the window; 0 for a done crop with no points."
+    },
+    {
+     "name": "n_detected",
+     "type": "int",
+     "units": "",
+     "meaning": "Saved labels whose centroid lies inside the window."
+    },
+    {
+     "name": "tp",
+     "type": "int",
+     "units": "",
+     "meaning": "Labels matched by a point (a point under the label, else the nearest centroid within `count_check.match_tol_frac` x nucleus diameter)."
+    },
+    {
+     "name": "fp",
+     "type": "int",
+     "units": "",
+     "meaning": "Labels no point matched."
+    },
+    {
+     "name": "fn",
+     "type": "int",
+     "units": "",
+     "meaning": "Points no label took: unmatched points plus the extra points of a merge."
+    },
+    {
+     "name": "merges",
+     "type": "int",
+     "units": "",
+     "meaning": "Labels that took two or more points."
+    },
+    {
+     "name": "split_candidates",
+     "type": "int",
+     "units": "",
+     "meaning": "False positives whose centroid is within one nucleus diameter of a matched label."
+    },
+    {
+     "name": "human_per_mm2",
+     "type": "float",
+     "units": "1/mm²",
+     "meaning": "n_human over the window's area."
+    },
+    {
+     "name": "log_ratio",
+     "type": "float",
+     "units": "",
+     "meaning": "log(n_detected + 0.5) - log(n_human + 0.5)."
+    },
+    {
+     "name": "roi_merge_flag",
+     "type": "0/1",
+     "units": "",
+     "meaning": "06a's `qc_merge_flag` for the crop's ROI; blank while 06a has no such column."
+    }
+   ]
+  },
+  {
+   "path": "results/qc/count_check_summary.csv",
+   "names": [
+    "count_check_summary.csv"
+   ],
+   "writer": "06m_count_check_report.py",
+   "what": "The count check per annotator, marker and region (region `ALL` for the marker row), over ROI crops; background crops give only bg_fp_per_mm2. Pass/fail on the ALL row, against the criteria in count_check_sample.json.",
+   "columns_from": "06m_count_check_report.py:SUMMARY_COLUMNS",
+   "readers": [],
+   "columns": [
+    {
+     "name": "annotator",
+     "type": "text",
+     "units": "",
+     "meaning": "The name entered on the page."
+    },
+    {
+     "name": "marker",
+     "type": "text",
+     "units": "",
+     "meaning": "The marker."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "A region, or `ALL` for the marker row."
+    },
+    {
+     "name": "crops",
+     "type": "int",
+     "units": "",
+     "meaning": "ROI crops scored."
+    },
+    {
+     "name": "precision",
+     "type": "float",
+     "units": "",
+     "meaning": "tp / (tp + fp), pooled over the crops."
+    },
+    {
+     "name": "recall",
+     "type": "float",
+     "units": "",
+     "meaning": "tp / (tp + fn), pooled over the crops."
+    },
+    {
+     "name": "f1",
+     "type": "float",
+     "units": "",
+     "meaning": "2 tp / (2 tp + fp + fn)."
+    },
+    {
+     "name": "bias",
+     "type": "float",
+     "units": "",
+     "meaning": "Mean log ratio (Bland-Altman bias)."
+    },
+    {
+     "name": "loa_low",
+     "type": "float",
+     "units": "",
+     "meaning": "Bias - 1.96 SD of the log ratios."
+    },
+    {
+     "name": "loa_high",
+     "type": "float",
+     "units": "",
+     "meaning": "Bias + 1.96 SD of the log ratios."
+    },
+    {
+     "name": "density_slope",
+     "type": "float",
+     "units": "mm²",
+     "meaning": "OLS slope of the log ratio on human density; information, not a pass condition."
+    },
+    {
+     "name": "slope_ci_low",
+     "type": "float",
+     "units": "mm²",
+     "meaning": "Lower 95% bound of the slope (t, n-2 df)."
+    },
+    {
+     "name": "slope_ci_high",
+     "type": "float",
+     "units": "mm²",
+     "meaning": "Upper 95% bound of the slope."
+    },
+    {
+     "name": "recall_dim",
+     "type": "float",
+     "units": "",
+     "meaning": "Recall of the points in the marker's dimmest intensity tertile (mean of the segmented plane in a disc of 0.3 x nucleus diameter)."
+    },
+    {
+     "name": "recall_mid",
+     "type": "float",
+     "units": "",
+     "meaning": "Recall of the middle tertile."
+    },
+    {
+     "name": "recall_bright",
+     "type": "float",
+     "units": "",
+     "meaning": "Recall of the brightest tertile."
+    },
+    {
+     "name": "bg_fp_per_mm2",
+     "type": "float",
+     "units": "1/mm²",
+     "meaning": "Background crops: detections no point matched, per mm²; ALL row only."
+    },
+    {
+     "name": "segmented_on",
+     "type": "text",
+     "units": "",
+     "meaning": "The plane 05c segments for the marker (the sample's segmented_on)."
+    },
+    {
+     "name": "pass_recall",
+     "type": "0/1",
+     "units": "",
+     "meaning": "recall >= recall_min; ALL row only."
+    },
+    {
+     "name": "pass_precision",
+     "type": "0/1",
+     "units": "",
+     "meaning": "precision >= precision_min; ALL row only."
+    },
+    {
+     "name": "pass_bias",
+     "type": "0/1",
+     "units": "",
+     "meaning": "|bias| <= abs_log_bias_max; ALL row only."
+    }
+   ]
+  },
+  {
+   "path": "results/qc/count_check_report.md",
+   "names": [
+    "count_check_report.md"
+   ],
+   "writer": "06m_count_check_report.py",
+   "what": "The count check report (Measure > Open report): exports read and ignored, criteria, verdict per marker, per region, density bias, recall by intensity tertile, background false positives, merges and splits, agreement between annotators, skipped crops; with --by-group an unblinded per-group table.",
+   "format": "Markdown.",
+   "readers": [],
+   "columns": []
+  },
+  {
+   "path": "results/qc/count_check_bland_altman.png",
+   "names": [
+    "count_check_bland_altman.png"
+   ],
+   "writer": "06m_count_check_report.py",
+   "what": "Bland-Altman of the count check, one panel per marker: log ratio against mean log count per crop, one colour per annotator, bias and 95% limits.",
+   "format": "PNG.",
+   "readers": [],
+   "columns": []
   },
   {
    "path": "reformatted/section_area_factor.csv",
@@ -5971,7 +6239,8 @@
    "format": "Compressed NumPy archive: `roiNN` (uint32 label image of box NN, 0 = background) and `roiNN_origin` (the box's CZI x, y).",
    "readers": [
     "06i_detection_overlays.py",
-    "06l_nucleus_features.py"
+    "06l_nucleus_features.py",
+    "06m_count_check_report.py"
    ],
    "columns": []
   },

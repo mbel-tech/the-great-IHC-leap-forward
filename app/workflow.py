@@ -180,8 +180,8 @@ MEASURE = Screen(
          ["tune_detection", "detect", "roi_dataset"]),
         ("Count check",
          "On request: a blind sample of crops to click every nucleus on (Curate > Count "
-         "check), to see how well detection agrees with a person.",
-         ["count_check"]),
+         "check), then a report of how well detection agrees with that person.",
+         ["count_check", "count_check_report"]),
         ("Nucleus shape and texture",
          "For the autofluorescence check only, on request: the shape of every nucleus "
          "found and how grainy its stain is. Reads the slides again, never redetects.",
@@ -280,7 +280,7 @@ VIEW_ONLY = {"scene_renders", "detection_overlays", "roi_pictures"}
 #: should not pay for on every Run all remaining. 06l's features are read by the
 #: autofluorescence score only, and that score (06k) needs reagent controls a
 #: study may not have.
-ON_REQUEST = {"nucleus_features", "af_score", "count_check"}
+ON_REQUEST = {"nucleus_features", "af_score", "count_check", "count_check_report"}
 
 #: Sends this study's training examples outside the computer: only ever when a
 #: person presses it, after its own confirmation.
@@ -459,6 +459,11 @@ PLAIN = {
                    "background, for you to click every nucleus on in Curate > Count check. "
                    "Your clicks are then compared with what detection found. The sample is "
                    "kept, so running it again changes nothing.",
+    "count_check_report": "On request, after you have clicked the count check crops and "
+                          "exported: compares your clicks with what detection found, and "
+                          "says per marker whether detection finds enough of the nuclei, "
+                          "finds few that are not there, and counts neither too many nor "
+                          "too few. Nothing is counted again.",
     "recensor": "Recomputes the saturation flag on an older results file.",
     "off_tissue": "Flags nuclei outside the tissue on an older results file.",
     "seg_provenance": "Adds missing detection details to an older results file.",
@@ -2250,6 +2255,8 @@ def shortfall(sid, output):
 REPORTS = {
     "tune_detection": ("Open report", os.path.join("qc", "detection_tuning.md")),
     "roi_area_qc": ("Open plot", os.path.join("results", "qc", "roi_area_qc.png")),
+    "count_check_report": ("Open report", os.path.join("results", "qc",
+                                                      "count_check_report.md")),
 }
 
 

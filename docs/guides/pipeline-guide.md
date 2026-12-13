@@ -1899,6 +1899,44 @@ option restores blind ordering, and the finished file is identical either way. T
 it to lay out a slide deck by treatment, which is not something a group comparison figure can be
 built without. Leaving the key empty in the configuration disables both.
 
+## 06m  Count check report {#stage-count_check_report}
+
+*`scripts/06m_count_check_report.py` → `results/qc/count_check_crops.csv`, `results/qc/count_check_summary.csv`, `results/qc/count_check_report.md`, `results/qc/count_check_bland_altman.png`*
+
+On request, once someone has counted crops on the count check page and pressed Export. It compares the
+clicks with the nuclei detection saved, crop by crop. Nothing is detected again and no count changes;
+Measure's *Open report* button opens the report.
+
+**Which clicks.** The newest export of each person. An export made before the sample was drawn is
+ignored, because a new sample reuses the crop ids; the report says how many were. A crop counts only once
+its person ticked *done*; a done crop with no clicks is a real crop with no nuclei. A crop whose saved
+outlines are gone, or no longer sit where its box is now (detection or the regions were redone after the
+sample was drawn), is skipped and listed under *Skipped* rather than scored against the wrong nuclei.
+
+**Matching.** A click on a detected nucleus belongs to it. A click on no nucleus goes to the nearest
+detected centre within half a nucleus diameter (`count_check.match_tol_frac`). A nucleus takes one click
+as a hit; further clicks on it are a **merge** (two nuclei found as one) and count as misses. A detected
+nucleus nobody clicked is a false positive, and a **split candidate** when it sits next to a hit. Only
+nuclei whose centre lies inside the crop count.
+
+**What it reports**, per person and marker, and per region:
+- recall (how many of the clicked nuclei detection found), precision (how many of the detections were
+  clicked) and F1;
+- the bias of the count, as the mean of log(detected + 0.5) − log(clicked + 0.5) with its 95% limits
+  (Bland–Altman), and the plot of it;
+- how that bias changes with density (the slope and its 95% CI), shown as information only;
+- recall in the dimmest, middle and brightest third of the clicked nuclei, by the brightness of the plane
+  detection segments for that marker around each click;
+- false positives per mm² in the background crops, which are left out of everything else;
+- with two people on the same crops, how well they agree: the ceiling detection can be held to.
+
+**Pass or fail.** Per marker: recall at least 0.85, precision at least 0.85 and the mean log ratio within
+0.10 of zero (`count_check.accept.*`), as fixed when the sample was drawn. If the settings changed since,
+the report says so and still judges by the sample-time values.
+
+**By group.** `--by-group` adds the bias per treatment group (from 06b). It is off by default, and the
+report marks that table as unblinded.
+
 ## 06b  Join the experiment {#stage-join_sampling}
 
 *`scripts/06b_join_sampling.py` → `results/roi_dataset.csv`, `results/animal_metadata.csv`* · **the unblinding step**

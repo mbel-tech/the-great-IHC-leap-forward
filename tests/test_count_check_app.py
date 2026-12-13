@@ -90,6 +90,23 @@ chk("curator help", "Click" in W.CURATOR_HELP.get("count_check", "")
     or "click" in W.CURATOR_HELP.get("count_check", ""))
 chk("the page's storage key is mirrored", "ls_count_check_v1" in ST.KEYS)
 
+print("--- 06m, the report ---")
+rp = S.BY_ID.get("count_check_report")
+chk("the report stage exists", rp is not None)
+if rp is not None:
+    chk("...in the same group, after 05e", (rp.group, order.index("count_check_report")
+                                           > order.index("count_check")),
+        (st.group, True))
+    chk("...needs 05e", rp.needs, ["count_check"])
+    chk("...its summary is its output", rp.outputs, ["results/qc/count_check_summary.csv"])
+    chk("...on the Measure screen", W.screen_of("count_check_report"), "measure")
+    chk("...on request, never in Run all remaining", "count_check_report" in W.BY_HAND)
+    chk("...nor planned by Measure", "count_check_report" in W.run_plan("measure", s0)[0],
+        False)
+    chk("...an Open report button for its md", W.REPORTS.get("count_check_report"),
+        ("Open report", os.path.join("results", "qc", "count_check_report.md")))
+    chk("...plain words", bool(W.PLAIN.get("count_check_report", "").strip()))
+
 print()
 if failures:
     print(f"{len(failures)} FAILED: " + ", ".join(failures))

@@ -958,6 +958,19 @@ STAGES = [
                 "the training gate means not enough control nuclei to train, not a "
                 "crash: it says how many it had."),
 
+    # On request after 05e, once someone has exported points (workflow.ON_REQUEST).
+    Stage("count_check_report", "06m  Count check report", "Quantification",
+          script="06m_count_check_report.py", reader="pylibCZIrw",
+          outputs=["results/qc/count_check_summary.csv"],
+          needs=["count_check"],
+          blurb="Scores the saved detections against the count check's clicks (newest "
+                "export per person): per crop true and false positives, misses, merges "
+                "and split candidates; per marker and region recall, precision, the "
+                "Bland-Altman bias of the log count ratio, its slope on density, recall "
+                "by intensity tertile and background false positives per mm2; agreement "
+                "between two people. Pass/fail against the criteria fixed when the "
+                "sample was drawn. Never re-detects; no count changes."),
+
     # ---- Beyond blinding ----------------------------------------------------
     Stage("join_sampling", "06b  Join the experiment", "Beyond blinding",
           script="06b_join_sampling.py", unblinds=True,

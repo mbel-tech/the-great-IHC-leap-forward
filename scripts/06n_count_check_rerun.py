@@ -14,8 +14,11 @@ THE RE-RUN. Each crop's WHOLE BOX is read off the plane 05c segments for the
 marker and normalised as 05c did (ls_segment.stardist_input with the section
 range in results/roi_normalisation.csv when the marker shares one, else the
 box's own percentiles). It is then upsampled by 1.0, 1.5 and 2.0 with order-1
-interpolation (scipy.ndimage.zoom); never downsampled. The network runs once
-per scale; every cut in ls_tune.PROB_GRID (plus the cut in force when it is off
+interpolation (scipy.ndimage.zoom, grid_mode, so coordinate u lands on u*s);
+never downsampled. The boxes are read with 05e's read_windows. The network runs once
+per scale. The cut in force is the one 05c stored in the outline npz files
+(`settings`; today's config only when absent, and a note says when they differ);
+every cut in ls_tune.PROB_GRID (plus the cut in force when it is off
 the grid) is one non-maximum suppression of that prediction
 (ls_tune.iter_instances), at the nms_thresh in force.
 
@@ -42,7 +45,9 @@ and nothing else.
 
 import argparse
 import csv
+import collections
 import importlib.util
+import json
 import os
 import sys
 
@@ -64,7 +69,6 @@ def _load(name, filename):
 # imported by name: its file name starts with a digit.
 M = _load("_m6_for_06n", "06m_count_check_report.py")
 
-import czi_read as CR  # noqa: E402
 import ls_count_check as CC  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_segment as SG  # noqa: E402
@@ -73,7 +77,6 @@ from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 
 E = M.E
 D5 = E.D5
-G5 = D5.G5
 QC_DIR = E.QC_DIR
 RERUN_CSV = os.path.join(QC_DIR, "count_check_rerun.csv")
 RERUN_MD = os.path.join(QC_DIR, "count_check_rerun.md")
@@ -100,17 +103,71 @@ def upsample(a, s):
     if s == 1.0:
         return a
     from scipy import ndimage
-    return ndimage.zoom(np.asarray(a, np.float32), s, order=1)
+    # grid_mode maps coordinate u to u * s exactly (the default maps corners to
+    # corners, which shifts centroids by up to half a pixel at 2x).
+    return ndimage.zoom(np.asarray(a, np.float32), s, order=1, grid_mode=True,
+                        mode="nearest")
 
 
-def cut_in_force(marker, model):
-    """(prob_thresh, nms_thresh, source) 05c segments `marker` with: the
-    settings it would use, else the model's own thresholds."""
-    st = D5.stardist_settings(marker)
+def saved_settings(marker, uids):
+    """([settings], ) the StarDist thresholds 05c recorded in `marker`'s outline npz
+    files for sections `uids` (the `settings` key, JSON); files without the key,
+    or with an unreadable one, are left out."""
+    out = []
+    for uid in sorted(set(uids)):
+        path = D5.outline_path(marker, uid)
+        if not os.path.exists(path):
+            continue
+        try:
+            with np.load(path) as npz:
+                if "settings" not in npz.files:
+                    continue
+                st = json.loads(str(npz["settings"]))
+        except (OSError, ValueError, KeyError):
+            continue
+        if isinstance(st, dict):
+            out.append(st)
+    return out
+
+
+def _resolve(st, model):
     th = getattr(model, "thresholds", None)
-    prob = st["prob_thresh"] if st["prob_thresh"] is not None else float(th.prob)
-    nms = st["nms_thresh"] if st["nms_thresh"] is not None else float(th.nms)
-    return float(prob), float(nms), st["source"]
+    prob = st.get("prob_thresh")
+    nms = st.get("nms_thresh")
+    if prob is None:
+        prob = th.prob
+    if nms is None:
+        nms = th.nms
+    return float(prob), float(nms)
+
+
+def cut_in_force(marker, model, uids=()):
+    """(prob_thresh, nms_thresh, source, notes): the cut the saved outlines were made
+    with. It is read from the `settings` 05c stored in each npz (the most common
+    one when a marker's files disagree); today's config
+    (D5.stardist_settings) is the fallback when no npz has the key. `notes` says
+    when the files disagree or when today's config differs from the saved cut."""
+    today = D5.stardist_settings(marker)
+    t_cut = _resolve(today, model)
+    saved = saved_settings(marker, uids)
+    if not saved:
+        return t_cut[0], t_cut[1], f"{today['source']} (today's config; no saved settings)", []
+    cuts = [_resolve(st, model) for st in saved]
+    common = collections.Counter(cuts).most_common()
+    best_n = common[0][1]
+    (prob, nms) = sorted(c for c, n in common if n == best_n)[0]
+    st = next(s for s, c in zip(saved, cuts) if c == (prob, nms))
+    notes = []
+    if len(common) > 1:
+        notes.append(f"{marker}: the saved outlines disagree on the cut ("
+                     + "; ".join(f"prob {c[0]:g}, nms {c[1]:g} in {n} of {len(cuts)} file(s)"
+                                 for c, n in common)
+                     + f"); the most common, prob {prob:g} and nms {nms:g}, is used.")
+    if (abs(prob - t_cut[0]) > _SAME) or (abs(nms - t_cut[1]) > _SAME):
+        notes.append(f"{marker}: the saved outlines were made with prob {prob:g} and nms "
+                     f"{nms:g}; today's config would use prob {t_cut[0]:g} and nms "
+                     f"{t_cut[1]:g}. The saved cut is the one in force here.")
+    return prob, nms, f"{st.get('source', 'saved outlines')} (saved with the outlines)", notes
 
 
 def cuts_for(force):
@@ -167,43 +224,6 @@ def targets_for(sample, ann, loader, ranges):
                         "saved": labels, "tol_px": ctx["tol_px"],
                         "area_mm2": ctx["area_mm2"], "norm": norm})
     return targets, skipped
-
-
-def read_boxes(targets, on_missing_geom):
-    """Yield (label, unit, targets) per (marker, section); `unit()` opens the CZI once and
-    returns [(crop_id, float32 box)] off the plane 05c segments for the marker.
-    Run it under D5.per_section. A section with no geometry goes to
-    `on_missing_geom(uid, marker, targets_of_that_section)`."""
-    from pylibCZIrw import czi as pyczi
-    by_sec, geoms = {}, {}
-    for t in targets:
-        by_sec.setdefault((t["row"]["marker"], t["row"]["scene_uid"]), []).append(t)
-    for (marker, uid), ts in sorted(by_sec.items()):
-        if marker not in geoms:
-            G5.use_marker(marker)
-            geoms[marker] = ({g["scene_uid"]: g for g in G5.load_csv(G5.GEOM_CSV)}
-                             if os.path.exists(G5.GEOM_CSV) else {})
-        g = geoms[marker].get(uid)
-        if g is None:
-            on_missing_geom(uid, marker, ts)
-            continue
-        path = os.path.join(CONFIG["source_dir"], g["czi_file"])
-
-        def unit(ts=ts, g=g, path=path, plane=E.plane_for(marker)):
-            got = []
-            with CR.open_czi(path, int(float(g.get("scene_w") or 0)) or None,
-                             pyczi=pyczi) as doc:
-                for t in ts:
-                    bx, by, bw, bh = t["box"]
-                    raw = CR.read_plane(doc, D5._Rect(bx, by, bw, bh), plane,
-                                        scene=int(g["scene_index"])).astype(np.float32)
-                    if raw.shape != (bh, bw):
-                        raise CR.ReadError(f"{t['row']['crop_id']}: read {raw.shape}, "
-                                           f"expected {(bh, bw)}")
-                    got.append((t["row"]["crop_id"], raw))
-            return got
-
-        yield f"{uid} ({g['czi_file']})", unit, ts
 
 
 def flat_reason(raw, norm):
@@ -323,6 +343,8 @@ def write_report(path, ctx):
         lines.append(f"| {marker} | {prob:g} | {nms:g} | {src} | "
                      f"{'yes' if on else 'no (added at every scale)'} |")
 
+    if ctx.get("notes"):
+        lines += [""] + [f"- Note: {n}" for n in ctx["notes"]]
     rep = ctx["repro"]
     bad = [(cid, a, b) for cid, a, b in rep if a != b]
     lines += ["", "## Reproduction", "",
@@ -393,20 +415,35 @@ def main():
         return 1
 
     model = D5.load_model()
-    force, cuts, info = {}, {}, {}
+    force, cuts, info, notes = {}, {}, {}, []
     for marker in sorted({t["row"]["marker"] for t in targets}):
-        prob, nms, src = cut_in_force(marker, model)
+        prob, nms, src, why = cut_in_force(
+            marker, model, [t["row"]["scene_uid"] for t in targets
+                            if t["row"]["marker"] == marker])
+        notes += why
         cuts[marker], force[marker] = cuts_for(prob)
         on_grid = len(cuts[marker]) == len(TU.PROB_GRID)
         info[marker] = (force[marker], nms, src, on_grid)
 
-    def gone(uid, marker, ts):
-        for t in ts:
-            skipped.append((t["row"]["crop_id"], f"{uid} ({marker}) has no geometry any more"))
+    def gone(uid, marker, rows):
+        for r in rows:
+            skipped.append((r["crop_id"], f"{uid} ({marker}) has no geometry any more"))
 
     by_id = {t["row"]["crop_id"]: t for t in targets}
+    by_sec = {}
+    for t in targets:
+        by_sec.setdefault((t["row"]["marker"], t["row"]["scene_uid"]), []).append(t)
     recs, repro = [], []
-    for label, unit, ts in read_boxes(targets, gone):
+
+    def boxes_of():
+        # 05e's reader, asked for each box as the window: one section at a time.
+        for (_m, _u), ts in sorted(by_sec.items()):
+            rows = [{**t["row"], "x0": t["box"][0], "y0": t["box"][1],
+                     "w": t["box"][2], "h": t["box"][3]} for t in ts]
+            for label, unit in E.read_windows(rows, gone):
+                yield label, unit, ts
+
+    for label, unit, ts in boxes_of():
         try:
             boxes = D5.per_section(unit, label=label)
         except Exception as exc:                            # noqa: BLE001
@@ -442,7 +479,7 @@ def main():
     order = {r["crop_id"]: i for i, r in enumerate(sample)}
     write_report(RERUN_MD, {
         "meta": meta, "n_crops": len(repro), "rows": rows, "advice": adv,
-        "force": info,
+        "force": info, "notes": notes,
         "repro": sorted(repro, key=lambda x: order.get(x[0], 0)),
         "skipped": skipped})
     ok = sum(1 for _c, a, b in repro if a == b)

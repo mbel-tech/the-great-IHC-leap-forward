@@ -389,6 +389,81 @@ with temp_study(acquisition=PAIRED_OWN) as study:
         "worth considering" in "\n".join(small), False)
 
 print()
+print("--- test_upsample_grid ---")
+with temp_study(acquisition=PAIRED_OWN) as study:
+    R = load_stage("06n_count_check_rerun.py")
+    img = np.zeros((40, 40), np.float32)
+    yy, xx = np.mgrid[:40, :40]
+    cx, cy = 17.0, 12.0
+    img[:] = np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * 3.0 ** 2))
+    for s_ in (1.5, 2.0):
+        up_ = R.upsample(img, s_)
+        yy2, xx2 = np.mgrid[:up_.shape[0], :up_.shape[1]]
+        w_ = up_ / up_.sum()
+        gx, gy = float((w_ * xx2).sum()), float((w_ * yy2).sum())
+        # Pixel u covers [u, u + 1), so the image centre-of-pixel mapping is
+        # (u + 0.5) * s - 0.5.
+        want = ((cx + 0.5) * s_ - 0.5, (cy + 0.5) * s_ - 0.5)
+        chk(f"a blob centroid at u lands at u*s at {s_:g}x (within 0.05 px)",
+            abs(gx - want[0]) < 0.05 and abs(gy - want[1]) < 0.05, True)
+
+print()
+print("--- test_cut_from_saved_outlines ---")
+
+
+def set_settings(R, uid_list, settings_list):
+    D5 = R.D5
+    for uid, st in zip(uid_list, settings_list):
+        path = D5.outline_path(MARKER, uid)
+        with np.load(path) as npz:
+            arrays = {k: npz[k] for k in npz.files}
+        if st is None:
+            arrays.pop("settings", None)
+        else:
+            arrays["settings"] = np.array(json.dumps(st))
+        with open(path, "wb") as fh:
+            np.savez_compressed(fh, **arrays)
+
+
+with temp_study(acquisition=PAIRED_OWN) as study:
+    R = load_stage("06n_count_check_rerun.py")
+    lay_out(R, study)
+    model = FakeModel()
+    today = R.D5.stardist_settings(MARKER)
+    set_settings(R, [UID], [{"prob_thresh": 0.6, "nms_thresh": 0.25, "source": "tuned"}])
+    prob, nms, src, notes = R.cut_in_force(MARKER, model, [UID])
+    chk("the cut is the one saved with the outlines", (prob, nms), (0.6, 0.25))
+    chk("...not today's (model defaults)", today["prob_thresh"], None)
+    chk("...a note says it differs from today's config",
+        any("today's config" in n for n in notes), True)
+    set_settings(R, [UID], [None])
+    prob, nms, src, notes = R.cut_in_force(MARKER, model, [UID])
+    chk("no settings key: today's config (the model's own cut)",
+        (round(prob, 6), nms), (round(0.479071463157368, 6), 0.3))
+    chk("...no note", notes, [])
+    # Several files of one marker that disagree: the most common one wins, and says so.
+    lst = R.saved_settings
+    R.saved_settings = lambda m, uids: [
+        {"prob_thresh": 0.5, "nms_thresh": 0.3}, {"prob_thresh": 0.5, "nms_thresh": 0.3},
+        {"prob_thresh": 0.7, "nms_thresh": 0.3}]
+    try:
+        prob, nms, src, notes = R.cut_in_force(MARKER, model, [UID])
+    finally:
+        R.saved_settings = lst
+    chk("files disagree: the most common cut is used", (prob, nms), (0.5, 0.3))
+    chk("...and the report says they disagree",
+        any("disagree" in n for n in notes), True)
+    # End to end: the saved cut is the in-force row and the note reaches the md.
+    set_settings(R, [UID], [{"prob_thresh": 0.55, "nms_thresh": 0.3, "source": "tuned"}])
+    rc = run(R, FakeModel())
+    rows2 = read(R.RERUN_CSV)
+    inf = [r for r in rows2 if r["in_force"] == "1"]
+    chk("end to end: the in-force row is at the saved cut",
+        [round(float(r["prob_thresh"]), 4) for r in inf], [0.55])
+    chk("...and the md notes the difference from today's config",
+        "today's config" in open(R.RERUN_MD, encoding="utf-8").read())
+
+print()
 print("--- ls_tune.instances_by_threshold keeps the labels ---")
 import ls_tune as TU                                          # noqa: E402
 m = FakeModel()

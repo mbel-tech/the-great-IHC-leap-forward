@@ -7782,7 +7782,7 @@
     "roi_dataset.csv"
    ],
    "writer": "06b_join_sampling.py",
-   "what": "roi_measurements.csv with the animal's metadata columns added to every row.",
+   "what": "roi_measurements.csv with the animal's metadata columns added to every row: 06a's columns in their order, then the sheet's, then 06a's `qc_merge_frac` and `qc_merge_flag` last (added after this table was released, so no released column moves).",
    "readers": [
     "06c_excel_dataset.py"
    ],

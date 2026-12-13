@@ -5603,7 +5603,7 @@ One row per animal: its row of the sampling sheet and the group it joined to. Wr
 
 #### `results/roi_dataset.csv`
 
-roi_measurements.csv with the animal's metadata columns added to every row.
+roi_measurements.csv with the animal's metadata columns added to every row: 06a's columns in their order, then the sheet's, then 06a's `qc_merge_frac` and `qc_merge_flag` last (added after this table was released, so no released column moves).
 
 - **Written by:** 06b_join_sampling.py
 - **Read by:** 06c_excel_dataset.py

@@ -70,10 +70,13 @@ def stratified_sample(rows, n, keys, seed):
     `keys[0]` is the top level (the animal); the rest of `keys` together make
     the stratum within it. Each draw takes the next top-level group in turn,
     and from it the next of its strata in turn, so a sample smaller than the
-    number of strata still spans every top-level group. The order of the
-    groups, of the strata within each group and of the rows within each
-    stratum are each shuffled by `random.Random(seed)`. Same input and seed
-    give the same list.
+    number of strata still spans every top-level group. One seeded shuffled
+    order of all the strata is shared by the groups, each group starting at
+    its own offset into it (the group's place in the shuffled group order), so
+    with as many groups as strata each stratum is drawn about equally often
+    across groups. The group order, the stratum order and the rows within each
+    stratum are shuffled by `random.Random(seed)`. Same input and seed give the
+    same list.
     """
     rng = random.Random(seed)
     top, inner = keys[0], tuple(keys[1:])
@@ -81,26 +84,25 @@ def stratified_sample(rows, n, keys, seed):
     for row in rows:
         sub = tree.setdefault(str(row.get(top)), {})
         sub.setdefault(tuple(str(row.get(k)) for k in inner), []).append(row)
-    groups = []
+    order = sorted({k for sub in tree.values() for k in sub})
+    rng.shuffle(order)
     for g in sorted(tree):
-        strata = []
         for key in sorted(tree[g]):
-            q = list(tree[g][key])
-            rng.shuffle(q)
-            strata.append(q)
-        rng.shuffle(strata)
-        groups.append([strata, 0])                # strata, the next one to draw from
-    rng.shuffle(groups)
+            rng.shuffle(tree[g][key])
+    names = sorted(tree)
+    rng.shuffle(names)
+    # [strata of the group, the next place in `order` to look at]
+    groups = [[tree[g], j % len(order) if order else 0] for j, g in enumerate(names)]
     out = []
-    while len(out) < n and any(q for g in groups for q in g[0]):
+    while len(out) < n and any(q for g in groups for q in g[0].values()):
         for g in groups:
             if len(out) >= n:
                 break
-            strata = g[0]
-            for step in range(len(strata)):
-                k = (g[1] + step) % len(strata)
-                if strata[k]:
-                    out.append(strata[k].pop())
+            for step in range(len(order)):
+                k = (g[1] + step) % len(order)
+                q = g[0].get(order[k])
+                if q:
+                    out.append(q.pop())
                     g[1] = k + 1
                     break
     return out
@@ -245,16 +247,17 @@ def bland_altman(ratios):
             "loa_high": bias + 1.96 * sd, "n": n}
 
 
-def mean_ci(values):
-    """(low, high): the t-based 95% CI of the mean (n-1 df); NaN below n=2."""
-    v = np.asarray([x for x in values if x == x], dtype=float)
-    n = int(v.size)
-    if n < 2:
+#: Fewest animals for which a bootstrap CI is shown; with fewer the percentile
+#: bootstrap over animals is too coarse to mean anything.
+MIN_ANIMALS = 6
+
+
+def _percentile_ci(v):
+    v = v[np.isfinite(v)]
+    if not v.size:
         return NAN, NAN
-    from scipy import stats
-    half = float(stats.t.ppf(0.975, n - 1)) * float(v.std(ddof=1)) / math.sqrt(n)
-    m = float(v.mean())
-    return m - half, m + half
+    lo, hi = np.percentile(v, (2.5, 97.5))
+    return float(lo), float(hi)
 
 
 def bootstrap_prf(units, reps=2000, seed=1):
@@ -263,8 +266,9 @@ def bootstrap_prf(units, reps=2000, seed=1):
     `units` is [(animal, tp, fp, fn)], one per crop. Animals (not crops) are
     resampled with replacement `reps` times (numpy, seeded); each replicate
     pools the counts of the animals drawn. The CI is the 2.5 and 97.5
-    percentiles of the replicates that are defined. Fewer than two animals
-    give NaN: there is nothing to resample over.
+    percentiles of the replicates that are defined. Fewer than MIN_ANIMALS
+    animals give NaN (the percentile bootstrap is only approximate, and
+    coarse with few animals).
     """
     per = {}
     for a, tp, fp, fn in units:
@@ -274,7 +278,7 @@ def bootstrap_prf(units, reps=2000, seed=1):
         t[2] += fn
     out = {"animals": len(per), "recall_ci_low": NAN, "recall_ci_high": NAN,
            "precision_ci_low": NAN, "precision_ci_high": NAN}
-    if len(per) < 2:
+    if len(per) < MIN_ANIMALS:
         return out
     arr = np.array([per[a] for a in sorted(per)], dtype=float)
     rng = np.random.default_rng(int(seed))
@@ -284,11 +288,33 @@ def bootstrap_prf(units, reps=2000, seed=1):
     with np.errstate(invalid="ignore", divide="ignore"):
         rec = tp / (tp + fn)
         prec = tp / (tp + fp)
-    for name, v in (("recall", rec), ("precision", prec)):
-        v = v[np.isfinite(v)]
-        if v.size:
-            lo, hi = np.percentile(v, (2.5, 97.5))
-            out[name + "_ci_low"], out[name + "_ci_high"] = float(lo), float(hi)
+    out["recall_ci_low"], out["recall_ci_high"] = _percentile_ci(rec)
+    out["precision_ci_low"], out["precision_ci_high"] = _percentile_ci(prec)
+    return out
+
+
+def bootstrap_mean(units, reps=2000, seed=1):
+    """Bootstrap 95% CI of the mean of crop values, resampling animals.
+
+    `units` is [(animal, value)], one per crop (NaN values are left out).
+    Animals are resampled with replacement `reps` times (numpy, seeded); each
+    replicate is the mean over the crops of the animals drawn. The CI is the
+    2.5 and 97.5 percentiles. Fewer than MIN_ANIMALS animals give NaN.
+    """
+    per = {}
+    for a, v in units:
+        if v == v:
+            t = per.setdefault(str(a), [0.0, 0])
+            t[0] += float(v)
+            t[1] += 1
+    out = {"animals": len(per), "ci_low": NAN, "ci_high": NAN}
+    if len(per) < MIN_ANIMALS:
+        return out
+    arr = np.array([per[a] for a in sorted(per)], dtype=float)
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, len(arr), size=(int(reps), len(arr)))
+    tot = arr[idx].sum(axis=1)                    # reps x (sum, count)
+    out["ci_low"], out["ci_high"] = _percentile_ci(tot[:, 0] / tot[:, 1])
     return out
 
 

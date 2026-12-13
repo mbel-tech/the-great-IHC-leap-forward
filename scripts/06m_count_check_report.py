@@ -32,16 +32,19 @@ tolerance is count_check.match_tol_frac x the nucleus diameter in pixels.
 Merges count as misses; split candidates are false positives near a match.
 
 AGGREGATES per annotator, marker and region (region ALL for the marker row),
-over ROI crops: crops and animals, precision, recall and F1 (with bootstrap
-95% CIs over animals: BOOT_REPS resamples seeded by count_check.seed), the
-count bias (mean of log(detected + 0.5) - log(human + 0.5), with its t-based
-95% CI) and its Bland-Altman 95% limits, the density bias (the OLS slope of
+over ROI crops: crops and animals, precision, recall and F1 (with percentile
+bootstrap 95% CIs over animals: BOOT_REPS resamples seeded by count_check.seed;
+blank with fewer than 6 animals, where it is too coarse and only approximate), the
+count bias (mean of log(detected + 0.5) - log(human + 0.5), with a 95% CI
+from the same animal bootstrap over the crop log ratios) and its Bland-Altman 95% limits, the density bias (the OLS slope of
 that log ratio on the mean of the two densities, ((human + detected) / 2) /
 area, per 1000 nuclei/mm2; information, not a pass condition), and recall by
 intensity tertile. Intensity is the mean of the plane 05c segments for the
 marker (segmented_on) in a disc of radius 0.3 x nucleus diameter around each
 human point, read once per crop window from the CZI, divided by the median of
-that over the human points in the same crop (relative intensity); tertiles
+that over the human points in the same crop (relative intensity; NaN for a
+crop with fewer than 5 human points, which is then left out of the tertiles;
+this removes between-section brightness by design); tertiles
 are cut within each marker over every annotator's points. Background crops
 give only bg_fp_per_mm2: detections no human point matched, per mm2.
 
@@ -373,10 +376,18 @@ def disc_means(raw, points, radius):
     return out
 
 
+#: Fewest human points in a crop for its intensities to be made relative.
+MIN_INTENSITY_POINTS = 5
+
+
 def relative_to_median(values):
     """Each value over the median of the finite values (NaN kept; NaN for all
-    when that median is not above zero). One crop's intensities are put on a
-    common footing this way before tertiles are cut across sections."""
+    when that median is not above zero, or the crop has fewer than
+    MIN_INTENSITY_POINTS points: a median of a few points is too noisy to
+    divide by). One crop's intensities are put on a common footing this way
+    before tertiles are cut across sections."""
+    if len(values) < MIN_INTENSITY_POINTS:
+        return [CC.NAN] * len(values)
     fin = [v for v in values if v == v]
     med = float(np.median(fin)) if fin else CC.NAN
     if not med == med or med <= 0:
@@ -456,30 +467,38 @@ def tertile_cuts(recs):
     return {m: tuple(np.quantile(v, [1 / 3, 2 / 3])) for m, v in vals.items() if len(v) >= 3}
 
 
-def aggregate(recs, cuts=None, seed=None):
+def aggregate(recs, cuts=None, seed=None, boot=True):
     """The summary numbers of a list of ROI crop records.
 
     The density slope regresses the log ratio on the mean of the two
     densities, ((human + detected) / 2) / area, in 1000 nuclei/mm2, so it is
-    per 1000 nuclei/mm2. The bias CI is t-based over crops; the recall and
-    precision CIs are a bootstrap over animals (BOOT_REPS, seeded by `seed`,
-    count_check.seed when None)."""
+    per 1000 nuclei/mm2. The recall, precision and bias CIs are a percentile
+    bootstrap over animals (BOOT_REPS, seeded by `seed`, count_check.seed when
+    None), blank with fewer than CC.MIN_ANIMALS animals. `boot=False` skips
+    them (the by-group table does not show them)."""
     tp, fp, fn = (sum(r[k] for r in recs) for k in ("tp", "fp", "fn"))
     p, rc, f = CC.prf(tp, fp, fn)
     ratios = [r["log_ratio"] for r in recs]
     ba = CC.bland_altman(ratios)
-    blo, bhi = CC.mean_ci(ratios)
     dens = [CC.mean_density_per_1000(r["n_detected"], r["n_human"], r["area_mm2"])
             for r in recs]
     ds = CC.density_slope(ratios, dens)
-    bs = CC.bootstrap_prf([(r.get("animal", ""), r["tp"], r["fp"], r["fn"]) for r in recs],
-                          reps=BOOT_REPS, seed=E.SEED if seed is None else seed)
+    sd = E.SEED if seed is None else seed
+    bs = {"animals": len({str(r.get("animal", "")) for r in recs}),
+          "recall_ci_low": CC.NAN, "recall_ci_high": CC.NAN,
+          "precision_ci_low": CC.NAN, "precision_ci_high": CC.NAN}
+    bm = {"ci_low": CC.NAN, "ci_high": CC.NAN}
+    if boot:
+        bs = CC.bootstrap_prf([(r.get("animal", ""), r["tp"], r["fp"], r["fn"]) for r in recs],
+                              reps=BOOT_REPS, seed=sd)
+        bm = CC.bootstrap_mean([(r.get("animal", ""), r["log_ratio"]) for r in recs],
+                               reps=BOOT_REPS, seed=sd)
     out = {"crops": len(recs), "animals": bs["animals"], "tp": tp, "fp": fp, "fn": fn,
            "precision": p, "recall": rc, "f1": f,
            "precision_ci_low": bs["precision_ci_low"],
            "precision_ci_high": bs["precision_ci_high"],
            "recall_ci_low": bs["recall_ci_low"], "recall_ci_high": bs["recall_ci_high"],
-           "bias": ba["bias"], "bias_ci_low": blo, "bias_ci_high": bhi,
+           "bias": ba["bias"], "bias_ci_low": bm["ci_low"], "bias_ci_high": bm["ci_high"],
            "loa_low": ba["loa_low"], "loa_high": ba["loa_high"],
            "density_slope_per_1000": ds["slope"], "slope_ci_low_per_1000": ds["ci_low"],
            "slope_ci_high_per_1000": ds["ci_high"], "merges": sum(r["merges"] for r in recs),
@@ -671,9 +690,12 @@ def write_report(path, ctx):
         lines += ["", "**" + ctx["criteria_note"] + "**"]
 
     lines += ["", "## Verdict", "",
-              "The count bias is the mean log ratio, log(detected + 0.5) - log(human + 0.5), "
-              "with its t-based 95% CI over crops. Recall and precision CIs are a bootstrap "
-              f"over animals ({BOOT_REPS} resamples, seeded by `count_check.seed`).", "",
+              "The count bias is the mean log ratio, log(detected + 0.5) - log(human + 0.5). "
+              "The 95% CIs of recall, precision and the bias are a percentile bootstrap over "
+              f"animals ({BOOT_REPS} resamples, seeded by `count_check.seed`; the bias "
+              "resamples animals and takes the mean of their crops' log ratios). A CI is shown "
+              f"only with {CC.MIN_ANIMALS}+ animals; a percentile bootstrap over animals is "
+              "approximate.", "",
               "| Annotator | Marker | ROI crops | Animals | Recall (95% CI) | "
               "Precision (95% CI) | F1 | Bias (log) (95% CI) | 95% limits | Recall | "
               "Precision | Bias |",
@@ -716,7 +738,10 @@ def write_report(path, ctx):
               "diameter around each human point, divided by the median of that over every "
               "human point in the same crop (relative intensity, so sections stained or "
               "scanned brighter do not fill the top tertile); tertiles of that within each "
-              "marker.", "",
+              "marker. Crops with fewer than "
+              f"{MIN_INTENSITY_POINTS} human points are left out of the tertiles. Dividing by "
+              "the crop's own median removes between-section brightness by design, so this "
+              "table cannot show lower recall in globally dim sections.", "",
               "| Annotator | Marker | Dim | Mid | Bright |", "|---|---|---|---|---|"]
     for (who, marker), (s, _v) in sorted(ctx["verdicts"].items()):
         lines.append(f"| {who} | {marker} | {_p(s['recall_dim'])} | {_p(s['recall_mid'])} | "
@@ -776,14 +801,14 @@ def write_report(path, ctx):
                 mine = [r for r in roi if r["annotator"] == who and r["marker"] == marker]
                 for g in sorted({groups.get(r["animal"], "") for r in mine}):
                     part = [r for r in mine if groups.get(r["animal"], "") == g]
-                    s = aggregate(part, seed=int(meta.get("seed", E.SEED)))
+                    s = aggregate(part, seed=int(meta.get("seed", E.SEED)), boot=False)
                     lines.append(f"| {who} | {marker} | {g or '(none)'} | {s['crops']} | "
                                  f"{_p(s['bias'])} | {_p(s['recall'])} | "
                                  f"{_p(s['precision'])} |")
 
     lines += ["", "## Caveats", "",
               "- The crops of one animal are not independent; the bootstrap CIs resample "
-              "animals, the t-based CIs do not.",
+              "animals, the density slope CI does not.",
               "- At the window edge a click inside the frame can belong to a nucleus whose "
               "detected centroid lies just outside it (or the reverse): that click is then a "
               "miss, or that detection is not scored. Matching is not adjusted for this.",

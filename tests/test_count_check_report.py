@@ -318,21 +318,41 @@ with temp_study(acquisition=PAIRED_OWN) as study:
         "not independent" in md)
 
     print()
-    print("--- uncertainty: bias CI (t) and bootstrap over animals ---")
-    lo, hi = M.CC.mean_ci(ys)
-    chk("bias CI is the t-based 95% CI of the mean log ratio",
-        (round(float(a.get("bias_ci_low", "nan")), 4), round(float(a.get("bias_ci_high", "nan")), 4)),
-        (round(lo, 4), round(hi, 4)))
+    print("--- uncertainty: animal bootstrap, blank below 6 animals ---")
     chk("animals behind the row", a.get("animals"), "2")
-    bs = M.CC.bootstrap_prf([("A1", 3, 3, 2), ("A2", 2, 0, 0), ("A1", 0, 1, 0)],
-                            reps=2000, seed=1)
-    chk("recall CI: bootstrap over animals, 2000 reps, seed from the sample",
-        (round(float(a.get("recall_ci_low", "nan")), 4), round(float(a.get("recall_ci_high", "nan")), 4)),
-        (round(bs["recall_ci_low"], 4), round(bs["recall_ci_high"], 4)))
-    chk("precision CI likewise",
-        (round(float(a.get("precision_ci_low", "nan")), 4),
-         round(float(a.get("precision_ci_high", "nan")), 4)),
-        (round(bs["precision_ci_low"], 4), round(bs["precision_ci_high"], 4)))
+    blank = ("bias_ci_low", "bias_ci_high", "recall_ci_low", "recall_ci_high",
+             "precision_ci_low", "precision_ci_high")
+    chk("two animals: every CI is blank", [a.get(k) for k in blank], [""] * 6)
+    ver = md.split("## Verdict", 1)[-1].split("\n## ")[0]
+    chk("the report says the CI needs 6+ animals and is approximate",
+        "6+ animals" in ver and "approximate" in ver and "percentile bootstrap" in ver)
+    chk("...and no longer says the bias CI is t-based", "t-based" in md, False)
+
+    recs6 = [{"animal": f"A{i % 7}", "tp": 8 + i % 3, "fp": 1 + i % 2, "fn": 1 + i % 4,
+              "log_ratio": 0.05 * (i % 5) - 0.1, "n_detected": 10, "n_human": 9,
+              "area_mm2": 0.01, "merges": 0, "split_candidates": 0, "points": []}
+             for i in range(21)]
+    s6 = M.aggregate(recs6, seed=3)
+    want_m = M.CC.bootstrap_mean([(r["animal"], r["log_ratio"]) for r in recs6],
+                                 reps=M.BOOT_REPS, seed=3)
+    chk("seven animals: bias CI is the animal bootstrap of the crop log ratios",
+        (s6["bias_ci_low"], s6["bias_ci_high"]), (want_m["ci_low"], want_m["ci_high"]))
+    chk("...and the recall CI is there too", s6["recall_ci_low"] == s6["recall_ci_low"], True)
+    s5 = M.aggregate([r for r in recs6 if r["animal"] in ("A0", "A1", "A2", "A3", "A4")], seed=3)
+    chk("five animals: the bias CI is blank",
+        math.isnan(s5["bias_ci_low"]) and math.isnan(s5["bias_ci_high"]), True)
+    calls = []
+    real_p, real_m = M.CC.bootstrap_prf, M.CC.bootstrap_mean
+    M.CC.bootstrap_prf = lambda *a_, **k_: calls.append("prf") or real_p(*a_, **k_)
+    M.CC.bootstrap_mean = lambda *a_, **k_: calls.append("mean") or real_m(*a_, **k_)
+    try:
+        sn = M.aggregate(recs6, seed=3, boot=False)
+    finally:
+        M.CC.bootstrap_prf, M.CC.bootstrap_mean = real_p, real_m
+    chk("boot=False runs no bootstrap (the by-group table)", calls, [])
+    chk("...and leaves the CIs blank",
+        all(math.isnan(sn[k]) for k in blank), True)
+    chk("...with the point estimates unchanged", sn["recall"], s6["recall"])
     chk("pass/fail stays on the point estimate", a.get("pass_recall"), "1")
     chk("the verdict table names crops and animals",
         "| Animals |" in md.split("## Verdict", 1)[-1].split("\n## ")[0])
@@ -340,12 +360,20 @@ with temp_study(acquisition=PAIRED_OWN) as study:
     print()
     print("--- intensity relative to the crop's median ---")
     chk("relative intensity: each value over the crop median",
-        M.relative_to_median([2.0, 4.0, 6.0, float("nan")])[:3], [0.5, 1.0, 1.5])
-    chk("...NaN kept", math.isnan(M.relative_to_median([2.0, float("nan")])[1]), True)
-    chk("...a zero median gives NaN", all(math.isnan(v) for v in M.relative_to_median([0.0, 0.0])),
+        M.relative_to_median([2.0, 4.0, 6.0, 4.0, 4.0, float("nan")])[:3], [0.5, 1.0, 1.5])
+    chk("...NaN kept", math.isnan(M.relative_to_median([2.0, 3.0, 4.0, 5.0, 6.0, float("nan")])[5]),
+        True)
+    chk("fewer than 5 human points: NaN for the whole crop",
+        all(math.isnan(v) for v in M.relative_to_median([2.0, 4.0, 6.0, 8.0])), True)
+    chk("...5 points is enough", M.relative_to_median([1.0, 2.0, 3.0, 4.0, 5.0])[2], 1.0)
+    chk("...a zero median gives NaN", all(math.isnan(v) for v in M.relative_to_median([0.0] * 5)),
         True)
     chk("the report says the tertiles are of relative intensity",
         "median" in md.split("## Recall by intensity tertile", 1)[-1].split("\n## ")[0])
+    tert = md.split("## Recall by intensity tertile", 1)[-1].split("\n## ")[0]
+    chk("...that crops with fewer than 5 human points are left out", "fewer than 5" in tert)
+    chk("...and that it removes between-section brightness, so cannot show dim sections",
+        "between-section" in tert and "globally dim" in tert)
 
     print()
     print("--- what it validates ---")

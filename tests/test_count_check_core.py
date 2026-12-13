@@ -146,6 +146,18 @@ for sd in range(1, 9):
     firsts |= {r["animal"] for r in K.stratified_sample(bgs, 4, ("animal",), sd)}
 chk("...not always the first four animals (seeded order)", len(firsts) > 4, True)
 
+# One shuffled stratum order, rotated per animal: regions balance across animals.
+g12 = [{"id": f"{a}-{r}-{k}", "animal": f"A{a:02d}", "region": "pqrs"[r]}
+       for a in range(1, 13) for r in range(4) for k in range(3)]
+for sd in (1, 2, 5):
+    pk = K.stratified_sample(g12, 12, ("animal", "region"), sd)
+    cnt = {}
+    for r in pk:
+        cnt[r["region"]] = cnt.get(r["region"], 0) + 1
+    chk(f"12 animals x 4 regions, n=12: each region 3 times (seed {sd})",
+        sorted(cnt.items()), [("p", 3), ("q", 3), ("r", 3), ("s", 3)])
+    chk("...one crop per animal", len({r["animal"] for r in pk}), 12)
+
 chk("tertile", K.density_tertile([5, 1, 3, 2, 6, 4]), [2, 0, 1, 0, 2, 1])
 chk("tertile empty", K.density_tertile([]), [])
 
@@ -170,25 +182,46 @@ near("mean density per 1000/mm2", K.mean_density_per_1000(30, 10, 0.01), 2.0)
 near("mean density, no area", K.mean_density_per_1000(3, 1, 0.0), float("nan"))
 s = K.density_slope([1, 2], [1, 2])
 chk("slope n<3 nan", math.isnan(s["slope"]) and s["n"] == 2, True)
-# t-based 95% CI of a mean, and a bootstrap over animals for recall/precision.
-lo, hi = K.mean_ci([0.1, -0.1, 0.3, 0.1])
-from scipy import stats as _st
-half = _st.t.ppf(0.975, 3) * float(np.std([0.1, -0.1, 0.3, 0.1], ddof=1)) / 2.0
-near("mean_ci low", lo, 0.1 - half); near("mean_ci high", hi, 0.1 + half)
-chk("mean_ci one value: nan", all(math.isnan(v) for v in K.mean_ci([0.2])), True)
-units = [("A1", 8, 2, 2), ("A2", 9, 1, 0), ("A3", 5, 5, 3), ("A1", 1, 0, 1)]
+# Bootstrap CIs over animals (recall, precision, mean log ratio): blank below
+# MIN_ANIMALS animals, where the percentile bootstrap is not worth showing.
+chk("six animals is the minimum", K.MIN_ANIMALS, 6)
+units = [("A1", 8, 2, 2), ("A2", 9, 1, 0), ("A3", 5, 5, 3), ("A1", 1, 0, 1),
+         ("A4", 7, 3, 1), ("A5", 6, 2, 2), ("A6", 8, 1, 3)]
 bs = K.bootstrap_prf(units, reps=500, seed=1)
-p_all, r_all, _f = K.prf(23, 8, 6)
+p_all, r_all, _f = K.prf(44, 14, 12)
 chk("bootstrap: recall CI brackets the pooled recall",
     bs["recall_ci_low"] <= r_all <= bs["recall_ci_high"], True)
 chk("bootstrap: precision CI brackets the pooled precision",
     bs["precision_ci_low"] <= p_all <= bs["precision_ci_high"], True)
 chk("bootstrap: the CI has width", bs["recall_ci_high"] > bs["recall_ci_low"], True)
 chk("bootstrap: deterministic by seed", bs, K.bootstrap_prf(units, reps=500, seed=1))
-chk("bootstrap: counts animals, not crops", bs["animals"], 3)
+chk("bootstrap: counts animals, not crops", bs["animals"], 6)
+five = K.bootstrap_prf(units[:6], reps=100, seed=1)
+chk("bootstrap: five animals give no interval",
+    all(math.isnan(five[k]) for k in ("recall_ci_low", "recall_ci_high",
+                                      "precision_ci_low", "precision_ci_high")), True)
+chk("...but still count them", five["animals"], 5)
 one = K.bootstrap_prf([("A1", 8, 2, 2), ("A1", 1, 0, 1)], reps=100, seed=1)
 chk("bootstrap: one animal gives no interval",
     all(math.isnan(one[k]) for k in ("recall_ci_low", "recall_ci_high")), True)
+
+# The mean log ratio: the same animal bootstrap over the crop log ratios.
+ru = [("A%d" % (i % 7), 0.1 * (i % 5) - 0.1) for i in range(21)]
+mb = K.bootstrap_mean(ru, reps=500, seed=1)
+m_all = float(np.mean([v for _a, v in ru]))
+chk("bootstrap mean: CI brackets the mean", mb["ci_low"] <= m_all <= mb["ci_high"], True)
+chk("...with width", mb["ci_high"] > mb["ci_low"], True)
+chk("...deterministic by seed", mb, K.bootstrap_mean(ru, reps=500, seed=1))
+chk("...counts animals", mb["animals"], 7)
+mb5 = K.bootstrap_mean([r for r in ru if r[0] in ("A0", "A1", "A2", "A3", "A4")],
+                       reps=100, seed=1)
+chk("bootstrap mean: five animals give no interval",
+    math.isnan(mb5["ci_low"]) and math.isnan(mb5["ci_high"]), True)
+chk("bootstrap mean: nothing gives no interval",
+    math.isnan(K.bootstrap_mean([], reps=10, seed=1)["ci_low"]), True)
+nan_ok = K.bootstrap_mean(ru + [("A0", float("nan"))], reps=100, seed=1)
+chk("bootstrap mean: a NaN ratio is ignored", nan_ok["ci_low"] == nan_ok["ci_low"], True)
+chk("the t-based mean_ci is gone", hasattr(K, "mean_ci"), False)
 
 crit = {"recall_min": 0.85, "precision_min": 0.85, "abs_log_bias_max": 0.10}
 chk("verdict pass", K.verdict({"recall": 0.9, "precision": 0.85, "bias": -0.05}, crit),

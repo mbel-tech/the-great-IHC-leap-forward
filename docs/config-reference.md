@@ -111,10 +111,10 @@ A key marked *required* has to be present before any stage will run.
 | `count_check.accept.recall_min` | float | `0.85` | `05e`, `06m`, `06n` | Count check passes a marker when recall is at least this. |
 | `count_check.accept.precision_min` | float | `0.85` | `05e`, `06m`, `06n` | Count check passes a marker when precision is at least this. |
 | `count_check.accept.abs_log_bias_max` | float | `0.1` | `05e`, `06m`, `06n` | Count check passes a marker when the mean log ratio of detected to human counts is within this of zero. |
-| `qc.merge.enabled` | bool | `true` | not read yet; will be `06a` | Flag ROIs where many detections look like merged nuclei. |
-| `qc.merge.area_factor` | float | `2.0` | not read yet; will be `06a` | A detection larger than this many times the ROI's median area may be a merge. |
-| `qc.merge.solidity_min` | float | `0.85` | not read yet; will be `06a` | A large detection with solidity below this counts as merged. |
-| `qc.merge.frac_flag` | float | `0.15` | not read yet; will be `06a` | Flag an ROI when at least this fraction of its detections look merged. |
+| `qc.merge.enabled` | bool | `true` | `06a` | Flag ROIs where many detections look like merged nuclei. |
+| `qc.merge.area_factor` | float | `2.0` | `06a` | A detection larger than this many times the ROI's median area may be a merge. |
+| `qc.merge.solidity_min` | float | `0.85` | `06a` | A large detection with solidity below this counts as merged. |
+| `qc.merge.frac_flag` | float | `0.15` | `06a` | Flag an ROI when at least this fraction of its detections look merged. |
 | `atlases` | raw | `{}` | `04e`, `04k`, `04l` | Atlases this study registered itself, beside the built-in salmon, wullimann1996 and teleocichla2025: {name: {set_dir, region_kind, ...}}. |
 | `atlas_plate_set.dir` | str | `"plates_final"` | `04e`, `04k`, `04l` | Which plate set the ROI curator and the registration use. |
 | `atlas_figure_sections.two_sections` | str_opt |  | `04a3b` | Inclusive figure-number range, as a string, of merged figures holding two sections each - e.g. "31-47". Empty leaves every figure at whatever 04a2 detected. |

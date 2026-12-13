@@ -2063,6 +2063,13 @@ Stage `roi_dataset`. Turns the per-nucleus rows into per-ROI numbers. Still blin
   `qc_lr_flag` (appended last), joined on (scene_uid, marker, roi_index) and only where 05d judged the
   same area, so a stale check is never pinned on a changed outline. Without 05d's file the columns are
   absent and the file is the one it always was.
+- **Merged-nuclei flag:** `qc_merge_frac` and `qc_merge_flag`, the last two columns, on every row (blank
+  when `qc.merge.enabled` is false, on a background disc, for a marker that is not nucleus-shaped, and for
+  an ROI with no nuclei). A nucleus looks merged when its area is above `qc.merge.area_factor` times the
+  marker's median area (nucleus-shaped, uncensored nuclei over the whole study), or, when 06l's
+  `results/nucleus_features.csv` exists, its solidity is below `qc.merge.solidity_min`; without that file
+  the area test stands alone. The fraction is over all the ROI's kept nuclei (the set `n_nuclei` counts);
+  the flag is `1` above `qc.merge.frac_flag`. Warn only; no other column depends on it. 06m reads the flag.
 - **Writes:** `results/roi_measurements.csv`, `results/positivity_cuts.csv`,
   `results/detector_specificity.csv` and `results/roi_geometry_changed.csv`; and
   `results/reagent_controls.csv` and `results/reagent_control_cuts.csv` (each control's own cut and the k it
@@ -2585,6 +2592,12 @@ Shared module for 04u: `settings` (the `roi_pictures` block with defaults, check
 (the study's choice, else a colour-blind-safe palette dealt in sorted order of region name),
 `combine`, `histogram` / `range_from`, `thick_line_mask`, `label_tag`, `bar_patch`, `strip`,
 `picture_name`, `group_folder`, `fingerprint`. Reads no config at import, so the app can import it.
+
+### `ls_merge_qc.py`
+
+The merged-nuclei flag's pure arithmetic, no file or config access: the per-marker median area
+(`marker_median_area`), the share of an ROI's nuclei that look merged (`roi_merge_fraction`), the flag
+(`merge_flag`) and the two 06a column values (`merge_columns`). Used by 06a.
 
 ### `ls_outline.py`
 
@@ -3120,6 +3133,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_io.py` | (none) |  |  |
 | `ls_jsonio.py` | (none) |  |  |
 | `ls_layouts.py` | (none) |  |  |
+| `ls_merge_qc.py` | (none) |  |  |
 | `ls_naming.py` | (none) |  |  |
 | `ls_nucleus_features.py` | (none) |  |  |
 | `ls_outline.py` | (none) |  |  |
@@ -5403,6 +5417,8 @@ One row per region and background disc per section: counts, positives and densit
 | `qc_area_flag` | text |  | Only once 05d has run: the ROI area check's verdict on this outline (`check`, `strong` or blank). Warn only; nothing in the row depends on it. Absent otherwise. |
 | `qc_area_ratio` | float |  | Only once 05d has run: the outline's area over the median of the other animals on its plate. |
 | `qc_lr_flag` | text |  | Only once 05d has run: `check` when this region's left and right outline on the section differ by more than `qc.roi_area.lr_ratio`. |
+| `qc_merge_frac` | float |  | Share of the ROI's nuclei that look merged: larger than `qc.merge.area_factor` times the marker's median nucleus area (nucleus-shaped, uncensored nuclei across the study), or, where 06l's `nucleus_features.csv` exists, solidity below `qc.merge.solidity_min`. Blank when `qc.merge.enabled` is false, for a background disc, for a marker that is not nucleus-shaped, and for an ROI with no nuclei. Warn only. |
+| `qc_merge_flag` | text |  | `1` when `qc_merge_frac` is above `qc.merge.frac_flag`, `0` when it is not, blank when `qc_merge_frac` is blank. Warn only; nothing in the row depends on it. |
 
 #### `results/detector_specificity.csv`
 

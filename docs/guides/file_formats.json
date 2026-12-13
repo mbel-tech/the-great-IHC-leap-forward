@@ -7087,6 +7087,18 @@
      "type": "text",
      "units": "",
      "meaning": "Only once 05d has run: `check` when this region's left and right outline on the section differ by more than `qc.roi_area.lr_ratio`."
+    },
+    {
+     "name": "qc_merge_frac",
+     "type": "float",
+     "units": "",
+     "meaning": "Share of the ROI's nuclei that look merged: larger than `qc.merge.area_factor` times the marker's median nucleus area (nucleus-shaped, uncensored nuclei across the study), or, where 06l's `nucleus_features.csv` exists, solidity below `qc.merge.solidity_min`. Blank when `qc.merge.enabled` is false, for a background disc, for a marker that is not nucleus-shaped, and for an ROI with no nuclei. Warn only."
+    },
+    {
+     "name": "qc_merge_flag",
+     "type": "text",
+     "units": "",
+     "meaning": "`1` when `qc_merge_frac` is above `qc.merge.frac_flag`, `0` when it is not, blank when `qc_merge_frac` is blank. Warn only; nothing in the row depends on it."
     }
    ]
   },

@@ -108,11 +108,15 @@ import ls_overlay as LO  # noqa: E402
 import ls_regions as RG  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
 import ls_reagent_report as RR  # noqa: E402
+import ls_merge_qc as MQ  # noqa: E402
 OUT_ROOT = G5.OUT_ROOT
 RESULTS = os.path.join(OUT_ROOT, "results")
 NUCLEI_CSV = os.path.join(RESULTS, "roi_nuclei.csv")
 MEAS_CSV = os.path.join(RESULTS, "roi_measurements.csv")
 SPEC_CSV = os.path.join(RESULTS, "detector_specificity.csv")
+#: 06l's per-nucleus shape table. Optional: the merged-nuclei flag uses its
+#: solidity when it is there and area alone when it is not.
+FEATURES_CSV = os.path.join(RESULTS, "nucleus_features.csv")
 #: 05d's ROI area check (warn only). Read when present, to append its verdict
 #: to each ROI row; absent, the file this stage writes is the one it always did.
 QC_CSV = os.path.join(RESULTS, "qc", "roi_area_qc.csv")
@@ -198,6 +202,12 @@ FP_MIN_NUCLEI = int((CONFIG.get("positivity") or {}).get("fp_min_nuclei",
 AB = CONFIG["detection"].get("abercrombie", {})
 AB_ON = bool(AB.get("enabled"))
 BASE_PX_UM = CONFIG["pixel_size_um"]
+#: The merged-nuclei flag (qc.merge.*), warn only: two trailing columns.
+_MERGE = (CONFIG.get("qc") or {}).get("merge") or {}
+MERGE_ENABLED = bool(_MERGE.get("enabled", True))
+MERGE_AREA_FACTOR = float(_MERGE.get("area_factor", 2.0))
+MERGE_SOLIDITY_MIN = float(_MERGE.get("solidity_min", 0.85))
+MERGE_FRAC_FLAG = float(_MERGE.get("frac_flag", 0.15))
 
 # The intensity a nucleus is judged on. The median over its own pixels, so one
 # bright speck inside a nucleus cannot carry it over the line.
@@ -484,11 +494,12 @@ class _Disc:
     writes them off the box - and check_join() has checked them against it.
     """
     __slots__ = ("kind", "region", "v", "d", "cen", "own", "shaped",
-                 "segon_unshaped", "segon_own")
+                 "segon_unshaped", "segon_own", "area", "nid")
 
     def __init__(self, kind, region):
         self.kind, self.region = kind, region
         self.v, self.d = array("d"), array("d")
+        self.area, self.nid = array("d"), []    # for the merged-nuclei flag
         self.cen, self.own = bytearray(), bytearray()
         self.shaped = True              # all(nucleus_shaped) over the rows
         self.segon_unshaped = None      # segmented_on of the first unshaped row
@@ -826,6 +837,9 @@ def main(argv=None):
     # (marker, region) -> diameters
     diam_by = collections.defaultdict(lambda: array("d"))
     d_by_marker = collections.defaultdict(lambda: array("d"))
+    # marker -> areas of its nucleus-shaped, uncensored, kept nuclei: the
+    # median the merged-nuclei flag compares each detection to.
+    area_by = collections.defaultdict(lambda: array("d"))
     uids_by_marker = collections.defaultdict(set)   # kept nuclei's sections
     # marker -> (segmented_on, nucleus_shaped), for a disc that has no nuclei
     # of its own to read it off. Not-nucleus-shaped wins over nucleus-shaped:
@@ -899,6 +913,14 @@ def main(argv=None):
             disc.v.append(v)
             disc.d.append(d)
             disc.cen.append(cen)
+            try:
+                a_um2 = float(r["area_um2"])
+            except (KeyError, TypeError, ValueError):
+                a_um2 = float("nan")
+            disc.area.append(a_um2)
+            disc.nid.append(r.get("nucleus_id", ""))
+            if shaped and not cen and a_um2 == a_um2:
+                area_by[mk].append(a_um2)
             disc.own.append(own)
             if not shaped:
                 disc.shaped = False
@@ -991,6 +1013,36 @@ def main(argv=None):
     # would let PCNA, at roughly six times the pERK volume, set the Abercrombie
     # factor on pERK's background rows. The number would change, driven entirely
     # by the other antibody, and nothing would error.
+    # ---- the merged-nuclei flag (qc.merge.*). The median is per marker over
+    # every nucleus-shaped, uncensored kept nucleus in the study. The fraction
+    # is over ALL of the ROI's kept nuclei - the set n_nuclei counts, censored
+    # ones included, since clipping affects intensity, not outline - and is
+    # blank for a marker that is not nucleus-shaped (no median) and for
+    # background discs. 06l's solidity is used when its table exists.
+    merge_median = {m: float(st.median(v)) for m, v in area_by.items() if len(v)}
+    solidity_by = collections.defaultdict(dict)
+    if MERGE_ENABLED and os.path.exists(FEATURES_CSV):
+        with open(FEATURES_CSV, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                try:
+                    solidity_by[(r["scene_uid"], r["marker"], int(r["roi_index"]))][
+                        r["nucleus_id"]] = float(r["solidity"])
+                except (KeyError, ValueError):
+                    continue
+
+    def merge_cols(b, here, uid, mk, i):
+        # The two columns, as 06m and file_formats.json name them.
+        assert tuple(MQ.merge_columns([], None, None, 1, 1, 1, False)) == (
+            "qc_merge_frac", "qc_merge_flag")
+        if b["roi_kind"] != "roi" or here is None or not here.shaped:
+            return MQ.merge_columns([], None, None, MERGE_AREA_FACTOR,
+                                    MERGE_SOLIDITY_MIN, MERGE_FRAC_FLAG, MERGE_ENABLED)
+        nuclei = [{"nucleus_id": n, "area_um2": a}
+                  for n, a in zip(here.nid, here.area) if a == a]
+        return MQ.merge_columns(nuclei, merge_median.get(mk),
+                                solidity_by.get((uid, mk, i)), MERGE_AREA_FACTOR,
+                                MERGE_SOLIDITY_MIN, MERGE_FRAC_FLAG, MERGE_ENABLED)
+
     h_by_marker = {}
     for mk, d in d_by_marker.items():
         if own_by.get(mk):
@@ -1156,6 +1208,9 @@ def main(argv=None):
                     # LAST, so every column before them is where it was.
                     row.update(area_qc_columns(area_qc, uid, mk, i,
                                                b["region"], outline))
+                # The merged-nuclei flag: LAST, after the qc_area columns, on
+                # every row (blank where off, background, or no nuclei).
+                row.update(merge_cols(b, here, uid, mk, i))
                 rows.append(row)
                 if b["roi_kind"] == "roi" and n_pos != "":
                     # Beside the row, never in it: the header is the first

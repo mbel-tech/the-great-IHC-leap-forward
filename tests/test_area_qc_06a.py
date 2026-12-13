@@ -88,8 +88,9 @@ def run(qc_rows):
 AREA = round(3.141592653589793 * 1000.0 * 1000.0, 1)
 rc, plain = run(None)
 chk("without a QC file 06a runs", rc, 0)
-chk("...and writes no qc columns (the file it always wrote)",
-    [k for k in plain[0] if k.startswith("qc_")], [])
+# The merged-nuclei flag's two columns (test_merge_qc.py) are always last.
+chk("...and writes no qc_area columns (the file it always wrote)",
+    [k for k in plain[0] if k.startswith("qc_") and not k.startswith("qc_merge")], [])
 
 rc, withqc = run([
     {"scene_uid": "F01_1a-s0", "marker": "Mk", "roi_index": 1, "region": "Dl",
@@ -100,9 +101,10 @@ rc, withqc = run([
 ])
 chk("with a QC file 06a runs", rc, 0)
 chk("qc columns appended last",
-    list(withqc[0].keys())[-3:], ["qc_area_flag", "qc_area_ratio", "qc_lr_flag"])
+    list(withqc[0].keys())[-5:-2], ["qc_area_flag", "qc_area_ratio", "qc_lr_flag"])
 chk("every other column identical",
-    [{k: v for k, v in r.items() if not k.startswith("qc_")} for r in withqc], plain)
+    [{k: v for k, v in r.items() if k not in ("qc_area_flag", "qc_area_ratio", "qc_lr_flag")}
+     for r in withqc], plain)
 chk("Dl carries its flag", (withqc[0]["region"], withqc[0]["qc_area_flag"],
                             withqc[0]["qc_area_ratio"]), ("Dl", "check", "2.7"))
 chk("a stale QC row (area no longer matches) is not attached",

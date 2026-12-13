@@ -368,6 +368,15 @@ with temp_study(acquisition=PAIRED_OWN) as study:
         (by2[("ann", "cc_AF488_001")]["roi_merge_flag"],
          by2[("ann", "cc_AF488_002")]["roi_merge_flag"],
          by2[("ann", "cc_AF488_006")]["roi_merge_flag"]), ("1", "0", ""))
+    md3 = open(M.REPORT_MD, encoding="utf-8").read()
+    chk("no flagged-vs-unflagged table without flags",
+        "Merges per crop in ROIs flagged vs not flagged" in md, False)
+    chk("flagged-vs-unflagged table shown once flags are present",
+        "Merges per crop in ROIs flagged vs not flagged" in md3, True)
+    row = [ln for ln in md3.splitlines() if ln.startswith("| flagged") or ln.startswith("| not flagged")]
+    chk("...one row each: crops and mean merges (two annotators on each ROI; one merge among the flagged)",
+        [[c.strip() for c in ln.strip("|").split("|")] for ln in row],
+        [["flagged", "2", "0.50"], ["not flagged", "2", "0.00"]])
 
 with temp_study(acquisition=PAIRED_OWN) as study:
     M = load_stage("06m_count_check_report.py")

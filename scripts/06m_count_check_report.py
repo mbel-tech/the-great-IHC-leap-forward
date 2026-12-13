@@ -620,11 +620,12 @@ def write_report(path, ctx):
     flagged = [r["merges"] for r in roi if r["roi_merge_flag"] in ("1", "True", "true")]
     unflagged = [r["merges"] for r in roi if r["roi_merge_flag"] in ("0", "False", "false")]
     if flagged or unflagged:
-        lines += ["", "Mean merges per crop in ROIs 06a flags as merged: "
-                  f"{_p(float(np.mean(flagged)) if flagged else CC.NAN, 2) or '-'} "
-                  f"({len(flagged)} crops); unflagged: "
-                  f"{_p(float(np.mean(unflagged)) if unflagged else CC.NAN, 2) or '-'} "
-                  f"({len(unflagged)} crops)."]
+        lines += ["", "Merges per crop in ROIs flagged vs not flagged by 06a's merged-nuclei "
+                  "check (`qc_merge_flag`):", "",
+                  "| ROIs | Crops | Mean merges per crop |", "|---|---|---|"]
+        for name, vals in (("flagged", flagged), ("not flagged", unflagged)):
+            lines.append(f"| {name} | {len(vals)} | "
+                         f"{_p(float(np.mean(vals)) if vals else CC.NAN, 2) or '-'} |")
 
     lines += ["", "## Agreement between annotators", ""]
     if ctx["agreement"]:

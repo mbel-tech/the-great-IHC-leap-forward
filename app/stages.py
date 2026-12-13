@@ -971,6 +971,20 @@ STAGES = [
                 "between two people. Pass/fail against the criteria fixed when the "
                 "sample was drawn. Never re-detects; no count changes."),
 
+    # On request after 06m (workflow.ON_REQUEST). StarDist, so cli_only like 05c.
+    Stage("count_check_rerun", "06n  Count check: threshold and scale test", "Quantification",
+          script="06n_count_check_rerun.py", reader="pylibCZIrw",
+          outputs=["results/qc/count_check_rerun.csv"],
+          needs=["count_check_report"],
+          cli_only=detect_cli_reason,
+          blurb="Re-runs StarDist on the count check's annotated region crops only, at "
+                "native size and upsampled 1.5x and 2x (never downsampled), and scores "
+                "every probability cut of the tuning grid against the clicks with 06m's "
+                "matcher. Says whether the cut in force is within 0.02 F1 of the best and "
+                "whether upsampling gains more than 0.03, and how many crops the re-run "
+                "reproduced. Advice for new studies only: writes no settings, no count "
+                "changes."),
+
     # ---- Beyond blinding ----------------------------------------------------
     Stage("join_sampling", "06b  Join the experiment", "Beyond blinding",
           script="06b_join_sampling.py", unblinds=True,

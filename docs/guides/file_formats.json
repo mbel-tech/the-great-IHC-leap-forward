@@ -5560,6 +5560,95 @@
    "columns": []
   },
   {
+   "path": "results/qc/count_check_rerun.csv",
+   "names": [
+    "count_check_rerun.csv"
+   ],
+   "writer": "06n_count_check_rerun.py",
+   "what": "The count check's threshold and scale test: StarDist re-run on the annotated ROI crops' boxes at 1.0x, 1.5x and 2.0x (upsampling only) and scored at every cut in ls_tune.PROB_GRID (plus the cut in force when it is off the grid), one row per annotator, marker, scale and cut. Advice for new studies only; no setting or count changes.",
+   "columns_from": "06n_count_check_rerun.py:COLUMNS",
+   "readers": [],
+   "columns": [
+    {
+     "name": "annotator",
+     "type": "text",
+     "units": "",
+     "meaning": "The name entered on the page; each annotator is scored on their newest export."
+    },
+    {
+     "name": "marker",
+     "type": "text",
+     "units": "",
+     "meaning": "The marker."
+    },
+    {
+     "name": "scale",
+     "type": "float",
+     "units": "",
+     "meaning": "Upsampling factor of the box fed to StarDist: 1.0, 1.5 or 2.0."
+    },
+    {
+     "name": "prob_thresh",
+     "type": "float",
+     "units": "",
+     "meaning": "StarDist's probability cut; nms_thresh is the one in force."
+    },
+    {
+     "name": "crops",
+     "type": "int",
+     "units": "",
+     "meaning": "Done ROI crops scored."
+    },
+    {
+     "name": "precision",
+     "type": "float",
+     "units": "",
+     "meaning": "tp / (tp + fp), pooled over the crops (06m's matcher, window, points and tolerance times the scale)."
+    },
+    {
+     "name": "recall",
+     "type": "float",
+     "units": "",
+     "meaning": "tp / (tp + fn), pooled over the crops."
+    },
+    {
+     "name": "f1",
+     "type": "float",
+     "units": "",
+     "meaning": "2 tp / (2 tp + fp + fn)."
+    },
+    {
+     "name": "bias",
+     "type": "float",
+     "units": "",
+     "meaning": "Mean of log(detected + 0.5) - log(human + 0.5) over the crops."
+    },
+    {
+     "name": "density_slope",
+     "type": "float",
+     "units": "mm²",
+     "meaning": "OLS slope of the log ratio on human density (per mm²); information."
+    },
+    {
+     "name": "in_force",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 on the row at native size and the cut 05c uses for the marker."
+    }
+   ]
+  },
+  {
+   "path": "results/qc/count_check_rerun.md",
+   "names": [
+    "count_check_rerun.md"
+   ],
+   "writer": "06n_count_check_rerun.py",
+   "what": "The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1), the best cut per scale and the crops skipped.",
+   "format": "Markdown.",
+   "readers": [],
+   "columns": []
+  },
+  {
    "path": "reformatted/section_area_factor.csv",
    "names": [
     "section_area_factor.csv"

@@ -799,6 +799,7 @@ The full table, generated from the code:
 | `nucleus_features` | 06l Per-nucleus shape and texture | Quantification | `06l_nucleus_features.py` | detect | `results/nucleus_features.csv` | pylibCZIrw |  | yes |
 | `af_score` | 06k Autofluorescence flag | Quantification | `06k_af_score.py` | roi_dataset, nucleus_features | `results/af_scores.csv` | pylibCZIrw |  | yes |
 | `count_check_report` | 06m Count check report | Quantification | `06m_count_check_report.py` | count_check | `results/qc/count_check_summary.csv` | pylibCZIrw |  | yes |
+| `count_check_rerun` | 06n Count check: threshold and scale test | Quantification | `06n_count_check_rerun.py` | count_check_report | `results/qc/count_check_rerun.csv` | pylibCZIrw |  | from source only (needs StarDist) |
 | `join_sampling` | 06b Join the experiment | Beyond blinding | `06b_join_sampling.py` | roi_dataset | `results/roi_dataset.csv`, `results/animal_metadata.csv` | none |  | yes |
 | `excel_sample` | 06c Spreadsheet - per sample | Beyond blinding | `06c_excel_dataset.py` | roi_dataset | `results/roi_dataset.xlsx` | none |  | yes |
 | `excel_slide` | 06d Spreadsheet - per slide | Beyond blinding | `06d_excel_by_slide.py` | roi_dataset | `results/roi_dataset_by_slide.xlsx` | none |  | yes |
@@ -2354,6 +2355,33 @@ the count check's clicks. Never re-detects; no count changes.
 - **Failure and re-run:** exits 1 with no sample or no export made since it. A CZI read that fails leaves
   the intensity columns blank with a note in the report. A re-run rewrites all four outputs.
 
+### `06n_count_check_rerun.py`
+
+Stage `count_check_rerun` (Quantification, run on request after 06m; `cli_only` without StarDist, like
+05c). The threshold and scale test on the annotated crops. Advice for new studies only: writes no settings
+and changes no count.
+
+- **Reads:** what 06m reads for the crops (the sample and its json, the newest export per annotator since
+  the sample, the saved outlines and 06l's `box_mismatch`, the boxes), each done ROI crop's whole box off
+  the plane 05c segments for its marker (05e's `plane_for`), and the section range in
+  `results/roi_normalisation.csv` for a marker that shares one (05c's `needs_shared_norm`).
+- **Writes:** `results/qc/count_check_rerun.csv` (`COLUMNS`, per annotator, marker, scale and cut) and
+  `results/qc/count_check_rerun.md`. Nothing else; never the config.
+- **How:** `ls_segment.stardist_input` as 05c, then `scipy.ndimage.zoom(order=1)` by `SCALES` (1.0, 1.5,
+  2.0; `upsample` refuses a scale under 1). `model.predict` once per scale and one NMS per cut in
+  `ls_tune.PROB_GRID` (plus the cut in force, 05c's `stardist_settings` else the model's own, when off the
+  grid) through `ls_tune.iter_instances`, at the nms_thresh in force. `ls_count_check.match_points` with
+  the window, the points and `count_check.match_tol_frac` x nucleus diameter all times the scale.
+  Reproduction: at 1.0 and the cut in force, the labels centred in the window against the saved outlines'
+  (`reproduced: k of n crops`). Advice: the cut in force is fine within 0.02 F1 of the best over every
+  scale and cut; upsampling is worth considering when the best upsampled F1 beats the best native one by
+  more than 0.03.
+- **Settings:** `count_check.match_tol_frac`; `detection.stardist.*` and `detection.auto` only to find the
+  cut in force.
+- **Failure and re-run:** exits 1 with no sample, no export made since it, or no done ROI crop to re-run.
+  A box that cannot be read or that 05c would refuse as flat is skipped and listed. A re-run rewrites both
+  outputs.
+
 ### `atlas_pdf.py`
 
 Shared module. Decides which image XObjects on a salmon atlas page are plates. Since the 2026-09
@@ -3038,6 +3066,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `06l_nucleus_features.py` | `--limit` | `0` | read at most N sections this run; run again to go on |
 | `06l_nucleus_features.py` | `--force` | off | read sections again even when their features are current. A section's old rows are dropped before it is read: one that then fails is left with none (absent, not stale) |
 | `06m_count_check_report.py` | `--by-group` | off | add a per-group bias table from 06b's animal_metadata.csv (unblinded; off by default) |
+| `06n_count_check_rerun.py` | (none) |  |  |
 | `atlas_pdf.py` | (none) |  |  |
 | `atlas_polygons.py` | (none) |  |  |
 | `atlas_registry.py` | (none) |  |  |
@@ -4931,6 +4960,35 @@ Bland-Altman of the count check, one panel per marker: log ratio against mean lo
 - **Written by:** 06m_count_check_report.py
 - **Read by:** a person
 - **Format:** PNG.
+
+#### `results/qc/count_check_rerun.csv`
+
+The count check's threshold and scale test: StarDist re-run on the annotated ROI crops' boxes at 1.0x, 1.5x and 2.0x (upsampling only) and scored at every cut in ls_tune.PROB_GRID (plus the cut in force when it is off the grid), one row per annotator, marker, scale and cut. Advice for new studies only; no setting or count changes.
+
+- **Written by:** 06n_count_check_rerun.py
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `annotator` | text |  | The name entered on the page; each annotator is scored on their newest export. |
+| `marker` | text |  | The marker. |
+| `scale` | float |  | Upsampling factor of the box fed to StarDist: 1.0, 1.5 or 2.0. |
+| `prob_thresh` | float |  | StarDist's probability cut; nms_thresh is the one in force. |
+| `crops` | int |  | Done ROI crops scored. |
+| `precision` | float |  | tp / (tp + fp), pooled over the crops (06m's matcher, window, points and tolerance times the scale). |
+| `recall` | float |  | tp / (tp + fn), pooled over the crops. |
+| `f1` | float |  | 2 tp / (2 tp + fp + fn). |
+| `bias` | float |  | Mean of log(detected + 0.5) - log(human + 0.5) over the crops. |
+| `density_slope` | float | mm² | OLS slope of the log ratio on human density (per mm²); information. |
+| `in_force` | 0/1 |  | 1 on the row at native size and the cut 05c uses for the marker. |
+
+#### `results/qc/count_check_rerun.md`
+
+The threshold and scale test's report (Measure > Open report): the cut in force, the reproduction check (`reproduced: k of n crops` and the crops whose re-run count at native size and the cut in force differs from the saved outlines'), advice per annotator and marker (the cut in force is fine within 0.02 F1 of the best; upsampling is worth considering for new studies when it gains more than 0.03 F1), the best cut per scale and the crops skipped.
+
+- **Written by:** 06n_count_check_rerun.py
+- **Read by:** a person
+- **Format:** Markdown.
 
 #### `reformatted/section_area_factor.csv`
 

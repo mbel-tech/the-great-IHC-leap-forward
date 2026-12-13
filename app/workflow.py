@@ -180,8 +180,9 @@ MEASURE = Screen(
          ["tune_detection", "detect", "roi_dataset"]),
         ("Count check",
          "On request: a blind sample of crops to click every nucleus on (Curate > Count "
-         "check), then a report of how well detection agrees with that person.",
-         ["count_check", "count_check_report"]),
+         "check), then a report of how well detection agrees with that person, and a "
+         "test of other detection settings on those crops (advice for new studies).",
+         ["count_check", "count_check_report", "count_check_rerun"]),
         ("Nucleus shape and texture",
          "For the autofluorescence check only, on request: the shape of every nucleus "
          "found and how grainy its stain is. Reads the slides again, never redetects.",
@@ -280,7 +281,8 @@ VIEW_ONLY = {"scene_renders", "detection_overlays", "roi_pictures"}
 #: should not pay for on every Run all remaining. 06l's features are read by the
 #: autofluorescence score only, and that score (06k) needs reagent controls a
 #: study may not have.
-ON_REQUEST = {"nucleus_features", "af_score", "count_check", "count_check_report"}
+ON_REQUEST = {"nucleus_features", "af_score", "count_check", "count_check_report",
+              "count_check_rerun"}
 
 #: Sends this study's training examples outside the computer: only ever when a
 #: person presses it, after its own confirmation.
@@ -464,6 +466,11 @@ PLAIN = {
                           "says per marker whether detection finds enough of the nuclei, "
                           "finds few that are not there, and counts neither too many nor "
                           "too few. Nothing is counted again.",
+    "count_check_rerun": "On request, after the count check report: runs detection again on "
+                         "the crops you clicked only, at its normal size and enlarged, at "
+                         "every strictness setting, and says whether the setting in use is "
+                         "about the best and whether enlarging would help. Advice for new "
+                         "studies only; nothing in this study changes.",
     "recensor": "Recomputes the saturation flag on an older results file.",
     "off_tissue": "Flags nuclei outside the tissue on an older results file.",
     "seg_provenance": "Adds missing detection details to an older results file.",
@@ -2257,6 +2264,8 @@ REPORTS = {
     "roi_area_qc": ("Open plot", os.path.join("results", "qc", "roi_area_qc.png")),
     "count_check_report": ("Open report", os.path.join("results", "qc",
                                                       "count_check_report.md")),
+    "count_check_rerun": ("Open report", os.path.join("results", "qc",
+                                                     "count_check_rerun.md")),
 }
 
 

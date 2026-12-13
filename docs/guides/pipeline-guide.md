@@ -1884,21 +1884,6 @@ any marker that had too few control nuclei. `qc/af_review.png` shows for each ma
 `qc/af_review.csv` says which nucleus each picture is, with an empty column to label them by hand. The
 flag stays a flag until that labelling of the random flagged row, on a study with known controls, shows a precision of at least 0.8.
 
-
-\newpage
-
-# Part 6 — Beyond blinding
-
-Everything up to here was keyed by animal identifier alone. This is where the treatment group is
-joined, and nothing before it is permitted to read one.
-
-Two steps earlier in the pipeline do read the group key, both deliberately, both recorded in the
-configuration, and neither in a way that touches a measurement. The detection step uses it to choose
-the **order** sections are measured in, so that any prefix of a long run is a balanced dataset — an
-option restores blind ordering, and the finished file is identical either way. The ROI curator uses
-it to lay out a slide deck by treatment, which is not something a group comparison figure can be
-built without. Leaving the key empty in the configuration disables both.
-
 ## 06m  Count check report {#stage-count_check_report}
 
 *`scripts/06m_count_check_report.py` → `results/qc/count_check_crops.csv`, `results/qc/count_check_summary.csv`, `results/qc/count_check_report.md`, `results/qc/count_check_bland_altman.png`*
@@ -1936,6 +1921,50 @@ the report says so and still judges by the sample-time values.
 
 **By group.** `--by-group` adds the bias per treatment group (from 06b). It is off by default, and the
 report marks that table as unblinded.
+
+## 06n  Count check: threshold and scale test {#stage-count_check_rerun}
+
+*`scripts/06n_count_check_rerun.py` → `results/qc/count_check_rerun.csv`, `results/qc/count_check_rerun.md`*
+
+On request, after the count check report. It asks two questions of the crops people clicked: would another
+probability cut have found the clicked nuclei better, and would StarDist do better on an enlarged image?
+It is **advice for new studies only**. It writes no settings and changes no count; Measure's *Open report*
+button opens the report. It needs StarDist, so like detection it runs from source, not from the packaged
+app.
+
+**Which crops.** The region crops (never the background crops) someone marked done in their newest export,
+skipped and listed on the same rules as the report: saved outlines missing or no longer on the crop's box.
+A crop is also skipped when its section has no intensity range recorded by detection and the marker needs
+one.
+
+**The re-run.** Each crop's whole box is read and normalised exactly as detection did, then enlarged 1.5x
+and 2x by linear interpolation (never shrunk). StarDist runs once per size, and each cut from 0.30 to 0.80
+in steps of 0.05 is applied to that one prediction, plus the cut in force if it is not on that grid. The
+clicks, the crop window and the matching tolerance are enlarged with the image, and each person is scored
+with the report's matcher.
+
+**Reproduction check.** At native size and the cut in force the re-run should find as many nuclei centred
+in each crop as detection saved. The report says `reproduced: k of n crops` and lists the crops where it did
+not; such a difference means the re-run is not exactly what detection ran, and the tables still report.
+
+**Advice**, per person and marker. The cut in force is *fine* when its F1 is within 0.02 of the best F1 over
+every size and cut. Enlarging is *worth considering for new studies* when the best F1 at 1.5x or 2x beats
+the best at native size by more than 0.03. Either way, a change applies to new studies only; existing
+results are unchanged.
+
+\newpage
+
+# Part 6 — Beyond blinding
+
+Everything up to here was keyed by animal identifier alone. This is where the treatment group is
+joined, and nothing before it is permitted to read one.
+
+Two steps earlier in the pipeline do read the group key, both deliberately, both recorded in the
+configuration, and neither in a way that touches a measurement. The detection step uses it to choose
+the **order** sections are measured in, so that any prefix of a long run is a balanced dataset — an
+option restores blind ordering, and the finished file is identical either way. The ROI curator uses
+it to lay out a slide deck by treatment, which is not something a group comparison figure can be
+built without. Leaving the key empty in the configuration disables both.
 
 ## 06b  Join the experiment {#stage-join_sampling}
 

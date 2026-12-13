@@ -57,14 +57,16 @@
 
 **Interfaces (Produces):**
 - `place_window(box: dict, side_px: int, margin_px: int, inside: Callable[[float, float], bool]) -> tuple[int,int,int,int]`. Returns `(x0, y0, w, h)` in CZI pixels, inside the box (`czi_x0, czi_y0, czi_w, czi_h`), with `w=min(side, czi_w)` and `h=min(side, czi_h)`. It prefers the centre position whose window centre satisfies `inside` and keeps `margin_px` from the box edge. If no margin fits, it centres the window.
-- `stratified_sample(rows: list[dict], n: int, keys: tuple[str,...], seed: int) -> list[dict]`. Deterministic round-robin over strata defined by `keys`, with a shuffle seeded by `seed` inside each stratum.
+- `stratified_sample(rows: list[dict], n: int, keys: tuple[str,...], seed: int) -> list[dict]`. Deterministic round-robin over animals (`keys[0]`) first, then over the other strata: one seeded shuffled stratum order shared by all animals, each animal starting at its own offset into it, so regions and tertiles balance across animals. Rows within a stratum are shuffled by `seed`.
 - `density_tertile(values: list[float]) -> list[int]`. Returns 0/1/2 per value.
 - `match_points(labels: np.ndarray, points: list[tuple[float,float]], tol_px: float, window: tuple[int,int,int,int]) -> dict`. `labels` covers the window's frame, and points are in that frame (x, y). Returns `{"n_human","n_detected","tp","fp","fn","merges","split_candidates","matched": list[(point_idx,label)], "missed": list[point_idx], "false": list[label]}`. Detected objects are labels whose centroid lies in the window. The rules are those in the spec, under "Matching".
 - `match_point_sets(a: list, b: list, tol_px: float) -> dict`. Greedy nearest one-to-one pairing within `tol_px`. Returns `{"tp","fp","fn"}` (b treated as "detected").
 - `prf(tp, fp, fn) -> tuple[float,float,float]`. Returns precision, recall, F1. NaN when the denominator is 0.
 - `log_ratio(detected: int, human: int) -> float`. Computes `log(d+0.5) - log(h+0.5)`.
 - `bland_altman(ratios: list[float]) -> dict`. Returns `{"bias","loa_low","loa_high","n"}` (1.96 SD).
-- `density_slope(ratios, densities) -> dict`. OLS; returns `{"slope","se","ci_low","ci_high","n"}`. NaN when n<3.
+- `mean_density_per_1000(detected, human, area_mm2) -> float`. The mean of the two counts per area, in 1000 nuclei/mm². NaN without an area.
+- `bootstrap_prf(units, reps, seed) -> dict` and `bootstrap_mean(units, reps, seed) -> dict`. Percentile bootstrap 95% CIs over animals (recall and precision; the mean log ratio). NaN below `MIN_ANIMALS` (6) animals.
+- `density_slope(ratios, densities) -> dict`. The stages pass `mean_density_per_1000`, so the slope is per 1000 nuclei/mm². OLS; returns `{"slope","se","ci_low","ci_high","n"}`. NaN when n<3.
 - `verdict(summary: dict, criteria: dict) -> dict[str, bool]`. Keys are `recall`, `precision` and `bias`.
 
 - [ ] **Step 1: Write the failing tests.** Each assertion below uses a hand-built `labels` array.
@@ -136,7 +138,7 @@
 - Consumes: Task 1 functions and Task 2 file formats. 06l's `load_outlines(marker, uid)` and `check` (load 06l via importlib, as 06l loads 05c). Export discovery uses the same places 05a/04q search (`export_places`/glob over export_dir, backup_dir and the page folder).
 - Produces:
   - `results/qc/count_check_crops.csv`: `annotator, crop_id, marker, region, scene_uid, n_human, n_detected, tp, fp, fn, merges, split_candidates, human_per_mm2, log_ratio, roi_merge_flag`
-  - `results/qc/count_check_summary.csv`: `annotator, marker, region, crops, precision, recall, f1, bias, loa_low, loa_high, density_slope, slope_ci_low, slope_ci_high, recall_dim, recall_mid, recall_bright, bg_fp_per_mm2, segmented_on, pass_recall, pass_precision, pass_bias`. Here `region` = `ALL` for the marker row.
+  - `results/qc/count_check_summary.csv`: `annotator, marker, region, crops, animals, precision, precision_ci_low, precision_ci_high, recall, recall_ci_low, recall_ci_high, f1, bias, bias_ci_low, bias_ci_high, loa_low, loa_high, density_slope_per_1000, slope_ci_low_per_1000, slope_ci_high_per_1000, recall_dim, recall_mid, recall_bright, bg_fp_per_mm2, segmented_on, pass_recall, pass_precision, pass_bias`. Here `region` = `ALL` for the marker row.
   - `results/qc/count_check_report.md` and `results/qc/count_check_bland_altman.png`
   - helper `load_annotations(paths) -> dict[annotator, dict[crop_id, {"done": bool, "points": list]}]` (newest export per annotator)
 
@@ -168,7 +170,7 @@
 **Interfaces:**
 - Consumes: Task 1 `match_points`/`prf`/`log_ratio`/`density_slope`; Task 3 `load_annotations`; 05c `load_model`, `stardist_settings`, `needs_shared_norm`, and the section range from `results/roi_normalisation.csv`; `ls_segment.stardist_input`, `tiles_for`; `ls_tune.PROB_GRID`.
 - Produces:
-  - `results/qc/count_check_rerun.csv`: `marker, scale, prob_thresh, crops, precision, recall, f1, bias, density_slope, in_force`
+  - `results/qc/count_check_rerun.csv`: `marker, scale, prob_thresh, crops, precision, recall, f1, bias, density_slope_per_1000, in_force`
   - `results/qc/count_check_rerun.md`: advice lines, plus the reproduction check (`reproduced: k of n crops`)
 
 - [ ] **Step 1: Write the failing tests:**

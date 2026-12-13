@@ -160,11 +160,23 @@ totals hide errors because misses and false detections cancel.
   - precision, recall, F1
   - Bland-Altman on `log(detected+0.5) - log(human+0.5)`: mean bias and 95%
     limits of agreement
-  - OLS slope of the log ratio on human density (with SE and 95% CI), the
-    density bias
+  - OLS slope of the log ratio on the mean of the two densities,
+    ((human + detected) / 2) / area, in 1000 nuclei/mm² (with SE and 95% CI),
+    the density bias: `density_slope_per_1000`, `slope_ci_low_per_1000`,
+    `slope_ci_high_per_1000`. Information, not a pass condition
+  - 95% CIs of recall, precision and the mean log ratio (`bias_ci_low`,
+    `bias_ci_high`): a percentile bootstrap over animals (2000 resamples,
+    seeded by `count_check.seed`; for the bias, animals are resampled and the
+    mean of their crops' log ratios is taken). Shown only with 6 or more
+    animals; below that the CI columns are blank. Approximate. Pass or fail is
+    judged on the point estimates
   - recall by intensity tertile. Intensity is the marker plane's mean in a
     disc of radius 0.3 × nucleus diameter around each human point, read from
-    the CZI. Tertiles are within each marker.
+    the CZI. Tertiles are within each marker. The intensity is divided by the median of
+    the same over the human points of the crop (NaN, and left out of the
+    tertiles, for a crop with fewer than 5 points); this removes
+    between-section brightness by design, so it cannot show lower recall in
+    globally dim sections.
   - background crops: false positives per mm²
 - Inter-annotator agreement: where two annotators did the same crop, the same
   matcher runs point-to-point with `tol_px`. The report gives F1 between the
@@ -194,7 +206,7 @@ totals hide errors because misses and false detections cancel.
   equal the saved labels' count in the window. A mismatch is reported (it
   means the reproduction differs), and the test still reports.
 - Outputs: `results/qc/count_check_rerun.csv` (marker, scale, prob_thresh,
-  precision, recall, F1, log bias, density slope) and a section appended to
+  precision, recall, F1, log bias, density slope per 1000 nuclei/mm²) and a section appended to
   `results/qc/count_check_rerun.md` with the advice lines.
 
 ### Merged-nuclei flag (06a)

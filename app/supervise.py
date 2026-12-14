@@ -54,6 +54,7 @@ file from this process's environment, where neither is right. It polls
 """
 
 import codecs
+import collections
 import importlib.util
 import json
 import os
@@ -108,6 +109,9 @@ STOPPED_CTRL_C = "stopped by Ctrl+C"
 #: Restarts in a row of a child that printed nothing before dying.
 MAX_IDLE_RELAUNCHES = 5
 
+#: Lines of the child's output kept for a crash report's faulthandler dump.
+RECENT_LINES = 300
+
 #: Where the child runs `-m app` from: the folder that holds the app package.
 APP_PARENT = os.path.dirname(HERE)
 
@@ -156,6 +160,9 @@ class _Run:
         self.open = None            # {"t0", "folder", "label"} after a lost, until back
         self.words = []             # non-empty, non-marker lines, for the error
         self.said = 0               # how many of those the child has printed
+        # Every line as printed, markers too: a crash report reads the
+        # faulthandler dump out of these (PYTHONFAULTHANDLER in the child).
+        self.recent = collections.deque(maxlen=RECENT_LINES)
         self._blank = False         # an empty line held back: it may precede a marker
 
     def note(self, text):
@@ -163,6 +170,7 @@ class _Run:
         self._emit(text)
 
     def line(self, text):
+        self.recent.append(text)
         mark = PR.parse_drive(text)
         if self._blank and not mark:
             self._emit("")
@@ -262,7 +270,18 @@ def _rc(rc):
     return rc if rc in (0, 2, 130) else 1
 
 
-def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_proc=None):
+def _crashed(on_crash, rc, run, gave_up=False):
+    """Tell `on_crash` about a crash worth a problem report; never raises."""
+    if on_crash is None:
+        return
+    try:
+        on_crash(rc, list(run.recent), gave_up)
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_proc=None,
+              on_crash=None):
     """Run `argv` as a supervised child; (rc, pauses, tail). Never raises for the child.
 
     `env` is added to this process's environment for the child (the runner
@@ -270,6 +289,13 @@ def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_pro
     `on_proc` is handed each Popen as it starts, so a stop can terminate it.
     `tail` is the child's last line, or what went wrong; on a stop during a
     pause it is STOPPED_IN_PAUSE.
+
+    `on_crash(rc, lines, gave_up)` hears of a crash worth a problem report:
+    an abnormal exit with the drive there, or the give-up after
+    MAX_IDLE_RELAUNCHES. Never a stop, a Ctrl+C, a normal status, or a death
+    while the drive is gone (that one is relaunched). `lines` are the child's
+    last RECENT_LINES lines, where Python's faulthandler (switched on in the
+    child by PYTHONFAULTHANDLER) prints the frames it died in.
 
     Every relaunch uses `argv` exactly as given, `--force` and all. Dropping a
     redo flag on the second attempt would make it faster, but the first
@@ -284,7 +310,8 @@ def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_pro
     child_env = dict(os.environ)
     child_env.update(env or {})
     child_env.update({"LS_CHILD": "1", "LS_PROGRESS": "1", "LS_STOP_FILE": stop_file,
-                      "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"})
+                      "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8",
+                      "PYTHONFAULTHANDLER": "1"})
     run = _Run(on_line)
     label = _label(argv)
     stopped = lambda: bool(stop_file) and os.path.exists(stop_file)     # noqa: E731
@@ -333,12 +360,15 @@ def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_pro
                 return 1, run.pauses, f"{STOPPED} (its process ended with {describe_exit(rc)})"
             if rc in NORMAL_EXITS or not drive_out:
                 run.close_quietly()     # a loss the child left open ends with the stage
+                if rc not in NORMAL_EXITS:
+                    _crashed(on_crash, rc, run)
                 return _rc(rc), run.pauses, _tail(run, rc)
 
             # Died abnormally with the drive gone: wait for it, then start again.
             idle = idle + 1 if run.said == said else 0
             if idle > MAX_IDLE_RELAUNCHES:
                 run.close_quietly()
+                _crashed(on_crash, rc, run, gave_up=True)
                 return 1, run.pauses, (
                     f"the stage's process kept ending (last exit: {describe_exit(rc)}) without printing "
                     f"anything; gave up after {MAX_IDLE_RELAUNCHES} restarts in a row")

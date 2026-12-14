@@ -47,13 +47,24 @@ from crash_log import APP_NAME, CRASH_LOG_NAME, crash_log_path   # noqa: E402,F4
 SELFTEST_LOG = os.path.join(REPO, "lsapp-selftest.log")
 
 
-def _report(exc_type, exc, tb):
-    # This is sys.excepthook: an exception raised in here replaces the one being
-    # reported, so every step is allowed to fail on its own.
+def _keep_report(exc, kind):
+    """Keep a problem report for `exc` (app/problem_report.py); never raises.
+
+    The study's folders are read from LS_CONFIG only to judge what kind of
+    storage they are on and to check nothing of them got into the report."""
     try:
-        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        if exc is None:
+            return None
+        import problem_report as PRP
+        import report_queue as RQ
+        ctx = PRP.context_from_config(os.environ.get("LS_CONFIG", ""))
+        return RQ.save(PRP.from_exception(exc, kind=kind, context=ctx))
     except Exception:                                       # noqa: BLE001
-        text = f"{getattr(exc_type, '__name__', exc_type)}: {exc}\n"
+        return None
+
+
+def _log_text(text):
+    """Append `text` to the crash log and echo it to stderr; the log's path or None."""
     log = None
     try:
         log = crash_log_path()
@@ -67,6 +78,22 @@ def _report(exc_type, exc, tb):
             sys.stderr.write(text)
     except Exception:                                       # noqa: BLE001
         pass
+    return log
+
+
+def _format(exc_type, exc, tb):
+    try:
+        return "".join(traceback.format_exception(exc_type, exc, tb))
+    except Exception:                                       # noqa: BLE001
+        return f"{getattr(exc_type, '__name__', exc_type)}: {exc}\n"
+
+
+def _report(exc_type, exc, tb):
+    # This is sys.excepthook: an exception raised in here replaces the one being
+    # reported, so every step is allowed to fail on its own.
+    text = _format(exc_type, exc, tb)
+    log = _log_text(text)
+    _keep_report(exc, "python_exception")
     # Not under --self-test: a modal dialog with nobody to dismiss it turns a
     # crash into a hang, which is strictly worse than the silent exit this
     # reporter exists to replace.
@@ -83,8 +110,57 @@ def _report(exc_type, exc, tb):
         pass
 
 
-def main():
+def _thread_report(args):
+    """threading.excepthook: a worker thread's exception, which otherwise
+    vanishes in a windowed build. Logged and kept as a report; no dialog,
+    since the app is still running."""
+    try:
+        if issubclass(args.exc_type, SystemExit):
+            return
+        name = getattr(args.thread, "name", "a thread")
+        _log_text(f"In {name}:\n" + _format(args.exc_type, args.exc_value, args.exc_traceback))
+        _keep_report(args.exc_value, "thread_exception")
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def _unraisable_report(unraisable):
+    """sys.unraisablehook: an exception Python could not raise (in __del__, a
+    callback). Logged, with no dialog and no report."""
+    try:
+        where = unraisable.err_msg or "Exception ignored"
+        # Logged only, no report: Qt objects deleted at shutdown raise these
+        # by the dozen, and none of them is something a person did.
+        _log_text(f"{where}:\n" + _format(unraisable.exc_type, unraisable.exc_value,
+                                          unraisable.exc_traceback))
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def install_hooks():
+    """Every way a Python exception can end up unseen leads to the crash log and a report."""
+    import threading
     sys.excepthook = _report
+    threading.excepthook = _thread_report
+    sys.unraisablehook = _unraisable_report
+
+
+def _start_fault_log():
+    """The window process: report a native crash left by an earlier run, then
+    have faulthandler write this run's frames should it die the same way."""
+    if "--self-test" in sys.argv:
+        return
+    try:
+        import fault_log
+        import problem_report as PRP
+        fault_log.collect(PRP.context_from_config(os.environ.get("LS_CONFIG", "")))
+        fault_log.enable()
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def main():
+    install_hooks()
     # No window, so no Qt: it runs where there is no display.
     if any(a in sys.argv for a in ("--run", "--stage", "--list", "--help", "-h")):
         import headless
@@ -127,6 +203,7 @@ def main():
         except Exception:       # noqa: BLE001 - never blocks start
             pass
 
+    _start_fault_log()
     _mac_menu_name("The Great IHC Leap Forward")
     _windows_app_id()
     app = QApplication(sys.argv)
@@ -159,6 +236,8 @@ def main():
         QTimer.singleShot(1500, w.updater.check_in_background)
         # The very first start offers the tutorial, once.
         QTimer.singleShot(800, w._offer_tutorial_once)
+        # Problem reports kept since they were last looked at: a quiet line.
+        QTimer.singleShot(2500, w.notice_problem_reports)
 
         return app.exec()
     except BaseException as e:                              # noqa: BLE001

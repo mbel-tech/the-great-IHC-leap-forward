@@ -46,6 +46,8 @@ import threading
 import time
 import traceback
 
+import problem_report as PRP
+import report_queue as RQ
 import stages as SG
 import supervise as SV
 
@@ -63,7 +65,7 @@ def _is_stopped(exc):
 
 class StageResult:
     def __init__(self, sid, ok, seconds, output, error=None, pauses=None,
-                 stopped=False, interrupted=False):
+                 stopped=False, interrupted=False, report=None):
         self.sid = sid
         self.ok = ok
         self.seconds = seconds
@@ -74,6 +76,8 @@ class StageResult:
         # Stopped while waiting for the drive (ls_drive.Stopped); ended by Ctrl+C.
         self.stopped = bool(stopped)
         self.interrupted = bool(interrupted)
+        # The problem report this failure left (app/report_queue.py), if any.
+        self.report = report
 
     def record_error(self):
         """What the run history keeps of a failure: its first line, short. None if ok."""
@@ -427,9 +431,19 @@ class Runner:
                     return done(StageResult(stage.sid, False, time.time() - t0, tee.text(),
                                             SV.STOPPED_IN_PAUSE, interrupted=True))
                 detail = "".join(traceback.format_exception(type(e), e, e.__traceback__))
+                # A stage that raised is a bug (a refusal returns or exits
+                # instead): keep a problem report, built from the exception
+                # itself. In a supervised child this is the child's own
+                # report; the parent finds it after the run (_run_child).
+                report = None
+                if not isinstance(e, KeyboardInterrupt):
+                    report = self._keep_report(
+                        lambda ctx: PRP.from_exception(e, kind="stage_failure",
+                                                       stage=stage.sid, context=ctx))
                 return done(StageResult(stage.sid, False, time.time() - t0,
                                         tee.text(), f"{type(e).__name__}: {e}\n\n{detail}",
-                                        interrupted=isinstance(e, KeyboardInterrupt)))
+                                        interrupted=isinstance(e, KeyboardInterrupt),
+                                        report=report))
 
             finally:
                 if own_stop:
@@ -464,6 +478,13 @@ class Runner:
         def track(proc):
             self._proc = proc
 
+        native = []
+
+        def crashed(rc, lines, gave_up):
+            native.append(self._keep_report(
+                lambda ctx: PRP.from_fault_dump(lines, rc=rc, stage=stage.sid,
+                                                gave_up=gave_up, context=ctx)))
+
         with self._stop_lock:
             self._starting, self._stop_pending = True, False
         with self._lock:
@@ -475,7 +496,7 @@ class Runner:
                     # LS_SCRIPTS: the child loads the stage from the same
                     # scripts folder this runner does.
                     env={"LS_CONFIG": self.config_path, "LS_SCRIPTS": self.scripts_dir},
-                    cwd=SV.APP_PARENT, on_proc=track)
+                    cwd=SV.APP_PARENT, on_proc=track, on_crash=crashed)
             except BaseException as e:                      # noqa: BLE001
                 detail = "".join(traceback.format_exception(type(e), e, e.__traceback__))
                 return StageResult(stage.sid, False, time.time() - t0, "".join(out),
@@ -487,10 +508,23 @@ class Runner:
             # A stop during a wait for the drive is the supervisor's own verdict
             # (the stop file was there and the drive was out): it says so with
             # STOPPED_IN_PAUSE, never from the child's text alone.
+            report = None
+            if rc != 0:
+                # A native crash was reported above; a Python one by the child.
+                report = next((p for p in native if p), None) or RQ.find(stage.sid, t0)
             return StageResult(stage.sid, rc == 0, time.time() - t0, "".join(out),
                                None if rc == 0 else tail, pauses,
                                stopped=(rc == 1 and tail == SV.STOPPED_IN_PAUSE),
-                               interrupted=(rc == 130))
+                               interrupted=(rc == 130), report=report)
+
+    def _keep_report(self, build):
+        """Build a problem report with this study's context and keep it; its
+        file, or None. Never raises: a report must not turn a failed stage into
+        a crashed app."""
+        try:
+            return RQ.save(build(PRP.context_from_config(self.config_path)))
+        except Exception:                                   # noqa: BLE001
+            return None
 
     def _new_stop_file(self):
         """A fresh stop-file name for the run starting now (the file itself is

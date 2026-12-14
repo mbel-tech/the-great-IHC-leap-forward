@@ -32,6 +32,9 @@ PY="${PY:-$REPO/work/appenv/Scripts/python.exe}"
 # than on its own. This makes that fallback an error instead. Suites that
 # want a config write one - see tests/_fixture.py.
 export LS_CONFIG_STRICT=1
+# Stages that fail on purpose leave problem reports (app/report_queue.py):
+# into the build folder, never the person's own per-user folder.
+export LS_REPORTS_DIR="${LS_REPORTS_DIR:-$BUILD/reports}"
 [ -x "$PY" ] || PY="python"
 # Exported for the page suites that run a stage function on what the page
 # exported (curator_exports.test.js runs 05a's analysis set).

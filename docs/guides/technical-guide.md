@@ -2584,6 +2584,10 @@ Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file
 and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>` block in one pass. Section
 5.6.
 
+### `ls_page_stamp.py`
+
+Shared module, standard library only: which version of its template a built curator page was made from. 04l writes `<meta name="ls-page-template" content="…">` (a 12-character SHA-1 of `roi_curator_page.html`, read with default newline handling so CRLF does not change it) after the page's charset line. `page_behind(sid, path)` is true when a study's built page carries another stamp or none; the app's ROI curator row then shows *Out of date* with "press Build page". Display only: `workflow.outdated`, run plans and everything made from the curator's export do not read it. Reads no study file other than the page.
+
 ### `ls_split.py`
 
 Scenes cut in two: the geometry (`extend_to_edges`, `half_polygons`, `half_mask` - both halves from one
@@ -3145,6 +3149,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_nucleus_features.py` | (none) |  |  |
 | `ls_outline.py` | (none) |  |  |
 | `ls_overlay.py` | (none) |  |  |
+| `ls_page_stamp.py` | (none) |  |  |
 | `ls_parallel.py` | (none) |  |  |
 | `ls_paths.py` | `--migrate` | off | list the legacy files on the drive. Moves nothing. |
 | `ls_paths.py` | `--table` | off | print every artifact path, per marker. |

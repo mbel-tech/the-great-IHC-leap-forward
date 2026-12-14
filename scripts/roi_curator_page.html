@@ -251,6 +251,18 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #railShow{display:none;flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;
           padding:10px 3px;font-size:12px}
 body.rail-off #rail{display:none}
+/* THE SIDE COLUMNS SCROLL ON THEIR OWN. Where the rail and the info column sit
+   beside the pictures (a wide window), each keeps to the window's height - the
+   space between the top and the section strip - and scrolls inside itself, so
+   scrolling down the tools never takes the section and the plate out of view.
+   overscroll-behavior stops the end of the rail's scroll from scrolling the
+   page. A narrow window keeps the old flow: there the rail is above the panes
+   and the page scrolls, as section "THE PAGE SCROLLS" above says. */
+@media (min-width:1000px){
+  #rail,#side{position:sticky;top:8px;max-height:calc(100vh - var(--strip-h,120px) - 16px);
+              overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #rail{padding-right:2px}
+}
 body.rail-off #railShow{display:block}
 #rail .spacing{font-size:11px;color:var(--dim);margin-top:2px}
 #rail .spacing:empty{display:none}
@@ -1567,6 +1579,19 @@ function railToggle(on){
   try { dispatchEvent(new Event("resize")); } catch(e) {}
 }
 try { if(localStorage.getItem(RAIL_KEY) === "off") document.body.classList.add("rail-off"); } catch(e) {}
+// The side columns stop at the section strip, whose height depends on the
+// thumbnails: measured, not guessed, and again whenever it changes.
+function fitSideColumns(){
+  const st = document.getElementById("strip");
+  if(st && st.offsetHeight)
+    document.documentElement.style.setProperty("--strip-h", st.offsetHeight + "px");
+}
+try {
+  addEventListener("resize", fitSideColumns);
+  addEventListener("load", fitSideColumns);
+  if(typeof ResizeObserver === "function" && document.getElementById("strip"))
+    new ResizeObserver(fitSideColumns).observe(document.getElementById("strip"));
+} catch(e) {}
 function interpToggle(on){
   INTERP_ON = on === undefined ? !INTERP_ON : !!on;
   try { localStorage.setItem(INTERP_KEY, INTERP_ON ? "1" : "0"); } catch(e) {}

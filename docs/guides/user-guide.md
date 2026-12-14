@@ -841,16 +841,23 @@ interrupts a run. **Help > Problem reports…** lists them.
   it to the app's maintainer, optionally with a short note (please leave out
   file names and animal IDs). **Save to file…** writes it for you to attach
   to an email instead, and **Delete** removes it. **Always send reports from
-  this computer** (off unless you switch it on) sends later reports as soon
-  as they are made; a note is still only sent when you press Send.
+  this computer** (off unless you switch it on) sends reports made after you
+  switched it on without asking: a failed step's report right after the step,
+  a report of the app closing unexpectedly the next time it starts. A note,
+  and a report you started yourself, are still only sent when you press Send.
+  Send and the switch appear only in copies of the app that have a report
+  service; otherwise use **Save to file…**.
 - **Where it goes.** To a private list that only the maintainer can read.
   The service that carries it keeps no record of who sent it; its hosting
   provider keeps standard access logs (which include the sending address)
   for a short time.
-- **Offline?** A report you sent while offline waits and goes the next time
-  the app starts. Reports are kept for 30 days, at most 20 at a time.
+- **Offline?** A report that could not go (offline, or the service busy)
+  waits and is tried again the next time the app starts, up to five times;
+  after that it stays for you to save to a file. Reports are kept for 30
+  days, at most 20 at a time.
 - **Your own words.** **Help > Send a problem report…** starts a report with
-  just the computer's facts, for you to describe the problem in the note.
+  just the computer's facts, for you to describe the problem in the note. If
+  you close the window without sending it, it is deleted.
 
 ### Where to look for more detail
 

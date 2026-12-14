@@ -545,6 +545,9 @@ class MainWindow(QMainWindow):
         import report_queue as RQ
         path = RQ.save(PRP.manual_report(RD.context_for(self.runner.config_path)))
         self.show_problem_reports(select=path)
+        data = RQ._read(path) if path else None
+        if data is not None and data.get("consented") is not True:
+            RQ.remove(path)             # opened but not sent: leave nothing behind
 
     def notice_problem_reports(self):
         """A button in the status bar while reports wait that were not looked at.

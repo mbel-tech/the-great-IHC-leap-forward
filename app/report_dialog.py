@@ -129,7 +129,7 @@ class ProblemReportsDialog(QDialog):
         self.always.setToolTip("Reports are then sent as soon as they are made, without asking. "
                                "A note is only ever sent when you press Send.")
         self.always.setChecked(RS.always_send())
-        self.always.toggled.connect(RS.set_always_send)
+        self.always.toggled.connect(self._always)
         lay.addWidget(self.always)
         self.status = QLabel("")
         self.status.setWordWrap(True)
@@ -171,8 +171,17 @@ class ProblemReportsDialog(QDialog):
         i = self.list.currentRow()
         return self.reports[i] if 0 <= i < len(self.reports) else (None, None)
 
+    def _always(self, on):
+        if not RS.set_always_send(on):
+            self.always.blockSignals(True)
+            self.always.setChecked(not on)
+            self.always.blockSignals(False)
+            self.status.setText("The setting could not be saved on this computer.")
+
     def _show(self, _row):
         _p, data = self.current()
+        if not getattr(self, "_sending", False):
+            self.note.clear()           # a note belongs to the report it was written for
         self.preview.setPlainText(json.dumps(data, indent=2, ensure_ascii=False) if data else "")
 
     def _send(self):
@@ -180,7 +189,9 @@ class ProblemReportsDialog(QDialog):
         if not path:
             return
         note = self.note.toPlainText()
-        self.send_btn.setEnabled(False)
+        self._sending = True
+        for w in (self.send_btn, self.delete_btn, self.list, self.note):
+            w.setEnabled(False)
         self.status.setText("Sending… (the report service can take up to a minute to wake up)")
         ctx = self.context
 
@@ -197,7 +208,8 @@ class ProblemReportsDialog(QDialog):
 
     def _sent(self, ok, words):
         self.status.setText(words)
-        self.send_btn.setEnabled(True)
+        self._sending = False
+        self.list.setEnabled(True)
         if ok:
             self.note.clear()
         self.refresh()

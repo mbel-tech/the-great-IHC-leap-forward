@@ -102,6 +102,32 @@ d.always.setChecked(True)
 chk("the switch is remembered", RS.always_send(), True)
 d.always.setChecked(False)
 d.close()
+
+import threading as _th                                         # noqa: E402
+gate = _th.Event()
+RS._post = lambda url, data, opener: (gate.wait(5), (503, b""))[1]
+a, b = RQ.save(make(8, "05c")), RQ.save(make(9, "06a"))
+d = RD.ProblemReportsDialog(select=a)
+d.note.setPlainText("first report's note")
+d._send()
+chk("while sending: no Delete, no other report picked",
+    (d.delete_btn.isEnabled(), d.list.isEnabled(), d.send_btn.isEnabled()), (False, False, False))
+gate.set()
+for _ in range(100):
+    app.processEvents()
+    if d.list.isEnabled():
+        break
+    _t.sleep(0.05)
+d.list.setCurrentRow([p for p, _ in d.reports].index(b))
+chk("a note does not follow you to another report", d.note.toPlainText(), "")
+_real = RS.set_always_send
+RS.set_always_send = lambda on: False
+d.always.setChecked(True)
+chk("a switch that could not be saved shows off", d.always.isChecked(), False)
+RS.set_always_send = _real
+d.close()
+for p_ in (a, b):
+    RQ.remove(p_)
 os.environ.pop("LS_REPORT_URL", None)
 
 print("--- describe ---")

@@ -61,6 +61,10 @@ def _clear():
     for p, _ in RQ.pending():
         RQ.remove(p)
     RS.set_always_send(False)
+    try:
+        os.remove(RS._settings_path(RS.ATTEMPTS))
+    except OSError:
+        pass
 
 
 def _saved(n=1):
@@ -161,6 +165,84 @@ def test_always_send_covers_only_reports_made_after_it():
     assert os.path.exists(old) and not os.path.exists(new)
     RS.set_always_send(False)
     assert not RS.always_send()
+
+
+def test_a_leaky_note_leaves_no_consent_behind():
+    _clear()
+    os.environ["LS_REPORT_URL"] = "https://relay.example"
+    path = _saved()
+    RS.send(path, note="it failed on C:\\Users\\me\\slides", opener=Relay())
+    data = RQ._read(path)
+    assert "consented" not in data or data["consented"] is not True
+    assert "note" not in data and RS.pending_to_send() == []
+
+
+def test_deleted_while_sending_is_not_recreated():
+    _clear()
+    os.environ["LS_REPORT_URL"] = "https://relay.example"
+    path = _saved()
+
+    def gone(req, timeout):
+        RQ.remove(path)                 # the person pressed Delete meanwhile
+        raise urllib.error.URLError("no network")
+    RS.send(path, opener=gone)
+    assert not os.path.exists(path) and RS.pending_to_send() == []
+
+
+def test_retries_stop_and_keep_the_date():
+    _clear()
+    os.environ["LS_REPORT_URL"] = "https://relay.example"
+    path = _saved()
+    past = time.time() - 3600
+    os.utime(path, (past, past))
+    for _ in range(RS.MAX_ATTEMPTS - 1):
+        ok, words = RS.send(path, opener=Relay(fail=503))
+        assert not ok and "next time" in words
+    assert abs(os.path.getmtime(path) - past) < 2
+    ok, words = RS.send(path, opener=Relay(fail=503))
+    assert "several tries" in words
+    data = RQ._read(path)
+    assert data["consented"] is False and data["send_error"] == "gave up"
+    assert RS.send_waiting(opener=Relay()) == 0
+
+
+def test_forbidden_counts_as_refused():
+    _clear()
+    os.environ["LS_REPORT_URL"] = "https://relay.example"
+    path = _saved()
+    ok, words = RS.send(path, opener=Relay(fail=403))
+    assert "did not accept" in words and RS.pending_to_send() == []
+
+
+def test_one_report_is_never_sent_twice_at_once():
+    _clear()
+    os.environ["LS_REPORT_URL"] = "https://relay.example"
+    path = _saved()
+    answers = []
+
+    def slow(req, timeout):
+        answers.append(RS.send(path, opener=Relay()))   # a second send meanwhile
+        return Relay()(req, timeout)
+    ok, _ = RS.send(path, opener=slow)
+    assert ok and answers[0][0] is False and "already" in answers[0][1]
+
+
+def test_always_send_leaves_your_own_reports_alone():
+    _clear()
+    os.environ["LS_REPORT_URL"] = "https://relay.example"
+    RS.set_always_send(True)
+    path = RQ.save(PRP.manual_report())
+    assert RS.send_waiting(opener=Relay()) == 0 and os.path.exists(path)
+    RS.set_always_send(False)
+
+
+def test_unknown_switch_date_covers_nothing():
+    _clear()
+    with open(RS._settings_path(), "w") as fh:
+        json.dump({"always_send": True}, fh)
+    assert RS.always_since() == float("inf")
+    RS.set_always_send(False)
+    assert RS.always_since() == float("inf")
 
 
 if __name__ == "__main__":

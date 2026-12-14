@@ -360,6 +360,11 @@ def main():
         print(f"  REFUSED: {uid} is a half of {SPL.parent_of(uid)}, which is not cut "
               "any more (joined back) - not imported")
     S = {u: v for u, v in S.items() if u not in gone}
+    # ...and the uncut original of a scene cut since: its halves are curated instead.
+    for uid in SPL.cut_parents(S, SPL.load(out_root)):
+        print(f"  REFUSED: {uid} has been cut in two - its halves are curated instead "
+              "- not imported")
+        S.pop(uid, None)
     fresh = len(S)
 
     study, token = CU.study_id(out_root), CU.study_token(out_root)

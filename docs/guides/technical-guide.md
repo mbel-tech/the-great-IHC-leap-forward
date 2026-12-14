@@ -1805,15 +1805,22 @@ Stage `split_scenes`. Makes the ROI curator's cuts and joins (a scene holding tw
   Never writes a curator key. 00 and 01 honour the record (`00.apply_splits`, `01.write_halves`).
   The key is filed per study like every curator key; `ls_split.read_asks` takes this study's entry.
   `line_in_frame(uid)` gives the line in a half's own curator frame, for 04l's crossing warning.
-- **The curator side.** The page's Scissors (key **c**) save the ask under `ls_roi_curator_v1_cuts` and
+- **The curator side.** The page's Scissors (key **c**) take two or more points anywhere; `cutLine`
+  carries the first and last segments on to the picture's edges (as `extend_to_edges` does) and the
+  extended line, in canonical px, is what is saved, with the frame `size`. The confirmation is a bar on
+  the section pane (`#cutAsk`), not a browser dialog. While a cut is pending the strip shows the two
+  halves (`cutHalfCells`, the parent's picture clipped to each side, numbered only once made) and
+  `isExcl` is true for the parent. The ask is saved under `ls_roi_curator_v1_cuts` and
   move the section's record to `ls_roi_curator_v1_cut_backups` (both in `app/state.py` `KEYS`, the backups
   also quiet); Join back saves `{"ask": "join"}`, and the next page build after the join puts the backup
   back. 04l embeds `SPLITS` (`{has, cuts, refused}`) and an `sp` entry on each half's row (`of`, `part`,
-  `line`, `partner_uncut`); the exports gain `split_of`, `split_part` only when `has`. The app's
-  **Apply cuts** shows while `ls_split.pending` is true and runs `workflow.split_chain`: 04y, 02 when
+  `line`, `partner_uncut`); the exports gain `split_of`, `split_part` only when `has`. The curate
+  screen runs `workflow.split_chain` by itself when `workflow.auto_cuts` sees a new cut asked for
+  (not while a stage runs); **Apply cuts** shows while `ls_split.pending` is true and runs the same chain: 04y, 02 when
   paired, the Prepare parts *Make the section images*, *Final images*, *Get ready for the ROI curator*
   this study uses, then 04l and 04r. 04p lists a cut parent with status `cut`; 04q and the app's import
-  refuse rows for a half whose cut is gone (`ls_split.orphan_halves`).
+  refuse rows for a half whose cut is gone (`ls_split.orphan_halves`) and for the uncut original of a
+  scene that is cut (`ls_split.cut_parents`).
 
 ### `04q_import_curation.py`
 

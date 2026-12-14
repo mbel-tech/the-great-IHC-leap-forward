@@ -6867,8 +6867,9 @@ async function shotBuild(by){
        "scene_uid", "animal", "section_order", "view_rotation_deg"]
     : ["slide", "plate_set", "plate_id", "marker", "treatment", "half",
        "scene_uid", "animal", "section_order", "view_rotation_deg"]];
-  // plate_012 -> p012, because the caption has 1.15 inches and the full id does
-  // not fit beside the animal and the section number.
+  // plate_012 -> p012 in the MANIFEST's plate column of a region deck, as it
+  // always was (a file: its values stay). The caption on the slide reads
+  // "Plate 12" (plateLabel), like everywhere else a person reads a plate.
   const shortPlate = i => (PLATES[i] ? PLATES[i].id : "").replace("plate_", "p");
 
   const slideXmls = [], slideRels = [];

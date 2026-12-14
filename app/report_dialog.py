@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QHBoxLayo
                                QPushButton, QVBoxLayout)
 
 import problem_report as PRP
+import window_fit
 import report_queue as RQ
 
 KIND_WORDS = {
@@ -77,7 +78,7 @@ class ProblemReportsDialog(QDialog):
     def __init__(self, parent=None, context=None):
         super().__init__(parent)
         self.setWindowTitle("Problem reports")
-        self.resize(760, 520)
+        window_fit.fit(self, 760, 520)
         self.context = context or {}
         lay = QVBoxLayout(self)
         intro = QLabel(INTRO)

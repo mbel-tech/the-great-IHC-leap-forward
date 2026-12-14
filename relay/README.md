@@ -71,7 +71,61 @@ already in the dataset is left out of the pull request. Two pull requests that
 are still open can carry the same file (the same upload sent twice before
 either was merged): merge one and close the other.
 
+## Problem reports (crash and bug reports from the app)
+
+The same relay can also take the app's problem reports and file each one as
+an issue in **one private GitHub repository**. It works on its own: you do
+not need the training dataset for it, and the dataset does not need it.
+
+A report only leaves someone's computer after they have seen it and pressed
+Send. It holds no file names, slide names, folder paths or user names. The
+relay checks it again, refuses anything that does not match the report
+format, and caps how many reports one sender can make per hour. Senders are
+told apart by a scrambled form of their address that is kept in memory only.
+The relay itself stores nothing. Note that the hosting service (Render or
+Hugging Face) keeps its own standard access logs for a short time.
+
+### Setting it up (once)
+
+1. **A private repository for the reports.** On github.com: **+** >
+   **New repository**, name it (for example `ihc-crash-reports`), choose
+   **Private**, and create it. Nothing else is needed in it.
+2. **A token that can only file issues there.** GitHub > your picture >
+   **Settings** > **Developer settings** > **Personal access tokens** >
+   **Fine-grained tokens** > **Generate new token**:
+   - **Repository access**: *Only select repositories*, then pick the
+     repository from step 1.
+   - **Permissions** > **Repository permissions** > **Issues**:
+     *Read and write*. Leave everything else as it is (Metadata becomes
+     read-only by itself).
+   - Pick an expiry (at most a year) and put a reminder in your calendar to
+     make a new one before then.
+   Copy the token: GitHub shows it only once.
+3. **Tell the relay** (Render: the service's Environment page; Space:
+   Settings > Variables and secrets):
+   - secret `GITHUB_TOKEN`: the token from step 2
+   - variable `REPORT_REPO`: `<your user or organisation>/<repository name>`
+   - optional `REPORTS_PER_HOUR` (per sender, default 10) and
+     `REPORTS_PER_DAY` (all senders together, default 200)
+4. **Check it.** Open the relay's address: it answers
+   `{"relay": "ok", ..., "reports": true}`.
+
+### What arrives
+
+One issue per problem, titled like *Crash in step 04o [3f2a9c1b7d40]*
+(only fixed words, the step and the fingerprint; the details are in the
+issue), labelled `crash-report`, `kind:...`, `stage:...` and
+`fp:<fingerprint>`. The same problem from anyone again becomes a "Seen
+again" comment on that issue, and an issue you closed that comes back is
+reopened (at most 20 comments a day on one issue). A note the person typed,
+if any, is shown separately, as plain text in a code block, marked as
+untrusted.
+
+To stop reports, remove `GITHUB_TOKEN` from the relay or revoke the token on
+GitHub: the relay then answers that it is not set up, and the app keeps its
+reports on the computer.
+
 ## Running the tests
 
-`python tests/test_relay.py` from the repository root (needs `fastapi`,
+`python tests/test_relay.py` and `python tests/test_relay_report.py` from the repository root (needs `fastapi`,
 `httpx` and `python-multipart` for the endpoint tests).

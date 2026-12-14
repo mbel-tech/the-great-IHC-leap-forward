@@ -5,7 +5,7 @@ USER user
 WORKDIR /home/user/app
 COPY --chown=user requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
-COPY --chown=user app.py contrib.py ./
+COPY --chown=user app.py contrib.py report.py ./
 ENV PATH="/home/user/.local/bin:$PATH"
 EXPOSE 7860
 # Render sets PORT; a Hugging Face Space uses 7860.

@@ -59,6 +59,8 @@ jobs:
           python -m pip install numpy scipy pandas pillow matplotlib tifffile \
             scikit-image openpyxl czifile imagecodecs pymupdf \
             opencv-python-headless PySide6 pylibCZIrw csbdeep
+          # The relay's endpoints (relay/): its suites skip them without these.
+          python -m pip install -r relay/requirements.txt httpx
 
       - name: Run the suites
         run: PY=python bash tests/run.sh

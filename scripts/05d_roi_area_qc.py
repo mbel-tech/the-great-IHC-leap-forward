@@ -43,6 +43,7 @@ _spec.loader.exec_module(G5)
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_area_qc as Q  # noqa: E402
 import ls_regions as RG  # noqa: E402
+import ls_atlas as AT  # noqa: E402
 
 QC_DIR = os.path.join(G5.OUT_ROOT, "results", "qc")
 QC_CSV = os.path.join(QC_DIR, "roi_area_qc.csv")
@@ -221,7 +222,7 @@ def plot(us, verdict, path):
         ax.set_yscale("log")
         ax.set_title(region, fontsize=9)
         ax.set_xticks(range(len(plates)))
-        ax.set_xticklabels(plates, rotation=90, fontsize=6)
+        ax.set_xticklabels([AT.plate_label(p) for p in plates], rotation=90, fontsize=6)
         ax.set_ylabel("area (µm²)", fontsize=7)
     for ax in list(axes.flat)[len(regions):]:
         ax.axis("off")

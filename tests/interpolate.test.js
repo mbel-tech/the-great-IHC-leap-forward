@@ -94,7 +94,7 @@ chk("every section between them is suggested", U.slice(1, 9).every(X.isInterp), 
 chk("...one plate per step", U.slice(1, 9).map(X.interpPlate).join(" "), "21 22 23 24 25 26 27 28");
 chk("nothing past the last anchor", X.isInterp(U[10]), false);
 chk("the strip draws it dashed", X.cellClass(U[4]).split(" ").includes("interp"), true);
-chk("...and names the plate", X.cellTag(U[4]).replace("&#8776;", "~"), "~pl " + +X.PLATES[24].id.replace(/\D/g, ""));
+chk("...and names the plate", X.cellTag(U[4]).replace("&#8776;", "~"), "~Plate " + +X.PLATES[24].id.replace(/\D/g, ""));
 chk("the plate panel says Plate N, not the id", X.plateLabel("plate_020"), "Plate 20");
 chk("...an id of another shape as it is", X.plateLabel("Tel_3b"), "Tel_3b");
 

@@ -3823,7 +3823,7 @@ function areaQcJudge(units, s){
         if(z > s.z_cut && (ratio > s.ratio_hi || ratio < s.ratio_lo)) flag = "check";
       }
       if(flag && (ratio > s.strong_hi || ratio < s.strong_lo)) flag = "strong";
-      const where = "on " + u.plate_id;
+      const where = "on " + plateLabel(u.plate_id);
       const reason = rule === "too_few_peers"
         ? `only ${n} other animal${n === 1 ? "" : "s"} ${where}; not judged`
         : `${aqPlain(ratio)}x the median of ${n} other animals ${where}`;
@@ -5270,8 +5270,8 @@ function cellTag(uid){
   // the index yet, and nothing else on the strip distinguishes it.
   if(isReinstated(uid) && !n) return "reinstated";
   return isNoRoi(uid) ? "no ROI" : n ? n+" pts"
-       : isPlateOnly(uid) ? plateLabel(plateAt(s).id, true)
-       : isInterp(uid) ? "&#8776;" + plateLabel((PLATES[interpPlate(uid)] || BLANK_PLATE).id, true)
+       : isPlateOnly(uid) ? plateLabel(plateAt(s).id)
+       : isInterp(uid) ? "&#8776;" + plateLabel((PLATES[interpPlate(uid)] || BLANK_PLATE).id)
        : "";
 }
 function counts(){ return holdInterp(countsNow); }
@@ -6871,7 +6871,7 @@ async function shotBuild(by){
     // Undefined rather than a plate in region mode - a region has no single one,
     // and picking any would assert a level the slide does not have.
     const P = sl.plate === undefined ? null : plateAt(sl);
-    const head = mode === "region" ? sl.region : P.id;
+    const head = mode === "region" ? sl.region : plateLabel(P.id);
     const mk = MARKERS.find(m => m.id === sl.marker);
     const rel = [{id: "rId1", type: REL + "/slideLayout",
                   target: "../slideLayouts/slideLayout1.xml"}];
@@ -6910,7 +6910,7 @@ async function shotBuild(by){
       // The full presentation is Task 5's - this is only the minimal guard.
       body += tbox(Math.round(SLIDE_W / 2 - pw / 2), inch(L.plateY),
                    pw, inch(L.plateH),
-                   P.id + ": no readable image", L.capSz, false, DIM, "ctr");
+                   plateLabel(P.id) + ": no readable image", L.capSz, false, DIM, "ctr");
     }
     // Drawn in both modes: the split down the middle is the point of the slide,
     // not decoration around the plate.
@@ -6938,7 +6938,7 @@ async function shotBuild(by){
         // grid is only sections that share a region name.
         body += tbox(cx, cy + inch(L.cell), inch(L.cell), inch(L.capH),
                      it.d.animal + " " + it.d.order
-                       + (mode === "region" ? "  " + shortPlate(it.s.plate) : ""),
+                       + (mode === "region" ? "  " + plateLabel(PLATES[it.s.plate] && PLATES[it.s.plate].id) : ""),
                      L.capSz, false, DIM, "ctr");
         // plate_id is the SECTION's plate on a region deck - each cell has its
         // own - and the slide's plate on a plate deck, where by construction

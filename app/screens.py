@@ -260,6 +260,15 @@ def passes_html(study):
     return "<br>".join(lines)
 
 
+def _plate_words(level):
+    """A coverage column's plate as people read it (ls_atlas.plate_label)."""
+    try:
+        import ls_atlas as AT
+        return AT.plate_label(level)
+    except Exception:                                           # noqa: BLE001
+        return level
+
+
 def coverage_html(cov, label=""):
     """A compact table of curated sections per animal (rows) and level (columns).
 
@@ -271,7 +280,7 @@ def coverage_html(cov, label=""):
     t = cov["target"]
     under = set(cov["under"])
     cell = "padding:1px 6px;text-align:center"
-    head = "".join(f"<th style='{cell}'>{esc(lv)}</th>" for lv in cov["levels"])
+    head = "".join(f"<th style='{cell}'>{esc(_plate_words(lv))}</th>" for lv in cov["levels"])
     body = []
     for a in cov["animals"]:
         tds = []

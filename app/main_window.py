@@ -462,6 +462,8 @@ class MainWindow(QMainWindow):
                  self._show_log),
                 ("Open the log folder", "Where the crash log is written if the app stops",
                  self._open_log_folder),
+                ("Problem reports…", "Reports of crashes and errors kept on this computer: "
+                 "look at them or save one to a file", self.show_problem_reports),
                 ("Run the CZI self-test", "Stage 00d: checks the slide files for faults "
                  "that would make every measurement wrong", self._run_selftest),
                 (None, None, None)):
@@ -524,6 +526,23 @@ class MainWindow(QMainWindow):
         browser.setTextCursor(cursor)
         bar = browser.verticalScrollBar()
         bar.setValue(bar.value() + browser.cursorRect(cursor).top())
+
+    def show_problem_reports(self):
+        """Help > Problem reports (app/report_dialog.py)."""
+        import report_dialog as RD
+        RD.ProblemReportsDialog(self, RD.context_for(self.runner.config_path)).exec()
+
+    def notice_problem_reports(self):
+        """At start: a quiet status-bar line if reports were kept since they were last looked at."""
+        try:
+            import report_dialog as RD
+            n = RD.unseen_count()
+        except Exception:                                   # noqa: BLE001
+            return
+        if n:
+            self.statusBar().showMessage(
+                "The app saved a problem report. Help > Problem reports" if n == 1 else
+                f"The app saved {n} problem reports. Help > Problem reports", 15000)
 
     def _show_references(self):
         """Help > References: every paper in the registry, with where it is used."""
@@ -1476,6 +1495,8 @@ class MainWindow(QMainWindow):
                                           title=st.title)
         if problem:
             self._log(f"could not record the run in the project: {problem}")
+        if getattr(res, "report", None):
+            self._log("--- a problem report was saved on this computer (Help > Problem reports)")
         self.stage_finished.emit(st.sid, bool(res.ok))
         if _curation_outputs(st):
             if res.ok:

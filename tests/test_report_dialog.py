@@ -1,0 +1,85 @@
+"""Help > Problem reports (app/report_dialog.py), offscreen.
+
+    python tests/test_report_dialog.py
+"""
+
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+sys.path[:0] = [os.path.join(REPO, "app"), os.path.join(REPO, "scripts"), HERE]
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ["LS_REPORTS_DIR"] = tempfile.mkdtemp(prefix="lsrepdlg_")
+
+from PySide6.QtWidgets import QApplication                     # noqa: E402
+
+import problem_report as PRP                                    # noqa: E402
+import report_dialog as RD                                      # noqa: E402
+import report_queue as RQ                                       # noqa: E402
+
+failures = []
+
+
+def chk(name, got, want=True):
+    ok = got == want
+    print(f"{'ok  ' if ok else 'FAIL'} {name:<62} {got!r}" + ("" if ok else f"  (wanted {want!r})"))
+    if not ok:
+        failures.append(name)
+
+
+app = QApplication.instance() or QApplication([])
+
+
+def make(n, stage):
+    try:
+        raise ValueError(f"case {n}")
+    except ValueError as e:
+        r = PRP.from_exception(e, kind="stage_failure", stage=stage)
+    r["fingerprint"] = f"{n:012x}"
+    return r
+
+
+chk("nothing unseen at first", RD.unseen_count(), 0)
+d = RD.ProblemReportsDialog()
+chk("empty: says so", (d.empty.isHidden(), d.save_btn.isEnabled()), (False, False))
+d.close()
+
+RQ.save(make(1, "04o"))
+RQ.save(make(2, "05c"))
+chk("two unseen", RD.unseen_count(), 2)
+d = RD.ProblemReportsDialog()
+chk("opening marks them seen", RD.unseen_count(), 0)
+chk("two listed", d.list.count(), 2)
+chk("rows say step", all("in step" in d.list.item(i).text() for i in range(2)))
+path, data = d.current()
+chk("preview is the stored JSON", json.loads(d.preview.toPlainText()), data)
+dest = os.path.join(tempfile.mkdtemp(), "r.json")
+chk("save writes the file", (d.save_to(dest), os.path.exists(dest)), ([], True))
+
+bad = make(3, "06a")
+bad["frames"][0]["function"] = "C:\\Users\\someone"
+RQ.save(bad)
+d.refresh()
+d.list.setCurrentRow(0)
+chk("newest first", d.current()[1]["fingerprint"], f"{3:012x}")
+dest2 = dest + ".bad"
+reasons = d.save_to(dest2)
+chk("leaky report refused with reasons", bool(reasons))
+chk("...nothing written", os.path.exists(dest2), False)
+d._delete()
+chk("delete removes it", d.list.count(), 2)
+d.close()
+
+print("--- describe ---")
+chk("count shown", "(4 times)" in RD.describe({"kind": "native_crash", "stage": "04o", "count": 4,
+                                               "updated": "2026-12-14T10:00:00+00:00"}))
+chk("kind words", "crash in step 04o" in RD.describe({"kind": "native_crash", "stage": "04o"}))
+
+print()
+if failures:
+    print(f"{len(failures)} FAILED: {failures}")
+    sys.exit(1)
+print("all passed")

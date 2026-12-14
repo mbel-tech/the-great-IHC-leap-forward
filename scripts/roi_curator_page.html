@@ -1139,6 +1139,14 @@ const plateAt = (s, plates) => (plates || PLATES)[s && s.plate] || BLANK_PLATE;
 // the landmark and region rows of the same section named that other one, and
 // 04e fitted the landmarks against it.
 const plateIdOf = s => (s && s.plate_id) || plateAt(s).id;
+// A plate as people read it: plate_020 -> "Plate 20" (short: "pl 20"). For
+// the screen only - the id itself, in the store and in every export, is
+// unchanged, so studies and files made before read exactly as they did. An id
+// not of that shape is shown as it is.
+function plateLabel(id, short){
+  const m = /^[A-Za-z]*plate_0*(\d+)$/.exec(String(id || ""));
+  return m ? (short ? "pl " : "Plate ") + m[1] : String(id || "");
+}
 
 // `"1089x643"` -> [1089, 643]. The grammar is pinned to `ls_atlas._shape`:
 // integers only, lowercase x, nothing either side, and zero is not a size -
@@ -2558,7 +2566,7 @@ function drawPl(){
     x.fillStyle="#1a1a1a"; x.fillRect(0, 0, c.width, c.height);
     x.fillStyle="#e5534b"; x.textAlign="center";
     x.font="16px sans-serif";
-    x.fillText(P.id + ": no readable image", c.width/2, c.height/2 - 10);
+    x.fillText(plateLabel(P.id) + ": no readable image", c.width/2, c.height/2 - 10);
     x.font="12px sans-serif";
     x.fillText("landmarks are not drawn against the wrong plate", c.width/2, c.height/2 + 14);
     return;
@@ -3444,7 +3452,7 @@ function addRoi(){
   if(!active) return;
   const P = plateAt(st(active));
   if(!P || !P.id){ alert("Assign this section's atlas plate first."); return; }
-  const name = (prompt("ADD ROI on " + P.id + ": name of the region you will draw") || "").trim();
+  const name = (prompt("ADD ROI on " + plateLabel(P.id) + ": name of the region you will draw") || "").trim();
   if(!name) return;
   const H = P.hulls || (P.hulls = []);
   let h = H.find(x => x.region === name);
@@ -5145,7 +5153,8 @@ function onSlide(v){
 function showPlate(v){
   gSync();                     // a different plate is a different seed list
   const P = PLATES[+v] || BLANK_PLATE;
-  el("plName").textContent = P.id;
+  el("plName").textContent = plateLabel(P.id);
+  el("plName").title = P.id;
   el("plLab").innerHTML = P.labelled
     ? `<span class="lab">${P.seeds.length} region seeds: ${[...new Set(P.seeds.map(x=>x.region))].map(esc).join(", ")}</span>`
     : `<span class="unlab">no region labels on this plate</span>`;
@@ -5261,8 +5270,8 @@ function cellTag(uid){
   // the index yet, and nothing else on the strip distinguishes it.
   if(isReinstated(uid) && !n) return "reinstated";
   return isNoRoi(uid) ? "no ROI" : n ? n+" pts"
-       : isPlateOnly(uid) ? plateAt(s).id.replace("plate_","pl ")
-       : isInterp(uid) ? "&#8776;" + (PLATES[interpPlate(uid)] || BLANK_PLATE).id.replace("plate_","pl ")
+       : isPlateOnly(uid) ? plateLabel(plateAt(s).id, true)
+       : isInterp(uid) ? "&#8776;" + plateLabel((PLATES[interpPlate(uid)] || BLANK_PLATE).id, true)
        : "";
 }
 function counts(){ return holdInterp(countsNow); }

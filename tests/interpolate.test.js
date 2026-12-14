@@ -12,7 +12,7 @@ const { els, blobs } = env;
 const X = load(`{DATA, PLATES, S, st, rows, select, exportCsv, cellClass, cellTag,
   onSlideUser, stepPlate, markAssigned, toggleExcl, toggleFav, undoLast, render,
   interpolatePlates, plateDepths, interpAll, interpPlate, isInterp, interpToggle,
-  shotPick, hasPlateWork, moveSection, resetOrder, railToggle, unassignPlate,
+  shotPick, hasPlateWork, moveSection, resetOrder, railToggle, unassignPlate, plateLabel,
   set active(v){active=v}, get active(){return active}}`);
 
 // ---- the rule, on its own ----------------------------------------------------
@@ -94,7 +94,9 @@ chk("every section between them is suggested", U.slice(1, 9).every(X.isInterp), 
 chk("...one plate per step", U.slice(1, 9).map(X.interpPlate).join(" "), "21 22 23 24 25 26 27 28");
 chk("nothing past the last anchor", X.isInterp(U[10]), false);
 chk("the strip draws it dashed", X.cellClass(U[4]).split(" ").includes("interp"), true);
-chk("...and names the plate", X.cellTag(U[4]).replace("&#8776;", "~"), "~" + X.PLATES[24].id.replace("plate_", "pl "));
+chk("...and names the plate", X.cellTag(U[4]).replace("&#8776;", "~"), "~pl " + +X.PLATES[24].id.replace(/\D/g, ""));
+chk("the plate panel says Plate N, not the id", X.plateLabel("plate_020"), "Plate 20");
+chk("...an id of another shape as it is", X.plateLabel("Tel_3b"), "Tel_3b");
 
 note("\nopening a suggested section\n");
 X.select(U[4], true); X.active = U[4];

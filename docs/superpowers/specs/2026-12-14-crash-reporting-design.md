@@ -90,10 +90,11 @@ local variables, host names and paths, and add a second vendor and token.
   in the crash-log folder (`app/crash_log.py`); `sys.stderr` is `None` in
   windowed builds. On the next start, a non-empty file means the app died
   last time: build a report from it and offer it.
-- `threading.excepthook` and `sys.unraisablehook` routed to the same report
-  path as `sys.excepthook` (`_report` in `app/__main__.py`). The app starts
-  threads in about 13 places; today their exceptions vanish in a windowed
-  build.
+- `threading.excepthook` routed to the same report path as `sys.excepthook`
+  (`_report` in `app/__main__.py`). The app starts threads in about 13
+  places; today their exceptions vanish in a windowed build.
+  `sys.unraisablehook` writes to the crash log only (no report): Qt objects
+  deleted at shutdown raise these in bulk. *(Changed after review.)*
 - In-process stage failures that end in a Python traceback (runner) also
   produce a pending report, offered from the log drawer via a "Report this
   problem" action on the failed stage.

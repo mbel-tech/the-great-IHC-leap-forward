@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path[:0] = [os.path.join(REPO, "app"), os.path.join(REPO, "scripts"), os.path.join(REPO, "relay"), HERE]
 os.environ["LS_REPORTS_DIR"] = tempfile.mkdtemp(prefix="lssend_")
-os.environ.pop("LS_REPORT_URL", None)
+os.environ["LS_REPORT_URL"] = "off"
 
 import _plainrun  # noqa: E402
 import problem_report as PRP  # noqa: E402
@@ -80,12 +80,13 @@ def _saved(n=1):
 
 def test_not_offered_without_an_address():
     _clear()
-    assert RS.can_send() is False
+    assert RS.RELAY_URL.startswith("https://")    # this copy has a service ...
+    assert RS.can_send() is False                  # ... and "off" turns it off
     ok, words = RS.send(_saved(), opener=Relay())
     assert not ok and "not set up" in words
     os.environ["LS_REPORT_URL"] = "http://evil.example"       # plain http elsewhere: refused
     assert RS.can_send() is False
-    os.environ.pop("LS_REPORT_URL")
+    os.environ["LS_REPORT_URL"] = "off"
 
 
 def test_send_by_choice_passes_the_relay_and_leaves_the_queue():

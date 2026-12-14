@@ -12,8 +12,9 @@ the relay asleep or busy) stays in the queue with its consent and is tried
 again in the background at the next start, at most MAX_ATTEMPTS times; one
 the relay refused stays too, with the reason, for the person to see.
 
-RELAY_URL is the relay's address; LS_REPORT_URL overrides it (tests, a lab's
-own relay). With neither, sending is not offered and only Save to file is.
+RELAY_URL is the relay's address; LS_REPORT_URL overrides it (a lab's own
+relay), and LS_REPORT_URL=off turns sending off (the tests do). Without an
+address, sending is not offered and only Save to file is.
 """
 
 import json
@@ -26,8 +27,8 @@ import urllib.request
 import problem_report as PRP
 import report_queue as RQ
 
-#: The maintainer's relay. Empty: sending is not offered.
-RELAY_URL = ""
+#: The maintainer's relay (relay/ on Render). Empty: sending is not offered.
+RELAY_URL = "https://the-great-ihc-leap-forward.onrender.com"
 
 TIMEOUT_S = 90          # a free host can take a minute to wake up
 SETTINGS = "settings.json"
@@ -41,6 +42,8 @@ _BUSY = set()               # reports being sent right now (dialog and backgroun
 
 def relay_url():
     url = os.environ.get("LS_REPORT_URL", RELAY_URL).strip().rstrip("/")
+    if url.lower() == "off":            # tests, or a lab that wants no sending
+        return ""
     return url if url.startswith("https://") or url.startswith("http://127.0.0.1") \
         or url.startswith("http://localhost") else ""
 

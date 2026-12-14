@@ -75,7 +75,7 @@ d.close()
 
 print("--- sending ---")
 import report_send as RS                                        # noqa: E402
-os.environ.pop("LS_REPORT_URL", None)
+os.environ["LS_REPORT_URL"] = "off"
 d = RD.ProblemReportsDialog()
 chk("no report service: no Send, no note, no switch",
     (d.send_btn.isHidden(), d.note.isHidden(), d.always.isHidden()), (True, True, True))
@@ -128,7 +128,7 @@ RS.set_always_send = _real
 d.close()
 for p_ in (a, b):
     RQ.remove(p_)
-os.environ.pop("LS_REPORT_URL", None)
+os.environ["LS_REPORT_URL"] = "off"
 
 print("--- describe ---")
 chk("count shown", "(4 times)" in RD.describe({"kind": "native_crash", "stage": "04o", "count": 4,

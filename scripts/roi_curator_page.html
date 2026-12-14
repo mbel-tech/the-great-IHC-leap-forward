@@ -5122,7 +5122,13 @@ function stepPlate(d){
   if(wasInterp) st(active).assigned = true;
   confirmPlate(st(active), v);
   onSlide(v);
-  if(wasInterp){ paintCell(active); status(); }
+  // Repainted every time, not only the first step off a suggestion: the plate
+  // on this cell's caption changes with each step, and so do the suggestions
+  // of every section between this anchor and its neighbours. (Only the first
+  // step was repainted, so an anchor stepped with the arrow keys left its own
+  // caption and its neighbours' suggestions stale until something else
+  // redrew the strip.)
+  paintCell(active); status();
   navState();
 }
 function stepSection(d){

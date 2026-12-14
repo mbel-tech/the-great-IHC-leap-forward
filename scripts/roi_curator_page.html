@@ -738,7 +738,7 @@ body.rail-off #railShow{display:block}
         <kbd>o</kbd> choose which ROIs you will draw<br>
         <kbd>[</kbd> <kbd>]</kbd> background disc size</div>
       <div><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> zoom in / out / fit<br>
-        <kbd>a</kbd> assign plate<br>
+        <kbd>a</kbd> assign plate; again to take it back (or double-click the section in the strip)<br>
         <kbd>i</kbd> interpolate plates between anchors on / off<br>
         <kbd>p</kbd> hide / show the tool panel<br>
         <kbd>f</kbd> favourite<br>
@@ -2025,6 +2025,11 @@ plateNotice();
 // never has to survive being pasted into a JS string literal.
 el("strip").addEventListener("click", e => {
   const c = e.target.closest && e.target.closest(".cell"); if(c) select(c.dataset.uid);
+});
+// Double-click a section in the strip: take its plate assignment back (as a
+// second a does on the open section). The first click of the pair opened it.
+el("strip").addEventListener("dblclick", e => {
+  const c = e.target.closest && e.target.closest(".cell"); if(c) unassignPlate(c.dataset.uid);
 });
 el("revGrid").addEventListener("click", e => {
   const c = e.target.closest && e.target.closest(".rc"); if(c) revPick(c.dataset.uid);
@@ -4882,6 +4887,9 @@ function status(){
   el("bgInfo").innerHTML = bgLine(sa);
   // The plate button says whether this section's plate is a decision yet - the
   // same `assigned` the strip's blue "plate only" reads.
+  el("assignBtn").title = sa.assigned
+    ? "Plate assigned. Press again (a), or double-click the section in the strip, to take it back"
+    : "Assign this plate to the section (a)";
   el("assignBtn").textContent = sa.assigned ? "Plate assigned ✓"
     : isInterp(active) ? "Keep interpolated plate" : "Assign plate";
   el("assignBtn").classList.toggle("mode-on", !!sa.assigned);
@@ -4999,8 +5007,44 @@ function onSlideUser(v){
   undoMark(active, "plate");
   const s=st(active); s.assigned=true; confirmPlate(s, v); save(); onSlide(v); paintCell(active);
 }
+// ASSIGN IS A SWITCH. a (or the button) on a section whose plate is already a
+// decision takes the decision back, as a double-click on its cell in the strip
+// does. Only the plate: a section with landmarks or regions keeps its plate,
+// because they were placed against it (Clear section removes them first), and
+// No ROI here needs a plate too. Taken back, it is a plain section again - so
+// with Interpolate plates on it is offered a suggestion like its neighbours.
+function plateLock(s){
+  if((s.pairs || []).some(p => !isBg(p)) || (s.polys && s.polys.length))
+    return "it has landmarks or regions placed against this plate. Clear section first to start it again.";
+  if(s.noroi) return "it is marked No ROI here, which needs a plate. Take that off first.";
+  return null;
+}
+function unassignPlate(uid){
+  if(!uid) return false;
+  const s = st(uid);
+  if(!s.assigned) return false;
+  const why = plateLock(s);
+  if(why){
+    if(uid === active){
+      el("coachMode").textContent = "Plate kept";
+      el("coachText").textContent = "The plate stays: " + why;
+    }
+    return false;
+  }
+  undoMark(uid, "take back plate");
+  s.assigned = false;
+  delete s.plate_id; delete s.plate_fp; delete s.plate_px; delete s.verified;
+  save(); render();
+  if(uid === active){ const ip = interpPlate(uid); if(ip !== undefined){ el("slider").value = ip; showPlate(ip); } status(); }
+  return true;
+}
 function markAssigned(){
   if(!active) return;
+  // Only a plate that is already a current decision is taken back. On a plate
+  // the atlas no longer vouches for (by_index, resized...), a is still what
+  // confirms it - the one gesture that re-stamps its identity.
+  const cur = st(active);
+  if(cur.assigned && cur.verified === "ok" && cur.plate_id){ unassignPlate(active); return; }
   undoMark(active, "assign plate");
   const s=st(active);
   // Keeping a suggestion keeps the one the strip shows NOW. Another tab can

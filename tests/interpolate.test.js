@@ -12,7 +12,7 @@ const { els, blobs } = env;
 const X = load(`{DATA, PLATES, S, st, rows, select, exportCsv, cellClass, cellTag,
   onSlideUser, stepPlate, markAssigned, toggleExcl, toggleFav, undoLast, render,
   interpolatePlates, plateDepths, interpAll, interpPlate, isInterp, interpToggle,
-  shotPick, hasPlateWork, moveSection, resetOrder, railToggle,
+  shotPick, hasPlateWork, moveSection, resetOrder, railToggle, unassignPlate,
   set active(v){active=v}, get active(){return active}}`);
 
 // ---- the rule, on its own ----------------------------------------------------
@@ -200,6 +200,25 @@ note("\na plate the atlas no longer vouches for is a barrier\n");
 X.S[U[9]].verified = "gone";
 chk("no suggestion across it", X.isInterp(U[4]), false);
 delete X.S[U[9]].verified;
+
+note("\na again takes a plate back\n");
+{
+  X.select(U[7], true); X.active = U[7];
+  X.markAssigned();
+  chk("a keeps the suggestion as a decision", X.S[U[7]].assigned && X.S[U[7]].verified, "ok");
+  X.markAssigned();
+  chk("a second a takes it back", X.S[U[7]].assigned, false);
+  chk("...no plate named any more", X.S[U[7]].plate_id, undefined);
+  chk("...so it is a suggestion again", X.isInterp(U[7]), true);
+  X.undoLast();
+  chk("undo puts the decision back", X.S[U[7]].assigned, true);
+  chk("double-click in the strip does the same", X.unassignPlate(U[7]), true);
+  X.select(U[8], true); X.active = U[8]; X.markAssigned();
+  X.S[U[8]].pairs = [[1, 1, 2, 2, 0, 5]];
+  chk("a section with landmarks keeps its plate", X.unassignPlate(U[8]), false);
+  chk("...still assigned", X.S[U[8]].assigned, true);
+  X.S[U[8]].pairs = []; X.unassignPlate(U[8]);
+}
 
 note("\nthe tool panel can be put away\n");
 X.railToggle(false);

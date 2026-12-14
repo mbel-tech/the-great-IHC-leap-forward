@@ -597,6 +597,16 @@ def drop_orphan_halves(state, rec):
     return {u: v for u, v in state.items() if u not in gone}, gone
 
 
+def drop_cut_parents(state, rec):
+    """(state without them, [uid]) - rows for a scene cut in two since the export.
+
+    The uncut original is out of the analysis once it is cut; its halves are
+    curated instead, so its old rows are refused by name.
+    """
+    gone = SP.cut_parents(state, rec)
+    return {u: v for u, v in state.items() if u not in gone}, gone
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -623,6 +633,10 @@ def main(argv=None):
     for uid in orphans:
         print("  REFUSED: %s is a half of %s, which is not cut any more (joined back) "
               "- not imported" % (uid, SP.parent_of(uid)))
+    state, parents = drop_cut_parents(state, SP.load(OUT_ROOT))
+    for uid in parents:
+        print("  REFUSED: %s has been cut in two - its halves are curated instead "
+              "- not imported" % uid)
     ofile = outlines_file(files)
     found_outlines = outlines(load(ofile)) if ofile else {}
     if found_outlines:

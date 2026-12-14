@@ -451,6 +451,16 @@ def orphan_halves(uids, rec):
                   and u not in ((made.get(parent_of(u)) or {}).get("halves") or ()))
 
 
+def cut_parents(uids, rec):
+    """The scenes among `uids` that are cut in two now: the uncut original.
+
+    It has left the analysis (its halves replaced it), so importers refuse its
+    rows by name rather than bring curation back onto a section that is gone.
+    """
+    made = cuts(rec)
+    return sorted(u for u in uids if u in made)
+
+
 def expand_scene_rows(rows, rec):
     """Each cut parent's row replaced by its two halves, in place of it.
 

@@ -1812,6 +1812,30 @@ def cuts_pending(out_root):
         return False
 
 
+def auto_cuts(out_root, seen):
+    """(run now?, what was seen) for a cut just confirmed in the ROI curator.
+
+    The curate screen calls this each time the page saves the cuts key. It says
+    run when there is a cut asked for that 04y has neither made nor refused and
+    that was not already seen, so the halves arrive without a press of Apply
+    cuts. A refused cut, a join and the same asks saved again wait for the button.
+    """
+    try:
+        rec = SPLIT.load(out_root)
+        made, refused = SPLIT.cuts(rec), rec.get("refused") or {}
+        want = {}
+        for parent, a in sorted(SPLIT.read_asks(out_root).items()):
+            if (a or {}).get("ask") != "cut" or parent in refused:
+                continue
+            clicks = SPLIT._clicks(a)
+            if (made.get(parent) or {}).get("clicks") != clicks:
+                want[parent] = clicks
+    except Exception:                                  # noqa: BLE001
+        return False, seen
+    key = json.dumps(want, sort_keys=True) if want else None
+    return bool(want) and key != seen, key
+
+
 def screen_stages(screen_sid, include_curator_pages=True):
     """The stage ids Run all remaining works through on a screen: its own, and on
     Prepare the curator pages too (see run_plan)."""

@@ -68,6 +68,14 @@ plain, _ = IMP.build(plates("AN1_s01a_sc00", "AN1_s01a_sc01", split=False), [], 
 kept, refused = IMP.drop_orphan_halves(dict(plain), {"version": 1, "cuts": {}})
 chk("an export with no cut: as before", (kept, refused), (plain, []))
 
+print("--- the uncut original of a cut scene ---")
+old, _ = IMP.build(plates(P, "AN1_s01a_sc00", split=False), [], [], lambda u, m: 1)
+kept, refused = IMP.drop_cut_parents(dict(old), CUT)
+chk("a row for a scene cut since the export is refused", refused, [P])
+chk("...and not imported (its halves are curated instead)", sorted(kept), ["AN1_s01a_sc00"])
+kept, refused = IMP.drop_cut_parents(dict(old), {"version": 1, "cuts": {}})
+chk("no cut: imported as before", (sorted(kept), refused), (sorted(old), []))
+
 print("--- 04p ---")
 cols = PROV.COLUMNS
 rows = PROV.cut_rows(CUT)

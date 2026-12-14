@@ -224,18 +224,47 @@ def _download(entry, dest, progress, timeout=60):
     os.replace(part, dest)
 
 
-def _extract(zpath, dest):
+def _extract(zpath, dest, progress=None, start=0, total=0):
+    """Unpack zpath into dest one file at a time; return how many files it held.
+
+    progress, when given, hears (UNPACK, start + files done, total) so the
+    window can show unpacking as its own step instead of a bar sitting at full.
+    """
     base = os.path.realpath(dest)
     with zipfile.ZipFile(zpath) as z:
-        for name in z.namelist():
-            target = os.path.realpath(os.path.join(dest, name))
+        infos = z.infolist()
+        for info in infos:
+            target = os.path.realpath(os.path.join(dest, info.filename))
             if not (target == base or target.startswith(base + os.sep)):
-                raise UpdateError(f"{os.path.basename(zpath)} holds an unsafe path: {name}")
-        z.extractall(dest)
+                raise UpdateError(f"{os.path.basename(zpath)} holds an unsafe path: "
+                                  f"{info.filename}")
+        for i, info in enumerate(infos, 1):
+            z.extract(info, dest)
+            if progress:
+                progress(UNPACK, start + i, total or len(infos))
+    return len(infos)
+
+
+def _count_files(zpath):
+    try:
+        with zipfile.ZipFile(zpath) as z:
+            return len(z.infolist())
+    except zipfile.BadZipFile as e:
+        raise UpdateError(f"{os.path.basename(zpath)} is not a valid zip ({e}).") from e
+
+
+# Step markers stage() sends through progress besides the per-file download
+# counts, so the window can say what is happening after the last byte arrives.
+UNPACK = "@unpack"
+CHECK = "@check"
 
 
 def stage(root, decision, progress=None):
     """Download and unpack the update into updates/new-<v>; return that folder.
+
+    Every file is downloaded first and only then unpacked, so what progress
+    hears only ever moves forward: (name, bytes so far, size) per download,
+    then (UNPACK, files done, files in all), then (CHECK, 0, 0).
 
     On any failure the download and the half-made folder are removed and the
     live install is as it was.
@@ -249,10 +278,17 @@ def stage(root, decision, progress=None):
     os.makedirs(dl)
     try:
         os.makedirs(new)
+        zips = []
         for entry in decision.downloads:
             zpath = os.path.join(dl, os.path.basename(entry["name"]))
             _download(entry, zpath, progress)
-            _extract(zpath, new)
+            zips.append(zpath)
+        files = sum(_count_files(z) for z in zips)
+        done = 0
+        for zpath in zips:
+            done += _extract(zpath, new, progress, done, files)
+        if progress:
+            progress(CHECK, 0, 0)
         info = installed_info(new)
         if not info or parse_version(info["version"]) != parse_version(decision.version):
             raise UpdateError(f"The package says it is version "

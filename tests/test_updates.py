@@ -243,6 +243,24 @@ try:
     chk("staged leaves the live install alone",
         UP.installed_info(inst)["version"], "1.2")
 
+    # What stage() reports: every download first, then unpacking, then the
+    # check, so a progress bar fed from it only ever moves forward.
+    heard = []
+    both = UP.decide(dict(UP.installed_info(inst), atlas_fingerprint="old"), release, manifest)
+    chk("code and atlas both downloaded", len(both.downloads), 2)
+    UP.stage(inst, both, lambda name, done, size: heard.append((name, done, size)))
+    steps = [n if n.startswith("@") else "download" for n, _d, _s in heard]
+    first_unpack = steps.index(UP.UNPACK)
+    chk("all downloads come before any unpacking",
+        set(steps[:first_unpack]), {"download"})
+    chk("unpacking is followed only by the check",
+        steps[first_unpack:], [UP.UNPACK] * (len(steps) - first_unpack - 1) + [UP.CHECK])
+    unpacked = [(d, s) for n, d, s in heard if n == UP.UNPACK]
+    chk("unpack count goes up one file at a time",
+        [d for d, _s in unpacked], list(range(1, len(unpacked) + 1)))
+    chk("unpack total covers both packages and ends full",
+        {s for _d, s in unpacked}, {unpacked[-1][0]})
+
     bad = UP.decide(UP.installed_info(inst), release,
                     dict(manifest, packages=dict(manifest["packages"],
                          code=dict(manifest["packages"]["code"], sha256="0" * 64))))
@@ -894,6 +912,63 @@ try:
         finally:
             gate.set()
             UP.stage = real_stage
+
+        # The download window: the bar only moves forward through download,
+        # unpack and check, the text says which step it is on, and once it is
+        # done it says the app closes and reopens before handing over.
+        import time as _time
+        seen = []
+
+        class Recording(UI._ProgressWindow):
+            def setValue(self, v):
+                super().setValue(v)
+                seen.append(("value", self.value()))
+
+            def setLabelText(self, t):
+                super().setLabelText(t)
+                seen.append(("text", t))
+
+        def fake_stage(root, d, p=None):
+            for done in (400_000, 800_000):
+                p("code.zip", done, 800_000)
+            for done in (1, 2, 3, 4):
+                p(UP.UNPACK, done, 4)
+            p(UP.CHECK, 0, 0)
+            return "new-dir"
+
+        launched = []
+        real_dialog, real_stage, real_launch = UI._ProgressWindow, UP.stage, UP.launch_apply
+        UI._ProgressWindow, UP.stage = Recording, fake_stage
+        UP.launch_apply = lambda *a, **k: launched.append(a)
+        real_exit = UI.QApplication.exit
+        UI.QApplication.exit = staticmethod(lambda *a: launched.append("exit"))
+        u._ready_to_close = lambda verb: True
+        u.CLOSE_DELAY_MS = 50
+        try:
+            u._stage(UP.Decision("code", version="1.3", downloads=[{"name": "code.zip",
+                                                                    "size": 800_000}]))
+            t_end = _time.time() + 10
+            while "exit" not in launched and _time.time() < t_end:
+                qapp.processEvents()
+                _time.sleep(0.01)
+        finally:
+            UI._ProgressWindow, UP.stage, UP.launch_apply = real_dialog, real_stage, real_launch
+            UI.QApplication.exit = real_exit
+        values = [v for k, v in seen if k == "value"]
+        texts = [t for k, t in seen if k == "text"]
+        chk("bar never goes back", values == sorted(values), True)
+        closing = next(i for i, (k, t) in enumerate(seen)
+                       if k == "text" and "opens again by itself" in t)
+        working = [v for k, v in seen[:closing] if k == "value"]
+        chk("bar stops short of full while working", max(working) < 1000, True)
+        chk("bar full when closing", values[-1], 1000)
+        chk("download line shows MB", "0.8 MB of 0.8 MB" in " ".join(texts), True)
+        chk("unpacking shown", "Unpacking version 1.3… (4 of 4 files)" in texts, True)
+        chk("checking shown", "Checking version 1.3…" in texts, True)
+        chk("says the app reopens", "opens again by itself" in texts[-1], True)
+        chk("hands over after the closing line", launched[-1], "exit")
+        chk("mb text", (UI._mb(812_345), UI._mb(12_340_000), UI._mb(251_400_000)),
+            ("0.8 MB", "12.3 MB", "251 MB"))
 
         # Closing the app while a check is still running must not abort it.
         import subprocess

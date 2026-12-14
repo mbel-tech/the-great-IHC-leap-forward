@@ -415,6 +415,10 @@ body.rail-off #railShow{display:block}
 .cutbadge{background:#6e40c9;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600}
 #cutInfo .warn{color:var(--warn,#d29922)} #cutInfo .bad{color:#f85149}
 #cutBar button{margin:4px 4px 0 0}
+#cutAsk{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;background:var(--surface,#161b22);
+        color:var(--fg);border:2px solid #f85149;border-radius:6px;padding:8px 10px;font-size:13px}
+#cutAsk button{margin:6px 6px 0 0} #cutAsk .hint{font-size:11px;color:#8c959f}
+.cell.pendhalf{border-style:dashed;border-color:#a371f7;cursor:default}
 </style>
 <header>
   <h1>ROI curator</h1>
@@ -685,6 +689,11 @@ body.rail-off #railShow{display:block}
     <div id="coach" role="status" aria-live="polite"><b id="coachMode">Landmarks</b><span id="coachText"></span></div>
     <div id="panes">
       <div class="pane"><h2 id="secTitle">SECTION - click to place a point</h2>
+        <div id="cutAsk" role="alertdialog" aria-live="assertive" style="display:none">
+          <div id="cutAskText"></div>
+          <button class="btn-kill" onclick="cutApply()">Yes, cut in two (Enter)</button>
+          <button class="btn-edit" onclick="cutCancel()">Cancel (Esc)</button>
+          <span class="hint">or click more points to bend the line</span></div>
         <canvas id="cSec" tabindex="0" aria-label="Section" onmousedown="secPanStart(event); secDown(event)"
                 onwheel="secWheel(event)" oncontextmenu="return false"
                 ondblclick="if(draft) commitPoly()"></canvas>
@@ -3249,9 +3258,9 @@ function restoreTilt(){
 // ---- scissors: a picture that holds two sections, cut in two ----------------
 //
 // Some scan regions caught two tissue sections lying close together. The
-// operator draws a line between them, from one edge of the picture to the
-// other (two clicks for a straight cut, more to go round a pituitary), and
-// presses Cut in two. The page only RECORDS the ask - the clicks, in the
+// operator clicks a line between them - two points anywhere for a straight
+// cut, more to go round a pituitary - and the page carries its ends on to the
+// edges of the picture, shows the two halves, and asks before cutting. The page only RECORDS the ask - the clicks, in the
 // canonical frame every ROI is exported in - under CUTS_KEY, and sets the
 // section's curation aside under CUT_BACKUPS_KEY: both halves start blank (the
 // owner's choice), and a Join back puts the curation back. 04y_split_scenes.py
@@ -3312,25 +3321,101 @@ const segCross = (a, b, c, d) => {
   return (d1 === 0 && on(c, d, a)) || (d2 === 0 && on(c, d, b))
       || (d3 === 0 && on(a, b, c)) || (d4 === 0 && on(a, b, d));
 };
+// The line as it will cut: the first and last segments carried on, in their
+// own direction, to the edge of the picture (as 04y does with ls_split's
+// extend_to_edges), so two clicks anywhere between the sections are enough.
+const cutOnEdge = (q, W, H) => q[0] <= 0 || q[1] <= 0 || q[0] >= W || q[1] >= H;
+function cutRay(p, d, W, H){
+  let t = Infinity;
+  if(d[0] > 0) t = Math.min(t, (W - p[0]) / d[0]); else if(d[0] < 0) t = Math.min(t, -p[0] / d[0]);
+  if(d[1] > 0) t = Math.min(t, (H - p[1]) / d[1]); else if(d[1] < 0) t = Math.min(t, -p[1] / d[1]);
+  return [Math.min(Math.max(p[0] + t * d[0], 0), W), Math.min(Math.max(p[1] + t * d[1], 0), H)];
+}
+function cutLine(pts, W, H){
+  const p = [];
+  for(const q of pts || [])
+    if(!p.length || q[0] !== p[p.length - 1][0] || q[1] !== p[p.length - 1][1]) p.push([q[0], q[1]]);
+  const n = p.length;
+  if(n < 2) return null;
+  if(!cutOnEdge(p[0], W, H))
+    p[0] = cutRay(p[0], [p[0][0] - p[1][0], p[0][1] - p[1][1]], W, H);
+  if(!cutOnEdge(p[n - 1], W, H))
+    p[n - 1] = cutRay(p[n - 1], [p[n - 1][0] - p[n - 2][0], p[n - 1][1] - p[n - 2][1]], W, H);
+  return p;
+}
 function cutValid(){
-  const p = cutPts, n = p.length;
-  if(n < 2) return false;
-  const [W, H] = cutSize();
-  const edge = q => q[0] === 0 || q[1] === 0 || q[0] === W || q[1] === H;
-  if(!edge(p[0]) || !edge(p[n - 1])) return false;
+  const [W, H] = cutSize(), p = cutLine(cutPts, W, H);
+  if(!p) return false;
+  const n = p.length;
   if(p[0][0] === p[n - 1][0] && p[0][1] === p[n - 1][1]) return false;
   for(let i = 0; i < n - 1; i++)
     for(let j = i + 2; j < n - 1; j++)
       if(segCross(p[i], p[i + 1], p[j], p[j + 1])) return false;
   return true;
 }
+// The two halves the line makes, half 1 first by 04y's rule (the upper one, the
+// left one for an upright cut): ls_split.half_polygons, in the page's frame.
+// The picture is turned to upright in the curator, so after the cut is made
+// the halves can come back in the other order; the strip numbers them only then.
+function cutPerim(p, W, H){
+  const e = 1e-6, [x, y] = p;
+  if(Math.abs(y) < e) return x;
+  if(Math.abs(x - W) < e) return W + y;
+  if(Math.abs(y - H) < e) return W + H + (W - x);
+  return 2 * W + H + (H - y);
+}
+function cutWalk(a, b, W, H){
+  const T = 2 * (W + H), C = [[W, [W, 0]], [W + H, [W, H]], [2 * W + H, [0, H]], [T, [0, 0]]];
+  const span = ((b - a) % T + T) % T, out = [];
+  for(const [s, c] of C.concat(C.map(([s, c]) => [s + T, c]))){
+    const d = s - a;
+    if(d > 0 && d < span) out.push([d, c]);
+  }
+  return out.sort((u, v) => u[0] - v[0]).map(u => u[1]);
+}
+function cutCentroid(pg){
+  let a = 0, cx = 0, cy = 0;
+  for(let i = 0; i < pg.length; i++){
+    const [x1, y1] = pg[i], [x2, y2] = pg[(i + 1) % pg.length], c = x1 * y2 - x2 * y1;
+    a += c; cx += (x1 + x2) * c; cy += (y1 + y2) * c;
+  }
+  if(Math.abs(a) < 1e-12) return [pg.reduce((s, p) => s + p[0], 0) / pg.length,
+                                  pg.reduce((s, p) => s + p[1], 0) / pg.length];
+  return [cx / (3 * a), cy / (3 * a)];
+}
+function cutHalves(line, W, H){
+  const sa = cutPerim(line[0], W, H), sb = cutPerim(line[line.length - 1], W, H);
+  const one = line.concat(cutWalk(sb, sa, W, H)), two = line.concat(cutWalk(sa, sb, W, H).reverse());
+  const c1 = cutCentroid(one), c2 = cutCentroid(two);
+  const z = line[line.length - 1], ax = Math.abs(z[0] - line[0][0]) < Math.abs(z[1] - line[0][1]) ? 0 : 1;
+  return c1[ax] <= c2[ax] ? [one, two] : [two, one];
+}
+// A cut asked for and not made yet: its section shows as two halves in the
+// strip until 04y has made them (the app starts that by itself).
+function cutPendingAsk(uid){
+  const a = cutAsks()[uid];
+  return a && a.ask === "cut" && Array.isArray(a.clicks) && !(uid in SPLITS.cuts)
+      && !SPLITS.refused[uid] ? a : null;
+}
+function cutHalfCells(d, a, cls){
+  const [w, h] = Array.isArray(a.size) ? a.size : [SEC_GRID, SEC_GRID];
+  let halves;
+  try { halves = cutHalves(cutLine(a.clicks, w, h), w, h); } catch(e){ return null; }
+  const pc = v => +(100 * v).toFixed(2) + "%";
+  return halves.map((pg, i) =>
+    `<div class="cell pendhalf ${cls}" data-uid="${esc(d.uid)}" data-half="${i + 1}"
+      title="${esc(d.uid)} - being cut in two" draggable="false">
+      <img src="${d.img}" loading="lazy" alt="" draggable="false"
+           style="clip-path:polygon(${pg.map(p => pc(p[0] / w) + " " + pc(p[1] / h)).join(",")})">
+      <div class="cap">${ordCap(d)}<br>half &middot; being made</div></div>`).join("");
+}
 function cutApply(){
   if(!active || !cutMode || !cutValid()) return;
   const uid = active;
-  if(!confirm(`Cut ${uid} into two sections? Its regions, plate and flags will be set aside`
-              + " in a backup and both halves start blank.")) return;
-  const k = imgK();
-  const clicks = cutPts.map(p => [+(p[0] / k).toFixed(3), +(p[1] / k).toFixed(3)]);
+  // The question was the bar on the picture (cutState); this is its yes.
+  const k = imgK(), [W, H] = cutSize();
+  const clicks = cutLine(cutPts, W, H).map(p => [+(p[0] / k).toFixed(3), +(p[1] / k).toFixed(3)]);
+  const size = [+(W / k).toFixed(3), +(H / k).toFixed(3)];
   try {
     // The backup and the ask are written BEFORE the curation is removed, so no
     // order of failure loses it: with the ask saved, Undo cut is on offer.
@@ -3341,12 +3426,14 @@ function cutApply(){
       bk[bk[uid] ? uid + "@" + Date.now() : uid] = S[uid];
       saveStudy(CUT_BACKUPS_KEY, bk);
     }
-    saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[uid]: Object.assign({ask: "cut", clicks}, D_BY[uid] && D_BY[uid].fr ? {frame: D_BY[uid].fr} : {})}));
+    saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[uid]: Object.assign({ask: "cut", clicks}, D_BY[uid] && D_BY[uid].fr ? {frame: D_BY[uid].fr} : {}, {size})}));
     delete S[uid];
     save();
   } catch(e){ saveFailed(e); return; }
   cutOff();
-  select(uid, true); paintCell(uid); drawSec(); status();
+  render(); select(uid, true); drawSec(); status();
+  // In the app, saving the ask starts the run that makes the halves (the
+  // curate screen watches the key), and the page reloads with them.
 }
 // Before 04y has made the cut (or when it refused it): forget the ask and put
 // the curation back.
@@ -3358,7 +3445,7 @@ function undoCut(){
   if(bk[uid] && !(S[uid] && hasRoiWork(S[uid]))){ S[uid] = bk[uid]; delete bk[uid]; }
   try { saveStudy(CUT_BACKUPS_KEY, bk); saveStudy(CUTS_KEY, asks); save(); }
   catch(e){ saveFailed(e); return; }
-  select(uid, true); paintCell(uid); drawSec(); status();
+  render(); select(uid, true); drawSec(); status();
 }
 function cutJoin(){
   const sp = active && D_BY[active]?.sp;
@@ -3394,9 +3481,9 @@ function cutState(){
   const lines = [];
   let undo = false, join = false;
   if(cutMode){
-    lines.push(`<b>Scissors</b>: click from one edge of the picture to the other, between the`
-      + ` two sections (${cutPts.length} point${cutPts.length === 1 ? "" : "s"}) &middot;`
-      + ` Backspace takes one back &middot; Esc leaves`);
+    lines.push(`<b>Scissors</b>: click two points on the gap between the two sections -`
+      + ` the line carries on to the edges (${cutPts.length} point${cutPts.length === 1 ? "" : "s"})`
+      + ` &middot; more points go round a bend &middot; Backspace takes one back &middot; Esc leaves`);
   }
   if(sp){
     if(sp.partner_uncut) lines.push(`<span class="warn">partner scan not cut yet</span> -`
@@ -3422,6 +3509,12 @@ function cutState(){
   el("cutBtn").disabled = !!sp;
   el("cutApply").style.display = cutMode ? "" : "none";
   el("cutApply").disabled = !cutValid();
+  // The confirmation, on the picture itself, as soon as the line is a cut.
+  const ask = cutMode && cutValid();
+  el("cutAsk").style.display = ask ? "" : "none";
+  if(ask) el("cutAskText").innerHTML = `Cut <b>${esc(active)}</b> in two along the red line?`
+    + " Each side becomes a section of its own in the strip. Its regions, plate and flags"
+    + " are kept in a backup (Undo cut brings them back) and both halves start blank.";
   el("cutUndoBtn").style.display = undo ? "" : "none";
   el("cutJoin").style.display = join ? "" : "none";
 }
@@ -3435,7 +3528,20 @@ function drawCut(x, g, u){
     for(const p of pts){ const [X, Y] = img2can(p[0], p[1], g);
       x.beginPath(); x.arc(X, Y, 3 * u, 0, 6.284); x.fillStyle = col; x.fill(); }
   };
-  if(cutMode) line(cutPts, "#f85149", [8 * u, 5 * u]);
+  if(cutMode){
+    const [W, H] = cutSize(), ext = cutValid() ? cutLine(cutPts, W, H) : null;
+    if(ext){
+      // The two sides it makes, tinted, and the carried-on line under the clicks.
+      cutHalves(ext, W, H).forEach((pg, i) => {
+        x.save(); x.beginPath();
+        pg.forEach((p, j) => { const [X, Y] = img2can(p[0], p[1], g); j ? x.lineTo(X, Y) : x.moveTo(X, Y); });
+        x.closePath(); x.fillStyle = i ? "rgba(210,153,34,.16)" : "rgba(56,139,253,.16)"; x.fill();
+        x.restore();
+      });
+      line(ext, "#ffa198", [3 * u, 4 * u]);
+    }
+    line(cutPts, "#f85149", [8 * u, 5 * u]);
+  }
   const sp = D_BY[active]?.sp;
   if(sp && sp.line){
     const k = imgK();
@@ -5376,8 +5482,8 @@ function coach(){
   const tgt = guided ? gRoi() : null;
   const words = {
     bg:    ["Background", "Click tissue with no signal to place a disc. Two or three per section."],
-    cut:   ["Scissors", "Click a line between the two sections, from one edge of the picture to"
-                    + " the other. Then Cut in two, or Enter."],
+    cut:   ["Scissors", "Click two points on the gap between the two sections; the line carries"
+                    + " on to the edges. Then answer the question on the picture (Enter cuts)."],
     rot:   ["Rotate", "Drag the section left or right to turn it upright. Shift for fine steps."
                     + " This is the only rotation step."],
     guide: ["Guided", tgt
@@ -5684,7 +5790,10 @@ const isNoRoi  = uid => !!S[uid]?.noroi;
 // tool the operator just used to put it back. revAct() clears the flag too, so
 // this is a belt on top of that; it also covers a store written before that
 // existed.
-const isExcl   = uid => !!S[uid]?.excl && S[uid]?.rev?.act !== "restore";
+// A scene cut in two (Scissors) is out of the analysis from the moment the cut is
+// asked for: its halves take its place.
+const isExcl   = uid => (!!S[uid]?.excl && S[uid]?.rev?.act !== "restore")
+                     || !!cutPendingAsk(uid) || uid in SPLITS.cuts;
 const isReinstated = uid => S[uid]?.rev?.act === "restore";
 // Plate chosen deliberately but not landmarked - a real decision, and one the
 // export used to discard.
@@ -5818,13 +5927,13 @@ function rotCss(deg){
 // Just the transform, for the live update during a drag - paintCell() also
 // rewrites classes and recounts, which is far too much to do per mousemove.
 function paintCellRot(uid, deg){
-  const img = document.querySelector(`[data-uid="${CSS.escape(uid)}"] img`);
+  const img = document.querySelector(`[data-uid="${CSS.escape(uid)}"]:not([data-half]) img`);
   if(img) img.style.transform = rotCss(deg === undefined ? rotOf(uid) : deg);
 }
 
 function paintCell(uid){ return holdInterp(() => paintCellNow(uid)); }
 function paintCellNow(uid){
-  const c=document.querySelector(`[data-uid="${CSS.escape(uid)}"]`);
+  const c=document.querySelector(`[data-uid="${CSS.escape(uid)}"]:not([data-half])`);
   if(c){
     c.className = "cell " + cellClass(uid) + (active===uid ? " active" : "");
     const cap=c.querySelector(".cap");
@@ -5848,7 +5957,7 @@ function paintInterp(except){
   VIEW_SHOWN = view;
   for(const u of new Set([...Object.keys(was), ...Object.keys(view)])){
     if(u === except || was[u] === view[u]) continue;
-    const c=document.querySelector(`[data-uid="${CSS.escape(u)}"]`);
+    const c=document.querySelector(`[data-uid="${CSS.escape(u)}"]:not([data-half])`);
     if(!c) continue;
     c.className = "cell " + cellClass(u) + (active===u ? " active" : "");
     const cap=c.querySelector(".cap");
@@ -5935,11 +6044,14 @@ function renderNow(){
   el("strip").innerHTML = groups.map(g =>
     `<div class="sgrp"><div class="sglab">${esc(g.animal)} &middot; ${g.rows.length}`
     + ` section${g.rows.length === 1 ? "" : "s"}</div><div class="scells">`
-    + g.rows.map(d=>
+    + g.rows.map(d=>{
+    const ca = cutPendingAsk(d.uid);
+    const halves = ca && cutHalfCells(d, ca, active===d.uid ? "active" : "");
+    return halves ||
     `<div class="cell ${cellClass(d.uid)} ${active===d.uid?"active":""}"
       data-uid="${esc(d.uid)}" title="${esc(d.uid)} - drag to move it in the strip" draggable="${revOn ? "false" : "true"}">
       <img src="${d.img}" loading="lazy" alt="" draggable="false" style="transform:${rotCss(rotOf(d.uid))}">
-      <div class="cap">${ordCap(d)}<br>${cellTag(d.uid)}</div></div>`).join("")
+      <div class="cap">${ordCap(d)}<br>${cellTag(d.uid)}</div></div>`;}).join("")
     + `</div></div>`).join("");
   INTERP_SHOWN = interpAll();
   VIEW_SHOWN = INTERP_SHOWN === INTERP_OFF ? {} : INTERP_VIEW;

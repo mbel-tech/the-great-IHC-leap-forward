@@ -111,6 +111,31 @@ with tempfile.TemporaryDirectory() as root:
     SP.save(root, {"version": 1, "cuts": {}, "refused": {"AN1_s01a_sc02": {"why": "x"}}})
     check("a cut refused: still offered (it can be tried again)", W.cuts_pending(root), True)
 
+print("--- a cut confirmed in the page starts the run by itself ---")
+with tempfile.TemporaryDirectory() as root:
+    me = CU.study_id(root)
+    def asks2(v):
+        os.makedirs(os.path.join(root, "curation"), exist_ok=True)
+        with open(os.path.join(root, "curation", SP.CURATOR_KEY + ".json"), "w",
+                  encoding="utf-8") as fh:
+            fh.write(json.dumps({"_studies": {me: v}}))
+    go, seen = W.auto_cuts(root, None)
+    check("nothing asked: no run", go, False)
+    asks2({"AN1_s01a_sc01": {"ask": "cut", "clicks": [[0, 1], [256, 1]]}})
+    go, seen = W.auto_cuts(root, seen)
+    check("a new cut: run", go, True)
+    go, seen = W.auto_cuts(root, seen)
+    check("the same asks saved again: not twice", go, False)
+    SP.save(root, {"version": 1, "cuts": {}, "refused": {"AN1_s01a_sc01": {"why": "x"}}})
+    go, seen = W.auto_cuts(root, seen)
+    check("refused: not retried by itself (Apply cuts is still offered)", go, False)
+    asks2({})
+    go, seen = W.auto_cuts(root, seen)
+    check("Undo cut: no run", go, False)
+    asks2({"AN1_s01a_sc02": {"ask": "join"}})
+    go, seen = W.auto_cuts(root, seen)
+    check("a join is left to Apply cuts", go, False)
+
 print("--- the button ---")
 try:
     from PySide6.QtWidgets import QApplication  # noqa: E402

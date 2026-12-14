@@ -11,6 +11,7 @@ const { store, els, blobs } = env;
 
 const X = load(`{KEY, STUDY, S, st, rows, select, save, exportCsv, secDown,
   toggleCutMode, cutAdd, cutUndo, cutApply, cutCancel, cutValid, undoCut, HAS_SPLITS,
+  cutLine, cutHalves, render, isExcl,
   get cutMode(){return cutMode}, get cutPts(){return cutPts},
   set active(v){active=v}, get active(){return active}}`);
 
@@ -41,36 +42,49 @@ X.toggleCutMode();
 X.cutAdd(3, 400);                     // within the snap distance of the left edge
 chk("a point near the edge snaps onto it", X.cutPts[0][0], 0);
 chk("one point is not a cut", X.cutValid(), false);
-X.cutAdd(400, 380);
-chk("a line that stops inside the picture is not a cut", X.cutValid(), false);
-chk("...and Cut in two is off", els.cutApply.disabled, true);
+chk("...and nothing is asked yet", els.cutAsk.style.display, "none");
 X.cutAdd(W - 2, 390);
 chk("edge to edge is a cut", X.cutValid(), true);
 chk("...and Cut in two is on", els.cutApply.disabled, false);
-X.cutUndo(); X.cutUndo(); X.cutAdd(W, 390);
-chk("two clicks edge to edge are a cut too", X.cutValid(), true);
 X.cutCancel(); X.toggleCutMode();
 for(const [x, y] of [[0, 100], [400, 500], [400, 100], [200, 500], [W, 300]]) X.cutAdd(x, y);
 chk("a line that crosses itself is not a cut", X.cutValid(), false);
 X.cutCancel();
 
-note("--- Cut in two ---");
+note("--- two points inside the picture ---");
 X.toggleCutMode();
-X.cutAdd(0, 300); X.cutAdd(W, 330);
-let asked = "";
-global.confirm = t => { asked = t; return false; };
-X.cutApply();
-chk("asks first", asked,
-    `Cut ${uid} into two sections? Its regions, plate and flags will be set aside`
-    + " in a backup and both halves start blank.");
-chk("...and a No changes nothing", filed(CUTS), undefined);
-global.confirm = () => true;
+X.cutAdd(300, 384); X.cutAdd(468, 384);
+chk("are a cut", X.cutValid(), true);
+chk("...the line carried on to both edges", JSON.stringify(X.cutLine(X.cutPts, W, W)),
+    JSON.stringify([[0, 384], [W, 384]]));
+chk("a slanted one follows its own direction",
+    JSON.stringify(X.cutLine([[100, 100], [200, 200]], W, W)), JSON.stringify([[0, 0], [W, W]]));
+chk("...and a bend in the middle is kept",
+    JSON.stringify(X.cutLine([[100, 300], [384, 350], [600, 300]], W, W)),
+    JSON.stringify([[0, 300 - 100 * 50 / 284], [384, 350], [W, 300 - 168 * 50 / 216]]));
+chk("the question shows on the picture as soon as the line is a cut",
+    els.cutAsk.style.display, "");
+chk("...naming the section", els.cutAskText.innerHTML.includes(uids[0]), true);
+const [h1, h2] = X.cutHalves([[0, 384], [W, 384]], W, W);
+chk("half 1 is the upper one", Math.max(...h1.map(p => p[1])), 384);
+chk("...half 2 the lower", Math.min(...h2.map(p => p[1])), 384);
+const [l1] = X.cutHalves([[300, 0], [300, W]], W, W);
+chk("for an upright cut half 1 is the left one", Math.max(...l1.map(p => p[0])), 300);
+X.cutCancel();
+chk("leaving the mode takes the question away", els.cutAsk.style.display, "none");
+
+note("--- Cut in two ---");
+global.confirm = () => { throw new Error("no browser pop-up: the question is on the page"); };
 Object.assign(X.st(uid), {fav: true, hard: true});
 X.save();
 chk("the section had curation", filed(X.KEY)[uid].fav, true);
-X.cutApply();
-chk("the clicks are saved, in the canonical frame",
-    JSON.stringify(filed(CUTS)[uid]), JSON.stringify({ask: "cut", clicks: [[0, 100], [256, 110]], frame: "0|0|0"}));
+X.toggleCutMode();
+X.cutAdd(300, 300); X.cutAdd(468, 312);
+key({key: "Enter"});
+chk("Enter answers yes: the extended line is saved, in the canonical frame",
+    JSON.stringify(filed(CUTS)[uid]),
+    JSON.stringify({ask: "cut", clicks: [[0, 92.857], [256, 111.143]], frame: "0|0|0",
+                    size: [256, 256]}));
 // 04l's "fr" for the section: 04y refuses the cut if the picture's reformat changes.
 chk("the curation went to the backup", filed(BACKUPS)[uid].fav, true);
 chk("...and out of the curation", filed(X.KEY)[uid], undefined);
@@ -79,11 +93,21 @@ chk("the section says the cut is waiting", /cut pending/.test(els.cutInfo.innerH
 chk("...outside the app it names the command",
     /04y_split_scenes\.py --apply/.test(els.cutInfo.innerHTML), true);
 chk("...and offers Undo cut", els.cutUndoBtn.style.display, "");
+const strip = els.strip.innerHTML;
+chk("the strip shows the two halves at once", (strip.match(/data-half="[12]"/g) || []).length, 2);
+chk("...each showing only its side of the picture", (strip.match(/clip-path:polygon\(/g) || []).length, 2);
+chk("...marked as being made", /being made/.test(strip), true);
+chk("...in place of the whole section",
+    (strip.match(new RegExp(`data-uid="${uid}"`, "g")) || []).length, 2);
+chk("the uncut original is excluded at once", X.isExcl(uid), true);
+global.confirm = () => true;
 
 note("--- Undo cut ---");
 X.select(uid, true);
 X.undoCut();
 chk("the ask is gone", filed(CUTS)[uid], undefined);
+chk("...the original is no longer excluded", X.isExcl(uid), false);
+chk("...and the section is whole in the strip again", /data-half=/.test(els.strip.innerHTML), false);
 chk("the curation is back", filed(X.KEY)[uid].fav, true);
 chk("...and out of the backup", filed(BACKUPS)[uid], undefined);
 

@@ -741,9 +741,20 @@ class CurateScreen(QWidget):
         self._timeout.setInterval(20000)
         self._timeout.timeout.connect(self._export_timed_out)
 
+    #: Set by the main window: whether a stage is running now.
+    busy = staticmethod(lambda: False)
+    _cuts_seen = None
+
     def _cuts_saved(self, key):
         if key == W.SPLIT.CURATOR_KEY and self.current == "roi_curator" and self._study:
-            self.curator.set_cuts(W.cuts_pending(self._study.out_root))
+            out = self._study.out_root
+            # A cut just confirmed in the page is made at once (04y and the
+            # preparation after it); the page reloads with the halves. While a
+            # stage runs it waits, and Apply cuts stays on offer.
+            go, self._cuts_seen = W.auto_cuts(out, self._cuts_seen)
+            if go and not self.busy():
+                self.run_requested.emit(W.split_chain(self._study))
+            self.curator.set_cuts(W.cuts_pending(out))
 
     # ---- finishing ----------------------------------------------------------
 

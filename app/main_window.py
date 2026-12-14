@@ -283,6 +283,7 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(self.pages[sid])
         for scr in [self.curate] + list(self.lists.values()):
             scr.run_requested.connect(self.run_stages)
+            scr.busy = lambda: self._thread is not None
             scr.options_changed.connect(self._options_changed)
             scr.goto.connect(self.goto)
         for scr in self.lists.values():

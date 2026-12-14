@@ -39,7 +39,9 @@ os.environ["LS_ATLAS_BUNDLE"] = ""
 
 # A stage that fails in a suite leaves a problem report (app/report_queue.py).
 # Those belong in a throwaway folder, never in the person's own per-user one.
-os.environ.setdefault("LS_REPORTS_DIR", tempfile.mkdtemp(prefix="ls-reports-"))
+if "LS_REPORTS_DIR" not in os.environ:
+    os.environ["LS_REPORTS_DIR"] = tempfile.mkdtemp(prefix="ls-reports-")
+    atexit.register(shutil.rmtree, os.environ["LS_REPORTS_DIR"], True)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)

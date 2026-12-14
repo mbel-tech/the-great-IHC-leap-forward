@@ -80,7 +80,9 @@ try:
             raise RuntimeError("in del")
     b = Bad()
     del b
-    chk("unraisable: a second report", kinds(), ["thread_exception", "thread_exception"])
+    chk("unraisable: logged, no report", kinds(), ["thread_exception"])
+    with open(crash_log.crash_log_path(), encoding="utf-8") as fh:
+        chk("...but in the crash log", "in del" in fh.read())
 
     try:
         1 / 0
@@ -107,6 +109,11 @@ data = RQ.pending()[0][1] if RQ.pending() else {}
 chk("...with the fatal words", (data.get("native") or {}).get("fatal"), "Segmentation fault")
 chk("...and the file is gone", os.path.exists(left), False)
 chk("collect again: nothing new", (fault_log.collect(), len(RQ.pending())), ([], 1))
+lived = fault_log.fault_log_path(pid=999998)
+with open(lived, "w") as fh:
+    fh.write("Current thread 0x1 (most recent call first):\n  File \"x.py\", line 1 in f\n")
+chk("a dump without a fatal line is no crash", (fault_log.collect(), len(RQ.pending()),
+                                                os.path.exists(lived)), ([], 1, False))
 
 clean = ("import sys\n"
          f"sys.path[:0] = [{os.path.join(REPO, 'app')!r}, {os.path.join(REPO, 'scripts')!r}]\n"

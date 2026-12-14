@@ -58,6 +58,7 @@ import collections
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -112,6 +113,13 @@ MAX_IDLE_RELAUNCHES = 5
 #: Lines of the child's output kept for a crash report's faulthandler dump.
 RECENT_LINES = 300
 
+#: How a faulthandler dump starts (PYTHONFAULTHANDLER in the child).
+FAULT_STARTS = ("Fatal Python error", "Windows fatal exception")
+#: The lines that follow inside one (frames, thread headers, blanks).
+_FAULT_LINE = re.compile(r'^(?:\s*$|\s+File "|\s+<no Python frame>|\s+Garbage-collecting|'
+                         r'(?:Current thread|Thread) 0x|Stack \(most recent|Extension modules:|'
+                         r'Python runtime state:|  \.\.\.)')
+
 #: Where the child runs `-m app` from: the folder that holds the app package.
 APP_PARENT = os.path.dirname(HERE)
 
@@ -163,14 +171,31 @@ class _Run:
         # Every line as printed, markers too: a crash report reads the
         # faulthandler dump out of these (PYTHONFAULTHANDLER in the child).
         self.recent = collections.deque(maxlen=RECENT_LINES)
+        self._dump = False          # inside a faulthandler dump, until the next launch
         self._blank = False         # an empty line held back: it may precede a marker
 
     def note(self, text):
         """A line of the supervisor's own: logged, not taken for the child's."""
         self._emit(text)
 
+    def new_launch(self):
+        """A fresh child: its crash report is read from its own lines only."""
+        self.recent.clear()
+        self._dump = False
+
     def line(self, text):
         self.recent.append(text)
+        if text.startswith(FAULT_STARTS) or (self._dump and _FAULT_LINE.match(text)):
+            # A faulthandler dump is a crash report's, not something the
+            # child said: it neither counts as printing (the idle give-up)
+            # nor becomes the failure's last line (it holds file paths).
+            if self._blank:
+                self._emit("")
+                self._blank = False
+            self._dump = True
+            self._emit(text)
+            return
+        self._dump = False
         mark = PR.parse_drive(text)
         if self._blank and not mark:
             self._emit("")
@@ -330,6 +355,7 @@ def run_child(argv, on_line, stop_file, *, env=None, cwd=None, poll=None, on_pro
                 run.close_quietly()
                 return 1, run.pauses, STOPPED
             said = run.said
+            run.new_launch()
             proc = _launch(argv, child_env, cwd)
             track(proc)
             if stopped():

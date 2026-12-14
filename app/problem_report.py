@@ -53,26 +53,70 @@ def _now():
 
 # ---- message shape ---------------------------------------------------------
 
-_QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
-_PATH = re.compile(r"(?:[A-Za-z]:)?[^\s'\"<>]*[\\/][^\s'\"<>]*")
-_WORD = re.compile(r"[A-Za-z0-9_]+(?:[.\-][A-Za-z0-9_]+)*")
+_QUOTED = re.compile(r"(?<!\w)'[^'\n]*'(?!\w)|\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d|"
+                     r"\u2018[^\u2019\n]*\u2019|`[^`\n]*`")
+# A rooted path (drive, UNC, home or /) may hold spaces, so it runs to the end of
+# the line or the next ", " / ": " / ";": none of it survives.
+_ROOTED = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\|~[\\/]|(?<![\w.])/(?=[\w.~-]))"
+                     r"[^\n;]*?(?=(?:[,:]\s)|;|$)", re.M)
+_SLASHED = re.compile(r"[^\s'\"<>]*[\\/][^\s'\"<>]*")
+_TOKEN = re.compile(r"\w+(?:[.\-]\w+)*", re.U)
 _NUMBER = re.compile(r"^[-+]?(?:\d+(?:\.\d+)?(?:e[-+]?\d+)?)$", re.I)
-_EXT = re.compile(r"\.([A-Za-z0-9]{1,6})$")
+_EXT = re.compile(r"\.([A-Za-z][A-Za-z0-9]{0,5})\b")
+
+_VOCAB = []
+
+
+def vocabulary():
+    """Lower-case words a message may keep: those in the app's own code.
+
+    Everything else in a message becomes `<word>`: a name that is a plain word
+    (a subject called after a person, a folder called after a place) can never
+    be told from an English word by its shape, but it will not be in the code.
+    """
+    if not _VOCAB:
+        words = set()
+        for sub in ("app", "scripts"):
+            folder = os.path.join(ROOT, sub)
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                continue
+            for name in names:
+                if not name.endswith(".py"):
+                    continue
+                try:
+                    with open(os.path.join(folder, name), encoding="utf-8", errors="ignore") as fh:
+                        text = fh.read()
+                except OSError:
+                    continue
+                words.update(w.lower() for w in re.findall(r"[A-Za-z]{2,}", text))
+        _VOCAB.append(frozenset(words))
+    return _VOCAB[0]
 
 
 def _path_mark(m):
     text = m.group(0).rstrip(".,;:)]}")
-    tail = re.split(r"[\\/]", text)[-1]
-    ext = _EXT.search(tail)
-    return "\x00" + (f"<path:.{ext.group(1).lower()}>" if ext else "<path>") + "\x00"
+    exts = _EXT.findall(text)
+    ext = exts[-1] if exts else None
+    return "\x00" + (f"<path:.{ext.lower()}>" if ext else "<path>") + "\x00"
 
 
 def shape_message(text):
-    """The message with everything that could name the study replaced."""
+    """The message with everything that could name the study replaced.
+
+    Quoted text, paths, numbers, words with digits and any word not in the
+    app's own code are placeholders; what is left is the sentence's frame.
+    """
     text = str(text or "").replace("\x00", "")
     text = _QUOTED.sub("\x00<str>\x00", text)
-    text = _PATH.sub(_path_mark, text)
+    text = _ROOTED.sub(_path_mark, text)
     parts = text.split("\x00")
+    for i in range(0, len(parts), 2):
+        parts[i] = _SLASHED.sub(_path_mark, parts[i])
+    text = "\x00".join(parts)
+    parts = text.split("\x00")
+    vocab = vocabulary()
     out = []
     for i, part in enumerate(parts):
         if i % 2:                           # a placeholder already
@@ -85,8 +129,11 @@ def shape_message(text):
                 return "<n>"
             if any(c.isdigit() for c in w):
                 return "<id>"
-            return w
-        out.append(_WORD.sub(word, part))
+            pieces = re.split(r"[_.\-]", w)
+            if w.isascii() and all(len(p) == 1 or p.lower() in vocab for p in pieces if p):
+                return w
+            return "<word>"
+        out.append(_TOKEN.sub(word, part))
     shaped = re.sub(r"\s+", " ", "".join(out)).strip()
     return shaped[:MAX_SHAPE]
 
@@ -97,30 +144,32 @@ def _norm(path):
     return str(path or "").replace("\\", "/")
 
 
+_PSEUDO = re.compile(r"^<(?:string|stdin|frozen [\w.]+)>$")
+
+
 def relative_frame(filename):
-    """A frame's file as a report may name it: repo-relative, or only the
-    part after site-packages / the standard library, else `<external>`."""
+    """A frame's file as a report may name it: the app's own files by their
+    place in the app, a package's by the part after site-packages, the standard
+    library's after Lib/; anything else `<external>`."""
     name = str(filename or "")
-    if name.startswith("<") and name.endswith(">"):
-        return name if re.match(r"^<[\w .-]{1,80}>$", name) else "<external>"
+    if name.startswith("<"):
+        return name if _PSEUDO.match(name) else "<external>"
     norm = _norm(os.path.abspath(name) if not re.match(r"^[A-Za-z]:[\\/]", name) else name)
-    root = _norm(ROOT).rstrip("/") + "/"
-    fold = sys.platform == "win32"
-    if (norm.lower().startswith(root.lower()) if fold else norm.startswith(root)):
-        return norm[len(root):]
     low = norm.lower()
-    for marker, label in (("/site-packages/", "site-packages/"), ("/dist-packages/", "site-packages/")):
+    root = _norm(ROOT).rstrip("/") + "/"
+    if low.startswith(root.lower()):
+        rel = norm[len(root):]
+        if rel.startswith(IN_APP + ("tests/",)) and rel.count("/") == 1:
+            return rel
+    for marker in ("/site-packages/", "/dist-packages/"):
         at = low.rfind(marker)
         if at >= 0:
-            return label + norm[at + len(marker):]
+            return "site-packages/" + norm[at + len(marker):]
     for base in {sys.base_prefix, sys.prefix}:
-        for sub in ("Lib", "lib/python%d.%d" % sys.version_info[:2]):
+        for sub in ("lib/python%d.%d" % sys.version_info[:2], "Lib"):
             lib = _norm(os.path.join(base, sub)).rstrip("/") + "/"
             if low.startswith(lib.lower()):
                 return "stdlib/" + norm[len(lib):]
-    m = re.search(r"/lib/python3\.\d+/(.*)$", norm) or re.search(r"/Lib/(.*)$", norm)
-    if m and "/" not in m.group(1).split("/", 1)[0] and "site-packages" not in m.group(1):
-        return "stdlib/" + m.group(1)
     return "<external>"
 
 
@@ -129,12 +178,15 @@ def _function(name):
     return name if re.match(r"^[<>\w.]{1,100}$", name) else "<function>"
 
 
+def _frame(filename, line, function):
+    file = relative_frame(filename)
+    # An outside file's function names are as private as its path.
+    return {"file": file, "line": int(line or 0) if file != "<external>" else 0,
+            "function": _function(function) if file != "<external>" else ""}
+
+
 def _frames_from_tb(tb):
-    frames = []
-    for fs in traceback.extract_tb(tb)[-MAX_FRAMES:]:
-        frames.append({"file": relative_frame(fs.filename), "line": int(fs.lineno or 0),
-                       "function": _function(fs.name)})
-    return frames
+    return [_frame(fs.filename, fs.lineno, fs.name) for fs in traceback.extract_tb(tb)[-MAX_FRAMES:]]
 
 
 # ---- environment -----------------------------------------------------------
@@ -189,6 +241,12 @@ def _system():
 
 
 def _ram_gb():
+    if "ram" not in _ENV:
+        _ENV["ram"] = _ram_gb_now()
+    return _ENV["ram"]
+
+
+def _ram_gb_now():
     try:
         if sys.platform == "win32":
             import ctypes
@@ -266,11 +324,14 @@ def _free_disk_gb(path):
 def _machine(context):
     context = context or {}
     out = context.get("out_root")
+    output_on = storage_class(out)
+    # Not asked of a network folder: a share that went away can hang the call.
+    free = _free_disk_gb(out) if output_on in ("local", "removable", "onedrive") else None
     return {
         "ram": _bucket(_ram_gb(), (8, 16, 32, 64), "GB"),
-        "free_disk": _bucket(_free_disk_gb(out), (5, 20, 100, 500), "GB"),
+        "free_disk": _bucket(free, (5, 20, 100, 500), "GB"),
         "slides_on": storage_class(context.get("source_dir")),
-        "output_on": storage_class(out),
+        "output_on": output_on,
     }
 
 
@@ -298,7 +359,8 @@ def fingerprint(report):
     if report.get("kind") == "native_crash":
         native = report.get("native") or {}
         top = (_in_app(frames) or frames)[-1:]
-        parts = ["native", str(report.get("stage") or ""), str(native.get("exit_code"))]
+        parts = ["native", str(report.get("stage") or ""), str(native.get("exit_code")),
+                 str(native.get("fatal") or "")]
         parts += [f"{f['file']}:{f['function']}" for f in top]
     else:
         err = report.get("error") or {}
@@ -324,8 +386,18 @@ def _base(kind, stage, context):
 
 
 def _type_name(exc_type):
+    """The exception class's name, when it is Python's, a known package's or the app's."""
     name = getattr(exc_type, "__qualname__", None) or getattr(exc_type, "__name__", "Exception")
-    return _function(name)
+    module = str(getattr(exc_type, "__module__", "") or "")
+    top = module.split(".", 1)[0]
+    known = {p.split("-")[0].lower() for p in PACKAGES} | {"skimage", "cv2", "PIL", "pandas",
+                                                           "scipy", "shiboken6", "ls_drive"}
+    ok = module == "builtins" or top in sys.stdlib_module_names or top.lower() in known
+    if not ok:
+        mod = sys.modules.get(module)
+        f = _norm(getattr(mod, "__file__", "") or "")
+        ok = bool(f) and relative_frame(f).startswith(IN_APP)
+    return _function(name) if ok else "<type>"
 
 
 def from_exception(exc, *, kind, stage=None, context=None):
@@ -347,7 +419,7 @@ def from_exception(exc, *, kind, stage=None, context=None):
                        "causes": causes}
     report["frames"] = _frames_from_tb(exc.__traceback__)
     report["fingerprint"] = fingerprint(report)
-    return report
+    return scrub(report, context)
 
 
 _FATAL = re.compile(r"^(?:Fatal Python error|Windows fatal exception):\s*(.*)$")
@@ -361,9 +433,11 @@ def from_fault_dump(lines, *, rc=None, stage=None, gave_up=False, context=None):
     for line in lines or []:
         line = str(line)
         m = _FATAL.match(line.strip())
-        if m and not fatal:
+        if m:
+            # The last dump is the crash that ended it all: start again.
             words = m.group(1).strip()
             fatal = words if re.match(r"^[A-Za-z][A-Za-z ]{0,59}$", words) else ""
+            frames, in_current, seen_current = [], False, False
             continue
         if line.startswith("Current thread ") and not seen_current:
             in_current, seen_current = True, True
@@ -374,8 +448,7 @@ def from_fault_dump(lines, *, rc=None, stage=None, gave_up=False, context=None):
         if in_current:
             fm = _FRAME.match(line)
             if fm:
-                frames.append({"file": relative_frame(fm.group(1)), "line": int(fm.group(2)),
-                               "function": _function(fm.group(3))})
+                frames.append(_frame(fm.group(1), fm.group(2), fm.group(3)))
     frames.reverse()                    # faulthandler prints most recent first
     try:
         from ls_exitcode import describe_exit
@@ -386,7 +459,7 @@ def from_fault_dump(lines, *, rc=None, stage=None, gave_up=False, context=None):
                         "exit_text": exit_text, "fatal": fatal, "gave_up": bool(gave_up)}
     report["frames"] = frames[-MAX_FRAMES:]
     report["fingerprint"] = fingerprint(report)
-    return report
+    return scrub(report, context)
 
 
 # ---- the last check --------------------------------------------------------
@@ -406,8 +479,23 @@ _LEAK_PATTERNS = (
 )
 
 
+def _slide_names(context):
+    folder = (context or {}).get("source_dir")
+    if not folder:
+        return []
+    try:
+        return [os.path.splitext(n)[0] for n in os.listdir(folder)]
+    except OSError:
+        return []
+
+
 def forbidden_tokens(context):
-    """Words that must never appear in a report from this computer and study."""
+    """Words that must never appear in a report from this computer and study:
+    the user name, the home folder, the study's own folder names, and every
+    slide-folder file name with its parts (`AB12_1a` gives `AB12_1a`, `AB12`)
+    - a part that is a word of the app's own code excepted, or every report
+    would trip on it."""
+    vocab = vocabulary()
     tokens = set()
     try:
         user = getpass.getuser()
@@ -423,47 +511,85 @@ def forbidden_tokens(context):
         if not folder:
             continue
         for part in re.split(r"[\\/]", str(folder)):
-            if len(part) >= 4 and part.lower() not in GENERIC_FOLDERS and not part.endswith(":"):
+            if (len(part) >= 4 and part.lower() not in GENERIC_FOLDERS
+                    and part.lower() not in vocab and not part.endswith(":")):
                 tokens.add(part)
-        if key == "source_dir":
-            try:
-                for name in os.listdir(folder):
-                    stem = os.path.splitext(name)[0]
-                    if len(stem) >= 3:
-                        tokens.add(stem)
-            except OSError:
-                pass
+    for stem in _slide_names(context):
+        if len(stem) >= 3 and stem.lower() not in vocab:
+            tokens.add(stem)
+        for part in re.split(r"[_\-. ]+", stem):
+            if len(part) >= 4 and part.lower() not in vocab:
+                tokens.add(part)
     return sorted(tokens)
 
 
+def _values(obj):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            yield from _values(v)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            yield from _values(v)
+    elif isinstance(obj, str):
+        yield obj
+
+
 def find_leaks(report, context=None):
-    """Plain reasons this report must not leave the computer; [] when clean."""
+    """Plain reasons this report must not leave the computer; [] when clean.
+
+    Only the report's text values are read (not its keys), and a token must
+    stand as a whole word, so a user called `ana` does not trip on `analysis`."""
     try:
-        blob = json.dumps(report, ensure_ascii=False)
+        values = [re.sub(r"<path(?::\.\w+)?>", "", v) for v in _values(report)]
     except Exception:                                       # noqa: BLE001
         return ["the report could not be read"]
-    scan = re.sub(r"<path(?::\.\w+)?>", "", blob)
+    scan = "\n".join(values)
     reasons = []
     for pattern, what in _LEAK_PATTERNS:
         if pattern.search(scan):
             reasons.append(f"it contains {what}")
     low = scan.lower()
-    stems = set()
-    folder = (context or {}).get("source_dir")
-    if folder:
-        try:
-            stems = {os.path.splitext(n)[0] for n in os.listdir(folder)}
-        except OSError:
-            stems = set()
+    stems = {n.lower() for n in _slide_names(context)}
     for token in forbidden_tokens(context):
-        if token.lower() in low:
-            if token in stems:
-                what = "a slide or file name from the study's slide folder"
-            elif "/" in token:
-                what = "this computer's home folder"
-            else:
-                what = "the user name or a folder name of this study"
-            msg = f"it contains {what}"
-            if msg not in reasons:
-                reasons.append(msg)
+        t = token.lower()
+        if "/" in t:
+            hit = t in low.replace("\\", "/")
+        else:
+            hit = re.search(rf"(?<![^\W_]){re.escape(t)}(?![^\W_])", low) is not None
+        if not hit:
+            continue
+        if "/" in t:
+            what = "this computer's home folder"
+        elif t in stems or any(t in st for st in stems):
+            what = "a slide or file name from the study's slide folder"
+        else:
+            what = "the user name or a folder name of this study"
+        msg = f"it contains {what}"
+        if msg not in reasons:
+            reasons.append(msg)
     return reasons
+
+
+def scrub(report, context=None):
+    """The capture-time check, with the study the report came from: whatever
+    the leak check finds is taken out (the message shape first, then any frame
+    that holds it) and the report says it was. Returns the report."""
+    try:
+        if not find_leaks(report, context):
+            return report
+        if report.get("error"):
+            report["error"]["message_shape"] = ""
+        if find_leaks(report, context):
+            for f in report.get("frames") or []:
+                if find_leaks(f, context):
+                    f.update(file="<hidden>", line=0, function="")
+            native = report.get("native") or {}
+            if native and find_leaks(native, context):
+                native["fatal"] = ""
+        if find_leaks(report, context) and report.get("error"):
+            report["error"]["type"] = "<type>"
+            report["error"]["causes"] = []
+        report["redacted"] = True
+    except Exception:                                       # noqa: BLE001
+        pass
+    return report

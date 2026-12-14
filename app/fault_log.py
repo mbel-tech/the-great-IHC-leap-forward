@@ -27,12 +27,26 @@ STALE_EMPTY_DAYS = 7
 _state = {"fh": None, "path": None}
 
 
-def fault_log_path(pid=None):
-    """This process's fault file beside the crash log, or None."""
+def fault_folder():
+    """Beside the crash log; in LS_REPORTS_DIR's folder when that is set (the
+    test suites), so a suite never reads or writes the real one. None if off."""
+    override = os.environ.get("LS_REPORTS_DIR")
+    if override is not None:
+        if override.strip().lower() in ("off", "0", "none", ""):
+            return None
+        try:
+            os.makedirs(override, exist_ok=True)
+        except OSError:
+            return None
+        return override
     log = crash_log_path()
-    if not log:
-        return None
-    return os.path.join(os.path.dirname(log), f"{PREFIX}{pid or os.getpid()}.log")
+    return os.path.dirname(log) if log else None
+
+
+def fault_log_path(pid=None):
+    """This process's fault file, or None."""
+    folder = fault_folder()
+    return os.path.join(folder, f"{PREFIX}{pid or os.getpid()}.log") if folder else None
 
 
 def enable():
@@ -79,10 +93,9 @@ def collect(context=None):
     ended without crashing (Task Manager, a power cut) is no report; it is
     removed once it is STALE_EMPTY_DAYS old, in case its process still runs.
     """
-    log = crash_log_path()
-    if not log:
+    folder = fault_folder()
+    if not folder:
         return []
-    folder = os.path.dirname(log)
     kept = []
     try:
         names = os.listdir(folder)
@@ -116,9 +129,13 @@ def collect(context=None):
                 lines = fh.read().splitlines()
             import problem_report as PRP
             import report_queue as RQ
-            saved = RQ.save(PRP.from_fault_dump(lines, context=context))
-            if saved:
-                kept.append(saved)
+            # Only a dump that says the process died: on Windows faulthandler
+            # also prints exceptions a library caught and lived through.
+            if any(ln.startswith(("Fatal Python error", "Windows fatal exception"))
+                   for ln in lines):
+                saved = RQ.save(PRP.from_fault_dump(lines, context=context))
+                if saved:
+                    kept.append(saved)
         except Exception:                                   # noqa: BLE001
             pass
         try:

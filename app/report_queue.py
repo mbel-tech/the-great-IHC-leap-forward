@@ -44,9 +44,16 @@ def reports_dir():
 
 def _write(path, data):
     fd, tmp = tempfile.mkstemp(prefix=".report-", suffix=".tmp", dir=os.path.dirname(path))
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, ensure_ascii=False)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 
 def _read(path):
@@ -98,7 +105,10 @@ def save(report):
         path = os.path.join(folder, f"report-{fp}.json")
         old = _read(path) if os.path.exists(path) else None
         if old:
-            old["count"] = int(old.get("count", 1)) + 1
+            try:
+                old["count"] = int(old.get("count", 1)) + 1
+            except (TypeError, ValueError):
+                old["count"] = 2
             old["updated"] = report.get("updated") or old.get("updated")
             old["app"] = report.get("app", old.get("app"))
             old["consented"] = bool(old.get("consented")) and bool(report.get("consented"))

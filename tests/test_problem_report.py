@@ -46,13 +46,20 @@ print("--- message shape ---")
 chk("ids, strings, numbers",
     PRP.shape_message("no section AB12_3c in 'x.czi' at 12"),
     "no section <id> in <str> at <n>")
-chk("windows path", PRP.shape_message(r"cannot open C:\Users\someone\slides\AB12_1a.czi now"),
-    "cannot open <path:.czi> now")
+chk("windows path runs to the line end", PRP.shape_message(r"cannot open C:\Users\someone\slides\AB12_1a.czi now"),
+    "cannot open <path:.czi>")
+chk("path with spaces leaves nothing",
+    PRP.shape_message(r"cannot open C:\Users\Ann Lee Rossi\My Study\Bella left.czi: denied"),
+    "cannot open <path:.czi>: denied")
+chk("apostrophes are not quotes", PRP.shape_message("Can't open 'Bella left' for reading"),
+    "Can't open <str> for reading")
+chk("letters-only names go", PRP.shape_message("no section Bella here"), "no section <word> here")
+chk("unicode names go", PRP.shape_message("missing S\u00f8ren3 and S\u00f8ren"), "missing <id> and <word>")
 chk("posix path", PRP.shape_message("No such file: /home/someone/out/table.csv"),
     "No such file: <path:.csv>")
 chk("double quotes", PRP.shape_message('KeyError "AB12"'), "KeyError <str>")
-chk("plain words kept", PRP.shape_message("operands could not be broadcast together"),
-    "operands could not be broadcast together")
+chk("words of the app's code kept", PRP.shape_message("could not read the section"),
+    "could not read the section")
 chk("capped at 300", len(PRP.shape_message("word " * 200)) <= 300, True)
 chk("empty", PRP.shape_message(""), "")
 
@@ -66,7 +73,12 @@ chk("windows site-packages",
     PRP.relative_frame(r"C:\Program Files\App\runtime\Lib\site-packages\pylibCZIrw\czi.py"),
     "site-packages/pylibCZIrw/czi.py")
 chk("elsewhere", PRP.relative_frame("/home/someone/private/thing.py"), "<external>")
+chk("a Lib folder elsewhere is not stdlib", PRP.relative_frame(r"D:\Study\Lib\AB12_1a\helper.py"), "<external>")
+chk("lib/python elsewhere is not stdlib", PRP.relative_frame("/home/x/lib/python3.11/AB12/x.py"), "<external>")
+chk("other folders in the app root", PRP.relative_frame(os.path.join(REPO, "work", "AB12_out", "t.py")), "<external>")
 chk("frozen marker", PRP.relative_frame("<frozen importlib._bootstrap>"), "<frozen importlib._bootstrap>")
+chk("odd pseudo-file", PRP.relative_frame("<AB12_1a>"), "<external>")
+chk("stdlib", PRP.relative_frame(os.__file__), "stdlib/os.py")
 
 print("--- from an exception ---")
 src = tempfile.mkdtemp()
@@ -78,7 +90,8 @@ r = PRP.from_exception(e, kind="stage_failure", stage="04o", context=ctx)
 chk("schema", r["schema"], PRP.SCHEMA)
 chk("kind and stage", (r["kind"], r["stage"]), ("stage_failure", "04o"))
 chk("type", r["error"]["type"], "ValueError")
-chk("shape", r["error"]["message_shape"], "cannot read <path:.czi> for <id>")
+chk("shape", r["error"]["message_shape"], "cannot read <path:.czi>")
+chk("not redacted", r.get("redacted"), None)
 chk("frames are this test", [f["file"] for f in r["frames"]][-1], "tests/test_problem_report.py")
 chk("innermost function", r["frames"][-1]["function"], "boom")
 chk("fingerprint 12 hex", len(r["fingerprint"]) == 12 and int(r["fingerprint"], 16) >= 0, True)
@@ -105,6 +118,25 @@ def chained():
 r3 = PRP.from_exception(caught(chained), kind="python_exception")
 chk("causes by type", r3["error"]["causes"], ["ValueError"])
 chk("chained fingerprint differs", r3["fingerprint"] != r["fingerprint"], True)
+
+Dyn = type("Err_AB12_1a", (Exception,), {})
+Dyn.__module__ = "somewhere_private"
+chk("unknown exception class named <type>",
+    PRP.from_exception(caught(lambda: (_ for _ in ()).throw(Dyn("x"))), kind="python_exception")["error"]["type"],
+    "<type>")
+ext = PRP.from_exception(e, kind="python_exception")
+chk("external frames lose their function", all(f["function"] == "" for f in ext["frames"]
+                                               if f["file"] == "<external>"), True)
+leaky = caught(boom, "plain")
+leaky_ctx = {"source_dir": src}
+open(os.path.join(src, "zebrafin_7.czi"), "w").close()
+sc = PRP.from_exception(caught(boom, "the zebrafin went wrong"), kind="stage_failure", context=leaky_ctx)
+chk("a plain-word slide part never reaches the shape", sc["error"]["message_shape"], "the <word> went wrong")
+sc["frames"][-1]["function"] = "zebrafin"
+sc = PRP.scrub(sc, leaky_ctx)
+chk("scrub hides a frame holding a slide-name part",
+    (sc["frames"][-1]["file"], sc["frames"][-1]["function"], sc.get("redacted")), ("<hidden>", "", True))
+chk("scrubbed report is clean", PRP.find_leaks(sc, leaky_ctx), [])
 
 print("--- from a faulthandler dump ---")
 WIN = [
@@ -136,6 +168,12 @@ LIN = ["Fatal Python error: Segmentation fault", "",
        '  File "/usr/lib/python3.13/ctypes/__init__.py", line 1 in string_at']
 chk("linux fatal", PRP.from_fault_dump(LIN, rc=-11)["native"]["fatal"], "Segmentation fault")
 chk("no dump at all", PRP.from_fault_dump([], rc=-11, gave_up=True)["native"]["gave_up"], True)
+two = (["Fatal Python error: Aborted", "", "Current thread 0x1 (most recent call first):",
+        f'  File "{os.path.join(REPO, "app", "x.py")}", line 1 in first', ""] + LIN)
+chk("the last dump wins", PRP.from_fault_dump(two, rc=-11)["native"]["fatal"], "Segmentation fault")
+chk("no-frame crashes differ by fatal words",
+    PRP.from_fault_dump(["Fatal Python error: Aborted"], rc=-6, stage="x")["fingerprint"] !=
+    PRP.from_fault_dump(["Fatal Python error: Segmentation fault"], rc=-6, stage="x")["fingerprint"], True)
 chk("odd fatal words dropped",
     PRP.from_fault_dump(["Fatal Python error: AB12 C:\\x"], rc=1)["native"]["fatal"], "")
 
@@ -154,6 +192,9 @@ user = getpass.getuser()
 if len(user) >= 3:
     bad["error"]["message_shape"] = f"by {user}"
     chk("user name caught", PRP.find_leaks(bad, ctx) != [], True)
+clean = json.loads(json.dumps(r))
+clean["error"]["message_shape"] = "analysis of the app"
+chk("whole words only, keys ignored", PRP.find_leaks(clean, {"source_dir": os.path.join(src, "zz", "app")}), [])
 chk("tokens skip generic folders", "Documents" in PRP.forbidden_tokens(
     {"source_dir": os.path.join(os.path.expanduser("~"), "Documents", "MyStudyX")}), False)
 chk("tokens keep specific folders", "MyStudyX" in PRP.forbidden_tokens(

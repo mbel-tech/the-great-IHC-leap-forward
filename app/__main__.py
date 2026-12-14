@@ -126,12 +126,13 @@ def _thread_report(args):
 
 def _unraisable_report(unraisable):
     """sys.unraisablehook: an exception Python could not raise (in __del__, a
-    callback). Logged and kept as a report like a thread's; no dialog."""
+    callback). Logged, with no dialog and no report."""
     try:
         where = unraisable.err_msg or "Exception ignored"
+        # Logged only, no report: Qt objects deleted at shutdown raise these
+        # by the dozen, and none of them is something a person did.
         _log_text(f"{where}:\n" + _format(unraisable.exc_type, unraisable.exc_value,
                                           unraisable.exc_traceback))
-        _keep_report(unraisable.exc_value, "thread_exception")
     except Exception:                                       # noqa: BLE001
         pass
 
@@ -147,6 +148,8 @@ def install_hooks():
 def _start_fault_log():
     """The window process: report a native crash left by an earlier run, then
     have faulthandler write this run's frames should it die the same way."""
+    if "--self-test" in sys.argv:
+        return
     try:
         import fault_log
         import problem_report as PRP

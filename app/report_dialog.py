@@ -65,7 +65,10 @@ def describe(report):
     when = str(report.get("updated") or report.get("created") or "")[:16].replace("T", " ")
     what = KIND_WORDS.get(report.get("kind"), "problem")
     stage = report.get("stage")
-    count = int(report.get("count") or 1)
+    try:
+        count = int(report.get("count") or 1)
+    except (TypeError, ValueError):
+        count = 1
     text = f"{when}  {what}" + (f" in step {stage}" if stage else "")
     return text + (f"  ({count} times)" if count > 1 else "")
 

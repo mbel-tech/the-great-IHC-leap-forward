@@ -238,9 +238,20 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .cell.plateonly{border-color:#0969da;background:#ddf4ff}
 /* A plate filled in between two anchors: the plate-only blue, DASHED, because
    it is a suggestion that follows the anchors rather than a decision. */
-#rail .irow{display:flex;gap:4px}
-#rail .irow #interpBtn{flex:1 1 auto}
-#rail .irow .info{flex:0 0 26px;padding:0;font:italic 700 13px Georgia,serif;border-radius:50%}
+#rail .irow{display:flex;gap:6px;align-items:center}
+#rail .irow #interpBtn{flex:1 1 auto;min-width:0;white-space:nowrap}
+/* A true circle whatever the row's height: fixed width AND height, and the row
+   centres it rather than stretching it into an oval. */
+#rail .irow .info{flex:0 0 22px;width:22px;height:22px;min-height:0;padding:0;
+                  display:inline-flex;align-items:center;justify-content:center;
+                  font:italic 700 12px/1 Georgia,serif;border-radius:50%}
+/* The tool rail can be put away (button at its top, or the p key) so the two
+   canvases get its width; a slim tab at the left brings it back. Per browser. */
+#railHide{align-self:flex-end;padding:1px 8px;font-size:12px}
+#railShow{display:none;flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;
+          padding:10px 3px;font-size:12px}
+body.rail-off #rail{display:none}
+body.rail-off #railShow{display:block}
 #rail .spacing{font-size:11px;color:var(--dim);margin-top:2px}
 #rail .spacing:empty{display:none}
 #rail .note{font-size:11.5px;line-height:1.45;padding:7px 8px;margin-top:4px;
@@ -521,7 +532,11 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
        Background discs / Undo" instead of one row of twenty buttons. Every id
        and handler is the one the old header row had: the suites, the app and
        the Shotgun deck reach these by name. -->
+  <button id="railShow" class="btn-edit" onclick="railToggle(true); this.blur()"
+          title="Show the tool panel (p)">Tools &#9656;</button>
   <nav id="rail" aria-label="Tools">
+    <button id="railHide" class="btn-edit" onclick="railToggle(false); this.blur()"
+            title="Hide the tool panel so the pictures get its width; p brings it back">&#9666; Hide panel</button>
     <div class="grp"><h3>This section</h3>
       <button id="favBtn" class="btn-fav" data-k="f" onclick="toggleFav()">Favourite</button>
       <button id="hardBtn" class="btn-hard" data-k="q" onclick="toggleHard()"
@@ -536,8 +551,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
            explanation underneath rather than a pop-up, so it never takes the
            keyboard away from the curation. -->
       <div class="irow">
-        <button id="interpBtn" class="btn-plate" onclick="interpToggle(); this.blur()"
-                title="Press to suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plate assignment</button>
+        <button id="interpBtn" class="btn-plate" data-k="i" onclick="interpToggle(); this.blur()"
+                title="Interpolate plate assignment (i): suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plates</button>
         <button id="interpInfoBtn" class="btn-edit info" onclick="interpInfo(); this.blur()"
                 aria-label="What interpolate plate assignment does" aria-expanded="false"
                 title="What this does">i</button></div>
@@ -712,6 +727,8 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         <kbd>[</kbd> <kbd>]</kbd> background disc size</div>
       <div><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> zoom in / out / fit<br>
         <kbd>a</kbd> assign plate<br>
+        <kbd>i</kbd> interpolate plates between anchors on / off<br>
+        <kbd>p</kbd> hide / show the tool panel<br>
         <kbd>f</kbd> favourite<br>
         <kbd>q</kbd> flag as hard to attribute<br>
         <kbd>x</kbd> exclude this section<br>
@@ -1530,7 +1547,7 @@ try { INTERP_ON = localStorage.getItem(INTERP_KEY) === "1"; } catch(e) {}
 function interpBtnState(){
   const b = document.getElementById("interpBtn");
   if(!b) return;
-  b.textContent = "Interpolate plate assignment" + (INTERP_ON ? " ✓" : "");
+  b.textContent = "Interpolate plates" + (INTERP_ON ? " ✓" : "");
   b.classList.toggle("mode-on", INTERP_ON);
 }
 function interpInfo(){
@@ -1540,6 +1557,16 @@ function interpInfo(){
   if(b) b.setAttribute("aria-expanded", String(!n.hidden));
 }
 interpBtnState();
+// The tool rail, shown or put away, per browser like the interpolation switch.
+const RAIL_KEY = "ls_roi_curator_v1_rail";
+function railToggle(on){
+  const off = on === undefined ? !document.body.classList.contains("rail-off") : !on;
+  document.body.classList.toggle("rail-off", off);
+  try { localStorage.setItem(RAIL_KEY, off ? "off" : "on"); } catch(e) {}
+  // The canvases are sized in pixels from their boxes: let them refit.
+  try { dispatchEvent(new Event("resize")); } catch(e) {}
+}
+try { if(localStorage.getItem(RAIL_KEY) === "off") document.body.classList.add("rail-off"); } catch(e) {}
 function interpToggle(on){
   INTERP_ON = on === undefined ? !INTERP_ON : !!on;
   try { localStorage.setItem(INTERP_KEY, INTERP_ON ? "1" : "0"); } catch(e) {}
@@ -5499,6 +5526,8 @@ addEventListener("keydown", e=>{
   else if(e.key==="-" || e.key==="_"){ secZoom(1/1.5); e.preventDefault(); }
   else if(e.key==="0"){ secFit(); e.preventDefault(); }
   else if(e.key==="a" || e.key==="A"){ markAssigned(); }
+  else if(e.key==="i" || e.key==="I"){ interpToggle(); }
+  else if(e.key==="p" || e.key==="P"){ railToggle(); e.preventDefault(); }
   else if(e.key==="f" || e.key==="F"){ toggleFav(); }
   else if(e.key==="q" || e.key==="Q"){ toggleHard(); }
   else if(e.key==="x" || e.key==="X"){ toggleExcl(); }

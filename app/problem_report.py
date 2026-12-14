@@ -499,7 +499,9 @@ def forbidden_tokens(context):
     tokens = set()
     try:
         user = getpass.getuser()
-        if len(user) >= 3:
+        # A user called after a word of the app's code (`runner` on a CI
+        # machine) would trip on the app's own file names: not a leak.
+        if len(user) >= 3 and user.lower() not in vocab:
             tokens.add(user)
     except Exception:                                       # noqa: BLE001
         pass

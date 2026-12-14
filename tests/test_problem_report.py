@@ -188,10 +188,13 @@ bad["error"]["message_shape"] = "at /home/x/y"
 chk("posix home caught", PRP.find_leaks(bad, ctx) != [], True)
 bad["error"]["message_shape"] = "file x.CZI"
 chk("czi name caught", PRP.find_leaks(bad, ctx) != [], True)
-user = getpass.getuser()
-if len(user) >= 3:
-    bad["error"]["message_shape"] = f"by {user}"
+_real_user = PRP.getpass.getuser
+PRP.getpass.getuser = lambda: "zqmartiq"
+try:
+    bad["error"]["message_shape"] = "by zqmartiq"
     chk("user name caught", PRP.find_leaks(bad, ctx) != [], True)
+finally:
+    PRP.getpass.getuser = _real_user
 clean = json.loads(json.dumps(r))
 clean["error"]["message_shape"] = "analysis of the app"
 chk("whole words only, keys ignored", PRP.find_leaks(clean, {"source_dir": os.path.join(src, "zz", "app")}), [])
@@ -199,6 +202,15 @@ chk("tokens skip generic folders", "Documents" in PRP.forbidden_tokens(
     {"source_dir": os.path.join(os.path.expanduser("~"), "Documents", "MyStudyX")}), False)
 chk("tokens keep specific folders", "MyStudyX" in PRP.forbidden_tokens(
     {"source_dir": os.path.join(os.path.expanduser("~"), "Documents", "MyStudyX")}), True)
+
+_real_user = PRP.getpass.getuser
+PRP.getpass.getuser = lambda: "runner"
+try:
+    rr = PRP.from_exception(caught(boom, "case"), kind="stage_failure", context=ctx)
+    chk("a user named like an app file is no leak", (rr.get("redacted"), rr["error"]["message_shape"]),
+        (None, "case"))
+finally:
+    PRP.getpass.getuser = _real_user
 
 print("--- context and storage ---")
 cfg = os.path.join(out, "study.json")

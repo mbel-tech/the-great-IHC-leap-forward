@@ -1102,7 +1102,7 @@ if MW:
     help_menu = next(a.menu() for a in w.menuBar().actions() if a.text() == "&Help")
     chk("the Help menu's entries", [a.text() for a in help_menu.actions() if a.text()],
         ["Tutorial…", "User guide", "Wiki", "References", "Show the activity log", "Open the log folder",
-         "Problem reports…", "Run the CZI self-test", "Check for updates…", "Undo last update", "About…"])
+         "Problem reports…", "Send a problem report…", "Run the CZI self-test", "Check for updates…", "Undo last update", "About…"])
     by_label = {a.text(): a for a in help_menu.actions()}
     opened, revealed, queued = [], [], []
     _real_open, _real_reveal = MW.QDesktopServices.openUrl, MW.reveal

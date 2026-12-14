@@ -29,6 +29,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox
+      LS_REPORT_URL: "off"           # tests never post to the real relay
     steps:
       - uses: actions/checkout@v4
 

@@ -464,7 +464,10 @@ class MainWindow(QMainWindow):
                 ("Open the log folder", "Where the crash log is written if the app stops",
                  self._open_log_folder),
                 ("Problem reports…", "Reports of crashes and errors kept on this computer: "
-                 "look at them or save one to a file", self.show_problem_reports),
+                 "look at them, send one to the maintainer or save it to a file",
+                 self.show_problem_reports),
+                ("Send a problem report…", "Tell the maintainer about a problem in your own "
+                 "words, with this computer's facts (no study data)", self.new_problem_report),
                 ("Run the CZI self-test", "Stage 00d: checks the slide files for faults "
                  "that would make every measurement wrong", self._run_selftest),
                 (None, None, None)):
@@ -528,22 +531,69 @@ class MainWindow(QMainWindow):
         bar = browser.verticalScrollBar()
         bar.setValue(bar.value() + browser.cursorRect(cursor).top())
 
-    def show_problem_reports(self):
+    def show_problem_reports(self, select=None):
         """Help > Problem reports (app/report_dialog.py)."""
         import report_dialog as RD
-        RD.ProblemReportsDialog(self, RD.context_for(self.runner.config_path)).exec()
+        RD.ProblemReportsDialog(self, RD.context_for(self.runner.config_path),
+                                select=select if isinstance(select, str) else None).exec()
+        self.notice_problem_reports()
+
+    def new_problem_report(self):
+        """Help > Send a problem report: a report of the computer's facts, for a note."""
+        import problem_report as PRP
+        import report_dialog as RD
+        import report_queue as RQ
+        path = RQ.save(PRP.manual_report(RD.context_for(self.runner.config_path)))
+        self.show_problem_reports(select=path)
+        data = RQ._read(path) if path else None
+        if data is not None and data.get("consented") is not True:
+            RQ.remove(path)             # opened but not sent: leave nothing behind
 
     def notice_problem_reports(self):
-        """At start: a quiet status-bar line if reports were kept since they were last looked at."""
+        """A button in the status bar while reports wait that were not looked at.
+
+        Never a dialog: a report is offered, not pushed, and never during a
+        run (called at start and after a stage ends). With "Always send" on,
+        waiting reports are sent in the background instead.
+        """
         try:
             import report_dialog as RD
+            import report_send as RS
+            if RS.always_send() and RS.can_send():
+                self.send_reports_in_background()
             n = RD.unseen_count()
         except Exception:                                   # noqa: BLE001
             return
-        if n:
-            self.statusBar().showMessage(
-                "The app saved a problem report. Help > Problem reports" if n == 1 else
-                f"The app saved {n} problem reports. Help > Problem reports", 15000)
+        btn = getattr(self, "_report_btn", None)
+        if btn is None:
+            from PySide6.QtWidgets import QPushButton
+            btn = self._report_btn = QPushButton("")
+            btn.setFlat(True)
+            btn.setToolTip("Look at the report, then send it, save it or delete it")
+            btn.clicked.connect(lambda: self.show_problem_reports())
+            self.statusBar().addPermanentWidget(btn)
+        btn.setText("A problem report is ready: Review" if n == 1 else
+                    f"{n} problem reports are ready: Review")
+        btn.setVisible(bool(n))
+
+    def send_reports_in_background(self):
+        """Send what the person agreed to send (app/report_send.py), off this thread."""
+        import threading
+        import report_dialog as RD
+        import report_send as RS
+        if not RS.can_send() or getattr(self, "_sending_reports", False):
+            return
+        self._sending_reports = True
+        ctx = RD.context_for(self.runner.config_path)
+
+        def work():
+            try:
+                RS.send_waiting(ctx)
+            except Exception:                               # noqa: BLE001
+                pass
+            finally:
+                self._sending_reports = False
+        threading.Thread(target=work, daemon=True, name="report-send").start()
 
     def _show_references(self):
         """Help > References: every paper in the registry, with where it is used."""
@@ -1498,6 +1548,7 @@ class MainWindow(QMainWindow):
             self._log(f"could not record the run in the project: {problem}")
         if getattr(res, "report", None):
             self._log("--- a problem report was saved on this computer (Help > Problem reports)")
+            QTimer.singleShot(0, self.notice_problem_reports)
         self.stage_finished.emit(st.sid, bool(res.ok))
         if _curation_outputs(st):
             if res.ok:

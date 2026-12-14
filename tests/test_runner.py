@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(REPO, "app"))
 # Stages that fail here leave problem reports: never in the real per-user folder.
+os.environ.setdefault("LS_REPORT_URL", "off")
 os.environ.setdefault("LS_REPORTS_DIR", tempfile.mkdtemp(prefix="lsrunner-reports-"))
 
 import runner as R                                          # noqa: E402

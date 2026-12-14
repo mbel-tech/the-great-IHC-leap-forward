@@ -2584,6 +2584,10 @@ Shared module: `atomic_write_csv`, `atomic_save` (a context manager for any file
 and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>` block in one pass. Section
 5.6.
 
+### `ls_page_stamp.py`
+
+Shared module, standard library only: which version of its template a built curator page was made from. 04l writes `<meta name="ls-page-template" content="…">` (a 12-character SHA-1 of `roi_curator_page.html`, read with default newline handling so CRLF does not change it) after the page's charset line. `page_behind(sid, path)` is true when a study's built page carries another stamp or none; the app's ROI curator row then shows *Out of date* with "press Build page". Display only: `workflow.outdated`, run plans and everything made from the curator's export do not read it. Reads no study file other than the page.
+
 ### `ls_split.py`
 
 Scenes cut in two: the geometry (`extend_to_edges`, `half_polygons`, `half_mask` - both halves from one
@@ -3145,6 +3149,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_nucleus_features.py` | (none) |  |  |
 | `ls_outline.py` | (none) |  |  |
 | `ls_overlay.py` | (none) |  |  |
+| `ls_page_stamp.py` | (none) |  |  |
 | `ls_parallel.py` | (none) |  |  |
 | `ls_paths.py` | `--migrate` | off | list the legacy files on the drive. Moves nothing. |
 | `ls_paths.py` | `--table` | off | print every artifact path, per marker. |
@@ -4664,8 +4669,8 @@ One row per section with any curation work: the plate it was matched to and how 
 | `difficult` | 0/1 |  | 1 when marked difficult in the curator. |
 | `not_carried` | 0/1 |  | 1 for a section exported from the saved curation (subset `outside_build`) that no reformat_index carried when the page was built: 04a has excluded it or never reformatted it. 05a leaves it out ("not carried by the pipeline"); it is NOT an operator exclusion, and the importers do not read it. |
 | `scan_section_order` | int |  | The section's place as scanned (00_manifest's `section_order`). Equal to `section_order` unless the section was moved by hand in the curator's strip. |
-| `plate_interpolated` | 0/1 |  | 1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated. |
-| `interp_spacing` | text |  | On an interpolated row, the atlas spacing the suggestion was made with: `atlas` (the plate set's own section levels), `learned` (gaps between plates learned from the anchors of every fish in the page) or `even`. Blank on other rows; present only with `plate_interpolated`. |
+| `plate_interpolated` | 0/1 |  | 1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth, or past a fish's first or last one) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated. |
+| `interp_spacing` | text |  | On an interpolated row, the atlas spacing the suggestion was made with: `atlas` (the plate set's own section levels), `learned` (gaps between plates learned from the anchors of every fish in the page) or `even`; with `+extrapolated` added (e.g. `learned+extrapolated`) when the section lies before a fish's first anchor or after its last, where the fish's own trend was carried on to the atlas's ends. Blank on other rows; present only with `plate_interpolated`. |
 
 #### `roi_landmarks.csv (curator export)`
 

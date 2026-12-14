@@ -328,7 +328,7 @@ function region() {
     chk("...and not a plate it does not have", s1.includes(X.PLATES[PA].id), false);
     // The level moved from the title to the captions; it must not just vanish.
     chk("every cell carries its own plate",
-        s1.includes(X.PLATES[PA].id.replace("plate_", "p")), true);
+        s1.includes("Plate " + +X.PLATES[PA].id.replace(/\D/g, "")), true);
 
     let unresolved = 0;
     for (let i = 1; i <= 3; i++) {

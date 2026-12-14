@@ -73,6 +73,7 @@ import ls_channels as CH  # noqa: E402
 import ls_io as IO  # noqa: E402
 import ls_overlay as LO  # noqa: E402
 import ls_roi_pictures as RP  # noqa: E402
+import ls_atlas as AT  # noqa: E402
 import ls_sampling as SAMPLING  # noqa: E402
 import ls_split as SP  # noqa: E402
 
@@ -632,7 +633,7 @@ def main(argv=None):
         rng = {c: ranges[(c, None if c == "counterstain" else marker)] for c in cs}
         used = sorted({reg for _i, reg, _l, _r in job["rois"]})
         lines = [f"{uid} | animal {job['animal']} | {job['czi']} scene {job['si']}",
-                 f"{RP.plate_tag(job['plate'])} | {marker} | "
+                 f"{AT.plate_label(job['plate']) or RP.plate_tag(job['plate'])} | {marker} | "
                  + " + ".join(marker if c == "marker" else "counterstain" for c in cs)
                  + (f" | {group}" if group else ""),
                  "favourite section" + (f" | ROI {idx} {label}" if kind == "roi" else "")]

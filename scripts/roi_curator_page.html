@@ -238,9 +238,32 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .cell.plateonly{border-color:#0969da;background:#ddf4ff}
 /* A plate filled in between two anchors: the plate-only blue, DASHED, because
    it is a suggestion that follows the anchors rather than a decision. */
-#rail .irow{display:flex;gap:4px}
-#rail .irow #interpBtn{flex:1 1 auto}
-#rail .irow .info{flex:0 0 26px;padding:0;font:italic 700 13px Georgia,serif;border-radius:50%}
+#rail .irow{display:flex;gap:6px;align-items:center}
+#rail .irow #interpBtn{flex:1 1 auto;min-width:0;white-space:nowrap}
+/* A true circle whatever the row's height: fixed width AND height, and the row
+   centres it rather than stretching it into an oval. */
+#rail .irow .info{flex:0 0 22px;width:22px;height:22px;min-height:0;padding:0;
+                  display:inline-flex;align-items:center;justify-content:center;
+                  font:italic 700 12px/1 Georgia,serif;border-radius:50%}
+/* The tool rail can be put away (button at its top, or the p key) so the two
+   canvases get its width; a slim tab at the left brings it back. Per browser. */
+#railHide{align-self:flex-end;padding:1px 8px;font-size:12px}
+#railShow{display:none;flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;
+          padding:10px 3px;font-size:12px}
+body.rail-off #rail{display:none}
+/* THE SIDE COLUMNS SCROLL ON THEIR OWN. Where the rail and the info column sit
+   beside the pictures (a wide window), each keeps to the window's height - the
+   space between the top and the section strip - and scrolls inside itself, so
+   scrolling down the tools never takes the section and the plate out of view.
+   overscroll-behavior stops the end of the rail's scroll from scrolling the
+   page. A narrow window keeps the old flow: there the rail is above the panes
+   and the page scrolls, as section "THE PAGE SCROLLS" above says. */
+@media (min-width:1000px){
+  #rail,#side{position:sticky;top:8px;max-height:calc(100vh - var(--strip-h,120px) - 16px);
+              overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #rail{padding-right:2px}
+}
+body.rail-off #railShow{display:block}
 #rail .spacing{font-size:11px;color:var(--dim);margin-top:2px}
 #rail .spacing:empty{display:none}
 #rail .note{font-size:11.5px;line-height:1.45;padding:7px 8px;margin-top:4px;
@@ -249,6 +272,15 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .evidence p{margin:4px 0}
 .evidence .inhouse{background:#fff8c5;color:#7d4e00;font-weight:600;padding:0 4px}
 .cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
+/* Dragging a section along the strip: where it will land. */
+.cell.dragging{opacity:.4}
+.cell.drop-before{box-shadow:inset 4px 0 0 #0969da}
+.cell.drop-after{box-shadow:inset -4px 0 0 #0969da}
+/* Past the end anchors: less certain, so fainter and dotted. */
+.cell.interp.extrap{border-color:#6e7781;border-style:dotted;background:#f6f8fa}
+.cap .odd{color:#bc4c00;font-weight:700}
+#plGuess{font-size:12px;color:var(--dim)}
+#plGuess.odd{color:#bc4c00}
 .cell.noroi{border-color:#bfc6ce;opacity:.55}
 .cell.fav{box-shadow:inset 0 0 0 2px #9a6700}
 /* Hard to attribute: an OUTLINE, so it never competes with the border (status)
@@ -521,7 +553,11 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
        Background discs / Undo" instead of one row of twenty buttons. Every id
        and handler is the one the old header row had: the suites, the app and
        the Shotgun deck reach these by name. -->
+  <button id="railShow" class="btn-edit" onclick="railToggle(true); this.blur()"
+          title="Show the tool panel (p)">Tools &#9656;</button>
   <nav id="rail" aria-label="Tools">
+    <button id="railHide" class="btn-edit" onclick="railToggle(false); this.blur()"
+            title="Hide the tool panel so the pictures get its width; p brings it back">&#9666; Hide panel</button>
     <div class="grp"><h3>This section</h3>
       <button id="favBtn" class="btn-fav" data-k="f" onclick="toggleFav()">Favourite</button>
       <button id="hardBtn" class="btn-hard" data-k="q" onclick="toggleHard()"
@@ -536,12 +572,13 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
            explanation underneath rather than a pop-up, so it never takes the
            keyboard away from the curation. -->
       <div class="irow">
-        <button id="interpBtn" class="btn-plate" onclick="interpToggle(); this.blur()"
-                title="Press to suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plate assignment</button>
+        <button id="interpBtn" class="btn-plate" data-k="i" onclick="interpToggle(); this.blur()"
+                title="Interpolate plate assignment (i): suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plates</button>
         <button id="interpInfoBtn" class="btn-edit info" onclick="interpInfo(); this.blur()"
                 aria-label="What interpolate plate assignment does" aria-expanded="false"
                 title="What this does">i</button></div>
       <div id="interpSpacing" class="spacing"></div>
+      <div id="interpCheck" class="spacing"></div>
       <div id="interpNote" class="note" hidden>
         <b>Interpolate plate assignment.</b> Press the button to fill in
         suggestions (it shows &#10003; while on); press it again to clear them.
@@ -565,7 +602,21 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         that; until then the plates are taken as evenly spaced. One mis-placed
         anchor counts for little: a pair that disagrees with the rest is
         weighted down. The line under the button says which spacing is in use.
-        Nothing is guessed before the first anchor or after the last.
+        <br><br>
+        <b>Past the first and last anchor</b> (once a fish has three anchors in
+        a run), the fish's own trend is carried on to the atlas's first and
+        last plate, so every section gets a plate. These are <b>less
+        certain</b>: a <b>dotted grey</b> border and a <b>?</b> after the plate.
+        <br><br>
+        <b>How sure.</b> The line under the button is a check on your own
+        anchors: each one with an anchor either side is hidden, predicted from
+        those two, and compared with the plate you gave it. From how far off
+        those predictions land, the plate panel gives each suggestion a
+        <b>likely range</b> (e.g. Plate 19 to Plate 22): narrow next to an
+        anchor, wider midway between far-apart anchors and past the ends. An
+        anchor far off the line the fish's other anchors make (four or more in
+        a run) gets <b>&#9888;</b> in the strip: worth a second look, because a
+        wrong anchor pulls every suggestion around it.
         <br><br>
         A suggestion has a <b>dashed blue</b> border and <b>&#8776;</b> before
         its plate in the strip, and follows its anchors: change an anchor and
@@ -676,6 +727,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
       <input type="range" id="slider" min="0" max="0" value="0" aria-label="Atlas plate"
              oninput="onSlideUser(this.value)" onchange="this.blur()">
       <div class="kv"><b id="plName">-</b></div>
+      <div id="plGuess"></div>
       <div id="plLab"></div>
     </div>
     <div class="card"><h3>LANDMARKS</h3>
@@ -711,7 +763,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
         <kbd>o</kbd> choose which ROIs you will draw<br>
         <kbd>[</kbd> <kbd>]</kbd> background disc size</div>
       <div><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> zoom in / out / fit<br>
-        <kbd>a</kbd> assign plate<br>
+        <kbd>a</kbd> assign plate; again to take it back (or double-click the section in the strip)<br>
+        <kbd>i</kbd> interpolate plates between anchors on / off<br>
+        <kbd>p</kbd> hide / show the tool panel<br>
         <kbd>f</kbd> favourite<br>
         <kbd>q</kbd> flag as hard to attribute<br>
         <kbd>x</kbd> exclude this section<br>
@@ -1015,6 +1069,21 @@ function moveSection(dir){
   seq.splice(dir > 0 ? k + 1 : k, 0, d);
   setSeries(seq, nums);
 }
+// Drag and drop in the strip: `uid` goes right before (or after) `tgt`, in the
+// same animal and channel. Same numbers, same store as Earlier / Later.
+function dropSection(uid, tgt, after){
+  if(revOn || !uid || !tgt || uid === tgt) return false;
+  const d = DATA.find(x => x.uid === uid), t = DATA.find(x => x.uid === tgt);
+  if(!d || !t || d.animal !== t.animal || d.m !== t.m) return false;
+  const ser = seriesOf(d).sort((a, b) => a.order - b.order);
+  const nums = ser.map(x => x.order);
+  const seq = ser.filter(x => x !== d);
+  const k = seq.indexOf(t);
+  seq.splice(after ? k + 1 : k, 0, d);
+  if(active !== uid) select(uid, true);
+  setSeries(seq, nums);
+  return true;
+}
 // This animal and channel back in scanner order.
 function resetOrder(){
   if(!active) return;
@@ -1110,6 +1179,14 @@ const plateAt = (s, plates) => (plates || PLATES)[s && s.plate] || BLANK_PLATE;
 // the landmark and region rows of the same section named that other one, and
 // 04e fitted the landmarks against it.
 const plateIdOf = s => (s && s.plate_id) || plateAt(s).id;
+// A plate as people read it: plate_020 -> "Plate 20" (short: "pl 20"). For
+// the screen only - the id itself, in the store and in every export, is
+// unchanged, so studies and files made before read exactly as they did. An id
+// not of that shape is shown as it is.
+function plateLabel(id, short){
+  const m = /^[A-Za-z]*plate_0*(\d+)$/.exec(String(id || ""));
+  return m ? (short ? "pl " : "Plate ") + m[1] : String(id || "");
+}
 
 // `"1089x643"` -> [1089, 643]. The grammar is pinned to `ls_atlas._shape`:
 // integers only, lowercase x, nothing either side, and zero is not a size -
@@ -1329,6 +1406,224 @@ function interpolatePlates(list, depth){
   }
   return out;
 }
+// ---- How sure a suggestion is, odd anchors, and past the end anchors --------
+// Three things built on the same anchors, all display and export only - no
+// record changes:
+//  * the ACCURACY CHECK hides each anchor that has an anchor either side,
+//    predicts it from those two exactly as a suggestion would be made, and
+//    counts how far off it lands. The anchors at a series' ends are checked
+//    the same way against the fill past the ends. With learned spacing the
+//    check uses a spacing learned from the OTHER fish (depthsWithout): one
+//    learned with the hidden anchor in would pass by construction.
+//  * the LIKELY RANGE of a suggestion comes from that check: how far off the
+//    hidden anchors landed per section of distance to their nearest anchor
+//    (the 80th percentile), times this section's distance to its nearest
+//    anchor. So a section next to an anchor is sure, one midway between two
+//    far-apart anchors is not.
+//  * an ODD ANCHOR is one that sits far off the straight line its fish's
+//    OTHER anchors make in atlas depth against section number (a Theil-Sen
+//    line: the median of the pairwise slopes, which one more wrong anchor
+//    cannot drag). Within one fish the sections are cut at one interval, so in
+//    atlas depth they climb at one rate; a plate three or more plates off that
+//    line is worth a second look. Needs four anchors in the run.
+//  * PAST THE END ANCHORS the same line is drawn on from the first and the
+//    last anchor, filling every section out to the atlas's own first and last
+//    plate. Less certain, so it shows differently and its range is wider.
+const CHECK_MIN = 5;         // hidden anchors before the range is worked out
+const ODD_MIN = 6, ODD_PLATES = 3;
+const EXTRAP_MIN = 3;        // anchors in a run before it is filled past its ends
+function median(v){
+  const s = v.slice().sort((a, b) => a - b), n = s.length;
+  return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null;
+}
+function quantile(v, q){
+  if(!v.length) return null;
+  const s = v.slice().sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)];
+}
+// Robust line y = a + b*x through [{x, y}]; null without two distinct x.
+function theilSen(pts){
+  const sl = [];
+  for(let i = 0; i < pts.length; i++) for(let j = i + 1; j < pts.length; j++)
+    if(pts[j].x !== pts[i].x) sl.push((pts[j].y - pts[i].y) / (pts[j].x - pts[i].x));
+  if(!sl.length) return null;
+  const b = median(sl);
+  return {a: median(pts.map(p => p.y - b * p.x)), b};
+}
+const okDepth = v => v !== null && v !== undefined && isFinite(v);
+const posIn = (list, k) => (list[k].pos === undefined ? k : list[k].pos);
+// Runs of a series with no barrier inside: nothing is suggested, checked or
+// fitted across one.
+function runsOf(list){
+  const runs = []; let cur = [];
+  list.forEach((it, k) => { if(it.barrier){ if(cur.length) runs.push(cur); cur = []; } else cur.push(k); });
+  if(cur.length) runs.push(cur);
+  return runs;
+}
+function anchorsIn(list, run, depth){
+  return run.filter(k => list[k].plate !== null && list[k].plate !== undefined
+                         && okDepth(depth[list[k].plate]));
+}
+// The plates that can be shown, and the depths a fill past the ends may reach:
+// the atlas's first and last plate, plus half the gap beyond each.
+function shownPlates(depth){
+  const c = []; depth.forEach((v, i) => { if(okDepth(v)) c.push(i); });
+  return c;
+}
+function nearestOf(want, cand, depth){
+  let best = null, bd = Infinity;
+  for(const c of cand){ const d = Math.abs(depth[c] - want); if(d < bd - 1e-9){ best = c; bd = d; } }
+  return best;
+}
+function depthEdges(cand, depth){
+  const v = cand.map(c => depth[c]).sort((a, b) => a - b);
+  if(!v.length) return null;
+  const g0 = v.length > 1 ? (v[1] - v[0]) / 2 : 0.5, g1 = v.length > 1 ? (v[v.length - 1] - v[v.length - 2]) / 2 : 0.5;
+  return {lo: v[0] - g0, hi: v[v.length - 1] + g1};
+}
+// The line a run is filled with past an end: through the end anchor `k0`, at
+// the robust slope of the anchors `an` (which include k0). null when the run
+// has too few anchors or no slope.
+function endLine(list, depth, an, k0){
+  if(an.length < EXTRAP_MIN) return null;
+  const f = theilSen(an.map(k => ({x: posIn(list, k), y: depth[list[k].plate]})));
+  if(!f || !f.b) return null;
+  const x0 = posIn(list, k0), y0 = depth[list[k0].plate];
+  return x => y0 + f.b * (x - x0);
+}
+// The hide-one check over one series: pushes {err, r} to acc.inner (between two
+// anchors) and acc.ends (past an end). err in plates; r the depth miss per
+// section of distance to the nearest anchor used.
+function crossCheck(list, depth, acc){
+  const cand = shownPlates(depth);
+  for(const run of runsOf(list)){
+    const an = anchorsIn(list, run, depth);
+    for(let i = 1; i < an.length - 1; i++){
+      const a = an[i - 1], k = an[i], b = an[i + 1];
+      const xa = posIn(list, a), x = posIn(list, k), xb = posIn(list, b);
+      if(!(xa < x && x < xb)) continue;
+      const pred = interpolatePlates([{uid: "a", plate: list[a].plate, pos: xa},
+                                      {uid: "k", plate: null, pos: x},
+                                      {uid: "b", plate: list[b].plate, pos: xb}], depth).k;
+      if(pred === undefined || pred === null) continue;
+      const da = depth[list[a].plate], db = depth[list[b].plate];
+      const want = da + (db - da) * (x - xa) / (xb - xa);
+      acc.inner.push({err: Math.abs(pred - list[k].plate),
+                      r: Math.abs(want - depth[list[k].plate]) / Math.min(x - xa, xb - x)});
+    }
+    if(an.length < EXTRAP_MIN + 1) continue;
+    for(const [hid, rest, k0] of [[an[0], an.slice(1), an[1]],
+                                  [an[an.length - 1], an.slice(0, -1), an[an.length - 2]]]){
+      const line = endLine(list, depth, rest, k0);
+      if(!line) continue;
+      const x = posIn(list, hid), h = Math.abs(x - posIn(list, k0));
+      if(!(h > 0)) continue;
+      const want = line(x), pred = nearestOf(want, cand, depth);
+      if(pred === null) continue;
+      acc.ends.push({err: Math.abs(pred - list[hid].plate),
+                     r: Math.abs(want - depth[list[hid].plate]) / h});
+    }
+  }
+}
+// Anchors far off their fish's trend: {uid: the plate the trend points at}.
+// ONE robust line through all of a run's anchors (Theil-Sen shrugs off up to
+// about 29% wrong points), each anchor judged by how far it sits off it.
+// Leaving each anchor out in turn instead costs a fit per anchor (seconds on a
+// curated study) and, with few anchors, lets one wrong anchor wreck the fit
+// for the right ones. Six anchors: with fewer, a wrong one and a right one
+// cannot be told apart reliably. The bar is the larger of three times how far
+// the anchors usually sit off the line and one median atlas gap, AND three
+// plates - so an even spacing on an unevenly cut atlas, which bends the line
+// a little everywhere, does not set off flags. Cached per run on its anchors.
+const ODD_CACHE = new Map();
+function oddAnchors(list, depth, out){
+  const cand = shownPlates(depth), gap = medianGap(cand, depth);
+  for(const run of runsOf(list)){
+    const an = anchorsIn(list, run, depth);
+    if(an.length < ODD_MIN) continue;
+    const pts = an.map(k => ({x: posIn(list, k), y: depth[list[k].plate], k}));
+    const sig = pts.map(p => list[p.k].uid + ":" + p.x + ":" + p.y).join("|") + "#" + gap;
+    let hit = ODD_CACHE.get(sig);
+    if(!hit){
+      hit = [];
+      const f = theilSen(pts);
+      if(f){
+        const res = pts.map(p => Math.abs(p.y - (f.a + f.b * p.x)));
+        const bar = Math.max(3 * 1.4826 * median(res), gap);
+        pts.forEach((p, i) => {
+          const pred = nearestOf(f.a + f.b * p.x, cand, depth);
+          if(pred !== null && res[i] > bar && Math.abs(pred - list[p.k].plate) >= ODD_PLATES)
+            hit.push([list[p.k].uid, pred]);
+        });
+      }
+      if(ODD_CACHE.size > 500) ODD_CACHE.clear();
+      ODD_CACHE.set(sig, hit);
+    }
+    for(const [u, pred] of hit) out[u] = pred;
+  }
+}
+// The median distance in depth between neighbouring shown plates.
+function medianGap(cand, depth){
+  const v = cand.map(c => depth[c]).sort((a, b) => a - b), g = [];
+  for(let i = 1; i < v.length; i++) g.push(v[i] - v[i - 1]);
+  return median(g) || 1;
+}
+// How sure each suggestion is, and the fill past the ends. `sugg` is
+// interpolatePlates's answer for this series; adds the fill past the ends to
+// it and writes {want, h, lo, hi, x} per suggested uid into `meta`. lo/hi
+// bound the plates a suggestion may take (between its two anchors; the whole
+// atlas past an end).
+function seriesMeta(list, depth, sugg, odd, meta){
+  const cand = shownPlates(depth), edge = depthEdges(cand, depth);
+  for(const run of runsOf(list)){
+    const an = anchorsIn(list, run, depth);
+    for(let i = 0; i + 1 < an.length; i++){
+      const a = an[i], b = an[i + 1];
+      const xa = posIn(list, a), xb = posIn(list, b);
+      const da = depth[list[a].plate], db = depth[list[b].plate];
+      for(const k of run){
+        const x = posIn(list, k), u = list[k].uid;
+        if(!(x > xa && x < xb) || sugg[u] === undefined) continue;
+        meta[u] = {want: da + (db - da) * (x - xa) / (xb - xa), h: Math.min(x - xa, xb - x),
+                   lo: Math.min(da, db), hi: Math.max(da, db), x: false};
+      }
+    }
+    // The trend is drawn from the anchors that are on it.
+    const fit = an.filter(k => odd[list[k].uid] === undefined);
+    if(!edge || fit.length < EXTRAP_MIN) continue;
+    for(const [k0, dir] of [[an[0], -1], [an[an.length - 1], 1]]){
+      // An end anchor that is itself off its fish's trend is not drawn on from.
+      if(odd[list[k0].uid] !== undefined) continue;
+      const line = endLine(list, depth, fit, k0);
+      if(!line) continue;
+      const x0 = posIn(list, k0);
+      const past = run.filter(k => dir * (posIn(list, k) - x0) > 0)
+                      .sort((p, q) => dir * (posIn(list, p) - posIn(list, q)));
+      for(const k of past){
+        // An anchor on a plate with no picture is still the operator's: the
+        // fill stops there rather than running over it.
+        if(list[k].plate !== null && list[k].plate !== undefined) break;
+        if(list[k].skip) continue;
+        const x = posIn(list, k), want = line(x);
+        if(want < edge.lo || want > edge.hi) break;     // the atlas ends here
+        const u = list[k].uid;
+        sugg[u] = nearestOf(want, cand, depth);
+        meta[u] = {want, h: Math.abs(x - x0), lo: -Infinity, hi: Infinity, x: true};
+      }
+    }
+  }
+}
+// The plates within `half` depth of `want`, inside [lo, hi], always including
+// the suggestion itself: [first, last] plate index.
+function likelyRange(m, plate, half, depth, slack){
+  let a = plate, b = plate;
+  slack = slack || 0;
+  depth.forEach((v, i) => {
+    if(!okDepth(v) || v < m.lo - slack - 1e-9 || v > m.hi + slack + 1e-9) return;
+    if(Math.abs(v - m.want) <= half + 1e-9){ a = Math.min(a, i); b = Math.max(b, i); }
+  });
+  return [a, b];
+}
 // Where each plate sits along the brain: the plate set's own `level` when it
 // gives one for every plate, the plate's index otherwise. A plate with no image
 // is null - nothing is suggested onto a plate that cannot be shown.
@@ -1500,6 +1795,23 @@ function spacingDepths(plates, pairs){
                     fish: new Set(pairs.map(pr => pr.key.split("\t")[0])).size};
   return plates.map((P, i) => (P && P.missing) ? null : d[i]);
 }
+// The depths learned from every fish's anchors but `key`'s fish - for checking
+// that fish honestly. Even spacing when the others say too little. Cached: the
+// solve is small (one unknown per plate gap and per fish) but runs per fish.
+const LOFO = new Map();
+function depthsWithout(key, pairs){
+  const fish = String(key).split("\t")[0];
+  const rest = pairs.filter(pr => String(pr.key).split("\t")[0] !== fish);
+  if(informative(rest) < LEARN_MIN_PAIRS) return {depth: plateDepths(PLATES), even: true};
+  const sig = rest.map(pr => pr.key + ":" + pr.p + "-" + pr.q + "/" + pr.n).join("|") + "#" + PLATES.length;
+  if(!LOFO.has(sig)){
+    if(LOFO.size > 64) LOFO.clear();
+    const g = learnGaps(rest, PLATES.length), d = [0];
+    for(let k = 0; k < g.length; k++) d.push(d[k] + g[k]);
+    LOFO.set(sig, PLATES.map((P, i) => (P && P.missing) ? null : d[i]));
+  }
+  return {depth: LOFO.get(sig), even: false};
+}
 function spacingNote(){
   const n = document.getElementById("interpSpacing");
   if(!n) return;
@@ -1509,6 +1821,50 @@ function spacingNote(){
     : sp.how === "learned" ? `Spacing: learned from ${sp.pairs} anchor pairs in ${sp.fish} fish.`
     : `Spacing: even. Learning starts when fish have ${LEARN_MIN_PAIRS} more anchor pairs`
       + ` than fish with pairs (${sp.info || 0} so far): a fish's first pair only sets its own interval.`;
+}
+// The accuracy check, under the button: how often a hidden anchor was
+// predicted to within one plate, between anchors and past the ends.
+function checkNote(){
+  const n = document.getElementById("interpCheck");
+  if(!n) return;
+  const c = INTERP_CHECK;
+  if(!INTERP_ON || !c){ n.textContent = ""; return; }
+  const odd = CHECK_IN ? CHECK_IN.odd : c.odd;
+  const pc = (v, f) => Math.round(100 * v.filter(f).length / v.length) + "%";
+  const parts = [];
+  parts.push(c.inner.length >= CHECK_MIN
+    ? `Checked on ${c.inner.length} of your anchors (each hidden, then predicted from the`
+      + ` anchors either side): ${pc(c.inner, t => t.err <= 1)} within 1 plate,`
+      + ` ${pc(c.inner, t => t.err === 0)} exact.`
+    : `Accuracy check: ${c.inner.length} anchor(s) with an anchor either side so far;`
+      + ` the check and the likely ranges start at ${CHECK_MIN}.`);
+  if(c.ends.length >= 3)
+    parts.push(`Past the first and last anchor: ${pc(c.ends, t => t.err <= 1)} within 1 plate`
+               + ` (${c.ends.length} checked).`);
+  if(c.fellBack && c.inner.length >= CHECK_MIN)
+    parts.push(`For ${c.fellBack} series the other fish had too few anchor pairs to learn the`
+               + ` spacing from, so those were checked with even spacing.`);
+  if(odd)
+    parts.push(`${odd} anchor(s) sit off their fish's trend: marked \u26a0 in the strip.`);
+  n.textContent = parts.join(" ");
+}
+// Under the plate name: the suggestion's likely range, or why an anchor looks odd.
+function plGuess(){
+  const n = el("plGuess");
+  if(!n || !active) return;
+  const m = interpMeta(active), odd = oddAnchor(active), rg = m ? rangeOf(active) : null;
+  const lab = i => plateLabel((PLATES[i] || BLANK_PLATE).id);
+  n.classList.toggle("odd", odd !== undefined);
+  if(odd !== undefined)
+    n.textContent = `\u26a0 Off this fish's trend: its other anchors point to about ${lab(odd)}.`
+                  + ` Worth a second look; leave it if the tissue says so.`;
+  else if(m)
+    n.textContent = "Suggested" + (m.x ? " past the end anchors, less certain" : "")
+      + (rg && rg[0] !== rg[1]
+         ? `: likely ${lab(rg[0])} to ${lab(rg[1])}.`
+         : rg ? ": likely this plate."
+         : `. A likely range shows once ${CHECK_MIN} anchors have an anchor either side.`);
+  else n.textContent = "";
 }
 const ANCHOR_OK = new Set([undefined, "", "ok", "resized", "unchecked", "by_index"]);
 // The plate a section anchors at; null when it is not an anchor; "barrier" when
@@ -1530,7 +1886,7 @@ try { INTERP_ON = localStorage.getItem(INTERP_KEY) === "1"; } catch(e) {}
 function interpBtnState(){
   const b = document.getElementById("interpBtn");
   if(!b) return;
-  b.textContent = "Interpolate plate assignment" + (INTERP_ON ? " ✓" : "");
+  b.textContent = "Interpolate plates" + (INTERP_ON ? " ✓" : "");
   b.classList.toggle("mode-on", INTERP_ON);
 }
 function interpInfo(){
@@ -1540,13 +1896,36 @@ function interpInfo(){
   if(b) b.setAttribute("aria-expanded", String(!n.hidden));
 }
 interpBtnState();
+// The tool rail, shown or put away, per browser like the interpolation switch.
+const RAIL_KEY = "ls_roi_curator_v1_rail";
+function railToggle(on){
+  const off = on === undefined ? !document.body.classList.contains("rail-off") : !on;
+  document.body.classList.toggle("rail-off", off);
+  try { localStorage.setItem(RAIL_KEY, off ? "off" : "on"); } catch(e) {}
+  // The canvases are sized in pixels from their boxes: let them refit.
+  try { dispatchEvent(new Event("resize")); } catch(e) {}
+}
+try { if(localStorage.getItem(RAIL_KEY) === "off") document.body.classList.add("rail-off"); } catch(e) {}
+// The side columns stop at the section strip, whose height depends on the
+// thumbnails: measured, not guessed, and again whenever it changes.
+function fitSideColumns(){
+  const st = document.getElementById("strip");
+  if(st && st.offsetHeight)
+    document.documentElement.style.setProperty("--strip-h", st.offsetHeight + "px");
+}
+try {
+  addEventListener("resize", fitSideColumns);
+  addEventListener("load", fitSideColumns);
+  if(typeof ResizeObserver === "function" && document.getElementById("strip"))
+    new ResizeObserver(fitSideColumns).observe(document.getElementById("strip"));
+} catch(e) {}
 function interpToggle(on){
   INTERP_ON = on === undefined ? !INTERP_ON : !!on;
   try { localStorage.setItem(INTERP_KEY, INTERP_ON ? "1" : "0"); } catch(e) {}
   interpBtnState();
   INTERP_SIG = null;
   render();
-  spacingNote();
+  spacingNote(); checkNote();
 }
 // Every suggestion on the page, {uid: plate index}. Cached on a signature of
 // everything it reads - anchors, exclusions and d.order - so the strip can ask
@@ -1597,17 +1976,92 @@ function interpAll(){
       return {uid: d.uid, plate: typeof a === "number" ? a : null, pos: pos[i],
               skip: isExcl(d.uid), barrier: a === "barrier"};
     });
-    lists.push(list);
+    lists.push({list, key});
     pairs.push(...anchorPairs(list, key));
   }
   // Every fish's anchors inform the spacing every fish is filled with.
   const depth = spacingDepths(PLATES, pairs);
-  for(const list of lists) Object.assign(out, interpolatePlates(list, depth));
-  INTERP_SIG = sig; INTERP = out;
-  spacingNote();
+  const odd = {}, meta = {};
+  for(const {list} of lists){
+    const sugg = interpolatePlates(list, depth);
+    oddAnchors(list, depth, odd);
+    seriesMeta(list, depth, sugg, odd, meta);
+    Object.assign(out, sugg);
+  }
+  // What a cell shows: the plate, past an end or not, the odd mark. Not the
+  // range - only the plate panel shows that, and it moves with every anchor.
+  const view = {};
+  for(const u in out) view[u] = out[u] + (meta[u] && meta[u].x ? "x" : "");
+  for(const u in odd) view[u] = (view[u] || "") + "!" + odd[u];
+  INTERP_SIG = sig; INTERP = out; INTERP_META = meta; INTERP_ODD = odd; INTERP_VIEW = view;
+  INTERP_DEPTH = depth;
+  CHECK_IN = {lists, pairs, depth, how: INTERP_SPACING.how, odd: Object.keys(odd).length};
+  scheduleCheck();
+  spacingNote(); checkNote();
   return out;
 }
+// THE ACCURACY CHECK RUNS A MOMENT LATER, not on the keypress: with learned
+// spacing it re-learns the spacing once per fish, which is ~100 ms on a big
+// study, and all it feeds is the line under the button and the plate panel's
+// range. Arrow-stepping through plates restarts the wait rather than piling up.
+let CHECK_IN = null, CHECK_TIMER = null, INTERP_DEPTH = null;
+function scheduleCheck(){
+  if(typeof setTimeout !== "function"){ runCheck(); return; }
+  if(CHECK_TIMER) clearTimeout(CHECK_TIMER);
+  CHECK_TIMER = setTimeout(runCheck, 300);
+}
+function runCheck(){
+  CHECK_TIMER = null;
+  const c = CHECK_IN;
+  if(!c || !INTERP_ON) return;
+  const acc = {inner: [], ends: []};
+  let fellBack = 0;
+  for(const {list, key} of c.lists){
+    // A learned spacing was learned from these very anchors, and would pass
+    // the check by construction: the check uses one learned without this fish.
+    let d = c.depth;
+    if(c.how === "learned"){ const w = depthsWithout(key, c.pairs); d = w.depth; if(w.even) fellBack++; }
+    crossCheck(list, d, acc);
+  }
+  // Per section of distance to the nearest anchor, how far a hidden anchor
+  // landed off (80th percentile); past the ends, from the end anchors' own
+  // check, never narrower than between anchors.
+  const R = acc.inner.length >= CHECK_MIN ? quantile(acc.inner.map(t => t.r), 0.8) : null;
+  const Rend = acc.ends.length >= 3 ? quantile(acc.ends.map(t => t.r), 0.8) : null;
+  const RX = R === null ? Rend : Math.max(R, Rend === null ? 2 * R : Rend);
+  // An anchor is itself only good to about a plate, so even next to one the
+  // range is never narrower than half an atlas gap either side; past the ends
+  // it stops growing at three gaps, which is past what the end check misses.
+  const gap = medianGap(shownPlates(c.depth), c.depth);
+  INTERP_CHECK = {inner: acc.inner, ends: acc.ends, odd: c.odd, fellBack, how: c.how,
+                  R, RX, floor: gap / 2, capX: 3 * gap, gap};
+  checkNote();
+  if(active) plGuess();
+}
+// The open suggestion's likely range: [first, last] plate index, or null
+// while the check has too little to go on.
+function rangeOf(uid){
+  const m = interpMeta(uid), c = INTERP_CHECK;
+  if(!m || !c || !INTERP_DEPTH) return null;
+  const rr = m.x ? c.RX : c.R;
+  if(rr === null || rr === undefined) return null;
+  let half = Math.hypot(c.floor, rr * m.h);
+  if(m.x) half = Math.min(half, Math.max(c.capX, c.floor));
+  // Between anchors the plate is taken to lie between theirs, give or take
+  // one gap for the anchors' own slack.
+  return likelyRange(m, INTERP[uid], half, INTERP_DEPTH, m.x ? 0 : c.gap);
+}
 const INTERP_OFF = {};
+// What interpAll worked out besides the plates: per suggestion {range, x (past
+// an end)}; per odd anchor the plate its fish's trend points at; the check.
+let INTERP_META = {}, INTERP_ODD = {}, INTERP_VIEW = {}, INTERP_CHECK = null;
+function interpMeta(uid){ return isInterp(uid) ? INTERP_META[uid] : undefined; }
+const isExtrap = uid => !!interpMeta(uid)?.x;
+function oddAnchor(uid){
+  if(!INTERP_ON || !hasPlateWork(S[uid])) return undefined;
+  interpAll();
+  return INTERP_ODD[uid];
+}
 // This section's suggested plate, or undefined when it has its own (or is
 // excluded, or lies outside two anchors).
 function interpPlate(uid){
@@ -1973,6 +2427,52 @@ plateNotice();
 // never has to survive being pasted into a JS string literal.
 el("strip").addEventListener("click", e => {
   const c = e.target.closest && e.target.closest(".cell"); if(c) select(c.dataset.uid);
+});
+// Double-click a section in the strip: take its plate assignment back (as a
+// second a does on the open section). The first click of the pair opened it.
+el("strip").addEventListener("dblclick", e => {
+  const c = e.target.closest && e.target.closest(".cell"); if(c) unassignPlate(c.dataset.uid);
+});
+// Dragging a section along the strip moves it, as Earlier / Later do one
+// place at a time. A blue bar on the near side of the section under the mouse
+// shows where it will land; only sections of its own animal and channel take it.
+let DRAG_UID = null;
+const dropMarks = () => document.querySelectorAll(".cell.drop-before, .cell.drop-after")
+  .forEach(c => c.classList.remove("drop-before", "drop-after"));
+el("strip").addEventListener("dragstart", e => {
+  const c = e.target.closest && e.target.closest(".cell");
+  if(!c || revOn){ e.preventDefault(); return; }
+  DRAG_UID = c.dataset.uid;
+  c.classList.add("dragging");
+  try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", DRAG_UID); } catch(err) {}
+});
+const dropAt = e => {
+  const c = e.target.closest && e.target.closest(".cell");
+  if(!c || !DRAG_UID || c.dataset.uid === DRAG_UID) return null;
+  const a = D_BY[DRAG_UID], b = D_BY[c.dataset.uid];
+  if(!a || !b || a.animal !== b.animal || a.m !== b.m) return null;
+  const r = c.getBoundingClientRect();
+  return {c, after: e.clientX > r.left + r.width / 2};
+};
+el("strip").addEventListener("dragover", e => {
+  const at = dropAt(e);
+  dropMarks();
+  if(!at) return;
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = "move"; } catch(err) {}
+  at.c.classList.add(at.after ? "drop-after" : "drop-before");
+});
+el("strip").addEventListener("drop", e => {
+  const at = dropAt(e);
+  dropMarks();
+  if(!at) return;
+  e.preventDefault();
+  dropSection(DRAG_UID, at.c.dataset.uid, at.after);
+});
+el("strip").addEventListener("dragend", () => {
+  dropMarks();
+  document.querySelectorAll(".cell.dragging").forEach(c => c.classList.remove("dragging"));
+  DRAG_UID = null;
 });
 el("revGrid").addEventListener("click", e => {
   const c = e.target.closest && e.target.closest(".rc"); if(c) revPick(c.dataset.uid);
@@ -2501,7 +3001,7 @@ function drawPl(){
     x.fillStyle="#1a1a1a"; x.fillRect(0, 0, c.width, c.height);
     x.fillStyle="#e5534b"; x.textAlign="center";
     x.font="16px sans-serif";
-    x.fillText(P.id + ": no readable image", c.width/2, c.height/2 - 10);
+    x.fillText(plateLabel(P.id) + ": no readable image", c.width/2, c.height/2 - 10);
     x.font="12px sans-serif";
     x.fillText("landmarks are not drawn against the wrong plate", c.width/2, c.height/2 + 14);
     return;
@@ -3387,7 +3887,7 @@ function addRoi(){
   if(!active) return;
   const P = plateAt(st(active));
   if(!P || !P.id){ alert("Assign this section's atlas plate first."); return; }
-  const name = (prompt("ADD ROI on " + P.id + ": name of the region you will draw") || "").trim();
+  const name = (prompt("ADD ROI on " + plateLabel(P.id) + ": name of the region you will draw") || "").trim();
   if(!name) return;
   const H = P.hulls || (P.hulls = []);
   let h = H.find(x => x.region === name);
@@ -3758,7 +4258,7 @@ function areaQcJudge(units, s){
         if(z > s.z_cut && (ratio > s.ratio_hi || ratio < s.ratio_lo)) flag = "check";
       }
       if(flag && (ratio > s.strong_hi || ratio < s.strong_lo)) flag = "strong";
-      const where = "on " + u.plate_id;
+      const where = "on " + plateLabel(u.plate_id);
       const reason = rule === "too_few_peers"
         ? `only ${n} other animal${n === 1 ? "" : "s"} ${where}; not judged`
         : `${aqPlain(ratio)}x the median of ${n} other animals ${where}`;
@@ -4830,9 +5330,13 @@ function status(){
   el("bgInfo").innerHTML = bgLine(sa);
   // The plate button says whether this section's plate is a decision yet - the
   // same `assigned` the strip's blue "plate only" reads.
+  el("assignBtn").title = sa.assigned
+    ? "Plate assigned. Press again (a), or double-click the section in the strip, to take it back"
+    : "Assign this plate to the section (a)";
   el("assignBtn").textContent = sa.assigned ? "Plate assigned ✓"
     : isInterp(active) ? "Keep interpolated plate" : "Assign plate";
   el("assignBtn").classList.toggle("mode-on", !!sa.assigned);
+  plGuess();
   el("favBtn").textContent = sa.fav ? "Favourite ★" : "Favourite";
   el("favBtn").classList.toggle("fav-on", !!sa.fav);
   el("hardBtn").textContent = sa.hard ? "Hard to attribute ⚑" : "Hard to attribute";
@@ -4947,8 +5451,44 @@ function onSlideUser(v){
   undoMark(active, "plate");
   const s=st(active); s.assigned=true; confirmPlate(s, v); save(); onSlide(v); paintCell(active);
 }
+// ASSIGN IS A SWITCH. a (or the button) on a section whose plate is already a
+// decision takes the decision back, as a double-click on its cell in the strip
+// does. Only the plate: a section with landmarks or regions keeps its plate,
+// because they were placed against it (Clear section removes them first), and
+// No ROI here needs a plate too. Taken back, it is a plain section again - so
+// with Interpolate plates on it is offered a suggestion like its neighbours.
+function plateLock(s){
+  if((s.pairs || []).some(p => !isBg(p)) || (s.polys && s.polys.length))
+    return "it has landmarks or regions placed against this plate. Clear section first to start it again.";
+  if(s.noroi) return "it is marked No ROI here, which needs a plate. Take that off first.";
+  return null;
+}
+function unassignPlate(uid){
+  if(!uid) return false;
+  const s = st(uid);
+  if(!s.assigned) return false;
+  const why = plateLock(s);
+  if(why){
+    if(uid === active){
+      el("coachMode").textContent = "Plate kept";
+      el("coachText").textContent = "The plate stays: " + why;
+    }
+    return false;
+  }
+  undoMark(uid, "take back plate");
+  s.assigned = false;
+  delete s.plate_id; delete s.plate_fp; delete s.plate_px; delete s.verified;
+  save(); render();
+  if(uid === active){ const ip = interpPlate(uid); if(ip !== undefined){ el("slider").value = ip; showPlate(ip); } status(); }
+  return true;
+}
 function markAssigned(){
   if(!active) return;
+  // Only a plate that is already a current decision is taken back. On a plate
+  // the atlas no longer vouches for (by_index, resized...), a is still what
+  // confirms it - the one gesture that re-stamps its identity.
+  const cur = st(active);
+  if(cur.assigned && cur.verified === "ok" && cur.plate_id){ unassignPlate(active); return; }
   undoMark(active, "assign plate");
   const s=st(active);
   // Keeping a suggestion keeps the one the strip shows NOW. Another tab can
@@ -5018,7 +5558,13 @@ function stepPlate(d){
   if(wasInterp) st(active).assigned = true;
   confirmPlate(st(active), v);
   onSlide(v);
-  if(wasInterp){ paintCell(active); status(); }
+  // Repainted every time, not only the first step off a suggestion: the plate
+  // on this cell's caption changes with each step, and so do the suggestions
+  // of every section between this anchor and its neighbours. (Only the first
+  // step was repainted, so an anchor stepped with the arrow keys left its own
+  // caption and its neighbours' suggestions stale until something else
+  // redrew the strip.)
+  paintCell(active); status();
   navState();
 }
 function stepSection(d){
@@ -5049,7 +5595,8 @@ function onSlide(v){
 function showPlate(v){
   gSync();                     // a different plate is a different seed list
   const P = PLATES[+v] || BLANK_PLATE;
-  el("plName").textContent = P.id;
+  el("plName").textContent = plateLabel(P.id);
+  el("plName").title = P.id;
   el("plLab").innerHTML = P.labelled
     ? `<span class="lab">${P.seeds.length} region seeds: ${[...new Set(P.seeds.map(x=>x.region))].map(esc).join(", ")}</span>`
     : `<span class="unlab">no region labels on this plate</span>`;
@@ -5152,7 +5699,8 @@ function cellClass(uid){
   // anything else about the section matters.
   const base = isExcl(uid) ? "excl"
              : isDone(uid) ? "done" : isNoRoi(uid) ? "noroi"
-             : isPlateOnly(uid) ? "plateonly" : isInterp(uid) ? "interp" : "";
+             : isPlateOnly(uid) ? "plateonly"
+             : isInterp(uid) ? (isExtrap(uid) ? "interp extrap" : "interp") : "";
   const cls = isReinstated(uid) ? (base + " reinstated").trim() : base;
   const ook = ["checked", "corrected"].includes(S[uid]?.outline?.status);
   return ((S[uid]?.fav ? cls + " fav" : cls) + (S[uid]?.hard ? " hard" : "")
@@ -5164,10 +5712,14 @@ function cellTag(uid){
   // Said on the cell, because a reinstated section is curatable but is NOT in
   // the index yet, and nothing else on the strip distinguishes it.
   if(isReinstated(uid) && !n) return "reinstated";
-  return isNoRoi(uid) ? "no ROI" : n ? n+" pts"
-       : isPlateOnly(uid) ? plateAt(s).id.replace("plate_","pl ")
-       : isInterp(uid) ? "&#8776;" + (PLATES[interpPlate(uid)] || BLANK_PLATE).id.replace("plate_","pl ")
-       : "";
+  // An anchor off its fish's trend carries a mark, whatever else it shows.
+  const odd = oddAnchor(uid) !== undefined
+    ? `<span class="odd" title="Off this fish's trend: check this plate">&#9888;</span> ` : "";
+  return odd + (isNoRoi(uid) ? "no ROI" : n ? n+" pts"
+       : isPlateOnly(uid) ? plateLabel(plateAt(s).id)
+       : isInterp(uid) ? "&#8776;" + plateLabel((PLATES[interpPlate(uid)] || BLANK_PLATE).id)
+                         + (isExtrap(uid) ? "?" : "")
+       : "");
 }
 function counts(){ return holdInterp(countsNow); }
 function countsNow(){
@@ -5285,14 +5837,17 @@ function paintCellNow(uid){
   paintInterp(uid);
   counts();
 }
-let INTERP_SHOWN = null;
+let INTERP_SHOWN = null, VIEW_SHOWN = {};
 function paintInterp(except){
   const now = interpAll();
   if(now === INTERP_SHOWN) return;
-  const was = INTERP_SHOWN || {};
   INTERP_SHOWN = now;
-  for(const u of new Set([...Object.keys(was), ...Object.keys(now)])){
-    if(u === except || was[u] === now[u]) continue;
+  // Compared on what a cell shows - the plate, whether it is past an end, its
+  // range, an odd-anchor mark - not on the plate alone.
+  const was = VIEW_SHOWN, view = now === INTERP_OFF ? {} : INTERP_VIEW;
+  VIEW_SHOWN = view;
+  for(const u of new Set([...Object.keys(was), ...Object.keys(view)])){
+    if(u === except || was[u] === view[u]) continue;
     const c=document.querySelector(`[data-uid="${CSS.escape(u)}"]`);
     if(!c) continue;
     c.className = "cell " + cellClass(u) + (active===u ? " active" : "");
@@ -5349,6 +5904,7 @@ function showEmpty(){
   el("fit").textContent = "";
   el("npair").textContent = "0";
   el("plName").textContent = "-";
+  if(el("plGuess")) el("plGuess").textContent = "";
   el("plLab").innerHTML = "";
   for(const id of ["cSec", "cPl"]){
     const c = el(id), x = c.getContext("2d");
@@ -5381,11 +5937,12 @@ function renderNow(){
     + ` section${g.rows.length === 1 ? "" : "s"}</div><div class="scells">`
     + g.rows.map(d=>
     `<div class="cell ${cellClass(d.uid)} ${active===d.uid?"active":""}"
-      data-uid="${esc(d.uid)}" title="${esc(d.uid)}">
-      <img src="${d.img}" loading="lazy" alt="" style="transform:${rotCss(rotOf(d.uid))}">
+      data-uid="${esc(d.uid)}" title="${esc(d.uid)} - drag to move it in the strip" draggable="${revOn ? "false" : "true"}">
+      <img src="${d.img}" loading="lazy" alt="" draggable="false" style="transform:${rotCss(rotOf(d.uid))}">
       <div class="cap">${ordCap(d)}<br>${cellTag(d.uid)}</div></div>`).join("")
     + `</div></div>`).join("");
   INTERP_SHOWN = interpAll();
+  VIEW_SHOWN = INTERP_SHOWN === INTERP_OFF ? {} : INTERP_VIEW;
   if(active && !list.some(d=>d.uid===active)) active=null;
   if(list.length) select(active && list.some(d=>d.uid===active) ? active : list[0].uid, true);
   else showEmpty();
@@ -5499,6 +6056,8 @@ addEventListener("keydown", e=>{
   else if(e.key==="-" || e.key==="_"){ secZoom(1/1.5); e.preventDefault(); }
   else if(e.key==="0"){ secFit(); e.preventDefault(); }
   else if(e.key==="a" || e.key==="A"){ markAssigned(); }
+  else if(e.key==="i" || e.key==="I"){ interpToggle(); }
+  else if(e.key==="p" || e.key==="P"){ railToggle(); e.preventDefault(); }
   else if(e.key==="f" || e.key==="F"){ toggleFav(); }
   else if(e.key==="q" || e.key==="Q"){ toggleHard(); }
   else if(e.key==="x" || e.key==="X"){ toggleExcl(); }
@@ -5621,7 +6180,7 @@ function exportCsv(){
   // a study with none exports exactly what it exported before. The importers
   // read that column and leave such a plate a suggestion, so bringing an export
   // back in does not freeze it into a hand-made anchor.
-  const sug = [];
+  const sug = [], sugHow = [];
   // seed_n / seed_region say whether a landmark was placed against a numbered
   // atlas seed (guided) or free-clicked, and which one. A guided pair is the
   // operator asserting a region position, so the spline reproduces it exactly
@@ -5779,6 +6338,7 @@ function exportCsv(){
                  : chosen ? "plate_only"
                  : (s.hard && !s.fav) ? "difficult_only" : "favourite_only";
     sug.push(ip === undefined ? 0 : 1);
+    sugHow.push(ip === undefined ? "" : INTERP_SPACING.how + (isExtrap(d.uid) ? "+extrapolated" : ""));
     // Blank rather than plate_001 when no plate was ever chosen - otherwise a
     // favourite with no assignment reads as a deliberate call on plate_001.
     //
@@ -5959,7 +6519,8 @@ function exportCsv(){
     // even): a learned spacing depends on every anchor in the page, so the
     // same anchors in a page built with other fish can suggest otherwise.
     pl[0].push("plate_interpolated", "interp_spacing");
-    sug.forEach((v, i) => pl[i + 1].push(v, v ? INTERP_SPACING.how : ""));
+    // A suggestion past the first or last anchor says so: "learned+extrapolated".
+    sug.forEach((v, i) => pl[i + 1].push(v, v ? sugHow[i] : ""));
   }
   // A study that cut a scene in two says, on every row, which scene a half came
   // from, so a reader can regroup the halves by physical scan. Appended, and only
@@ -6754,8 +7315,9 @@ async function shotBuild(by){
        "scene_uid", "animal", "section_order", "view_rotation_deg"]
     : ["slide", "plate_set", "plate_id", "marker", "treatment", "half",
        "scene_uid", "animal", "section_order", "view_rotation_deg"]];
-  // plate_012 -> p012, because the caption has 1.15 inches and the full id does
-  // not fit beside the animal and the section number.
+  // plate_012 -> p012 in the MANIFEST's plate column of a region deck, as it
+  // always was (a file: its values stay). The caption on the slide reads
+  // "Plate 12" (plateLabel), like everywhere else a person reads a plate.
   const shortPlate = i => (PLATES[i] ? PLATES[i].id : "").replace("plate_", "p");
 
   const slideXmls = [], slideRels = [];
@@ -6764,7 +7326,7 @@ async function shotBuild(by){
     // Undefined rather than a plate in region mode - a region has no single one,
     // and picking any would assert a level the slide does not have.
     const P = sl.plate === undefined ? null : plateAt(sl);
-    const head = mode === "region" ? sl.region : P.id;
+    const head = mode === "region" ? sl.region : plateLabel(P.id);
     const mk = MARKERS.find(m => m.id === sl.marker);
     const rel = [{id: "rId1", type: REL + "/slideLayout",
                   target: "../slideLayouts/slideLayout1.xml"}];
@@ -6803,7 +7365,7 @@ async function shotBuild(by){
       // The full presentation is Task 5's - this is only the minimal guard.
       body += tbox(Math.round(SLIDE_W / 2 - pw / 2), inch(L.plateY),
                    pw, inch(L.plateH),
-                   P.id + ": no readable image", L.capSz, false, DIM, "ctr");
+                   plateLabel(P.id) + ": no readable image", L.capSz, false, DIM, "ctr");
     }
     // Drawn in both modes: the split down the middle is the point of the slide,
     // not decoration around the plate.
@@ -6831,7 +7393,7 @@ async function shotBuild(by){
         // grid is only sections that share a region name.
         body += tbox(cx, cy + inch(L.cell), inch(L.cell), inch(L.capH),
                      it.d.animal + " " + it.d.order
-                       + (mode === "region" ? "  " + shortPlate(it.s.plate) : ""),
+                       + (mode === "region" ? "  " + plateLabel(PLATES[it.s.plate] && PLATES[it.s.plate].id) : ""),
                      L.capSz, false, DIM, "ctr");
         // plate_id is the SECTION's plate on a region deck - each cell has its
         // own - and the slide's plate on a plate deck, where by construction

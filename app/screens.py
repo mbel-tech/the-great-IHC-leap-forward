@@ -161,6 +161,23 @@ def auto_tuned_info(project):
             + setting_info("detection.auto"))
 
 
+#: A curator page an older version of the program built (ls_page_stamp).
+PAGE_BEHIND = ("Page made by an older version of the app: press Build page to get "
+               "the new controls. Your curation is kept")
+
+
+def page_behind(st, study):
+    """True when a curator stage's page in this study was built from an older
+    template than the one this version of the program ships."""
+    if not st.curator or not getattr(study, "out_root", None):
+        return False
+    try:
+        import ls_page_stamp as STAMP
+    except ImportError:
+        return False
+    return STAMP.page_behind(st.sid, os.path.join(study.out_root, st.curator))
+
+
 def stage_status(st, study, running, held=None):
     """(state, words) for a row's status.
 
@@ -171,6 +188,10 @@ def stage_status(st, study, running, held=None):
     state = W.state(st, study, running)
     if state == "off":
         return state, "Off (switched off in Set up)"
+    if state == "done" and page_behind(st, study):
+        # Display only: workflow.outdated is untouched, so nothing made from the
+        # curator's export (05a and on) is marked out of date by a page rebuild.
+        return "outdated", PAGE_BEHIND
     if st.operator and state == "done" and not W.decided(st.sid, study):
         return "waiting", "Page built; waiting for your export"
     if st.operator and state == "done":
@@ -239,6 +260,15 @@ def passes_html(study):
     return "<br>".join(lines)
 
 
+def _plate_words(level):
+    """A coverage column's plate as people read it (ls_atlas.plate_label)."""
+    try:
+        import ls_atlas as AT
+        return AT.plate_label(level)
+    except Exception:                                           # noqa: BLE001
+        return level
+
+
 def coverage_html(cov, label=""):
     """A compact table of curated sections per animal (rows) and level (columns).
 
@@ -250,7 +280,7 @@ def coverage_html(cov, label=""):
     t = cov["target"]
     under = set(cov["under"])
     cell = "padding:1px 6px;text-align:center"
-    head = "".join(f"<th style='{cell}'>{esc(lv)}</th>" for lv in cov["levels"])
+    head = "".join(f"<th style='{cell}'>{esc(_plate_words(lv))}</th>" for lv in cov["levels"])
     body = []
     for a in cov["animals"]:
         tds = []

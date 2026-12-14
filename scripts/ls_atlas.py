@@ -202,6 +202,17 @@ def seed_from_bundle(target, name):
     return True
 
 
+_PLATE_LABEL = re.compile(r"^[A-Za-z]*plate_0*(\d+)$")
+
+
+def plate_label(plate_id):
+    """A plate as people read it: plate_020 -> "Plate 20". For text on screen,
+    in plots and on pictures only - ids in files, file names and exports stay
+    as they are. An id of any other shape comes back unchanged."""
+    m = _PLATE_LABEL.match(str(plate_id or ""))
+    return "Plate " + m.group(1) if m else str(plate_id or "")
+
+
 def plate_order(rows, key="plate_id"):
     """Plate rows in atlas order.
 

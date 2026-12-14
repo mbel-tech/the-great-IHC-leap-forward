@@ -222,6 +222,8 @@ const plateAt = i => PLATES[i] || BLANK_PLATE;
 // error to every section in between. The index is kept as `at` for the
 // slider; `id` is what survives a swap.
 const PLATE_BY_ID = Object.fromEntries(PLATES.map((p, i) => [p.id, i]));
+// plate_020 -> "Plate 20" on screen; the id in the store and the export is unchanged.
+const plateLabel = id => String(id || "").replace(/^[A-Za-z]*plate_0*(\\d+)$/, "Plate $1");
 // The id -> slot map for whatever array is being migrated against, same
 // shape as 04l_roi_curator.py's plateIndex: PLATES is mapped once, a caller
 // passing its own array (the test suite's FAKE atlas) gets a map of that
@@ -422,7 +424,7 @@ function render(){
   el("nextrap").textContent = asg.filter(a=>a.kind==="extrap").length;
   el("strip").innerHTML = list.map((d,i) => {
     const a = asg[i];
-    const lbl = a.plate===null ? "-" : (HAS_LEVEL ? String(plateAt(a.plate).level) : plateAt(a.plate).id.replace("plate_",""));
+    const lbl = a.plate===null ? "-" : (HAS_LEVEL ? String(plateAt(a.plate).level) : plateLabel(plateAt(a.plate).id));
     return `<div class="cell ${a.kind==="anchor"?"anchor":""} ${a.kind==="extrap"?"extrap":""}
                  ${active===d.uid?"active":""}" data-uid="${esc(d.uid)}">
       <img src="${d.img}" loading="lazy" alt="">
@@ -457,7 +459,7 @@ function showPlate(i){
   // slider on every move, not only at load.
   const p = plateAt(i);
   el("bigPlate").src = p.missing ? "" : p.img;
-  el("plateName").textContent = p.id || "-";
+  el("plateName").textContent = plateLabel(p.id) || "-";
   el("plateIdx").textContent = (i>=0 && i<PLATES.length) ? `(${i+1} of ${PLATES.length})` : "";
   el("plateRegions").innerHTML = p.missing
     ? "<span class='unlab'>no readable image on this plate</span>"
@@ -466,7 +468,7 @@ function showPlate(i){
       : "<span class='unlab'>no region labels on this plate</span>";
 }
 
-function onSlide(v){ showPlate(+v); el("live").textContent = plateAt(+v).id; }
+function onSlide(v){ showPlate(+v); el("live").textContent = plateLabel(plateAt(+v).id); }
 
 function setAnchor(){
   if(!active) return;
@@ -476,10 +478,10 @@ function setAnchor(){
   for(const [j,d] of list.entries()){
     const q = anchors[d.uid] && anchors[d.uid].at;
     if(q === undefined || d.uid === active) continue;
-    if(j < i && q > p){ alert(`Section ${list[j].order} is anchored at ${plateAt(q).id}, which is `
-      + `after ${plateAt(p).id}. Serial sections cannot run backwards.`); return; }
-    if(j > i && q < p){ alert(`Section ${list[j].order} is anchored at ${plateAt(q).id}, which is `
-      + `before ${plateAt(p).id}. Serial sections cannot run backwards.`); return; }
+    if(j < i && q > p){ alert(`Section ${list[j].order} is anchored at ${plateLabel(plateAt(q).id)}, which is `
+      + `after ${plateLabel(plateAt(p).id)}. Serial sections cannot run backwards.`); return; }
+    if(j > i && q < p){ alert(`Section ${list[j].order} is anchored at ${plateLabel(plateAt(q).id)}, which is `
+      + `before ${plateLabel(plateAt(p).id)}. Serial sections cannot run backwards.`); return; }
   }
   anchors[active] = {id: plateAt(p).id, at: p}; save(); render();
 }

@@ -4289,13 +4289,13 @@
      "name": "plate_interpolated",
      "type": "0/1",
      "units": "",
-     "meaning": "1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated."
+     "meaning": "1 when the row's plate was not chosen by hand but suggested by the curator's Interpolate plate assignment (between two sections with a plate, in atlas depth, or past a fish's first or last one) and left unchanged. Such a plate is exported as an ordinary assignment (plate columns filled, status `plate_only`); the importers (04q, Bring in) read it without its plate, so it stays a suggestion. Column present only when some row was interpolated."
     },
     {
      "name": "interp_spacing",
      "type": "text",
      "units": "",
-     "meaning": "On an interpolated row, the atlas spacing the suggestion was made with: `atlas` (the plate set's own section levels), `learned` (gaps between plates learned from the anchors of every fish in the page) or `even`. Blank on other rows; present only with `plate_interpolated`."
+     "meaning": "On an interpolated row, the atlas spacing the suggestion was made with: `atlas` (the plate set's own section levels), `learned` (gaps between plates learned from the anchors of every fish in the page) or `even`; with `+extrapolated` added (e.g. `learned+extrapolated`) when the section lies before a fish's first anchor or after its last, where the fish's own trend was carried on to the atlas's ends. Blank on other rows; present only with `plate_interpolated`."
     }
    ]
   },

@@ -272,6 +272,10 @@ body.rail-off #railShow{display:block}
 .evidence p{margin:4px 0}
 .evidence .inhouse{background:#fff8c5;color:#7d4e00;font-weight:600;padding:0 4px}
 .cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
+/* Dragging a section along the strip: where it will land. */
+.cell.dragging{opacity:.4}
+.cell.drop-before{box-shadow:inset 4px 0 0 #0969da}
+.cell.drop-after{box-shadow:inset -4px 0 0 #0969da}
 /* Past the end anchors: less certain, so fainter and dotted. */
 .cell.interp.extrap{border-color:#6e7781;border-style:dotted;background:#f6f8fa}
 .cap .odd{color:#bc4c00;font-weight:700}
@@ -1065,6 +1069,21 @@ function moveSection(dir){
   seq.splice(dir > 0 ? k + 1 : k, 0, d);
   setSeries(seq, nums);
 }
+// Drag and drop in the strip: `uid` goes right before (or after) `tgt`, in the
+// same animal and channel. Same numbers, same store as Earlier / Later.
+function dropSection(uid, tgt, after){
+  if(revOn || !uid || !tgt || uid === tgt) return false;
+  const d = DATA.find(x => x.uid === uid), t = DATA.find(x => x.uid === tgt);
+  if(!d || !t || d.animal !== t.animal || d.m !== t.m) return false;
+  const ser = seriesOf(d).sort((a, b) => a.order - b.order);
+  const nums = ser.map(x => x.order);
+  const seq = ser.filter(x => x !== d);
+  const k = seq.indexOf(t);
+  seq.splice(after ? k + 1 : k, 0, d);
+  if(active !== uid) select(uid, true);
+  setSeries(seq, nums);
+  return true;
+}
 // This animal and channel back in scanner order.
 function resetOrder(){
   if(!active) return;
@@ -1411,7 +1430,7 @@ function interpolatePlates(list, depth){
 //    last anchor, filling every section out to the atlas's own first and last
 //    plate. Less certain, so it shows differently and its range is wider.
 const CHECK_MIN = 5;         // hidden anchors before the range is worked out
-const ODD_MIN = 4, ODD_PLATES = 3;
+const ODD_MIN = 6, ODD_PLATES = 3;
 const EXTRAP_MIN = 3;        // anchors in a run before it is filled past its ends
 function median(v){
   const s = v.slice().sort((a, b) => a - b), n = s.length;
@@ -1507,34 +1526,47 @@ function crossCheck(list, depth, acc){
   }
 }
 // Anchors far off their fish's trend: {uid: the plate the trend points at}.
-// One at a time, worst first: with one wrong anchor among four, the line
-// through each RIGHT anchor's three others still has the wrong one in it and
-// misses too - only less. So the anchor that misses most is flagged, set
-// aside, and the rest are looked at again without it, while four remain.
+// ONE robust line through all of a run's anchors (Theil-Sen shrugs off up to
+// about 29% wrong points), each anchor judged by how far it sits off it.
+// Leaving each anchor out in turn instead costs a fit per anchor (seconds on a
+// curated study) and, with few anchors, lets one wrong anchor wreck the fit
+// for the right ones. Six anchors: with fewer, a wrong one and a right one
+// cannot be told apart reliably. The bar is the larger of three times how far
+// the anchors usually sit off the line and one median atlas gap, AND three
+// plates - so an even spacing on an unevenly cut atlas, which bends the line
+// a little everywhere, does not set off flags. Cached per run on its anchors.
+const ODD_CACHE = new Map();
 function oddAnchors(list, depth, out){
-  const cand = shownPlates(depth);
+  const cand = shownPlates(depth), gap = medianGap(cand, depth);
   for(const run of runsOf(list)){
-    let pts = anchorsIn(list, run, depth).map(k => ({x: posIn(list, k), y: depth[list[k].plate], k}));
-    while(pts.length >= ODD_MIN){
-      let worst = null;
-      pts.forEach((p, i) => {
-        const rest = pts.filter((_, j) => j !== i);
-        const f = theilSen(rest);
-        if(!f) return;
-        // How far the other anchors themselves sit off the line: the miss has
-        // to be well beyond that, not just three plates in an atlas whose
-        // spacing the line follows only roughly.
-        const spread = 1.4826 * median(rest.map(q => Math.abs(q.y - (f.a + f.b * q.x))));
-        const want = f.a + f.b * p.x, miss = Math.abs(p.y - want);
-        const pred = nearestOf(want, cand, depth);
-        if(pred === null || Math.abs(pred - list[p.k].plate) < ODD_PLATES || miss <= 3 * spread) return;
-        if(!worst || miss > worst.miss) worst = {i, pred, miss};
-      });
-      if(!worst) break;
-      out[list[pts[worst.i].k].uid] = worst.pred;
-      pts = pts.filter((_, j) => j !== worst.i);
+    const an = anchorsIn(list, run, depth);
+    if(an.length < ODD_MIN) continue;
+    const pts = an.map(k => ({x: posIn(list, k), y: depth[list[k].plate], k}));
+    const sig = pts.map(p => list[p.k].uid + ":" + p.x + ":" + p.y).join("|") + "#" + gap;
+    let hit = ODD_CACHE.get(sig);
+    if(!hit){
+      hit = [];
+      const f = theilSen(pts);
+      if(f){
+        const res = pts.map(p => Math.abs(p.y - (f.a + f.b * p.x)));
+        const bar = Math.max(3 * 1.4826 * median(res), gap);
+        pts.forEach((p, i) => {
+          const pred = nearestOf(f.a + f.b * p.x, cand, depth);
+          if(pred !== null && res[i] > bar && Math.abs(pred - list[p.k].plate) >= ODD_PLATES)
+            hit.push([list[p.k].uid, pred]);
+        });
+      }
+      if(ODD_CACHE.size > 500) ODD_CACHE.clear();
+      ODD_CACHE.set(sig, hit);
     }
+    for(const [u, pred] of hit) out[u] = pred;
   }
+}
+// The median distance in depth between neighbouring shown plates.
+function medianGap(cand, depth){
+  const v = cand.map(c => depth[c]).sort((a, b) => a - b), g = [];
+  for(let i = 1; i < v.length; i++) g.push(v[i] - v[i - 1]);
+  return median(g) || 1;
 }
 // How sure each suggestion is, and the fill past the ends. `sugg` is
 // interpolatePlates's answer for this series; adds the fill past the ends to
@@ -1568,6 +1600,9 @@ function seriesMeta(list, depth, sugg, odd, meta){
       const past = run.filter(k => dir * (posIn(list, k) - x0) > 0)
                       .sort((p, q) => dir * (posIn(list, p) - posIn(list, q)));
       for(const k of past){
+        // An anchor on a plate with no picture is still the operator's: the
+        // fill stops there rather than running over it.
+        if(list[k].plate !== null && list[k].plate !== undefined) break;
         if(list[k].skip) continue;
         const x = posIn(list, k), want = line(x);
         if(want < edge.lo || want > edge.hi) break;     // the atlas ends here
@@ -1580,10 +1615,11 @@ function seriesMeta(list, depth, sugg, odd, meta){
 }
 // The plates within `half` depth of `want`, inside [lo, hi], always including
 // the suggestion itself: [first, last] plate index.
-function likelyRange(m, plate, half, depth){
+function likelyRange(m, plate, half, depth, slack){
   let a = plate, b = plate;
+  slack = slack || 0;
   depth.forEach((v, i) => {
-    if(!okDepth(v) || v < m.lo - 1e-9 || v > m.hi + 1e-9) return;
+    if(!okDepth(v) || v < m.lo - slack - 1e-9 || v > m.hi + slack + 1e-9) return;
     if(Math.abs(v - m.want) <= half + 1e-9){ a = Math.min(a, i); b = Math.max(b, i); }
   });
   return [a, b];
@@ -1766,7 +1802,7 @@ const LOFO = new Map();
 function depthsWithout(key, pairs){
   const fish = String(key).split("\t")[0];
   const rest = pairs.filter(pr => String(pr.key).split("\t")[0] !== fish);
-  if(informative(rest) < LEARN_MIN_PAIRS) return plateDepths(PLATES);
+  if(informative(rest) < LEARN_MIN_PAIRS) return {depth: plateDepths(PLATES), even: true};
   const sig = rest.map(pr => pr.key + ":" + pr.p + "-" + pr.q + "/" + pr.n).join("|") + "#" + PLATES.length;
   if(!LOFO.has(sig)){
     if(LOFO.size > 64) LOFO.clear();
@@ -1774,7 +1810,7 @@ function depthsWithout(key, pairs){
     for(let k = 0; k < g.length; k++) d.push(d[k] + g[k]);
     LOFO.set(sig, PLATES.map((P, i) => (P && P.missing) ? null : d[i]));
   }
-  return LOFO.get(sig);
+  return {depth: LOFO.get(sig), even: false};
 }
 function spacingNote(){
   const n = document.getElementById("interpSpacing");
@@ -1793,6 +1829,7 @@ function checkNote(){
   if(!n) return;
   const c = INTERP_CHECK;
   if(!INTERP_ON || !c){ n.textContent = ""; return; }
+  const odd = CHECK_IN ? CHECK_IN.odd : c.odd;
   const pc = (v, f) => Math.round(100 * v.filter(f).length / v.length) + "%";
   const parts = [];
   parts.push(c.inner.length >= CHECK_MIN
@@ -1804,15 +1841,18 @@ function checkNote(){
   if(c.ends.length >= 3)
     parts.push(`Past the first and last anchor: ${pc(c.ends, t => t.err <= 1)} within 1 plate`
                + ` (${c.ends.length} checked).`);
-  if(c.odd)
-    parts.push(`${c.odd} anchor(s) sit off their fish's trend: marked \u26a0 in the strip.`);
+  if(c.fellBack && c.inner.length >= CHECK_MIN)
+    parts.push(`For ${c.fellBack} series the other fish had too few anchor pairs to learn the`
+               + ` spacing from, so those were checked with even spacing.`);
+  if(odd)
+    parts.push(`${odd} anchor(s) sit off their fish's trend: marked \u26a0 in the strip.`);
   n.textContent = parts.join(" ");
 }
 // Under the plate name: the suggestion's likely range, or why an anchor looks odd.
 function plGuess(){
   const n = el("plGuess");
   if(!n || !active) return;
-  const m = interpMeta(active), odd = oddAnchor(active);
+  const m = interpMeta(active), odd = oddAnchor(active), rg = m ? rangeOf(active) : null;
   const lab = i => plateLabel((PLATES[i] || BLANK_PLATE).id);
   n.classList.toggle("odd", odd !== undefined);
   if(odd !== undefined)
@@ -1820,9 +1860,9 @@ function plGuess(){
                   + ` Worth a second look; leave it if the tissue says so.`;
   else if(m)
     n.textContent = "Suggested" + (m.x ? " past the end anchors, less certain" : "")
-      + (m.range && m.range[0] !== m.range[1]
-         ? `: likely ${lab(m.range[0])} to ${lab(m.range[1])}.`
-         : m.range ? ": likely this plate."
+      + (rg && rg[0] !== rg[1]
+         ? `: likely ${lab(rg[0])} to ${lab(rg[1])}.`
+         : rg ? ": likely this plate."
          : `. A likely range shows once ${CHECK_MIN} anchors have an anchor either side.`);
   else n.textContent = "";
 }
@@ -1941,33 +1981,75 @@ function interpAll(){
   }
   // Every fish's anchors inform the spacing every fish is filled with.
   const depth = spacingDepths(PLATES, pairs);
-  const acc = {inner: [], ends: []}, odd = {}, meta = {};
-  for(const {list, key} of lists){
+  const odd = {}, meta = {};
+  for(const {list} of lists){
     const sugg = interpolatePlates(list, depth);
-    // A learned spacing was learned from these very anchors, and would pass
-    // the check by construction: the check uses one learned without this fish.
-    crossCheck(list, INTERP_SPACING.how === "learned" ? depthsWithout(key, pairs) : depth, acc);
     oddAnchors(list, depth, odd);
     seriesMeta(list, depth, sugg, odd, meta);
     Object.assign(out, sugg);
   }
-  // The range per section of distance: 80% of the hidden anchors landed within
-  // it. Past the ends, from the end anchors' own check when there are enough of
-  // those, and never narrower than between anchors.
+  // What a cell shows: the plate, past an end or not, the odd mark. Not the
+  // range - only the plate panel shows that, and it moves with every anchor.
+  const view = {};
+  for(const u in out) view[u] = out[u] + (meta[u] && meta[u].x ? "x" : "");
+  for(const u in odd) view[u] = (view[u] || "") + "!" + odd[u];
+  INTERP_SIG = sig; INTERP = out; INTERP_META = meta; INTERP_ODD = odd; INTERP_VIEW = view;
+  INTERP_DEPTH = depth;
+  CHECK_IN = {lists, pairs, depth, how: INTERP_SPACING.how, odd: Object.keys(odd).length};
+  scheduleCheck();
+  spacingNote(); checkNote();
+  return out;
+}
+// THE ACCURACY CHECK RUNS A MOMENT LATER, not on the keypress: with learned
+// spacing it re-learns the spacing once per fish, which is ~100 ms on a big
+// study, and all it feeds is the line under the button and the plate panel's
+// range. Arrow-stepping through plates restarts the wait rather than piling up.
+let CHECK_IN = null, CHECK_TIMER = null, INTERP_DEPTH = null;
+function scheduleCheck(){
+  if(typeof setTimeout !== "function"){ runCheck(); return; }
+  if(CHECK_TIMER) clearTimeout(CHECK_TIMER);
+  CHECK_TIMER = setTimeout(runCheck, 300);
+}
+function runCheck(){
+  CHECK_TIMER = null;
+  const c = CHECK_IN;
+  if(!c || !INTERP_ON) return;
+  const acc = {inner: [], ends: []};
+  let fellBack = 0;
+  for(const {list, key} of c.lists){
+    // A learned spacing was learned from these very anchors, and would pass
+    // the check by construction: the check uses one learned without this fish.
+    let d = c.depth;
+    if(c.how === "learned"){ const w = depthsWithout(key, c.pairs); d = w.depth; if(w.even) fellBack++; }
+    crossCheck(list, d, acc);
+  }
+  // Per section of distance to the nearest anchor, how far a hidden anchor
+  // landed off (80th percentile); past the ends, from the end anchors' own
+  // check, never narrower than between anchors.
   const R = acc.inner.length >= CHECK_MIN ? quantile(acc.inner.map(t => t.r), 0.8) : null;
   const Rend = acc.ends.length >= 3 ? quantile(acc.ends.map(t => t.r), 0.8) : null;
   const RX = R === null ? Rend : Math.max(R, Rend === null ? 2 * R : Rend);
-  const view = {};
-  for(const u in out){
-    const m = meta[u], rr = m && (m.x ? RX : R);
-    if(m && rr !== null && rr !== undefined) m.range = likelyRange(m, out[u], rr * m.h, depth);
-    view[u] = out[u] + (m && m.x ? "x" : "") + (m && m.range ? m.range.join("-") : "");
-  }
-  for(const u in odd) view[u] = (view[u] || "") + "!" + odd[u];
-  INTERP_CHECK = {inner: acc.inner, ends: acc.ends, odd: Object.keys(odd).length};
-  INTERP_SIG = sig; INTERP = out; INTERP_META = meta; INTERP_ODD = odd; INTERP_VIEW = view;
-  spacingNote(); checkNote();
-  return out;
+  // An anchor is itself only good to about a plate, so even next to one the
+  // range is never narrower than half an atlas gap either side; past the ends
+  // it stops growing at three gaps, which is past what the end check misses.
+  const gap = medianGap(shownPlates(c.depth), c.depth);
+  INTERP_CHECK = {inner: acc.inner, ends: acc.ends, odd: c.odd, fellBack, how: c.how,
+                  R, RX, floor: gap / 2, capX: 3 * gap, gap};
+  checkNote();
+  if(active) plGuess();
+}
+// The open suggestion's likely range: [first, last] plate index, or null
+// while the check has too little to go on.
+function rangeOf(uid){
+  const m = interpMeta(uid), c = INTERP_CHECK;
+  if(!m || !c || !INTERP_DEPTH) return null;
+  const rr = m.x ? c.RX : c.R;
+  if(rr === null || rr === undefined) return null;
+  let half = Math.hypot(c.floor, rr * m.h);
+  if(m.x) half = Math.min(half, Math.max(c.capX, c.floor));
+  // Between anchors the plate is taken to lie between theirs, give or take
+  // one gap for the anchors' own slack.
+  return likelyRange(m, INTERP[uid], half, INTERP_DEPTH, m.x ? 0 : c.gap);
 }
 const INTERP_OFF = {};
 // What interpAll worked out besides the plates: per suggestion {range, x (past
@@ -2350,6 +2432,47 @@ el("strip").addEventListener("click", e => {
 // second a does on the open section). The first click of the pair opened it.
 el("strip").addEventListener("dblclick", e => {
   const c = e.target.closest && e.target.closest(".cell"); if(c) unassignPlate(c.dataset.uid);
+});
+// Dragging a section along the strip moves it, as Earlier / Later do one
+// place at a time. A blue bar on the near side of the section under the mouse
+// shows where it will land; only sections of its own animal and channel take it.
+let DRAG_UID = null;
+const dropMarks = () => document.querySelectorAll(".cell.drop-before, .cell.drop-after")
+  .forEach(c => c.classList.remove("drop-before", "drop-after"));
+el("strip").addEventListener("dragstart", e => {
+  const c = e.target.closest && e.target.closest(".cell");
+  if(!c || revOn){ e.preventDefault(); return; }
+  DRAG_UID = c.dataset.uid;
+  c.classList.add("dragging");
+  try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", DRAG_UID); } catch(err) {}
+});
+const dropAt = e => {
+  const c = e.target.closest && e.target.closest(".cell");
+  if(!c || !DRAG_UID || c.dataset.uid === DRAG_UID) return null;
+  const a = D_BY[DRAG_UID], b = D_BY[c.dataset.uid];
+  if(!a || !b || a.animal !== b.animal || a.m !== b.m) return null;
+  const r = c.getBoundingClientRect();
+  return {c, after: e.clientX > r.left + r.width / 2};
+};
+el("strip").addEventListener("dragover", e => {
+  const at = dropAt(e);
+  dropMarks();
+  if(!at) return;
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = "move"; } catch(err) {}
+  at.c.classList.add(at.after ? "drop-after" : "drop-before");
+});
+el("strip").addEventListener("drop", e => {
+  const at = dropAt(e);
+  dropMarks();
+  if(!at) return;
+  e.preventDefault();
+  dropSection(DRAG_UID, at.c.dataset.uid, at.after);
+});
+el("strip").addEventListener("dragend", () => {
+  dropMarks();
+  document.querySelectorAll(".cell.dragging").forEach(c => c.classList.remove("dragging"));
+  DRAG_UID = null;
 });
 el("revGrid").addEventListener("click", e => {
   const c = e.target.closest && e.target.closest(".rc"); if(c) revPick(c.dataset.uid);
@@ -5814,11 +5937,12 @@ function renderNow(){
     + ` section${g.rows.length === 1 ? "" : "s"}</div><div class="scells">`
     + g.rows.map(d=>
     `<div class="cell ${cellClass(d.uid)} ${active===d.uid?"active":""}"
-      data-uid="${esc(d.uid)}" title="${esc(d.uid)}">
-      <img src="${d.img}" loading="lazy" alt="" style="transform:${rotCss(rotOf(d.uid))}">
+      data-uid="${esc(d.uid)}" title="${esc(d.uid)} - drag to move it in the strip" draggable="${revOn ? "false" : "true"}">
+      <img src="${d.img}" loading="lazy" alt="" draggable="false" style="transform:${rotCss(rotOf(d.uid))}">
       <div class="cap">${ordCap(d)}<br>${cellTag(d.uid)}</div></div>`).join("")
     + `</div></div>`).join("");
   INTERP_SHOWN = interpAll();
+  VIEW_SHOWN = INTERP_SHOWN === INTERP_OFF ? {} : INTERP_VIEW;
   if(active && !list.some(d=>d.uid===active)) active=null;
   if(list.length) select(active && list.some(d=>d.uid===active) ? active : list[0].uid, true);
   else showEmpty();

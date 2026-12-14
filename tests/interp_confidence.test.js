@@ -10,7 +10,7 @@ const { els, blobs } = env;
 const X = load(`{DATA, PLATES, S, rows, select, exportCsv, cellClass, cellTag, render,
   onSlideUser, markAssigned, undoLast, interpAll, interpPlate, isInterp, interpToggle,
   interpolatePlates, theilSen, crossCheck, oddAnchors, seriesMeta, likelyRange, quantile,
-  interpMeta, isExtrap, oddAnchor, hasPlateWork,
+  interpMeta, isExtrap, oddAnchor, hasPlateWork, runCheck, rangeOf,
   set active(v){active=v}, get active(){return active}}`);
 
 const even = n => Array.from({length: n}, (_, i) => i);
@@ -49,18 +49,25 @@ note("\nthe hide-one check\n");
 note("\nodd anchors\n");
 {
   const odd = {};
-  X.oddAnchors(ser([10, null, 12, null, 24, null, 16, null, 18]), even(40), odd);
+  X.oddAnchors(ser([10, null, 12, null, 24, null, 16, null, 18, null, 20, null, 22]), even(40), odd);
   chk("the anchor off its fish's line is flagged", Object.keys(odd).join(), "u4");
   chk("...with the plate the line points at", odd.u4, 14);
+  const end = {};
+  X.oddAnchors(ser([10, null, 12, null, 14, null, 16, null, 18, null, 32]), even(40), end);
+  chk("...also at the end of a run", Object.keys(end).join(), "u10");
   const none = {};
-  X.oddAnchors(ser([10, null, 12, null, 15, null, 16, null, 18]), even(40), none);
+  X.oddAnchors(ser([10, null, 12, null, 15, null, 16, null, 18, null, 20]), even(40), none);
   chk("a plate one off the line is not", Object.keys(none).length, 0);
   const four = {};
-  X.oddAnchors(ser([15, null, null, 18, null, null, 21, null, null, 36]), even(40), four);
-  chk("one wrong anchor among four: only it is flagged", Object.keys(four).join(), "u9");
-  const few = {};
-  X.oddAnchors(ser([10, null, 30, null, 14]), even(40), few);
-  chk("three anchors are too few to say which is wrong", Object.keys(few).length, 0);
+  // Four anchors, the third wrong: too few to tell which one is (a fit
+  // without the right end anchor would point at it instead).
+  X.oddAnchors(ser([14, null, 16, null, 30, null, 20]), even(40), four);
+  chk("fewer than six anchors are never flagged", Object.keys(four).length, 0);
+  // An unevenly cut atlas taken as even: the line bends a little everywhere.
+  const uneven = [0, 1, 2, 3, 3.5, 4, 4.5, 5, 7, 9, 11, 12, 13, 14, 15];
+  const un = {};
+  X.oddAnchors(ser([0, null, 2, null, 4, null, 6, null, 8, null, 10, null, 12, null, 14]), uneven, un);
+  chk("an uneven atlas does not set off flags", Object.keys(un).length, 0);
 }
 
 note("\npast the end anchors\n");
@@ -93,6 +100,12 @@ note("\npast the end anchors\n");
   const s6 = X.interpolatePlates(o6, even(40)), m6 = {};
   X.seriesMeta(o6, even(40), s6, {u10: 24}, m6);
   chk("...and an odd anchor does not bend the trend at the other end", s6.u0, 14);
+  // An anchor on a plate with no picture: the fill stops there.
+  const d7 = even(40); d7[16] = null;
+  const o7 = ser([10, null, 12, null, 14, null, 16, null, null]);
+  const s7 = X.interpolatePlates(o7, d7), m7 = {};
+  X.seriesMeta(o7, d7, s7, {}, m7);
+  chk("the fill does not run over an anchor on a missing plate", ["u6", "u7", "u8"].map(u => s7[u] === undefined ? "-" : s7[u]).join(" "), "- - -");
 }
 
 note("\nthe likely range\n");
@@ -100,6 +113,7 @@ note("\nthe likely range\n");
   const m = {want: 20.2, lo: 18, hi: 24, x: false};
   chk("plates within the half-width", X.likelyRange(m, 20, 1.5, even(40)).join("-"), "19-21");
   chk("...never past the anchors", X.likelyRange(m, 20, 5, even(40)).join("-"), "18-24");
+  chk("...give or take the slack asked for", X.likelyRange(m, 20, 5, even(40), 1).join("-"), "17-25");
   chk("...always holding the suggestion", X.likelyRange(m, 20, 0, even(40)).join("-"), "20-20");
 }
 
@@ -131,13 +145,19 @@ chk("...saying it was extrapolated", row(U[0])[col("interp_spacing")], "even+ext
 chk("...a section between anchors as before", row(U[5])[col("interp_spacing")], "even");
 
 note("\nan odd anchor\n");
-set(10, 20); set(12, 40);
+set(10, 20); set(12, 40); set(13, 23);
 chk("the anchor far off the trend is flagged", X.oddAnchor(U[12]) !== undefined, true);
 chk("...in the strip", X.cellTag(U[12]).includes("&#9888;"), true);
 chk("...not its neighbours", X.oddAnchor(U[10]), undefined);
 X.select(U[12], true); X.active = U[12];
 chk("...and the plate panel says why", els["plGuess"].textContent.includes("Off this fish's trend"), true);
+set(0, 10); X.runCheck();
 chk("the check under the button counts it", els["interpCheck"].textContent.includes("1 anchor(s) sit off"), true);
+chk("...and reports the hidden-anchor check", els["interpCheck"].textContent.includes("Checked on"), true);
+X.select(U[5], true); X.active = U[5];
+const rg = X.rangeOf(U[5]);
+chk("a suggestion between anchors gets a likely range", Array.isArray(rg) && rg[0] <= X.interpPlate(U[5]) && X.interpPlate(U[5]) <= rg[1], true);
+chk("...said in the plate panel", /likely/.test(els["plGuess"].textContent), true);
 
 note("\nswitched off\n");
 X.interpToggle(false);

@@ -7,7 +7,7 @@
 const { env, load, chk, note, done } = require("./harness");
 const { els, blobs, store, fire } = env;
 
-const X = load(`{DATA, ORD, st, rows, select, render, moveSection, resetOrder,
+const X = load(`{DATA, ORD, st, rows, select, render, moveSection, resetOrder, dropSection,
   exportCsv, toggleFav, stepSection, isMoved, revList,
   set active(v){active=v}, get active(){return active}}`);
 
@@ -73,5 +73,16 @@ note("\nscanner order\n");
 X.resetOrder();
 chk("puts the whole animal back", X.rows().map(d => d.uid), before);
 chk("and clears what was saved", Object.keys(X.ORD).length, 0);
+
+note("\ndragging a section in the strip\n");
+X.select(a, true); X.active = a;
+chk("dropped after the third", X.dropSection(a, c, true), true);
+chk("...lands after it", X.rows().map(d => d.uid).slice(0, 3), [b, c, a]);
+chk("...saved like Earlier / Later", X.ORD[a], nums[2]);
+chk("dropped back before the first", X.dropSection(a, b, false), true);
+chk("...is the scanner order again", X.rows().map(d => d.uid), before);
+chk("...and nothing left saved", Object.keys(X.ORD).length, 0);
+chk("onto itself does nothing", X.dropSection(a, a, true), false);
+X.resetOrder();
 
 done();

@@ -1,0 +1,46 @@
+name: Bug report
+description: A stage fails, or the app does something the guide says it shouldn't
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release tag, or the version shown in the app (Help menu)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: How you run it
+      options:
+        - Windows app
+        - Mac app
+        - Command line
+    validations:
+      required: true
+
+  - type: input
+    id: stage
+    attributes:
+      label: Stage that failed
+      placeholder: e.g. contact sheets, curator, nuclei segmentation, quantification
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The run log, or the terminal output around the error.
+      render: text

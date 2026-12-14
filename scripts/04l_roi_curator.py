@@ -261,6 +261,7 @@ import atlas_polygons as AP  # noqa: E402
 import ls_curation as CU  # noqa: E402
 import ls_citations as CIT  # noqa: E402
 import ls_area_qc as AQ  # noqa: E402
+import ls_page_stamp as STAMP  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -1551,6 +1552,9 @@ def main():
         # and all, so `text=` HTML-escapes it instead - same single pass, see
         # ls_io.fill.
         text={"__NUCLEAR__": NUCLEAR_NAME})
+    # The template's stamp, so the app can tell this page from one an older
+    # version of the program built (ls_page_stamp).
+    page = STAMP.stamped(page, PAGE)
     with open(args.out, "w", encoding="utf-8") as fh:
         fh.write(page)
 

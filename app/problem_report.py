@@ -32,7 +32,7 @@ import traceback
 from datetime import datetime, timezone
 
 SCHEMA = 1
-KINDS = ("python_exception", "thread_exception", "native_crash", "stage_failure")
+KINDS = ("python_exception", "thread_exception", "native_crash", "stage_failure", "manual")
 STORAGE = ("local", "onedrive", "network", "removable", "unknown")
 
 #: Native packages whose version helps explain a crash.
@@ -420,6 +420,15 @@ def from_exception(exc, *, kind, stage=None, context=None):
     report["frames"] = _frames_from_tb(exc.__traceback__)
     report["fingerprint"] = fingerprint(report)
     return scrub(report, context)
+
+
+def manual_report(context=None):
+    """A report the person starts themselves (Help > Send a problem report):
+    the computer's facts only, for their note to explain. Each is its own."""
+    report = _base("manual", None, context)
+    report["fingerprint"] = hashlib.sha256(
+        ("manual|" + report["created"] + "|" + os.urandom(8).hex()).encode()).hexdigest()[:12]
+    return report
 
 
 _FATAL = re.compile(r"^(?:Fatal Python error|Windows fatal exception):\s*(.*)$")

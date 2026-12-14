@@ -1,33 +1,44 @@
 """Help > Problem reports: the reports this computer has kept, as they are.
 
 Each report is shown exactly as it is stored, so what a person reads is what
-would ever leave the computer. From here a report can be saved to a file (to
-attach to an email) or deleted. Saving runs the leak check first and refuses,
-saying why, if anything from the study got in.
+would leave the computer. From here a report can be sent to the maintainer
+(app/report_send.py; only when this copy has a report service), saved to a
+file (to attach to an email) or deleted. Sending and saving run the leak
+check first and refuse, saying why, if anything from the study got in.
+Sending runs in the background: the free service can take a minute to wake.
 """
+
+import threading
 
 import json
 import os
 import time
 
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel,
-                               QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout,
+                               QLabel, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
                                QPushButton, QVBoxLayout)
 
 import problem_report as PRP
-import window_fit
 import report_queue as RQ
+import report_send as RS
+import window_fit
 
 KIND_WORDS = {
     "python_exception": "app error",
     "thread_exception": "background error",
     "native_crash": "crash",
     "stage_failure": "step error",
+    "manual": "your report",
 }
 
-INTRO = ("These reports stay on this computer. They hold no file names, slide names "
-         "or folder paths: only the app's version, the computer's system, the step "
-         "and the lines of the app's code where the problem happened.")
+INTRO = ("These reports hold no file names, slide names or folder paths: only the app's "
+         "version, the computer's system, the step and the lines of the app's code where "
+         "the problem happened. What you see below is exactly what would be sent. Nothing "
+         "leaves this computer unless you press Send (or switch on Always send).")
+
+NOTE_HINT = ("Optional: what were you doing? Please do not type file names, slide names "
+             "or animal IDs. At most 500 characters.")
 
 
 def seen_marker():
@@ -74,8 +85,13 @@ def describe(report):
     return text + (f"  ({count} times)" if count > 1 else "")
 
 
+class _Sender(QObject):
+    """Carries a background send's answer back to the window's thread."""
+    done = Signal(bool, str)
+
+
 class ProblemReportsDialog(QDialog):
-    def __init__(self, parent=None, context=None):
+    def __init__(self, parent=None, context=None, select=None):
         super().__init__(parent)
         self.setWindowTitle("Problem reports")
         window_fit.fit(self, 760, 520)
@@ -95,13 +111,35 @@ class ProblemReportsDialog(QDialog):
         f.setStyleHint(f.StyleHint.Monospace)
         self.preview.setFont(f)
         lay.addWidget(self.preview, 1)
+        self.note = QPlainTextEdit()
+        self.note.setPlaceholderText(NOTE_HINT)
+        self.note.setMaximumHeight(70)
+        lay.addWidget(self.note)
         row = QHBoxLayout()
+        self.send_btn = QPushButton("Send")
+        self.send_btn.setToolTip("Send this report to the app's maintainer")
         self.save_btn = QPushButton("Save to file…")
         self.delete_btn = QPushButton("Delete")
+        row.addWidget(self.send_btn)
         row.addWidget(self.save_btn)
         row.addWidget(self.delete_btn)
         row.addStretch(1)
         lay.addLayout(row)
+        self.always = QCheckBox("Always send reports from this computer")
+        self.always.setToolTip("Reports are then sent as soon as they are made, without asking. "
+                               "A note is only ever sent when you press Send.")
+        self.always.setChecked(RS.always_send())
+        self.always.toggled.connect(RS.set_always_send)
+        lay.addWidget(self.always)
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        lay.addWidget(self.status)
+        can = RS.can_send()
+        for w in (self.send_btn, self.note, self.always):
+            w.setVisible(can)
+        self._sender = _Sender()
+        self._sender.done.connect(self._sent)
+        self.send_btn.clicked.connect(self._send)
         box = QDialogButtonBox(QDialogButtonBox.Close)
         box.rejected.connect(self.reject)
         lay.addWidget(box)
@@ -110,20 +148,22 @@ class ProblemReportsDialog(QDialog):
         self.list.currentRowChanged.connect(self._show)
         self.empty = QLabel("No problem reports on this computer.")
         lay.insertWidget(1, self.empty)
-        self.refresh()
+        self.refresh(select)
         mark_seen()
 
-    def refresh(self):
+    def refresh(self, select=None):
         self.reports = RQ.pending()
         self.list.clear()
         for _p, data in self.reports:
             QListWidgetItem(describe(data), self.list)
         has = bool(self.reports)
         self.empty.setVisible(not has)
-        for w in (self.list, self.preview, self.save_btn, self.delete_btn):
+        for w in (self.list, self.preview, self.save_btn, self.delete_btn, self.send_btn,
+                  self.note):
             w.setEnabled(has)
         if has:
-            self.list.setCurrentRow(0)
+            paths = [p for p, _d in self.reports]
+            self.list.setCurrentRow(paths.index(select) if select in paths else 0)
         else:
             self.preview.setPlainText("")
 
@@ -134,6 +174,33 @@ class ProblemReportsDialog(QDialog):
     def _show(self, _row):
         _p, data = self.current()
         self.preview.setPlainText(json.dumps(data, indent=2, ensure_ascii=False) if data else "")
+
+    def _send(self):
+        path, _data = self.current()
+        if not path:
+            return
+        note = self.note.toPlainText()
+        self.send_btn.setEnabled(False)
+        self.status.setText("Sending… (the report service can take up to a minute to wake up)")
+        ctx = self.context
+
+        def work():
+            try:
+                ok, words = RS.send(path, ctx, note=note)
+            except Exception:                               # noqa: BLE001
+                ok, words = False, "The report could not be sent."
+            try:
+                self._sender.done.emit(ok, words)
+            except RuntimeError:            # the dialog was closed meanwhile
+                pass
+        threading.Thread(target=work, daemon=True, name="report-send").start()
+
+    def _sent(self, ok, words):
+        self.status.setText(words)
+        self.send_btn.setEnabled(True)
+        if ok:
+            self.note.clear()
+        self.refresh()
 
     def save_to(self, dest):
         """Write the selected report to `dest`; the reasons it was refused ([] when written)."""

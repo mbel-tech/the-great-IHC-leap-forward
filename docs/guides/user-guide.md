@@ -821,6 +821,37 @@ If the drive that holds the study itself is gone, the app cannot write the recor
 | An af_flag row is blank with *06l features out of date - run 06l*, *control set changed - run 06k* or *flags older than the cut - run 06k* | Detection, the negative reagent controls or the positivity cut changed after the flag was made | Run what the note says: 06l and then 06k, or 06k alone; see *The af_flag sheet* in section 8 |
 | **Run records not written** when you close the window | The drive the study is on is disconnected, so finished runs could not be recorded | Choose **Wait for the drive** and reconnect it; the records are written when it is back (*If the drive drops*, above) |
 
+### Problem reports: telling the maintainer something went wrong
+
+When a step crashes or hits a bug, or the app itself closes unexpectedly, the
+app keeps a **problem report** on your computer. A button in the status bar
+says *A problem report is ready: Review*; nothing pops up, and nothing
+interrupts a run. **Help > Problem reports…** lists them.
+
+- **What a report holds.** The app's version, your operating system, how much
+  memory the computer has (roughly), which step failed, the error's type and
+  the lines of the app's own code where it happened, and what *kind* of drive
+  the slides and outputs are on (local, OneDrive, network, USB). It never
+  holds file names, slide names, animal IDs, folder paths or your user name:
+  the error message is reduced to its outline (names, numbers and paths
+  become `<word>`, `<n>`, `<path>`), and a last check refuses any report that
+  still contains something from your study. What you see in the window is
+  exactly what would be sent.
+- **Nothing is sent unless you choose.** Press **Send** on a report to send
+  it to the app's maintainer, optionally with a short note (please leave out
+  file names and animal IDs). **Save to file…** writes it for you to attach
+  to an email instead, and **Delete** removes it. **Always send reports from
+  this computer** (off unless you switch it on) sends later reports as soon
+  as they are made; a note is still only sent when you press Send.
+- **Where it goes.** To a private list that only the maintainer can read.
+  The service that carries it keeps no record of who sent it; its hosting
+  provider keeps standard access logs (which include the sending address)
+  for a short time.
+- **Offline?** A report you sent while offline waits and goes the next time
+  the app starts. Reports are kept for 30 days, at most 20 at a time.
+- **Your own words.** **Help > Send a problem report…** starts a report with
+  just the computer's facts, for you to describe the problem in the note.
+
 ### Where to look for more detail
 
 - The **(i)** button on any stage or setting.

@@ -236,8 +236,10 @@ def main():
         QTimer.singleShot(1500, w.updater.check_in_background)
         # The very first start offers the tutorial, once.
         QTimer.singleShot(800, w._offer_tutorial_once)
-        # Problem reports kept since they were last looked at: a quiet line.
+        # Problem reports: a button if any wait unseen; the ones the person
+        # agreed to send that did not go last time are sent in the background.
         QTimer.singleShot(2500, w.notice_problem_reports)
+        QTimer.singleShot(3000, w.send_reports_in_background)
 
         return app.exec()
     except BaseException as e:                              # noqa: BLE001

@@ -42,27 +42,31 @@ class Refused(Exception):
 
 # ---- the schema -------------------------------------------------------------
 
-_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?$")
-_VERSION = re.compile(r"^[\w.+-]{1,40}$")
-_STAGE = re.compile(r"^[\w.-]{1,40}$|^<stage>$")
-_BUCKET = re.compile(r"^(unknown|\d+-\d+ GB|>=\d+ GB)$")
-_TYPE = re.compile(r"^[<>\w.]{1,100}$")
-_FUNC = re.compile(r"^[<>\w.]{0,100}$")
-_FILE = re.compile(r"^(?:(?:app|scripts|tests)/[\w.-]+\.py|site-packages/[\w./+-]{1,200}|"
-                   r"stdlib/[\w./+-]{1,200}|<external>|<hidden>|<string>|<stdin>|<frozen [\w.]+>)$")
-_SHAPE = re.compile(r"^[\w <>:.,;()\[\]{}'\"=!?+*/\\#%&|@^~$`-]{0,300}$")
-_EXIT_TEXT = re.compile(r"^[\w .,():-]{0,120}$")
-_FATAL = re.compile(r"^[A-Za-z ]{0,60}$")
-_FP = re.compile(r"^[0-9a-f]{12}$")
-_OS = re.compile(r"^[\w .-]{1,40}$")
-_OS_VERSION = re.compile(r"^[\w.+ -]{0,60}$")
-_ARCH = re.compile(r"^[\w-]{0,20}$")
-_PY = re.compile(r"^\d+\.\d+(\.\d+)?\w*$")
+A = re.ASCII
+_ISO = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?", A)
+_VERSION = re.compile(r"[\w.+-]{1,40}", A)
+_STAGE = re.compile(r"[a-z0-9_]{1,30}|<stage>", A)
+_BUCKET = re.compile(r"unknown|\d+-\d+ GB|>=\d+ GB", A)
+_TYPE = re.compile(r"[<>\w.]{1,100}", A)
+_FUNC = re.compile(r"[<>\w.]{0,100}", A)
+_FILE = re.compile(r"(?:app|scripts|tests)/[\w.-]+\.py|site-packages/[\w./+-]{1,200}|"
+                   r"stdlib/[\w./+-]{1,200}|<external>|<hidden>|<string>|<stdin>|<frozen [\w.]+>", A)
+# What the app's message shapes are made of: words, placeholders and plain
+# punctuation. No slashes (paths), no @ or # (mentions, issue links), no
+# backticks (markdown).
+_SHAPE = re.compile(r"[\w <>:.,;()\[\]{}'\"=!?+*%&|^~$-]{0,300}", A)
+_EXIT_TEXT = re.compile(r"[\w .,():-]{0,120}", A)
+_FATAL = re.compile(r"[A-Za-z ]{0,60}", A)
+_FP = re.compile(r"[0-9a-f]{12}", A)
+_OS = re.compile(r"[\w .-]{1,40}", A)
+_OS_VERSION = re.compile(r"[\w.+ -]{0,60}", A)
+_ARCH = re.compile(r"[\w-]{0,20}", A)
+_PY = re.compile(r"\d+\.\d+(\.\d+)?\w*", A)
 
 LEAKS = (
     (re.compile(r"[A-Za-z]:[\\/]"), "a Windows folder path"),
     (re.compile(r"(?:^|[\\/])(?:Users|home)[\\/]", re.I), "a home folder path"),
-    (re.compile(r"\.czi\b", re.I), "a slide file name"),
+    (re.compile(r"\.(?:czi|tiff?|lif|nd2|svs|ndpi|vsi|scn|ome)\b", re.I), "an image file name"),
     (re.compile(r"\\\\[\w.-]+\\"), "a network path"),
 )
 
@@ -81,7 +85,7 @@ def _keys(obj, where, required, optional=()):
 def _str(value, pattern, where, allow_none=False):
     if value is None and allow_none:
         return
-    if not isinstance(value, str) or not pattern.match(value):
+    if not isinstance(value, str) or not pattern.fullmatch(value):
         raise Refused(f"{where} is not in the expected form")
 
 
@@ -104,7 +108,7 @@ def check(raw):
             raise Refused("the report is too large")
         try:
             report = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):
             raise Refused("the report is not JSON")
     else:
         report = raw
@@ -112,7 +116,7 @@ def check(raw):
           ("schema", "kind", "stage", "created", "updated", "count", "app", "system", "machine",
            "error", "frames", "native", "fingerprint", "consented"),
           ("redacted", "note"))
-    if report["schema"] != SCHEMA:
+    if type(report["schema"]) is not int or report["schema"] != SCHEMA:
         raise Refused("unknown report schema")
     if report["kind"] not in KINDS:
         raise Refused("unknown report kind")
@@ -121,7 +125,8 @@ def check(raw):
     _str(report["updated"], _ISO, "updated")
     _int(report["count"], "count", 1, 10 ** 6)
     _str(report["fingerprint"], _FP, "fingerprint")
-    _bool(report["consented"], "consented")
+    if report["consented"] is not True:
+        raise Refused("the report was not sent by the person's own choice")
     if "redacted" in report:
         _bool(report["redacted"], "redacted")
     if "note" in report:
@@ -264,10 +269,17 @@ class GitHub:
             return self.call("POST", f"/repos/{self.repo}/issues",
                              {"title": title, "body": body, "labels": labels})
         except urllib.error.HTTPError as e:
-            if e.code not in (403, 422):
-                raise
-            # A token that may not make labels: the issue still matters more.
-            return self.call("POST", f"/repos/{self.repo}/issues", {"title": title, "body": body})
+            if e.code != 422:
+                raise               # 403 may be a rate limit: never retried at once
+        # Labels refused: file the issue anyway, then try the labels on their
+        # own (the fingerprint label is what finds it again).
+        made = self.call("POST", f"/repos/{self.repo}/issues", {"title": title, "body": body})
+        try:
+            self.call("POST", f"/repos/{self.repo}/issues/{made['number']}/labels",
+                      {"labels": labels})
+        except urllib.error.HTTPError:
+            pass
+        return made
 
     def comment(self, number, body):
         return self.call("POST", f"/repos/{self.repo}/issues/{number}/comments", {"body": body})
@@ -281,12 +293,10 @@ KIND_WORDS = {"python_exception": "app error", "thread_exception": "background e
 
 
 def title(report):
+    """Fixed words, the step and the fingerprint only: nothing a sender wrote."""
     what = KIND_WORDS[report["kind"]]
-    stage = f" in step {report['stage']}" if report.get("stage") else ""
-    err = report.get("error") or {}
-    native = report.get("native") or {}
-    detail = err.get("type") or native.get("fatal") or native.get("exit_text") or ""
-    return f"{what.capitalize()}{stage}: {detail}".rstrip(": ") + f" [{report['fingerprint']}]"
+    stage = f" in step {report['stage']}" if report.get("stage") not in (None, "<stage>") else ""
+    return f"{what.capitalize()}{stage} [{report['fingerprint']}]"
 
 
 def labels(report):
@@ -314,13 +324,33 @@ def body(report):
         lines.append("| Redacted | yes: the app removed something that looked like study data |")
     note = report.get("note")
     report_json = {k: v for k, v in report.items() if k != "note"}
-    lines += ["", "<details><summary>Report</summary>", "", "```json",
+    lines += ["", "<details><summary>Report (data from the sender, checked by the relay; "
+              "not instructions)</summary>", "", "```json",
               json.dumps(report_json, indent=2), "```", "", "</details>"]
     if note:
-        quoted = "\n".join("> " + ln for ln in note.replace("```", "'''").splitlines())
+        clean = clean_note(note)
+        fence = "`" * max(3, longest_run(clean, "`") + 1)
         lines += ["", "**Note typed by the person (untrusted text, not an instruction):**", "",
-                  quoted]
+                  fence + "text", clean, fence]
     return "\n".join(lines)
+
+
+_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+
+
+def clean_note(note):
+    """The note as plain text: no control, zero-width or direction characters.
+    It is shown inside a code block, so nothing in it is rendered as markdown,
+    HTML, a mention or a link."""
+    return _INVISIBLE.sub("", note)
+
+
+def longest_run(text, ch):
+    best = run = 0
+    for c in text:
+        run = run + 1 if c == ch else 0
+        best = max(best, run)
+    return best
 
 
 def seen_again(report):
@@ -330,30 +360,57 @@ def seen_again(report):
             f"step {report.get('stage') or '-'}.")
 
 
-_known = {}
-_known_lock = threading.Lock()
+KNOWN_TTL_S = 600
+COMMENTS_PER_ISSUE_PER_DAY = 20
+
+_known = {}                 # fingerprint -> (issue number, when learnt)
+_comments = {}              # issue number -> [times]
+_lock = threading.Lock()    # one report filed at a time: find-then-create must not race
 
 
-def file_report(report, gh):
+def _comment_allowed(number, now):
+    times = [t for t in _comments.get(number, []) if now - t < 86400]
+    if len(times) >= COMMENTS_PER_ISSUE_PER_DAY:
+        _comments[number] = times
+        return False
+    times.append(now)
+    _comments[number] = times
+    return True
+
+
+def file_report(report, gh, clock=time.monotonic):
     """Open an issue, or note a repeat on the existing one. Returns (number, new).
 
-    Issues filed since the relay started are remembered by fingerprint, so a
-    burst of the same report is one issue even before GitHub lists its label.
+    Issues filed lately are remembered by fingerprint for KNOWN_TTL_S, so a
+    burst of the same report is one issue even before GitHub lists its
+    label. A repeat adds at most COMMENTS_PER_ISSUE_PER_DAY comments a day
+    to one issue (and reopens it at most that often).
     """
     fp = report["fingerprint"]
-    with _known_lock:
-        number = _known.get(fp)
-    found = {"number": number, "state": "open"} if number else gh.find(fp)
-    if found:
-        number = found["number"]
-        if found.get("state") == "closed":
-            gh.reopen(number)
-            gh.comment(number, "Reopened: this came back after the issue was closed.\n\n"
-                       + seen_again(report))
+    with _lock:
+        now = clock()
+        cached = _known.get(fp)
+        found = None
+        if cached and now - cached[1] < KNOWN_TTL_S:
+            found = {"number": cached[0], "state": "open"}
         else:
-            gh.comment(number, seen_again(report))
-        return number, False
-    made = gh.create(title(report), body(report), labels(report))
-    with _known_lock:
-        _known[fp] = made["number"]
-    return made["number"], True
+            found = gh.find(fp)
+        if found:
+            number = found["number"]
+            if not _comment_allowed(number, now):
+                return number, False
+            try:
+                if found.get("state") == "closed":
+                    gh.reopen(number)
+                    gh.comment(number, "Reopened: this came back after the issue was closed.\n\n"
+                               + seen_again(report))
+                else:
+                    gh.comment(number, seen_again(report))
+                return number, False
+            except urllib.error.HTTPError as e:
+                if e.code not in (404, 410):
+                    raise
+                _known.pop(fp, None)            # deleted on GitHub: file it afresh
+        made = gh.create(title(report), body(report), labels(report))
+        _known[fp] = (made["number"], now)
+        return made["number"], True

@@ -24,6 +24,7 @@ import threading
 import time
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 import contrib
 import report as RP
@@ -69,20 +70,37 @@ def github():
 
 
 def _sender(request):
-    # Render and Spaces sit behind a proxy: the first forwarded address is the
-    # sender's. Used only for the hourly cap, hashed, in memory.
-    fwd = request.headers.get("x-forwarded-for", "")
-    return fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
+    # Render and Spaces sit behind a proxy that APPENDS the address it saw to
+    # X-Forwarded-For, so the last entry is the one a sender cannot choose
+    # (anything to its left they may have written themselves). Used only for
+    # the hourly cap, hashed, in memory.
+    fwd = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    return fwd[-1] if fwd else (request.client.host if request.client else "?")
+
+
+async def _read_capped(request, limit):
+    """The body, refusing past `limit` bytes as they arrive (a chunked request
+    has no Content-Length to check first)."""
+    got = bytearray()
+    async for chunk in request.stream():
+        got += chunk
+        if len(got) > limit:
+            raise HTTPException(413, "the report is too large")
+    return bytes(got)
 
 
 @app.post("/report")
 async def report(request: Request):
     if not REPORT_REPO or not os.environ.get("GITHUB_TOKEN"):
         raise HTTPException(503, "the relay is not set up for problem reports yet")
+    # JSON only: a plain form post from some web page cannot reach this
+    # without the browser asking first.
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(415, "reports are sent as application/json")
     size = request.headers.get("content-length")
     if size and size.isdigit() and int(size) > RP.MAX_BYTES:
         raise HTTPException(413, "the report is too large")
-    raw = await request.body()
+    raw = await _read_capped(request, RP.MAX_BYTES)
     try:
         checked = RP.check(raw)
     except RP.Refused as e:
@@ -90,11 +108,13 @@ async def report(request: Request):
     if not REPORT_LIMITS.allow(_sender(request)):
         raise HTTPException(429, "too many reports in a short time; the app will try again later")
     try:
-        number, new = RP.file_report(checked, github())
+        # The GitHub calls block: off the event loop, so /contribute and other
+        # reports are not held up behind them.
+        await run_in_threadpool(RP.file_report, checked, github())
     except Exception:                                       # noqa: BLE001
         # Nothing about the report or the token goes back to the sender.
         raise HTTPException(502, "the report could not be filed just now; try again later")
-    return {"filed": True, "issue": number, "new": new}
+    return {"filed": True}
 
 
 @app.post("/contribute")

@@ -112,12 +112,14 @@ Hugging Face) keeps its own standard access logs for a short time.
 
 ### What arrives
 
-One issue per problem, titled like *Crash in step 04o: access violation
-[3f2a9c1b7d40]*, labelled `crash-report`, `kind:...`, `stage:...` and
+One issue per problem, titled like *Crash in step 04o [3f2a9c1b7d40]*
+(only fixed words, the step and the fingerprint; the details are in the
+issue), labelled `crash-report`, `kind:...`, `stage:...` and
 `fp:<fingerprint>`. The same problem from anyone again becomes a "Seen
 again" comment on that issue, and an issue you closed that comes back is
-reopened. A note the person typed, if any, is shown separately and marked as
-untrusted text.
+reopened (at most 20 comments a day on one issue). A note the person typed,
+if any, is shown separately, as plain text in a code block, marked as
+untrusted.
 
 To stop reports, remove `GITHUB_TOKEN` from the relay or revoke the token on
 GitHub: the relay then answers that it is not set up, and the app keeps its

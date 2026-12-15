@@ -88,22 +88,28 @@ def curator_classes():
     return out
 
 
-_KEY_ROW = re.compile(r'\{screen:"curate",\s*group:"[^"]*",\s*keys:\[(.*?)\],\s*words:"((?:[^"\\]|\\.)*)"[^}]*\}')
+_KEY_ROW = re.compile(r'\{screen:"([a-z]+)",\s*group:"([^"]*)",\s*keys:\[(.*?)\],\s*words:"((?:[^"\\]|\\.)*)"[^}]*\}')
 _KEY_CAP = {"ArrowUp": "\u2191", "ArrowDown": "\u2193", "ArrowLeft": "\u2190",
             "ArrowRight": "\u2192", "Escape": "Esc"}
 
 
-def curator_keys():
-    """[(keys, meaning)] from the curate rows of the page's KEYS table, the
-    same table the shortcuts pop-up is drawn from."""
+def curator_key_rows():
+    """[(screen, group, keys, words)] for every row of the page's KEYS table,
+    the same table the shortcuts pop-up is drawn from and the key handler is
+    tested against (tests/keys_table.test.js)."""
     page = _read(PAGE)
     start = page.index("const KEYS = [")
     block = page[start:page.index("];", start)]
     out = []
-    for keys, words in _KEY_ROW.findall(block):
+    for screen, group, keys, words in _KEY_ROW.findall(block):
         caps = [_KEY_CAP.get(k, k) for k in re.findall(r'"((?:[^"\\]|\\.)*)"', keys)]
-        out.append((" ".join(caps), words.replace('\\"', '"')))
+        out.append((screen, group, " ".join(caps), words.replace('\\"', '"')))
     return out
+
+
+def curator_keys(screen="curate"):
+    """[(keys, meaning)] for one screen's rows of the KEYS table."""
+    return [(k, w) for sc, _g, k, w in curator_key_rows() if sc == screen]
 
 
 _TAG = re.compile(r"<[a-z]+\b[^>]*\bdata-ic2?=[^>]*>")
@@ -159,9 +165,9 @@ def build_tables():
         "curator-colours": table(["Class", "Text", "Border", "On fill", "On text"],
                                  [(code(c), code(a), code(b), code(d), code(e))
                                   for c, a, b, d, e in curator_classes()]),
-        "curator-keys": table(["Key", "What it does"],
-                              [(" ".join(code(k) for k in keys.split(" ")), m)
-                               for keys, m in curator_keys()]),
+        "curator-keys": table(["Screen", "Group", "Key", "What it does"],
+                              [(sc, g, " ".join(code(k) for k in keys.split(" ")), w)
+                               for sc, g, keys, w in curator_key_rows()]),
         "icons": table(["Icon", "Codepoint", "Shown on (curator page)"],
                        [(code(n), code(cp), ", ".join(code(w) for w in icon_uses().get(n, [])) or "not used on the page yet")
                         for n, cp in icon_names()]),

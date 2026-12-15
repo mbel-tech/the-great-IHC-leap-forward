@@ -32,9 +32,9 @@ request, and regenerate the tables.
 repeat it):
 
 - Button icons: `docs/superpowers/specs/2026-12-15-button-icons-design.md`
-  (part 1, the curator page, merged in PR #198).
+  (curator page in PR #198; the desktop app followed).
 - ROI curator redesign: `docs/superpowers/specs/2026-12-15-curator-redesign-design.md`
-  (design merged in PR #199; the build is still to come).
+  (design in PR #199, built in PR #205).
 
 **The compatibility rule.** Studies already started must keep working. In the
 curator that means: never rename or recreate an element id, a handler, a key,
@@ -49,12 +49,12 @@ use names or numbers from a real study.
 
 ### 2.1 Neutral until on
 
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
+Status: Built
 
 A button at rest is neutral: dark text, grey border, white fill. It takes
-colour only when it is on (a mode, a toggle, a mark). Today the curator's
-buttons carry a colour per function even at rest (section 3.4). The redesign
-retires that.
+colour only when it is on (a mode, a toggle, a mark). In the curator every
+tile follows this (3.5). The buttons outside the tool panels (top bar,
+Review, pop-ups) still wear a colour per function at rest (3.4, section 13).
 
 ### 2.2 One selected look
 
@@ -143,15 +143,15 @@ fluorescence pictures and has no app twin.
 
 Status: Built
 
-| State | App (Qt) | Curator page |
-|---|---|---|
-| Resting | `SURFACE` fill, `LINE` border, `TEXT` | today: function colour text and border (3.4) |
-| Hover | `SURFACE_HOVER` fill | border takes the text colour |
-| Selected / on | `SELECTED_*` (2.2) | `.mode-on` and the other on-classes; fill and text per class today (3.4) |
-| Disabled | `BG` fill, `NOTUSED` text | `opacity:.4`; Shotgun buttons are exempt (3.5) |
-| Focus | 2 px `ACCENT` border | 2 px `ACCENT` outline |
-| Primary | white on `ACCENT`, `ACCENT_STRONG` on hover | `.primary`, white on `--accent` |
-| Danger | white on `DANGER`, `DANGER_STRONG` on hover | `.btn-kill` |
+| State | App (Qt) | Curator tiles (`button.tile`) | Other curator buttons |
+|---|---|---|---|
+| Resting | `SURFACE` fill, `LINE` border, `TEXT` | white, `--line` border, `--fg` text, icon in `--dim` | function colour text and border (3.4) |
+| Hover | `SURFACE_HOVER` fill | border `#0969da` | border takes the text colour |
+| Selected / on | `SELECTED_*` (2.2) | the selected look (2.2) | on-class fill and text per class (3.4) |
+| Disabled | `BG` fill, `NOTUSED` text | `opacity:.4` | `opacity:.4`; Shotgun buttons are exempt (3.5) |
+| Focus | 2 px `ACCENT` border | 2 px `#0969da` outline | 2 px `#0969da` outline |
+| Primary | white on `ACCENT`, `ACCENT_STRONG` on hover | none | `.primary`, white on `--accent` (Export) |
+| Danger | white on `DANGER`, `DANGER_STRONG` on hover | `.tile.danger`, red text (Clear only) | `.btn-kill` (Cut in two, confirm cut) |
 
 ### 3.3 Roles in the app stylesheet
 
@@ -169,14 +169,19 @@ Style by role, not by widget. The roles the stylesheet knows:
 A new look is a new role in `theme.stylesheet()`, not a `setStyleSheet` call
 on one widget.
 
-### 3.4 Curator button colours today
+### 3.4 Curator function colours
 
 Status: Built
 
-Each class sets its resting text (`--c`) and border (`--b`) and, when on, its
-fill (`--onbg`) and text (`--ont`). One shared rule applies them to every
-on-class (`mode-on`, `fav-on`, `hard-on`, `kill-on`, `bg-on`, `reg-on`,
-`guide-on`), so the script that toggles them never names a colour.
+The function classes come from the page before the redesign. Tiles override
+them, so inside the tool panels they only matter for the script, which
+toggles them by name. Outside the panels (top bar: Filter, Review, Folder…,
+Shotgun, By region; the Review pane; the pop-ups; the "show again" tabs)
+they still colour buttons at rest. Each class sets its resting text (`--c`)
+and border (`--b`) and, when on, its fill (`--onbg`) and text (`--ont`). One
+shared rule applies them to every on-class (`mode-on`, `fav-on`, `hard-on`,
+`kill-on`, `bg-on`, `reg-on`, `guide-on`), so the script never names a
+colour. Do not add a new class: a new button is a tile, or a plain button.
 
 <!-- ui:curator-colours -->
 | Class | Text | Border | On fill | On text |
@@ -194,24 +199,30 @@ on-class (`mode-on`, `fav-on`, `hard-on`, `kill-on`, `bg-on`, `reg-on`,
 | `.btn-hard` | `#953800` | `#fb8f44` | `#fff1e5` | `#762c00` |
 <!-- /ui:curator-colours -->
 
-### 3.5 Curator colours after the redesign
+### 3.5 Curator tiles and status colours
 
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
+Status: Built
 
-- Tiles are neutral at rest. Every on state uses the one selected look (2.2).
-  Red stays only for Clear.
-- The class names and on-classes stay (the script toggles them by name). Only
-  their colour variables collapse.
+- **Tiles are neutral at rest.** `button.tile` resets the function colours.
+  `button.tile:is(.mode-on, .fav-on, .hard-on, .kill-on, .bg-on, .reg-on,
+  .guide-on, [aria-pressed="true"])` gives every on state the selected look
+  (2.2), and the icon takes the same colour. The Extra commands button uses
+  the same look while one of its modes is on.
+- **Red only for Clear.** `.tile.danger` makes Clear's text and icon red.
+  Exclude, when on, is blue like every other mark.
+- **Disabled tiles** use `opacity:.4`, for example Reset tilt at 0°. Join
+  back is hidden on a section that was not cut, and a faint stand-in keeps
+  its place in the grid so the rows do not jump.
+- **The Shotgun buttons are exempt.** They are disabled most of the time,
+  and when they were faded people reported them as missing. They keep their
+  colour and give their reason in `#shotWhy`.
 - **Status colours keep their hues.** These are not button states:
   - the canvas outline of the current mode;
-  - strip cell states: registered purple, plate only blue, interpolated
+  - the strip cell states: registered purple, plate only blue, interpolated
     dashed, excluded red;
-  - the marker's channel colour in its icon.
+  - the layer icons in the Show row: counterstain blue, the marker's own ink
+    (`markBtnState` sets `--c`), Atlas fill green.
 - The coach line keeps its text, and its mode tag uses the selected look.
-- Disabled tiles use `opacity:.4`, for example Join back on a section that
-  was not cut, or Reset tilt at 0°. The Shotgun buttons stay exempt: they
-  keep their colour and give their reason in `#shotWhy`. They are disabled
-  most of the time, and when faded they were reported as missing.
 
 ### 3.6 Status colours
 
@@ -275,17 +286,22 @@ Status: Built
 
 ### 4.2 Curator tiles
 
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
+Status: Built
 
-The left panel is a 4-column grid of 44 px tiles, with the icon above the
-label:
-
-- a short tile (S) spans 1 column, a wide tile (W) spans 2;
-- the shortcut sits in a 14 px key cap in the top right corner;
-- a joined pair shares one outline: Rotate | Reset tilt, Scissors | Join
-  back, Earlier | Later, Outline | Reset outline;
-- 12 px gutters;
-- it must fit a 1366 × 768 screen without the panel scrolling in normal use.
+- **Grid:** the tool panels are cards (`section.cd`, title row `.cdh`) holding
+  grids of tiles (`.tg`). A grid has 2 columns (`.c2`) or 3 (`.c3`) with
+  4 px gaps; `.span2` spans 2 columns and `.span3` the whole row.
+- **Tiles:** at least 40 px high, with the icon (20 px) above the label
+  (11.5 px). `.hz` lays the icon beside the label at 30 px high, for wide
+  rows such as Rotate, Reset tilt and Earlier/Later. In the right panel, the
+  This section marks are 44 px.
+- **Key cap:** `data-k="<key>"` on a tile draws its shortcut in a small
+  monospace key cap in the top right corner (`::after`). Icon buttons
+  (`.ib`) never show one.
+- **Show row** (`.seg`): the layer switches (counterstain, Marker, Atlas
+  fill) sit side by side as one segmented control after an eye icon.
+- **Panel size:** both panels fit a 1366 × 768 screen in normal use. The
+  left panel scrolls if the window is shorter.
 
 ## 5. Icons
 
@@ -431,13 +447,23 @@ Status: Built
 
 ### 5.3 Icons in the desktop app
 
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-button-icons-design.md)
+Status: Built
 
-Part 2 of the icons work loads the same font in Qt
-(`QFontDatabase.addApplicationFontFromData`). An `icon(name)` helper with a
-`QIconEngine` paints each glyph in the widget's palette colour, so disabled,
-primary, danger and checked buttons all work. Part 3 covers the other
-generated pages (section 8).
+`app/icons.py` registers the same font with Qt.
+
+- `icon(name, kind="", widget=None)` returns a QIcon whose engine paints the
+  glyph in a theme colour:
+  - `TEXT` on a plain button;
+  - `NOTUSED` when disabled;
+  - the filled glyph in `SELECTED_TEXT` when checked;
+  - white on primary and danger buttons.
+- `decorate(button, name, only=False)` puts an icon on a button. With
+  `only`, the label goes, but stays as the accessible name and the tooltip.
+- If the font cannot load, buttons keep their words: nothing depends on an
+  icon showing.
+
+Part 3 of the icons work, icons on the other generated pages (section 8), has
+not been built.
 
 ## 6. App layout
 
@@ -472,59 +498,55 @@ Status: Built
 
 ## 7. ROI curator layout
 
-### 7.1 Today
-
 Status: Built
 
-From top to bottom:
+From top to bottom (spec: `docs/superpowers/specs/2026-12-15-curator-redesign-design.md`):
 
-1. **Top bar** (wraps): filters (animal, marker, favourites only, hide
-   excluded), counts, Review, the shortcuts button (`#keysBtn`), and the
-   export group: Folder…, Export, Shotgun, By region, and the reason Shotgun
-   is off in `#shotWhy`.
-2. **Body:**
-   - the tool rail with labelled groups: This section, Atlas plate, Look, Draw
-     ROIs, Background discs, Undo;
-   - the coach line and two panes: the section and the plate;
-   - the info column.
-3. **Section strip:** sticky at the bottom.
-
-The page scrolls rather than clipping. Panes keep their own working height.
-The pictures stay on a dark ground (`--ink`) because a dim marker is invisible
-on white.
-
-### 7.2 After the redesign
-
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
-
-- **Header:** one row. Filters go in a popover. All export actions sit behind
-  one **Export** menu. Review and the shortcuts button stay.
-- **Left panel:** three stacked cards, in the order the work is done:
-  - **Slide**: rotate, order and cut every section first. Rotate | Reset
-    tilt, Scissors | Join back, Earlier | Later, and Reset order at full
-    width.
-  - **Plate**: assign and interpolate plates. An (i) sits beside the title.
-  - **Curate**: draw the regions.
-    - Skip ROI alone on top.
-    - DAPI, Marker, Atlas fill, Guided.
-    - Move, Reshape.
+- **Header, one row:**
+  - the Animal and Marker menus;
+  - **Filter** (`#filtBtn`), a pop-over with favourites only, difficult only
+    and hide excluded;
+  - the counts;
+  - **Review** (`#revBtn`);
+  - **Export** (`#expBtn`), one menu holding:
+    - Folder…;
+    - the *Keep left and right separate* box;
+    - Export CSVs;
+    - Shotgun and By region, with the reason Shotgun is off in `#shotWhy`;
+  - the shortcuts button (`#keysBtn`, a keyboard icon with a `?` key cap).
+- **Left panel** (`#rail`): cards in the order the work is done.
+  - **Slide:** rotate, cut and order every section first.
+    - Rotate | Reset tilt.
+    - Scissors | Join back.
+    - Earlier | Later.
+    - Reset order at full width.
+  - **Plate:** Assign plate and Interpolate, with an (i) beside the title.
+  - **Curate:**
+    - Skip ROI on its own row;
+    - the Show row (counterstain, Marker, Atlas fill);
+    - Guided, Move, Reshape;
     - Background with its disc-size slider (px) as the last row.
-- **Extra commands:** a button at the foot of the left panel. It opens an
-  inline card directly below itself (the panel scrolls to show it) holding
-  ROIs…, Add ROI, Landmarks, and Outline | Reset outline. The card closes
-  when a command is picked. While one of its modes is on, the button wears
-  the selected look and names it ("Outline on").
-- **Right panel:** cards. **This section** marks (Favourite, Hard, No ROI,
-  Exclude) are 2 × 2 tiles.
-- **Undo:** always at the bottom left. Clear is set apart.
-- **Hideable parts:**
-  - both side panels, by an icon at the top of each;
-  - the section strip: a `bottom_panel_close` icon; when hidden it becomes a
-    26 px bar reading "Sections · <name> · N of M";
-  - the plate slider over the plate canvas: a chevron; when hidden it becomes
-    a small "Plate N" chip.
-- **Strip:** the open section has a dark ring and a caret. Scroll arrows, and
-  "1 to 14 of 38".
+  - **Undo action:** Last, Point, Region, and Clear set apart.
+  - **Extra commands:** the button at the foot. It opens an inline card
+    directly below itself, and the panel scrolls to show it. The card holds
+    ROIs…, Add ROI, Outline | Reset outline, and Landmarks. It closes when a
+    command is picked.
+- **Centre:** the coach line, then the section and plate canvases on a dark
+  ground (`--ink`), because a dim marker is invisible on white. The plate
+  slider sits over the plate canvas.
+- **Right panel** (`#side`):
+  - **This section** marks as 2 × 2 tiles: Favourite, Hard, No ROI,
+    Exclude;
+  - then the cards Progress, Landmarks, ROIs placed and Background discs.
+- **Section strip** (`#strip`) at the bottom.
+- **Hideable parts:** each shows an icon button where it can be hidden, and
+  a small button to bring it back:
+  - left panel: `left_panel_close`, or key `p`;
+  - right panel: `right_panel_close`, or key `l`; it comes back from a
+    "This section" tab;
+  - section strip: `bottom_panel_close`; it comes back from a 26 px
+    "Sections" bar;
+  - plate slider: a chevron; it comes back from a "Plate" chip.
 
 ## 8. Other generated pages
 
@@ -567,9 +589,11 @@ Status: Built
 - **Every button has a tooltip** (`title` in the page, `setToolTip` in Qt)
   that says what it does and names its shortcut.
 
-### 9.2 Decided labels
+### 9.2 Labels the redesign changed
 
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
+Status: Built
+
+Use the new label in code, docs and tooltips.
 
 | Was | Now |
 |---|---|
@@ -578,7 +602,10 @@ Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-rede
 | Restore tilt | Reset tilt |
 | Scanner order | Reset order (tooltip: Restore order) |
 | Reset (outline) | Reset outline |
-| Instrument characterisation | Instrument (icons spec, part 2) |
+| Undo last | Last, in the Undo action card |
+| Move / reshape | two tiles, Move (`m`) and Reshape (`e`) |
+| Hide DAPI / Show DAPI | the nuclear stain's name, as a switch in the Show row |
+| Instrument characterisation | Instrument (icons spec) |
 
 ## 10. Shortcuts
 
@@ -598,69 +625,76 @@ Status: Built
 - Text fields and the shortcuts pop-up swallow keys. A handler must not fire
   while the person is typing.
 
-### 10.2 Curator keys today
+### 10.2 Curator keys
 
 Status: Built
 
-Read from the shortcuts pop-up (`#keysDlg`) in `scripts/roi_curator_page.html`.
-Also handled there: Enter closes a region or confirms a cut, Escape leaves a
-mode, Delete removes the corner under the cursor, Backspace takes a scissors
-point back. Review has its own keys: `d` `k` `v` `c` `m` toggle layers, `f`
-full screen, `u` only my changes.
+Generated from the page's `KEYS` table (10.3). The Review screen reuses some
+letters with other meanings, which is why each row names its screen.
 
 <!-- ui:curator-keys -->
-| Key | What it does |
-|---|---|
-| `↑` `↓` | previous / next section |
-| `←` `→` | previous / next plate |
-| `+` `-` `0` | zoom in / out / fit |
-| `Esc` | leave the current mode, or drop a region half drawn |
-| `?` | this list |
-| `r` | Reset tilt |
-| `,` `.` | Earlier / Later in the strip |
-| `c` | Scissors; Enter cuts |
-| `Backspace` | take a cut point back (in Scissors) |
-| `a` | Assign plate; again to take it back |
-| `i` | Interpolate on / off |
-| `s` | Skip ROI |
-| `h` | Atlas fill on / off |
-| `g` | Guided |
-| `Enter` | close the region |
-| `m` | Move; shift + arrows nudge |
-| `e` | Reshape |
-| `Delete` | remove the corner under the cursor |
-| `d` | Background |
-| `[` `]` | background disc size |
-| `o` | ROIs...: choose which you draw |
-| `n` | Add ROI |
-| `t` | Outline; Enter says it is right |
-| `w` | new outline piece (in Outline) |
-| `Tab` | swap the side a redrawn stretch replaces (in Outline) |
-| `f` | Favourite |
-| `q` | Hard: hard to attribute |
-| `x` | Exclude |
-| `u` | Undo last |
-| `z` | Undo point |
-| `p` | hide / show the tool panel |
-| `l` | hide / show the section panel |
+| Screen | Group | Key | What it does |
+|---|---|---|---|
+| curate | Move around | `↑` `↓` | previous / next section |
+| curate | Move around | `←` `→` | previous / next plate |
+| curate | Move around | `+` `-` `0` | zoom in / out / fit |
+| curate | Move around | `Esc` | leave the current mode, or drop a region half drawn |
+| curate | Move around | `?` | this list |
+| curate | Slide | `r` | Reset tilt |
+| curate | Slide | `,` `.` | Earlier / Later in the strip |
+| curate | Slide | `c` | Scissors; Enter cuts |
+| curate | Slide | `Backspace` | take a cut point back (in Scissors) |
+| curate | Plate | `a` | Assign plate; again to take it back |
+| curate | Plate | `i` | Interpolate on / off |
+| curate | Curate | `s` | Skip ROI |
+| curate | Curate | `h` | Atlas fill on / off |
+| curate | Curate | `g` | Guided |
+| curate | Curate | `Enter` | close the region |
+| curate | Curate | `m` | Move; shift + arrows nudge |
+| curate | Curate | `e` | Reshape |
+| curate | Curate | `Delete` | remove the corner under the cursor |
+| curate | Curate | `d` | Background |
+| curate | Curate | `[` `]` | background disc size |
+| curate | Extra commands | `o` | ROIs...: choose which you draw |
+| curate | Extra commands | `n` | Add ROI |
+| curate | Extra commands | `t` | Outline; Enter says it is right |
+| curate | Extra commands | `w` | new outline piece (in Outline) |
+| curate | Extra commands | `Tab` | swap the side a redrawn stretch replaces (in Outline) |
+| curate | This section | `f` | Favourite |
+| curate | This section | `q` | Hard: hard to attribute |
+| curate | This section | `x` | Exclude |
+| curate | Undo and panels | `u` | Undo last |
+| curate | Undo and panels | `z` | Undo point |
+| curate | Undo and panels | `p` | hide / show the tool panel |
+| curate | Undo and panels | `l` | hide / show the section panel |
+| review | Review screen | `↑` `↓` | previous / next section in the filter |
+| review | Review screen | `d` `k` | counterstain / marker layer |
+| review | Review screen | `v` `c` | artifacts / censored layer |
+| review | Review screen | `m` | apply the mask |
+| review | Review screen | `f` | fullscreen; Escape leaves it |
+| review | Review screen | `Esc` | leave fullscreen |
+| review | Review screen | `u` | undo a verdict |
 <!-- /ui:curator-keys -->
 
 ### 10.3 One KEYS table
 
-Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
+Status: Built
 
-- The redesign moves every shortcut into one `KEYS` table in the page. Each
-  row holds the key, a screen (`curate` or `review`), a group and the words.
-- Both the shortcuts pop-up and the key handler read from that table.
-- A test fails when a key is handled but not listed:
+- **One table:** every shortcut is a row of `const KEYS = [...]` in
+  `scripts/roi_curator_page.html`:
+  `{screen: "curate" | "review", group, keys, words, isNew?}`.
+- **The pop-up** is drawn from it:
+  - grouped by task, in table order;
+  - a search box (`#keysFind`) that matches words, groups or a key;
+  - rows with `isNew` tagged "new key".
+- **The handler** is still its own code. `tests/keys_table.test.js` checks
+  it against `KEYS`:
   - a key handled inside the Review branch needs a `review` row;
   - any other handled key needs a `curate` row.
-- The pop-up groups keys by task, puts the current mode's keys first, and
-  has a search box.
-- The table in 10.2 is then generated from `KEYS`.
-- New keys: `e` Reshape; `w` new outline piece (`p` stays an alias in
-  Outline for one release); `l` hide or show the right panel. No ROI has no
-  key.
+- **Adding a key:** add its row, then run `python docs/make_ui_tables.py`.
+- **Keys the redesign added:** `e` Reshape; `w` new outline piece (`p`
+  stays an alias in Outline for one release); `l` hide or show the right
+  panel. No ROI has no key, and `b` stays free.
 
 ## 11. Accessibility
 
@@ -707,15 +741,17 @@ Status: Built
 
 1. Give it an `id` and an `onclick` handler. Never rename or reuse an
    existing one (1, compatibility rule).
-2. Put it in the card where the step happens (7.2): Slide, Plate, Curate,
-   the Extra commands card, or the right panel for marks on this section.
+2. Make it a tile (`<button class="tile" data-ic="..." data-k="...">`) in the
+   card where the step happens (7): Slide, Plate, Curate, Undo action, the
+   Extra commands card, or This section in the right panel.
 3. If it toggles: reuse an on-class, call `pressed(el, on)` (which sets
    `aria-pressed` and fills the icon), and let the shared on-rule colour it.
    Give it an icon with `data-ic` (5.2). Add no new colour class.
 4. Label and tooltip as in 9.1. The tooltip names the shortcut.
-5. If it gets a key: pick one by 10.1, add it to the shortcuts pop-up today
-   (to `KEYS` after the redesign), then run `python docs/make_ui_tables.py`.
+5. If it gets a key: pick one by 10.1, add its `KEYS` row and handle it,
+   then run `python docs/make_ui_tables.py`.
 6. Add or extend a `tests/*.test.js` test for the handler.
+   `tests/keys_table.test.js` fails if the key has no `KEYS` row.
 7. Run `node --test tests/*.test.js` and `pytest tests/test_ui_guide.py`.
 8. Remind users to press **Build page** (studies keep their built page until
    they rebuild).
@@ -727,8 +763,8 @@ line when it is fixed.
 
 | Where | What | Plan |
 |---|---|---|
-| `scripts/roi_curator_page.html` button classes (3.4) | Function colours at rest; on text per class | Retired by the curator redesign build |
-| `scripts/roi_curator_page.html` `:root` | No `--danger`; a few raw hex values in the page rules | Add `--danger` when the redesign touches it |
+| `scripts/roi_curator_page.html` buttons outside the tool panels (3.4) | Function colours at rest, on colours per class (top bar, Review pane, pop-ups) | Decide whether they go neutral like the tiles |
+| `scripts/roi_curator_page.html` tile rules | Selected blue and Clear red written as hex, not `var(--accent)` | Add `--selected-*` and `--danger` to `:root` |
 | `app/tutorial_bubble.py:14` | Orange `#e8590c`, not a token | Add a token or use `WARN` |
 | `app/tutorial.py:434` | `#b3261e`, not `DANGER` | Use `DANGER` |
 | `app/shotgun_dialog.py:275` | `#9a5b00`, not `WARN` | Use `WARN` |

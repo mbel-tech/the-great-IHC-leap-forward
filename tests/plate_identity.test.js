@@ -20,6 +20,7 @@ const X = load(`{PLATES, DATA, st, rows, select, onSlideUser, markAssigned,
   toggleFav, toggleExcl, stepPlate, toggleBgMode, undoLast, initState, plateNotice,
   transform, save, hasPlateWork,
   get S(){return S}, set S(v){S=v}, get guided(){return guided},
+  get gTarget(){return gTarget}, set gTarget(v){gTarget=v}, roisOf,
   set active(v){active=v}, get active(){return active}}`);
 
 const pi = X.PLATES.findIndex(P => P.labelled);
@@ -51,6 +52,10 @@ chk("...and verifies", X.st(lm).verified, "ok");
 
 note("\na guided region, the slider untouched");
 X.select(poly); guide(true); X.drawSec();
+// The walk does not prompt for a plate the section has not been given; the
+// operator picks the region off the plate on screen (what clickPl does on a hit).
+chk("the walk waits: no plate decided yet", X.gTarget, 0);
+X.gTarget = X.roisOf(X.st(poly))[0].roi;
 X.secDown(ev(100, 100)); X.secDown(ev(200, 100)); X.secDown(ev(200, 200));
 X.secDown(ev(100, 200)); X.secDown(ev(100, 100));      // back on the first corner
 guide(false);

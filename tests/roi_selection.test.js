@@ -46,7 +46,8 @@ const ownSel = () => { const v = env.store.ls_roi_curator_v1_rois;
   return v === undefined ? undefined : JSON.stringify(JSON.parse(v)._studies[X.STUDY]); };
 
 const UID = "S1";
-X.S[UID] = { plate: 0, polys: [], pairs: [] };
+// Assigned: the walk only lists the ROIs of a plate the section has been given.
+X.S[UID] = { plate: 0, polys: [], pairs: [], assigned: true };
 X.active = UID;
 
 // ---- the stored value -------------------------------------------------------

@@ -2198,7 +2198,41 @@ let SEEN = {}, BASE = {};
 // written, and there is nothing to take in.
 let LAST_RAW = null;
 const WROTE = new Set();                // sections this tab has saved, for the notice
+// LOOKING AT A SECTION NEVER CHANGES WHAT IS STORED FOR IT.
+//
+// select() shows a section with no plate work on the plate the slider is on (or
+// on its suggestion), and it writes that plate into s.plate in memory, because
+// everything that draws or measures reads the plate on screen from there. On a
+// section the store already holds - a favourite, an exclusion, a tilt, an
+// outline, a plate taken back - that write used to reach the store with the
+// next save, so just opening the section replaced the plate recorded for it.
+// Switching animal opens its first section, which is often such a one.
+//
+// VIEWED keeps, per section, the plate the record had before a mere look moved
+// it (undefined: it had none). What is stored - storable() - carries that plate
+// back, until the section gets plate work (assigned, a landmark, a region),
+// which is done against the plate on screen and so makes it the section's own.
+// A deliberate plate step (previous / next plate) does the same: see stepPlate.
+let VIEWED = {};
+function storable(u){
+  const r = S[u];
+  if(!r || !Object.prototype.hasOwnProperty.call(VIEWED, u)) return r;
+  if(hasPlateWork(r)){ delete VIEWED[u]; return r; }
+  const o = Object.assign({}, r);
+  if(VIEWED[u] === undefined) delete o.plate; else o.plate = VIEWED[u];
+  return o;
+}
+// A look that moves the plate on screen: remember what the record had first.
+function viewPlate(u, p){
+  const s = st(u);
+  if(+s.plate === +p) return;
+  if(!Object.prototype.hasOwnProperty.call(VIEWED, u)) VIEWED[u] = s.plate;
+  s.plate = +p;
+}
+// The plate on screen became this section's own by a gesture.
+const ownView = u => { delete VIEWED[u]; };
 const recJson = r => (r && hasDecision(r)) ? JSON.stringify(r) : undefined;
+const recJsonU = u => recJson(storable(u));
 const studyEntry = () => {
   const e = openStudy(KEY)._studies[STUDY];
   return (e && typeof e === "object" && !Array.isArray(e)) ? e : {};
@@ -2206,7 +2240,7 @@ const studyEntry = () => {
 (function(){
   try { LAST_RAW = localStorage.getItem(KEY); } catch(e){}
   const e = studyEntry();
-  for(const u of Object.keys(e)){ SEEN[u] = JSON.stringify(e[u]); BASE[u] = recJson(S[u]); }
+  for(const u of Object.keys(e)){ SEEN[u] = JSON.stringify(e[u]); BASE[u] = recJsonU(u); }
 })();
 // Another tab's sections into S: every one the key holds differently from what
 // this tab last saw, unless this tab has changed it too (then the save decides).
@@ -2216,12 +2250,13 @@ function takeTheirs(entry){
   for(const u of new Set([...Object.keys(entry), ...Object.keys(SEEN)])){
     const now = entry[u] === undefined ? undefined : JSON.stringify(entry[u]);
     if(now === SEEN[u]) continue;
-    if(recJson(S[u]) !== BASE[u]) continue;
+    if(recJsonU(u) !== BASE[u]) continue;
     // Through resolvePlate, as initState does: the other tab's record is checked
     // against this atlas like every record that enters S.
     if(entry[u] && hasDecision(entry[u])) S[u] = resolvePlate(entry[u], PLATES);
     else delete S[u];
-    SEEN[u] = now; BASE[u] = recJson(S[u]);
+    delete VIEWED[u];          // their record, not a look of ours
+    SEEN[u] = now; BASE[u] = recJsonU(u);
     took.push(u);
   }
   // An undo snapshot of a section taken from another tab is a snapshot of THIS
@@ -2284,7 +2319,7 @@ function save(){
     // 60 s autosave of an idle tab writes nothing at all.
     const changed = [];
     for(const u of new Set([...Object.keys(S), ...Object.keys(BASE)])){
-      const now = recJson(S[u]);
+      const now = recJsonU(u);
       if(now !== BASE[u]) changed.push([u, now]);
     }
     const raw = localStorage.getItem(KEY);
@@ -2300,7 +2335,7 @@ function save(){
       // this tab changed it too: this write wins, and the other tab is told.
       const there = entry[u] === undefined ? undefined : JSON.stringify(entry[u]);
       if(there !== SEEN[u]) lost.push(u);
-      if(now === undefined) delete out[u]; else out[u] = S[u];
+      if(now === undefined) delete out[u]; else out[u] = storable(u);
     }
     if(changed.length || !had) saveStudy(KEY, out, MY_UIDS);
     LAST_RAW = localStorage.getItem(KEY);
@@ -2346,9 +2381,12 @@ function autosave(){
   // it is the one copy roiRestoreBackup can still fall back to.
   try {
     const marker = el("marker").value;
-    const snap = JSON.stringify({marker, S});
+    // As stored: a plate on screen only because a section was looked at is
+    // not in the snapshot either (see storable).
+    const kept = Object.fromEntries(Object.keys(S).map(u => [u, storable(u)]));
+    const snap = JSON.stringify({marker, S: kept});
     if(snap !== LAST_BACKUP){
-      saveStudy(BACKUP_KEY, {at: new Date().toISOString(), marker, S});
+      saveStudy(BACKUP_KEY, {at: new Date().toISOString(), marker, S: kept});
       LAST_BACKUP = snap;
     }
   } catch(e) {
@@ -2385,7 +2423,7 @@ function roiRestoreBackup(){
   // can be older than the atlas on disk, and a stored verified:"ok" must be
   // re-checked rather than believed. save() then writes the difference - the
   // restored sections, and the removal of every section the snapshot lacks.
-  S = initState(b.S, null); save(); plateNotice(); render(); status();
+  S = initState(b.S, null); VIEWED = {}; save(); plateNotice(); render(); status();
   console.log("restored", n, "sections from", b.at);
 }
 // Leaving the page is exactly when an unsaved change would be lost, and hiding
@@ -2434,14 +2472,44 @@ el("marker").value = DEFAULT_MARKER;
 plateNotice();
 // One listener per container instead of an onclick string per cell: the uid
 // never has to survive being pasted into a JS string literal.
-el("strip").addEventListener("click", e => {
-  const c = e.target.closest && e.target.closest(".cell"); if(c) select(c.dataset.uid);
-});
+// A CLICK OPENS THE SECTION THAT WAS PRESSED. The strip can move between the
+// press and the release - a wheel or trackpad scroll still gliding, or the
+// strip re-centring on the section the previous click opened - and the browser
+// then reports the click on whatever the pointer is over at the release, or on
+// the strip itself when the two differ. So the cell is taken at the press, and
+// a click with no press on a cell (or on a cell another section) is a slip.
+// Opening a section from the strip does not re-centre it either: the cell is
+// already in view (it was just clicked), and moving the strip under the pointer
+// is what put the next click on the neighbour.
+let stripPress = null;
+const cellOf = e => (e && e.target && e.target.closest) ? e.target.closest(".cell") : null;
+function stripDown(e){
+  const c = cellOf(e);
+  stripPress = c ? {uid: c.dataset.uid} : null;
+  // A scroll still gliding stops where it is, so what was pressed stays put.
+  const sb = el("strip");
+  if(c && sb && typeof sb.scrollLeft === "number") sb.scrollLeft = sb.scrollLeft;
+}
+function stripClick(e){
+  const p = stripPress; stripPress = null;
+  const c = cellOf(e);
+  const uid = p ? p.uid : c ? c.dataset.uid : null;
+  if(!uid) return;
+  select(uid, true);
+  document.querySelector(`[data-uid="${CSS.escape(uid)}"]`)
+    ?.scrollIntoView({inline: "nearest", block: "nearest"});
+}
 // Double-click a section in the strip: take its plate assignment back (as a
-// second a does on the open section). The first click of the pair opened it.
-el("strip").addEventListener("dblclick", e => {
-  const c = e.target.closest && e.target.closest(".cell"); if(c) unassignPlate(c.dataset.uid);
-});
+// second a does on the open section). The first click of the pair opened it,
+// so it is the OPEN section that is taken back, and only when the double-click
+// is on its cell: a double-click that ends on a neighbour takes back nothing.
+function stripDbl(e){
+  const c = cellOf(e);
+  if(c && c.dataset.uid === active) unassignPlate(c.dataset.uid);
+}
+el("strip").addEventListener("pointerdown", stripDown);
+el("strip").addEventListener("click", stripClick);
+el("strip").addEventListener("dblclick", stripDbl);
 // Dragging a section along the strip moves it, as Earlier / Later do one
 // place at a time. A blue bar on the near side of the section under the mouse
 // shows where it will land; only sections of its own animal and channel take it.
@@ -3925,7 +3993,14 @@ function firstUnusedRoi(s){
   for(const h of roisOf(s)) if(!u.has(h.roi)) return h.roi;
   return 0;                                  // 0 = nothing left on this plate
 }
-function gSync(){ gTarget = active ? firstUnusedRoi(st(active)) : 0; }
+// NO PROMPTS BEFORE THE PLATE IS DECIDED. The walk lists the ROIs of the plate
+// on screen, and on a section with no plate work that plate is only the slider's
+// position or a suggestion - so "draw ROI 1 (Dl)" on it asked for regions of a
+// plate nobody had said this section is. The walk waits until the plate is the
+// section's own (assigned, or work placed against it). Clicking an ROI on the
+// plate still starts one there by hand: that is a choice, not a prompt.
+const gWaits = () => !!active && !hasPlateWork(S[active]);
+function gSync(){ gTarget = active && !gWaits() ? firstUnusedRoi(st(active)) : 0; }
 function gAdvance(){
   // Walks the SELECTED ROIs in their order, not the seeds and not 1..n: bounding
   // on seeds ran the cursor from 1 to 356 over a list of 134, and counting up
@@ -5220,7 +5295,11 @@ function undoMark(uid, label){
   }
   UNDO.push({uid, label, at: now,
              prev: Object.prototype.hasOwnProperty.call(S, uid)
-                   ? JSON.stringify(S[uid]) : null});
+                   ? JSON.stringify(S[uid]) : null,
+             // and whether its plate was only a look (storable): undoing the
+             // gesture that made it its own puts the stored plate back too
+             view: Object.prototype.hasOwnProperty.call(VIEWED, uid)
+                   ? {v: VIEWED[uid]} : null});
   if(UNDO.length > UNDO_MAX) UNDO.shift();
   undoState();
 }
@@ -5236,6 +5315,7 @@ function undoLast(){
   // plate, which select() promptly overwrote again. So the section is shown
   // first, and the record put back afterwards.
   if(DATA.some(d => d.uid === e.uid)) select(e.uid);
+  if(e.view) VIEWED[e.uid] = e.view.v; else delete VIEWED[e.uid];
   if(e.prev === null) delete S[e.uid];
   else {
     S[e.uid] = JSON.parse(e.prev);
@@ -5314,7 +5394,17 @@ function status(){
       ? "none of the ROIs you chose is on this plate (press o to change the choice)"
       : "this plate carries no regions, so there is no list to walk";
   el("skipBtn").disabled = !(guided && gTarget);
-  if(guided){
+  if(guided && !tgt && gWaits()){
+    // Not a prompt to draw: this section's plate is not decided yet (gSync).
+    const sug = isInterp(active);
+    el("secTitle").textContent = "SECTION - no plate assigned yet";
+    el("plTitle").textContent = sug
+      ? "ATLAS PLATE - suggested plate; press a to keep it, or move to the right one"
+      : "ATLAS PLATE - find this section's plate, then press a to assign it";
+    el("lmHint").innerHTML = `the ROIs to draw are listed once this section has a plate`
+      + `<br><span style="color:var(--dim)">a assigns the plate on screen &middot; `
+      + `click an ROI on the plate to draw it anyway</span>`;
+  } else if(guided){
     // The ambiguity group, not the atlas name, wherever there is one: Vd, Vv and
     // POA cannot be told apart at this level and the pane must not claim they
     // can. `?` is the atlas's own doubt, kept separate from ours.
@@ -5555,7 +5645,7 @@ function ownPlate(s){
 }
 function onSlideUser(v){
   undoMark(active, "plate");
-  const s=st(active); s.assigned=true; confirmPlate(s, v); save(); onSlide(v); paintCell(active);
+  const s=st(active); s.assigned=true; ownView(active); confirmPlate(s, v); save(); onSlide(v); paintCell(active);
 }
 // ASSIGN IS A SWITCH. a (or the button) on a section whose plate is already a
 // decision takes the decision back, as a double-click on its cell in the strip
@@ -5585,6 +5675,7 @@ function unassignPlate(uid){
   s.assigned = false;
   delete s.plate_id; delete s.plate_fp; delete s.plate_px; delete s.verified;
   save(); render();
+  if(uid === active){ gSync(); draft = null; }
   if(uid === active){ const ip = interpPlate(uid); if(ip !== undefined){ el("slider").value = ip; showPlate(ip); } status(); }
   return true;
 }
@@ -5602,7 +5693,7 @@ function markAssigned(){
   // the old suggestion; confirming that would record a plate nobody saw.
   const ip = interpPlate(active);
   if(ip !== undefined && ip !== +s.plate){ s.plate = ip; el("slider").value = ip; showPlate(ip); }
-  s.assigned=true; confirmPlate(s, s.plate); save(); paintCell(active); status();
+  s.assigned=true; ownView(active); confirmPlate(s, s.plate); save(); paintCell(active); gSync(); drawSec(); drawPl(); status();
 }
 // Favourite marks the subset chosen for actual quantification. It is ORTHOGONAL
 // to the plate assignment - a section can be worth quantifying before anyone has
@@ -5662,6 +5753,7 @@ function stepPlate(d){
   // the suggestion is shown again.
   const wasInterp = isInterp(active);
   if(wasInterp) st(active).assigned = true;
+  ownView(active);             // a step is a choice: the plate it lands on is kept
   confirmPlate(st(active), v);
   onSlide(v);
   // Repainted every time, not only the first step off a suggestion: the plate
@@ -5764,7 +5856,9 @@ function select(uid, keep){
   oStretch = oNew = oDrag = null; oSwap = false;
   secImg.src = d.img;
   outlineFetch(uid);
-  onSlide(p);
+  // Shown, not saved: on a section with no plate work the plate on screen is a
+  // view (storable keeps the stored one), so nothing is written for a look.
+  if(plated) onSlide(p); else { viewPlate(uid, p); showPlate(p); }
   // A crossed outline already in the store - drawn before the page refused
   // them, or imported by 04q - is said on arrival. 05a refuses it and fails
   // the run, and this is the place it can be redrawn, so the operator hears

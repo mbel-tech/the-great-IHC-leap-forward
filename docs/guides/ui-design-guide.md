@@ -34,7 +34,7 @@ repeat it):
 - Button icons: `docs/superpowers/specs/2026-12-15-button-icons-design.md`
   (part 1, the curator page, merged in PR #198).
 - ROI curator redesign: `docs/superpowers/specs/2026-12-15-curator-redesign-design.md`
-  (PR #199).
+  (design merged in PR #199; the build is still to come).
 
 **The compatibility rule.** Studies already started must keep working. In the
 curator that means: never rename or recreate an element id, a handler, a key,
@@ -49,7 +49,7 @@ use names or numbers from a real study.
 
 ### 2.1 Neutral until on
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 A button at rest is neutral: dark text, grey border, white fill. It takes
 colour only when it is on (a mode, a toggle, a mark). Today the curator's
@@ -195,7 +195,7 @@ on-class (`mode-on`, `fav-on`, `hard-on`, `kill-on`, `bg-on`, `reg-on`,
 
 ### 3.5 Curator colours after the redesign
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 - Tiles are neutral at rest. Every on state uses the one selected look (2.2).
   Red stays only for Clear.
@@ -251,7 +251,7 @@ Status: Built
 
 ### 4.2 Curator tiles
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 The left panel is a 4-column grid of 44 px tiles, with the icon above the
 label:
@@ -445,7 +445,7 @@ on white.
 
 ### 7.2 After the redesign
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 - **Header:** one row. Filters go in a popover. All export actions sit behind
   one **Export** menu. Review and the shortcuts button stay.
@@ -519,7 +519,7 @@ Status: Built
 
 ### 9.2 Decided labels
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 | Was | Now |
 |---|---|
@@ -587,7 +587,7 @@ full screen, `u` only my changes.
 
 ### 10.3 One KEYS table
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 - The redesign moves every shortcut into one `KEYS` table in the page. Each
   row holds the key, a screen (`curate` or `review`), a group and the words.
@@ -667,7 +667,7 @@ line when it is fixed.
 
 | Where | What | Plan |
 |---|---|---|
-| `scripts/roi_curator_page.html` button classes (3.4) | Function colours at rest; on text per class | Retired by the redesign (PR #199) |
+| `scripts/roi_curator_page.html` button classes (3.4) | Function colours at rest; on text per class | Retired by the curator redesign build |
 | `scripts/roi_curator_page.html` `:root` | No `--danger`; a few raw hex values in the page rules | Add `--danger` when the redesign touches it |
 | `app/tutorial_bubble.py:14` | Orange `#e8590c`, not a token | Add a token or use `WARN` |
 | `app/tutorial.py:434` | `#b3261e`, not `DANGER` | Use `DANGER` |

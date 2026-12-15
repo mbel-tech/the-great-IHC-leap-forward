@@ -70,6 +70,7 @@ import ls_jsonio  # noqa: E402
 import ls_naming as NM  # noqa: E402
 import ls_overlay as LO  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 G5 = D5.G5
 OUT_ROOT = D5.OUT_ROOT
@@ -350,7 +351,7 @@ def write_page(rows, out, created):
                           "__SAMPLE__": created or ""})
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write(page)
+        fh.write(ICONS.inject_before_style_end(page))
 
 
 PAGE = """<!doctype html>
@@ -385,16 +386,16 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px}
   <h1>Count check</h1>
   <label>Your name <input id="annotator" size="12" placeholder="required"></label>
   <span id="need">Enter your name before clicking.</span>
-  <button id="prev">&larr; Previous</button>
+  <button id="prev" data-ic="chevron_left">Previous</button>
   <span id="info"></span>
-  <button id="next">Next &rarr;</button>
+  <button id="next" data-ic="chevron_right">Next</button>
   <label><input type="checkbox" id="done"> done</label>
   <label>Zoom <input type="range" id="zoom" min="1" max="8" step="1" value="4"></label>
   <label>Brightness <input type="range" id="bright" min="0.2" max="3" step="0.05" value="1"></label>
   <label>Contrast <input type="range" id="contrast" min="0.2" max="3" step="0.05" value="1"></label>
   <span class="grow"></span>
   <span id="prog"></span>
-  <button id="export" class="primary">Export</button>
+  <button id="export" class="primary" data-ic="download">Export</button>
 </header>
 <div id="rule"><b>Click the centre of every nucleus whose centre lies inside the frame.
 Include dim nuclei. Skip debris.</b> Click a point again to remove it.</div>

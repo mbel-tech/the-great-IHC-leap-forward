@@ -87,6 +87,18 @@ def page_css(family=FAMILY):
     return css
 
 
+def inject_before_style_end(page):
+    """Put the icon CSS at the end of the page's first <style> block.
+
+    For the smaller generated pages, which carry no marker. Call it on the
+    finished page (after any placeholder filling): the CSS is plain text.
+    """
+    at = page.find("</style>")
+    if at < 0:
+        raise ValueError("the page has no <style> block for the icon CSS")
+    return page[:at] + page_css() + "\n" + page[at:]
+
+
 def inject(page):
     """Put the icon CSS where the template's MARKER is (exactly once)."""
     if page.count(MARKER) != 1:

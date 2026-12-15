@@ -58,6 +58,7 @@ import ls_atlas as AT  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_naming as NM  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 MARKERS = list(CH.marker_names(CONFIG))
 
@@ -373,7 +374,7 @@ def build_curator(proposals):
     page = IO.fill(TEMPLATE, {"__DATA__": ordered})
     out = os.path.join(REPORT_DIR, "atlas_curator.html")
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write(page)
+        fh.write(ICONS.inject_before_style_end(page))
     print(f"  wrote {out}")
 
 
@@ -411,7 +412,7 @@ footer{padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:va
   <h1>Atlas level curator</h1><span id="pos" class="row"></span>
   <div class="bar"><i id="prog"></i></div><span id="done" class="row"></span>
   <span class="grow"></span>
-  <button class="primary" onclick="exportCsv()">Export CSV</button>
+  <button class="primary" onclick="exportCsv()" data-ic="download">Export CSV</button>
 </header>
 <main>
   <div class="pane" id="sectionPane">

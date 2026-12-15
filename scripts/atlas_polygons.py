@@ -141,7 +141,11 @@ def ensure_poly_ids(by_plate):
 
 
 def write_polygons(path, by_plate):
-    """Write {plate_id: [polygon dicts]} atomically-enough for a hand-run tool."""
+    """Write {plate_id: [polygon dicts]} atomically-enough for a hand-run tool.
+
+    Every outline leaves with a `poly_id`: missing ones are given here
+    (`ensure_poly_ids`, which mutates `by_plate`), so no writer can forget."""
+    ensure_poly_ids(by_plate)
     rows = []
     for pid in sorted(by_plate):
         for p in by_plate[pid]:

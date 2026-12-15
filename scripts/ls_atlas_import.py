@@ -11,6 +11,7 @@ so nothing needs extracting - it only needs checking and filing:
                    midline_top_frac + midline_bottom_frac, its x at the top and
                    bottom edge)
     polygons.csv   plate_id, roi_number, region, status, label_conf, vertices
+                   (+ optional poly_id: stable outline id, unique per plate)
                    (closed outlines; vertices "x y;x y;..." as FRACTIONS of the plate)
         or
     seeds.csv      plate_id, region, x_frac, y_frac [, is_unknown, colour_hex]
@@ -208,6 +209,7 @@ def check(src_dir, region_kind, micrograph_half=False):
         polys, pok = _read_csv(os.path.join(src_dir, "polygons.csv"), rep, POLYGON_REQUIRED, "polygons.csv")
         if pok:
             reviewed_on = set()
+            seen_ids = set()
             for n, r in enumerate(polys, 2):
                 pid = (r["plate_id"] or "").strip()
                 if ids and pid not in ids:
@@ -224,6 +226,20 @@ def check(src_dir, region_kind, micrograph_half=False):
                     int(r["roi_number"] or 0)
                 except ValueError:
                     rep.error("polygons.csv line %d: roi_number must be a whole number" % n)
+                # Optional stable outline id (atlas_polygons.ensure_poly_ids):
+                # blank is fine and is filled in later, a value must be a whole
+                # number used once on its plate.
+                raw_id = (r.get("poly_id") or "").strip()
+                if raw_id:
+                    try:
+                        key = (pid, int(raw_id))
+                    except ValueError:
+                        rep.error("polygons.csv line %d: poly_id must be a whole number" % n)
+                    else:
+                        if key in seen_ids:
+                            rep.error("polygons.csv line %d: poly_id %s is used twice on plate %r"
+                                      % (n, raw_id, pid))
+                        seen_ids.add(key)
                 pts = []
                 for pair in (r["vertices"] or "").split(";"):
                     pair = pair.strip()

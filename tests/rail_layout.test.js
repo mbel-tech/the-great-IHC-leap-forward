@@ -5,7 +5,7 @@ const { env, load, chk, done } = require("./harness");
 const { els, store, fire } = env;
 
 store.ls_roi_curator_v1_side = "on";
-const X = load(`{rows, select, status, stripToggle, coach, toggleReshapeMode, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
+const X = load(`{rows, select, status, expSay, stripToggle, coach, toggleReshapeMode, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
   toggleGuided, toggleMoveMode, toggleOutlineMode, railToggle,
   get guided(){return guided}, get moveMode(){return moveMode}, get reshapeOnly(){return reshapeOnly},
   get outlineMode(){return outlineMode}, get extraOpen(){return extraOpen},
@@ -85,5 +85,18 @@ X.toggleReshapeMode(); X.coach();
 chk("the coach line names Reshape", els.coachMode.textContent, "Reshape");
 chk("...and carries its words as a tooltip", els.coach.title.length > 10, true);
 X.toggleReshapeMode();
+
+// Review finding: when the header wraps, the right-anchored Export menu ran
+// off the left edge of the window. It is nudged back inside.
+els.expMenu.getBoundingClientRect = () => ({left: -138, right: 202, width: 340, top: 0, height: 300});
+X.expToggle(true);
+chk("an Export menu past the left edge is nudged inside", els.expMenu.style.transform, "translateX(146px)");
+X.expToggle(false);
+
+// Review finding: an export result written while the menu is shut (the app's
+// Done button calls exportCsv) was invisible. Writing one opens the menu.
+X.expSay("wrote 2 files");
+chk("an export message opens the Export menu", els.expMenu.hidden, false);
+X.expToggle(false);
 
 done();

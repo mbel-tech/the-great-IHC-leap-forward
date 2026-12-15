@@ -304,7 +304,7 @@ header #scope{font-size:12px}
 .popover{position:absolute;top:calc(100% + 6px);left:0;z-index:9000;background:var(--surface);
   border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(31,35,40,.18);
   padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;white-space:nowrap}
-.popover.right{left:auto;right:0;width:340px;white-space:normal}
+.popover.right{left:auto;right:0;width:340px;max-width:calc(100vw - 16px);white-space:normal}
 .popover[hidden]{display:none}
 #expMenu .expdir{max-width:none}
 #expMenu > button{justify-content:center}
@@ -2112,8 +2112,22 @@ try { if(localStorage.getItem(SIDE_KEY) === "off") document.body.classList.add("
 // The header's two pop-overs: Filter and Export. One open at a time; Esc or a
 // click elsewhere closes them.
 function popSet(id, btn, open){
-  el(id).hidden = !open;
+  const pop = el(id);
+  pop.hidden = !open;
   el(btn).setAttribute("aria-expanded", String(open));
+  if(open) popFit(pop);
+}
+// Keep an open menu inside the window: once the header wraps, a menu anchored
+// to its button's right edge can reach past the left edge of a narrow window.
+function popFit(pop){
+  pop.style.transform = "";
+  const r = pop.getBoundingClientRect ? pop.getBoundingClientRect() : null;
+  if(!r) return;
+  const w = (typeof innerWidth === "number" && innerWidth) || 0;
+  let dx = 0;
+  if(r.left < 8) dx = 8 - r.left;
+  else if(w && r.right > w - 8) dx = Math.max(8 - r.left, w - 8 - r.right);
+  if(dx) pop.style.transform = "translateX(" + Math.round(dx) + "px)";
 }
 function filtToggle(open){
   open = open === undefined ? el("filtPop").hidden !== false : !!open;
@@ -7477,6 +7491,7 @@ function expSay(msg, ctx){
   const note = (ctx || expCur || {}).note;
   const e = el("expStat");
   if(e) e.textContent = msg + (note ? " - " + note : "");
+  expToggle(true);     // the result lives in the Export menu: show it
 }
 
 function expShow(){
@@ -7622,6 +7637,7 @@ function expListDownloads(why, ctx){
     + (expect > 1 ? ". If the browser asked to allow several downloads and one is"
                   + " missing, click its name to download it again." : "")
     + (ctx.note ? " - " + esc(ctx.note) : "");
+  expToggle(true);
 }
 
 function dl(rowsArr,name){

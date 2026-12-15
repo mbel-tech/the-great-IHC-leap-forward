@@ -43,9 +43,6 @@ Non-goals
 - No editing of plate images, midlines or plate order (midline tilt already
   has its own tool path, PR #184).
 - No change to how ROIs are drawn on sections in the ROI curator.
-- Seed-dot atlases (the salmon atlas) are not edited in v1. The page works on
-  any set with `polygons.csv` (Wullimann, Teleocichla, Fiji-imported atlases).
-
 Anti-goals (a failure even if it works)
 - A started study whose curation, exports or results change without the
   operator asking. (Standing rule: studies already started must keep working.)
@@ -181,6 +178,22 @@ New outline over the merged one, then delete it. No Split or Merge tool in the
 first version.
 
 Update atlas is not on this page; it lives in Set up > Atlas (6.5).
+
+**Every atlas** (owner, 2026-12-15): the page works on every plate set the
+app can use, built-in or added from Fiji. Two kinds exist:
+- Outline atlases (`polygons.csv`: Wullimann, Teleocichla, Fiji imports):
+  edit outlines as above.
+- Dot atlases (`seeds.csv`: the salmon atlas): a region is a set of coloured
+  dots and the curator draws the area around them (`region_hulls`). Here the
+  same page edits dots: click a dot or name to rename the region (all its dots
+  on that plate, or just one), New region places a dot and names it, Reshape
+  becomes move/delete dots (the area follows). Same name box, Next problem,
+  Save, Export and Update atlas. The checks differ: "not in legend" uses the
+  set's own region list where no legend exists.
+A plate stays one kind; the page never mixes outlines and dots on a plate
+(04l picks outlines per plate when a plate has any).
+Stable identity on dot atlases is region + part (hulls carry no `pid`), which
+6.1's matching already uses.
 
 Saving (Save and close):
 1. Back up the set's CSVs to `<out_root>/atlas/_backups/<set>_<timestamp>/`

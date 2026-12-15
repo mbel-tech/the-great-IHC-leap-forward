@@ -1908,7 +1908,8 @@ polygons.
 
 - **Reads:** `plates_wullimann/`, the legends, and optionally a reviewed file (`--import-review`).
 - **Writes:** `atlas/plates_wullimann/polygons.csv`; `--review` builds `polygon_review.html`; `--qc` draws
-  checks.
+  checks. `--import-review` also appends to the set's `changes.csv`; while that file exists a rebuild is
+  refused (`--force` rebuilds after a backup to `atlas/_backups/`), so hand edits are never wiped.
 - **How:** the drawing half (left of `midline_frac`) is thresholded; white is region interior and every
   dark pixel is wall, thickened by one pixel so a dashed gap does not merge two regions. Enclosed cells
   are labelled, each cell's own label is read by Tesseract on a crop of that cell only and accepted only
@@ -1917,6 +1918,21 @@ polygons.
   `unassigned`.
 - **Failure and re-run:** without Tesseract (`--no-ocr`) every cell is left for hand naming.
   `--keep-reviewed` keeps names a person has already confirmed.
+
+### `atlas_curator.py`
+
+Tool (not a stage). Builds the Atlas curator page, `<out_root>/atlas/atlas_curator.html`, for the
+study's own copy of its atlas (`ls_atlas.plate_dir`); the app opens it from Set up > Atlas > Correct
+atlas… and hosts it like the ROI curator (loopback server, QWebChannel object `atlasbridge`). On it a
+person renames outlines, draws and names new ones, reshapes or deletes them, or on a dot atlas renames,
+places, moves or deletes dots; Next problem walks through names that look wrong (empty, a known misread,
+a duplicate, not in the plate's legend). Saving goes through `ls_atlas_edit.apply_edits`.
+
+- **Reads:** the set's `plates.csv`, `polygons.csv` or `seeds.csv`, `changes.csv`, `plate_checks.csv`,
+  the legends (Wullimann `legends.csv`, Teleocichla `abbreviations.csv`) and the study's atlas entry
+  (mirror, drawing side).
+- **Writes:** the page only. `--apply FILE` writes edits the page showed as text when it was opened
+  outside the app. Plate images are never written.
 
 ### `05a_roi_geometry.py`
 
@@ -2439,6 +2455,14 @@ Shared module: the contract for `polygons.csv`, the region outlines of an atlas 
 It reads, writes, numbers and colours polygons, so the extractor, the review page and the curator cannot
 disagree. The curator skips `unassigned` polygons. Used by `04e`, `04l`, `04x` and `ls_atlas_imagej.py`.
 
+`poly_id` (optional, last column) is an outline's stable id, unique on its plate and never reused.
+`roi_number` is only reading order: the curator renumbers every build, so an outline added or deleted
+shifts the numbers. `write_polygons` gives every outline without an id one (`ensure_poly_ids`), and
+`plate_view` passes it to the page as `pid` (`"3"`, and `"3m"` for the mirrored copy). The page's
+`hullFor` matches a drawn polygon to its outline by `pid`, then region + part, then number + region;
+`usedRois` and the guided walk go through it, so an atlas edit never marks the wrong region done. A
+study's older copy of a set without the column reads as before (blank `pid`, region + part matching).
+
 ### `atlas_registry.py`
 
 Shared module (standard library only). Which atlases exist and what each needs from the stages:
@@ -2520,6 +2544,24 @@ name is its region. Polygon, freehand, traced, rectangle and oval ROIs are read 
 ROI format; lines, points, composite shapes and ROIs still carrying an automatic name are refused with the
 plate and ROI named. Outlines are written `reviewed`. Plates are taken in file-name order. The app's
 Set up > Atlas > Add atlas from Fiji calls it.
+
+### `ls_atlas_edit.py`
+
+Module and tool, standard library only. The engine behind the Atlas curator and Update atlas.
+`apply_edits` backs the set up to `atlas/_backups/`, writes the edited plates, logs every change to the
+set's `changes.csv` (rename, add, reshape with its area change, delete, or the dot kinds), never reuses an
+outline id, and saves the plate checks. `export_corrections` zips the edited CSVs and the change list, and
+`apply-corrections ZIP` applies such a zip to the shipped atlas in a checkout. `set_status` says whether a
+study's copy is current, an older shipped version, or edited (`atlas_version.json` beside the shipped CSVs
+lists every shipped digest); `diff_sets` pairs outlines by id, or by overlap for copies without ids; and
+`update_set` refreshes the CSVs after a backup, keeps the plates a person chose to keep, never overwrites
+a plate image that differs, and logs the renames, removals and reshapes it brings so drawn ROIs follow.
+
+### `atlas_versions.py`
+
+Maintainer tool. Writes `atlas_version.json` into each shipped plate set: the digest of its CSVs now and
+of every earlier version in git history, so Update atlas can tell an untouched older copy from an edited
+one. Run it when a shipped set changes (`--version` names the release).
 
 ### `ls_atlas_import.py`
 
@@ -3065,6 +3107,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04x_wullimann_polygons.py` | `--review` | off | write the review page (polygon_review.html) into the plate set |
 | `04x_wullimann_polygons.py` | `--legends` |  | legends.csv for the review page (default: <repo>/atlas/wullimann1996/legends.csv) |
 | `04x_wullimann_polygons.py` | `--import-review` |  | merge an exported polygons_review.csv into polygons.csv |
+| `04x_wullimann_polygons.py` | `--force` | off | rebuild even a set whose outlines were edited by hand (backs it up first) |
 | `04y_split_scenes.py` | `--apply` | off | make every cut and join the ROI curator asked for |
 | `04y_split_scenes.py` | `--list` | off | list the cut scenes |
 | `05a_roi_geometry.py` | `regions` |  | roi_regions.csv from the curator |
@@ -3123,9 +3166,13 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `06l_nucleus_features.py` | `--force` | off | read sections again even when their features are current. A section's old rows are dropped before it is read: one that then fails is left with none (absent, not stale) |
 | `06m_count_check_report.py` | `--by-group` | off | add a per-group bias table from 06b's animal_metadata.csv (unblinded; off by default) |
 | `06n_count_check_rerun.py` | (none) |  |  |
+| `atlas_curator.py` | `--plate-dir` |  | plate set (default: the study's own copy of its atlas) |
+| `atlas_curator.py` | `--out` |  | where to write the page (default <out_root>/atlas/atlas_curator.html) |
+| `atlas_curator.py` | `--apply` |  | write edits the page showed as text (Save outside the app) |
 | `atlas_pdf.py` | (none) |  |  |
 | `atlas_polygons.py` | (none) |  |  |
 | `atlas_registry.py` | (none) |  |  |
+| `atlas_versions.py` | `--version` |  | label for this version (e.g. the release) |
 | `czi_meta.py` | (none) |  |  |
 | `czi_probe.py` | (none) |  |  |
 | `czi_read.py` | (none) |  |  |
@@ -3133,6 +3180,8 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_af_model.py` | (none) |  |  |
 | `ls_area_qc.py` | (none) |  |  |
 | `ls_atlas.py` | `--rehash` | off | delete the fingerprint cache first, so every plate is re-hashed from bytes rather than answered from the cache. |
+| `ls_atlas_edit.py` | `zip` |  |  |
+| `ls_atlas_edit.py` | `study_set_dir` |  |  |
 | `ls_atlas_imagej.py` | `src` |  | folder of plate images, each with its ROI Manager .zip beside it |
 | `ls_atlas_imagej.py` | `--name` |  | import it into the active study under this name (lower-case letters, digits, _) |
 | `ls_atlas_imagej.py` | `--label` |  | a readable name for menus |
@@ -4071,7 +4120,7 @@ Optional: which scan of a re-scanned slide to use.
 The salmon atlas plates as the PDF stores them (one row per stored image). The bundled copy ships in the repository's `atlas/plates/`; a study gets it copied in on first use.
 
 - **Written by:** 04a_atlas_extract.py
-- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, ls_atlas.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, atlas_curator.py, atlas_versions.py, ls_atlas.py, ls_atlas_edit.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4092,7 +4141,7 @@ The salmon atlas plates as the PDF stores them (one row per stored image). The b
 One row per region dot. The same columns in every plate set; the Wullimann set's is header-only because its regions are polygons.
 
 - **Written by:** 04a_atlas_extract.py (also 04a2, 04a4, 04w and the Fiji importer)
-- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, atlas_polygons.py, ls_atlas_edit.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4232,7 +4281,7 @@ The Wullimann (1996) cross-sections cut out of the book's PDF. Ships in the repo
 Each cross-section's legend of abbreviations.
 
 - **Written by:** 04v_wullimann_extract.py
-- **Read by:** 04w_wullimann_plates.py, 04x_wullimann_polygons.py
+- **Read by:** 04w_wullimann_plates.py, 04x_wullimann_polygons.py, ls_atlas_edit.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4265,7 +4314,7 @@ The Wullimann plates arranged for the curator.
 One row per enclosed area of a plate drawing: its outline and the region it names. The review page exports `polygons_review.csv`, which `04x --merge` folds back in.
 
 - **Written by:** 04x_wullimann_polygons.py (04v2_teleocichla_plates.py for the Teleocichla set, and the Fiji importer for an own atlas)
-- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, atlas_polygons.py, ls_atlas_edit.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4275,6 +4324,37 @@ One row per enclosed area of a plate drawing: its outline and the region it name
 | `status` | text |  | `auto` (from OCR), `reviewed` (a person confirmed) or `unassigned`. |
 | `label_conf` | float |  | OCR confidence for the label, 0 to 1. |
 | `vertices` | text |  | The outline as `x y` pairs joined with `;`, as fractions of the plate. |
+| `poly_id` | int |  | The outline's stable id, unique on its plate and never reused; the curator matches drawn ROIs to outlines by it. Empty in copies made before it existed. |
+
+#### `<out_root>/atlas/<set>/changes.csv`
+
+The change list of a plate set whose outlines or dots a person edited. Read back for per-plate renames (drawn ROIs count under the new name from the next Measure) and for the outlines whose drawn ROIs the ROI curator marks for a check. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).
+
+- **Written by:** 04x_wullimann_polygons.py (`--import-review`), ls_atlas_edit.py (the Atlas curator, Update atlas)
+- **Read by:** atlas_polygons.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `time` | text |  | When the change was made (local time, ISO). |
+| `plate_id` | text |  | The plate. |
+| `poly_id` | int |  | The outline's stable id, empty for a whole-plate change. |
+| `kind` | text |  | What changed: `rename`, `add`, `delete`, `reshape`, `dot-add`, `dot-move`, `dot-delete`, `checked`, `update` (from the shipped set), `import-review` (a whole plate replaced by 04x). |
+| `old_name` | text |  | The region name before, for a rename. |
+| `new_name` | text |  | The region name after, for a rename. |
+| `detail` | text |  | For `reshape`, the change in area as a fraction (0.25 = a quarter larger or smaller); otherwise a short note. |
+
+#### `<out_root>/atlas/<set>/plate_checks.csv`
+
+Which plates of the study's atlas copy a person marked as checked in the Atlas curator, and the names they confirmed as right although they look odd (so Next problem skips them). Display only; nothing measured reads it.
+
+- **Written by:** ls_atlas_edit.py (the Atlas curator's Mark checked)
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `plate_id` | text |  | The plate. |
+| `checked` | 0/1 |  | 1 when the plate was marked checked. |
+| `ok_names` | text |  | Outline ids (or dot names) confirmed as right, separated by `\|`. |
 
 #### `atlas/plates_teleocichla/plates.csv`
 

@@ -279,6 +279,13 @@ Changing the resolution or brightness makes the next run redraw the pictures.
 - **Add atlas from Fiji…** (on the Atlas card): put one image per plate in a folder, outline and name each region in Fiji's ROI Manager, and save the ROI Manager as a `.zip` beside each image. The dialog takes the folder, checks it and selects the new atlas. The step-by-step guide is `docs/adding-your-own-atlas.md`.
 - **Import atlas…**: a folder of plate images plus a table of region outlines. The app checks the folder first, names every problem with its file and line, and copies nothing unless it passes.
 
+**Correcting the atlas.** Each study keeps its own copy of its atlas, and you can fix it:
+
+- **Correct atlas…** (on the Atlas card) opens the Atlas curator: the study's plates one at a time, big, with the plate list on the right. Click a region or its name to rename it (suggestions come from the plate's legend). **New outline** (w) draws a missing region: click its corners, then name it. **Reshape** (e) moves corners; **Delete** removes an outline. Hold **h** to see the plate without outlines. **Next problem** (n) walks through names that look wrong: empty, a known misreading such as `VI` for `Vl`, the same name twice, or a name not in the plate's legend. **Mark checked** records that you looked at a plate. It works on every atlas; on the salmon atlas the regions are coloured dots, which you rename, place, move or delete the same way. **Save changes** writes the study's copy after a backup in `atlas/_backups`.
+- ROIs you already drew keep working. On a renamed region they count under the new name from the next **Measure**; nothing already measured is rewritten. ROIs on an outline you deleted or reshaped get a note in the ROI curator so you can check them. Press **Rebuild page** on the ROI curator to see the corrected atlas there.
+- **More ▸ Export corrections** saves your fixes as one zip. Send it to whoever looks after the software, so the atlas shipped with the app gets them too.
+- **Update atlas…** compares the study's copy with the atlas this version of the app ships, lists what would change plate by plate, and refreshes it after a backup. If you corrected plates yourself, tick **Keep my own corrections** to leave those plates as you made them. Plate pictures are never changed.
+
 ### Nucleus detection
 
 | Setting | Default | Change it when |

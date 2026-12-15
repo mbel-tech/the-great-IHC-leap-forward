@@ -3042,6 +3042,238 @@ function tpsApply(T,px,py){
   return [X,Y];
 }
 
+// ---- atlas proposals: the fit ----------------------------------------------
+// A plate's brain SILHOUETTE (04l embeds it as `sil`, plate fractions; see
+// scripts/ls_silhouette.py) is fitted to the section's tissue outline (04r) by
+// an affine, so the plate's region outlines can be carried onto the section as
+// PROPOSALS. Nothing here stores anything: a proposal becomes an ROI only when
+// the person accepts it (see "Atlas proposals" below).
+//
+// Both shapes are rasterised on a small grid over the tissue and compared by
+// overlap (Dice). The affine is searched from a handful of starts - the view
+// rotation the person set in the Prepare step, its half turn, the main axes of
+// the two shapes, each mirrored and not - by Nelder-Mead, coarse then fine.
+// Stretch along one axis and shear are bounded (PROP_ANISO, PROP_SHEAR): a
+// section is distorted by cutting and mounting, not squashed into a ribbon, and
+// without the bound a brain outline would happily fit a torn-off strip.
+// The two halves (either side of the silhouette's centre line) are then fitted
+// on their own, starting from the whole fit, and kept when they explain the
+// tissue clearly better: telencephalic lobes often lie apart on the slide.
+const PROP_RASTER = 256, PROP_MIN_SCORE = 0.6;
+const PROP_ANISO = Math.log(1.5), PROP_SHEAR = 0.35, PROP_HALF_GAIN = 0.02;
+
+/** The part of polygon `pts` ([[x,y],...]) where a*x + b*y + c >= 0. */
+function clipPoly(pts, a, b, c){
+  const out = [], n = pts.length;
+  for(let i = 0; i < n; i++){
+    const P = pts[i], Q = pts[(i + 1) % n];
+    const fp = a*P[0] + b*P[1] + c, fq = a*Q[0] + b*Q[1] + c;
+    if(fp >= 0) out.push(P);
+    if((fp >= 0) !== (fq >= 0)){
+      const t = fp / (fp - fq);
+      out.push([P[0] + t*(Q[0]-P[0]), P[1] + t*(Q[1]-P[1])]);
+    }
+  }
+  return out;
+}
+
+/** OR the filled polygon `xy` (flat [x,y,...], grid units) into `buf` (N x N). */
+function propFill(buf, N, xy){
+  const n = xy.length / 2;
+  if(n < 3) return;
+  let y0 = Infinity, y1 = -Infinity;
+  for(let i = 1; i < xy.length; i += 2){ y0 = Math.min(y0, xy[i]); y1 = Math.max(y1, xy[i]); }
+  const r0 = Math.max(0, Math.floor(y0)), r1 = Math.min(N - 1, Math.ceil(y1));
+  const xs = [];
+  for(let r = r0; r <= r1; r++){
+    const yc = r + 0.5; xs.length = 0;
+    for(let i = 0, j = n - 1; i < n; j = i++){
+      const ya = xy[2*i+1], yb = xy[2*j+1];
+      if((ya > yc) !== (yb > yc)){
+        const xa = xy[2*i], xb = xy[2*j];
+        xs.push(xa + (yc - ya) * (xb - xa) / (yb - ya));
+      }
+    }
+    xs.sort((p, q) => p - q);
+    for(let k = 0; k + 1 < xs.length; k += 2){
+      const c0 = Math.max(0, Math.ceil(xs[k] - 0.5)), c1 = Math.min(N - 1, Math.floor(xs[k+1] - 0.5));
+      for(let c = c0; c <= c1; c++) buf[r*N + c] = 1;
+    }
+  }
+}
+
+function propMoments(buf, N){
+  let n = 0, sx = 0, sy = 0;
+  for(let i = 0; i < buf.length; i++) if(buf[i]){ n++; sx += i % N; sy += (i / N) | 0; }
+  if(!n) return null;
+  const cx = sx / n, cy = sy / n;
+  let xx = 0, yy = 0, xy = 0;
+  for(let i = 0; i < buf.length; i++) if(buf[i]){
+    const dx = i % N - cx, dy = ((i / N) | 0) - cy; xx += dx*dx; yy += dy*dy; xy += dx*dy;
+  }
+  return {n, cx, cy, ang: 0.5 * Math.atan2(2*xy, xx - yy)};
+}
+
+// Parameters: [tx, ty, log sx, log sy, theta, shear], about the two centroids,
+// with the mirror sign m held fixed for a start. Returns the {a, d} form of
+// affine(): x' = a0 x + a1 y + a2.
+function propAffine(p, m, cs, ct){
+  const [tx, ty, lx, ly, th, k] = p, sx = Math.exp(lx), sy = Math.exp(ly);
+  const c = Math.cos(th), s = Math.sin(th);
+  // R(th) . [[sx, k*sx],[0, sy]] . diag(m, 1)
+  const b00 = sx * m, b01 = k * sx, b10 = 0, b11 = sy;
+  const a00 = c*b00 - s*b10, a01 = c*b01 - s*b11, a10 = s*b00 + c*b10, a11 = s*b01 + c*b11;
+  const e = ct[0] + tx - a00*cs[0] - a01*cs[1], f = ct[1] + ty - a10*cs[0] - a11*cs[1];
+  return {kind: "affine", a: [a00, a01, e], d: [a10, a11, f]};
+}
+const propApply = (T, x, y) => [T.a[0]*x + T.a[1]*y + T.a[2], T.d[0]*x + T.d[1]*y + T.d[2]];
+
+function nelderMead(f, x0, steps, iters){
+  const n = x0.length;
+  let pts = [x0.slice()];
+  for(let i = 0; i < n; i++){ const p = x0.slice(); p[i] += steps[i]; pts.push(p); }
+  let val = pts.map(f);
+  for(let it = 0; it < iters; it++){
+    const ord = val.map((v, i) => i).sort((i, j) => val[i] - val[j]);
+    pts = ord.map(i => pts[i]); val = ord.map(i => val[i]);
+    if(Math.abs(val[n] - val[0]) < 1e-6) break;
+    const c = new Array(n).fill(0);
+    for(let i = 0; i < n; i++) for(let k = 0; k < n; k++) c[k] += pts[i][k] / n;
+    const at = t => c.map((ck, k) => ck + t * (pts[n][k] - ck));
+    const r = at(-1), fr = f(r);
+    if(fr < val[0]){
+      const e = at(-2), fe = f(e);
+      if(fe < fr){ pts[n] = e; val[n] = fe; } else { pts[n] = r; val[n] = fr; }
+    } else if(fr < val[n-1]){ pts[n] = r; val[n] = fr; }
+    else {
+      const k = at(fr < val[n] ? -0.5 : 0.5), fk = f(k);
+      if(fk < Math.min(fr, val[n])){ pts[n] = k; val[n] = fk; }
+      else for(let i = 1; i <= n; i++){
+        pts[i] = pts[i].map((v, k2) => pts[0][k2] + 0.5 * (v - pts[0][k2])); val[i] = f(pts[i]);
+      }
+    }
+  }
+  let b = 0; for(let i = 1; i <= n; i++) if(val[i] < val[b]) b = i;
+  return {x: pts[b], v: val[b]};
+}
+
+/**
+ * Fit plate silhouette `sil` (plate fractions) of plate `P` ({w, h}) to the
+ * tissue `rings` (flat [x,y,...] arrays, section pixels). `opts.rot` is the
+ * section's view rotation in degrees. Returns {T, halves, mid, score, low} or
+ * null when there is nothing to fit. T and each half map PLATE PIXELS to
+ * section pixels in affine()'s {a, d} form.
+ */
+function fitSil(sil, P, rings, opts){
+  rings = (rings || []).filter(r => r && r.length >= 6);
+  if(!sil || sil.length < 3 || !rings.length) return null;
+  const silPx = sil.map(([x, y]) => [x * P.w, y * P.h]);
+  // The grid: the tissue's box with room around it (a fit may overhang torn tissue).
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for(const r of rings) for(let i = 0; i < r.length; i += 2){
+    x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i+1]); y1 = Math.max(y1, r[i+1]);
+  }
+  const side = Math.max(x1 - x0, y1 - y0) * 1.6 || 1, ox = (x0 + x1 - side) / 2, oy = (y0 + y1 - side) / 2;
+  const grid = N => {
+    const g = side / N, T = new Uint8Array(N * N);
+    for(const r of rings) propFill(T, N, r.map((v, i) => (v - (i % 2 ? oy : ox)) / g));
+    return {N, g, T};
+  };
+  const silBuf = (G, Tf, pts) => {
+    const S = new Uint8Array(G.N * G.N), xy = [];
+    for(const [x, y] of pts){ const q = propApply(Tf, x, y); xy.push((q[0] - ox) / G.g, (q[1] - oy) / G.g); }
+    propFill(S, G.N, xy); return S;
+  };
+  const dice = (S, T) => {
+    let i = 0, s = 0, t = 0;
+    for(let k = 0; k < S.length; k++){ s += S[k]; t += T[k]; i += S[k] & T[k]; }
+    return {d: s + t ? 2 * i / (s + t) : 0, i, s, t};
+  };
+  const bounded = p => Math.abs(p[2] - p[3]) <= PROP_ANISO && Math.abs(p[5]) <= PROP_SHEAR;
+  const cost = (G, T, pts, m, cs, ct) => p =>
+    bounded(p) ? -dice(silBuf(G, propAffine(p, m, cs, ct), pts), T).d : 1;
+
+  const G1 = grid(128), G2 = grid(PROP_RASTER);
+  const mt = propMoments(G1.T, 128);
+  if(!mt) return null;
+  const ct = [ox + mt.cx * G1.g, oy + mt.cy * G1.g];
+  // The silhouette's own moments, from its polygon on a grid of its own.
+  let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+  for(const [x, y] of silPx){ sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
+  const sside = Math.max(sx1 - sx0, sy1 - sy0) || 1, sg = sside / 128, SB = new Uint8Array(128 * 128);
+  propFill(SB, 128, silPx.flatMap(([x, y]) => [(x - sx0) / sg, (y - sy0) / sg]));
+  const ms = propMoments(SB, 128);
+  if(!ms) return null;
+  const cs = [sx0 + ms.cx * sg, sy0 + ms.cy * sg];
+  const k0 = Math.log(Math.sqrt((mt.n * G1.g * G1.g) / (ms.n * sg * sg)));
+
+  const base = -((opts && opts.rot) || 0) * Math.PI / 180;
+  const angles = [base, base + Math.PI, mt.ang - ms.ang, mt.ang - ms.ang + Math.PI,
+                  mt.ang + ms.ang, mt.ang + ms.ang + Math.PI];
+  const steps1 = [0.05 * side, 0.05 * side, 0.1, 0.1, 0.15, 0.1];
+  let best = null;
+  for(const m of [1, -1]) for(const th of angles){
+    const start = [0, 0, k0, k0, m < 0 ? th + 0 : th, 0];
+    const r = nelderMead(cost(G1, G1.T, silPx, m, cs, ct), start, steps1, 220);
+    const v = r.v + (m < 0 ? 0.01 : 0);        // a tie goes to the unmirrored plate
+    if(!best || v < best.v) best = {v, p: r.x, m};
+  }
+  const fine = nelderMead(cost(G2, G2.T, silPx, best.m, cs, ct), best.p,
+                          steps1.map(s => s / 4), 300);
+  const p = fine.x, m = best.m, T = propAffine(p, m, cs, ct);
+  const whole = dice(silBuf(G2, T, silPx), G2.T);
+  let out = {T, halves: null, mid: cs[0], score: whole.d};
+
+  // The two halves, each from the whole fit.
+  const L = clipPoly(silPx, -1, 0, cs[0]), R = clipPoly(silPx, 1, 0, -cs[0]);
+  if(L.length >= 3 && R.length >= 3){
+    // Which tissue pixel belongs to which half: the whole fit, inverted.
+    const det = T.a[0]*T.d[1] - T.a[1]*T.d[0];
+    const N = G2.N, TL = new Uint8Array(N*N), TR = new Uint8Array(N*N);
+    for(let k = 0; k < N*N; k++) if(G2.T[k]){
+      const X = ox + (k % N + 0.5) * G2.g - T.a[2], Y = oy + (((k / N) | 0) + 0.5) * G2.g - T.d[2];
+      const px = ( T.d[1]*X - T.a[1]*Y) / det;
+      (px < cs[0] ? TL : TR)[k] = 1;
+    }
+    const halfFit = (pts, TT) => {
+      const r = nelderMead(cost(G2, TT, pts, m, cs, ct), p, steps1.map(s => s / 3), 300);
+      const Tf = propAffine(r.x, m, cs, ct);
+      return {Tf, D: dice(silBuf(G2, Tf, pts), TT)};
+    };
+    const hl = halfFit(L, TL), hr = halfFit(R, TR);
+    const both = (2 * (hl.D.i + hr.D.i)) / (hl.D.s + hr.D.s + hl.D.t + hr.D.t || 1);
+    if(both > whole.d + PROP_HALF_GAIN){
+      // Which side of the plate is "left" in plate pixels decides the half used.
+      out.halves = [hl.Tf, hr.Tf];
+      out.score = both;
+    }
+  }
+  out.low = out.score < PROP_MIN_SCORE;
+  return out;
+}
+
+/** A plate-pixel point through a fit: its half's affine when halves were kept. */
+function applyFit(F, px, py){
+  const T = F.halves ? F.halves[px < F.mid ? 0 : 1] : F.T;
+  return propApply(T, px, py);
+}
+
+/** Ring `v` (flat, closed) with a corner at least every `step`, at most `cap` corners. */
+function densify(v, step, cap){
+  const n = v.length / 2;
+  if(n < 2) return v.slice();
+  let per = 0;
+  for(let i = 0; i < n; i++){ const j = (i + 1) % n; per += Math.hypot(v[2*j] - v[2*i], v[2*j+1] - v[2*i+1]); }
+  const st = Math.max(step, per / Math.max(cap, n));
+  const out = [];
+  for(let i = 0; i < n; i++){
+    const j = (i + 1) % n, ax = v[2*i], ay = v[2*i+1], bx = v[2*j], by = v[2*j+1];
+    const k = Math.max(1, Math.floor(Math.hypot(bx - ax, by - ay) / st));
+    for(let t = 0; t < k; t++) out.push(ax + (bx - ax) * t / k, ay + (by - ay) * t / k);
+  }
+  return out.length / 2 > cap ? densify(v, st * 1.1, cap) : out;
+}
+
 // The transform actually used: TPS once there are enough points, affine below.
 function transform(s){
   // NOTHING IS COMPUTED FROM AN UNVERIFIED SECTION. Its landmarks were placed

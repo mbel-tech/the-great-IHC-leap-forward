@@ -18,7 +18,7 @@ const { env, load, chk, note, done } = require("./harness");
 const { store } = env;
 
 const X = load(`{KEY, STUDY, PROV, PROWS, P_BY, MARKERS, SECDIRS, FILTERS, st, save, revSrc,
-  revAct, revPick, revImg, revLayer, revStep, revList, REV, exportReview, csvq,
+  revAct, revPick, revImg, revLayer, revStep, revList, revExcluded, revGained, REV, exportReview, csvq,
   esc, get revSel(){return revSel}}`);
 
 // ---- the table ------------------------------------------------------------
@@ -177,6 +177,37 @@ v = shown(false, false);
 chk("both off: blanked, not unloaded", v.filter, `url(#${X.FILTERS.blank})`);
 chk("...so the base image still has a src", v.file.length > 0, true);
 
+// ---- a section the study-wide range left dark is brightened --------------
+//
+// 01 draws every overview through one frozen range; when its top is the 16-bit
+// ceiling, ordinary staining is near black in this pane while the strip's
+// thumbnail (stretched per section) is plainly stained. 04l carries a per-
+// section mark_gain and the pane multiplies the marker's input column by it.
+// Only the marker: the counterstain's lift must not move.
+const savedGain = masked.mark_gain;
+masked.mark_gain = 8;
+const defOf = id => X.FILTERS.defs.find(d => d.id === id).values.trim().split(/\s+/).map(Number);
+v = shown(true, true);
+chk("gain: drawn through the per-section filter", v.filter, "url(#revGain)");
+const gv = env.els.revGainM.getAttribute("values").split(" ").map(Number);
+const base = defOf(F.dapi);
+chk("gain: the marker column is multiplied",
+    [0, 1, 2].every(r => Math.abs(gv[r * 5] - base[r * 5] * 8) < 1e-3), true);
+chk("gain: the counterstain column is untouched",
+    [0, 1, 2].every(r => gv[r * 5 + 2] === base[r * 5 + 2]), true);
+chk("gain: the header says so", /x8/.test(env.els.revImgH.textContent), true);
+v = shown(false, true);
+chk("gain: marker alone is brightened too", v.filter, "url(#revGain)");
+v = shown(true, false);
+chk("gain: not applied with the marker off", v.filter, `url(#${X.FILTERS.dapiOnly})`);
+masked.mark_gain = "";
+v = shown(true, true);
+chk("no gain: exactly the old filter", v.filter, `url(#${F.dapi})`);
+masked.mark_gain = savedGain;
+chk("revGained leaves a gain of 1 alone",
+    X.revGained("1 0 0.5 0 0  0 0 0 0 0  0.2 0 1 0 0  0 0 0 1 0", 1),
+    "1 0 0.5 0 0 0 0 0 0 0 0.2 0 1 0 0 0 0 0 1 0");
+
 // ---- and that every marker has one of its own -----------------------------
 //
 // Only the markers this study gave a colour to get a pair; one with none falls
@@ -293,7 +324,22 @@ env.els.revFilter.value = "excluded";
 const exc = X.revList();
 chk("the filter narrows the list", exc.length < list.length, true);
 chk("...to excluded sections only",
-    exc.every(p => p.status === "excluded"), true);
+    exc.every(p => X.revExcluded(p)), true);
+chk("...which includes every one the pipeline excluded",
+    X.PROWS.filter(p => p.status === "excluded"
+                      && (env.els.animal.value === "both" || p.animal === env.els.animal.value))
+      .every(p => exc.includes(p)), true);
+// An exclusion made by hand in the curator counts too: Review opens on this
+// list, and a section the operator took out has to be findable there.
+const kept = list.find(p => p.status !== "excluded" && !X.revExcluded(p));
+if (kept) {
+  X.st(kept.scene_uid).excl = true;
+  chk("a hand exclusion joins the excluded list",
+      X.revList().some(p => p.scene_uid === kept.scene_uid), true);
+  X.st(kept.scene_uid).excl = false;
+  chk("...and leaves it when undone",
+      X.revList().some(p => p.scene_uid === kept.scene_uid), false);
+}
 env.els.revFilter.value = "all";
 
 // ---- decisions ------------------------------------------------------------

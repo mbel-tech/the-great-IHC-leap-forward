@@ -660,8 +660,8 @@ body.side-off #sideShow{display:block}
                 aria-label="Next section">Next section</button>
       </div>
       <select id="revFilter" onchange="revRender(); this.blur()" style="width:100%;margin-top:5px">
+        <option value="excluded" selected>excluded only - by the pipeline or by you</option>
         <option value="all">every scanned section</option>
-        <option value="excluded">excluded only - what the pipeline threw out</option>
         <option value="analysis">in the analysis only</option>
         <option value="measured">measured only</option>
         <option value="masked">has an artifact mask</option>
@@ -998,7 +998,9 @@ body.side-off #sideShow{display:block}
       (<kbd>Tab</kbd> for the other side, <kbd>Escape</kbd> cancels). <kbd>w</kbd> draws
       a new piece, <kbd>shift</kbd>+<kbd>Delete</kbd> removes one.
       <span style="color:#00a5b8">Teal dot</span> on a cell: outline checked.</p>
-    <p><b>Review</b> shows every scanned section and what each stage decided. There
+    <p><b>Review</b> shows what each stage decided about a section. It opens on the
+      excluded ones (by the pipeline or by you); the list above the picture shows
+      every scanned section instead. There
       <kbd>&uarr;</kbd> <kbd>&darr;</kbd> step through the filter, <kbd>d</kbd>
       __NUCLEAR__, <kbd>k</kbd> the marker, <kbd>v</kbd> artifacts, <kbd>c</kbd>
       censored pixels, <kbd>m</kbd> apply the mask, <kbd>f</kbd> fullscreen.</p>
@@ -1108,11 +1110,32 @@ const CARRIED = new Set(__CARRIED__);
 // HTML would be invisible to every JS suite, while as data they are directly
 // assertable.
 const FILTERS = __FILTERS__;
+const REV_GAIN_ID = "revGain";
+
+// THE MARKER, BRIGHTENED FOR ONE SECTION, display only.
+//
+// The overview this pane shows is drawn through ONE frozen study-wide range
+// (01, qc/display_ranges.json). When that range's top lands on the 16-bit
+// ceiling - a few saturated sections in its sample are enough - ordinary
+// staining sits near 10/255 and a plainly stained section looks empty next to
+// its own thumbnail, which 04o stretches per section. 04l works out a factor
+// per section from the overview itself (scripts/ls_overview_gain.py) and this
+// multiplies the marker's input column - input R, in every filter, see
+// 04l.review_filters() - by it. The counterstain's coefficients are untouched.
+function revGained(values, gain){
+  const v = String(values).trim().split(/\s+/).map(Number);
+  for(const row of [0, 1, 2]) v[row * 5] = +(v[row * 5] * gain).toFixed(4);
+  return v.join(" ");
+}
 // Installed once, before anything renders. innerHTML on an SVG element parses
 // in the SVG namespace, which createElement() would not.
 document.getElementById("revDefs").innerHTML = FILTERS.defs.map(f =>
   `<filter id="${f.id}" color-interpolation-filters="sRGB">`
-  + `<feColorMatrix type="matrix" values="${f.values}"/></filter>`).join("");
+  + `<feColorMatrix type="matrix" values="${f.values}"/></filter>`).join("")
+  // One more, rewritten per section by revImg(): the marker filter in use,
+  // with the marker brightened by that section's mark_gain (see revGained).
+  + `<filter id="${REV_GAIN_ID}" color-interpolation-filters="sRGB">`
+  + `<feColorMatrix id="${REV_GAIN_ID}M" type="matrix" values=""/></filter>`;
 // The marker's own entry, for its label and its colour. A row whose marker is
 // not in MARKERS cannot happen from this pipeline, but the page is also opened
 // on stale exports, so it degrades to the raw id rather than throwing.
@@ -8786,13 +8809,23 @@ function toggleReview(){
 // The one list. The grid draws it and the stepper walks it, so "next" always
 // means the next cell you can see - a stepper over a different set than the one
 // on screen is the kind of thing that looks like a bug in the data.
+// EXCLUDED MEANS EITHER KIND. Review opens on these, because they are what it
+// is for: checking what was thrown out. The pipeline's own exclusions (04f/04a,
+// p.status) and the ones made by hand in this curator (excl on the section's
+// record) are different facts, but both take a section out of the analysis,
+// and a list that showed only one would hide the other.
+function revExcluded(p){
+  const e = Object.prototype.hasOwnProperty.call(S, p.scene_uid) && S[p.scene_uid];
+  return p.status === "excluded" || !!(e && e.excl);
+}
+
 function revList(){
   const want = el("animal").value;
   const f = el("revFilter") ? el("revFilter").value : "all";
   return PROWS
     .filter(p => want === "both" || !want || p.animal === want)
     .filter(p => f === "all" ? true
-               : f === "excluded" ? p.status === "excluded"
+               : f === "excluded" ? revExcluded(p)
                : f === "analysis" ? p.status !== "excluded" && p.status !== "cut"
                : f === "measured" ? p.status === "measured"
                : f === "masked"   ? !!p.has_mask : true)
@@ -8834,7 +8867,10 @@ function revRender(){
       + `&middot; ${esc(ps[0].czi_file)}</h4><div class="revCells">`
       + ps.map(revCell).join("") + `</div></div>`);
   }
-  g.innerHTML = parts.join("") || "<div class='kv'>nothing for this animal</div>";
+  g.innerHTML = parts.join("") || (el("revFilter") && el("revFilter").value === "excluded"
+    ? "<div class='kv'>no excluded sections for this animal - choose "
+      + "\"every scanned section\" to see the rest</div>"
+    : "<div class='kv'>nothing for this animal</div>");
   revCount();
 }
 
@@ -8997,11 +9033,16 @@ function revImg(){
   el("revImg").src = (REV.mark || !REV.dapi)
       ? revSrc(p, "overview")     // RGB when REV.dapi, MARK when not
       : revSrc(p, "dapi");
-  el("revImg").style.filter = "url(#" + (
-        !REV.mark && !REV.dapi ? FILTERS.blank
-      : !REV.mark              ? FILTERS.dapiOnly
-      : REV.dapi               ? F.dapi
-                               : F.only) + ")";
+  const fid = !REV.mark && !REV.dapi ? FILTERS.blank
+            : !REV.mark              ? FILTERS.dapiOnly
+            : REV.dapi               ? F.dapi
+                                     : F.only;
+  // Brightened only while the marker is on screen and only when 04l found
+  // the overview too dark for this section; otherwise exactly as before.
+  const gain = REV.mark ? (+p.mark_gain || 1) : 1;
+  const def = gain > 1 && FILTERS.defs.find(d => d.id === fid);
+  if(def) el(REV_GAIN_ID + "M").setAttribute("values", revGained(def.values, gain));
+  el("revImg").style.filter = "url(#" + (def ? REV_GAIN_ID : fid) + ")";
   el("revMask").src = revSrc(p, "mask");
   el("revCensor").src = hasCen ? revSrc(p, "censor") : "";
   el("revTissue").src = p.has_tissue ? revSrc(p, "tissue") : "";
@@ -9047,10 +9088,11 @@ function revImg(){
   // marker with no colour says so; it is on screen in grey. The old version
   // stripped the colour word with /( red|green)$/, which left "PCNA magenta"
   // intact and read "PCNA magenta only".
-  const mk = M.colour ? `${M.label} ${M.colour}` : `${M.label} - no colour set`;
+  const gx = def ? ` x${gain}` : "";
+  const mk = (M.colour ? `${M.label} ${M.colour}` : `${M.label} - no colour set`) + gx;
   el("revImgH").textContent = "IMAGE - "
     + (REV.mark && REV.dapi ? mk + " + " + nuc
-     : REV.mark            ? M.label + " only"
+     : REV.mark            ? M.label + gx + " only"
      : REV.dapi            ? nuc + ", no marker"
                            : "both channels hidden - masks only")
     + (REV.apply ? ", artifacts removed" : "");
@@ -9059,6 +9101,8 @@ function revImg(){
     ? `${p.n_artifact_objects || 0} artifact objects, `
       + `${p.artifact_pct_of_tissue || 0}% of tissue`
     : "no artifact mask");
+  if(def) bits.push(`${M.label} brightened x${gain} for this section `
+                  + `(display only - the overview's study-wide range left it dark)`);
   if(hasCen && p.censored_fraction_in_tissue !== ""){
     const pen = el("revPenChk") && el("revPenChk").checked;
     bits.push(`${(100 * (+p.censored_fraction_in_tissue || 0)).toFixed(2)}% of `

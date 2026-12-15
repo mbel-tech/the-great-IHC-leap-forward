@@ -262,6 +262,7 @@ import ls_curation as CU  # noqa: E402
 import ls_citations as CIT  # noqa: E402
 import ls_area_qc as AQ  # noqa: E402
 import ls_page_stamp as STAMP  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -923,6 +924,10 @@ GROUPS = SAMPLING.deck_groups(CONFIG)
 # with LF line ends whatever the .py's own were - this keeps that true.
 with open(os.path.join(_HERE, "roi_curator_page.html"), encoding="utf-8") as _f:
     PAGE = _f.read()
+# The button icons' CSS (font as a data URI + one rule per icon) goes into the
+# template's <style> before anything is filled, so the page stamp covers it and
+# IO.fill never sees it as data. ls_icons explains why icons are CSS.
+PAGE = ICONS.inject(PAGE)
 
 
 def page_citations():

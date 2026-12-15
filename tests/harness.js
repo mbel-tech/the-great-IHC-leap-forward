@@ -76,6 +76,12 @@ function makeEnv() {
     checked: false, textContent: "", innerHTML: "", style: {}, title: "",
     value: id === "animal" ? "AN207" : "0",
     classList: mkCL(), disabled: false, click() {},
+    // Attributes as a map: the page sets aria-pressed on its on/off buttons
+    // and swaps an icon by dataset.ic (scripts/ls_icons.py).
+    _attrs: {}, dataset: {},
+    setAttribute(k, v) { this._attrs[k] = String(v); },
+    getAttribute(k) { return k in this._attrs ? this._attrs[k] : null; },
+    removeAttribute(k) { delete this._attrs[k]; },
     addEventListener() {}, querySelectorAll() { return []; },
     focus() {}, blur() {},
     // Shotgun turns each deck tile into PNG bytes through the canvas. Nothing

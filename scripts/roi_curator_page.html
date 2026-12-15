@@ -206,11 +206,16 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .selrow.on .sw{border-color:transparent}
 .selrow .nm{flex:1 1 auto}.selrow .ct{color:var(--dim);font-size:12px}
 .selbar{display:flex;gap:8px;align-items:center}.selbar .grow{flex:1}
-.keyscard{width:min(660px,94vw);max-height:88vh;overflow:auto;background:var(--surface);
+.keyscard{width:min(1040px,96vw);max-height:88vh;overflow:auto;background:var(--surface);
           border:1px solid var(--line);border-radius:12px;padding:18px 22px;line-height:1.7}
 .keyscard h2{margin:0;font-size:16px;flex:1}
-.keyscols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;
+.keyscols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 12px;
           margin-top:8px;color:var(--dim)}
+#keysFind{width:100%;margin:8px 0 4px;padding:6px 8px;font:inherit;border:1px solid var(--line);border-radius:7px}
+.keysgrp{break-inside:avoid;border:1px solid var(--line-soft);border-radius:7px;padding:6px 8px;margin:6px 0}
+.keysgrp h3{margin:0 0 3px;font-size:11px;color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+.keysrow{display:flex;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.7}
+.keysrow .new{margin-left:auto;font-size:10px;font-weight:600;color:#9a6700;background:#fff8c5;border-radius:3px;padding:0 4px}
 .keyscard p{margin:10px 0 0;color:var(--dim);font-size:12.5px}
 
 .card{border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--surface)}
@@ -782,30 +787,9 @@ body.rail-off #railShow{display:block}
   <div class="keyscard" role="dialog" aria-modal="true" aria-labelledby="keysH">
     <div style="display:flex;align-items:center"><h2 id="keysH">Keyboard shortcuts</h2>
       <button id="keysClose" class="ic-only" data-ic="close" title="Close" onclick="keysClose()">Close</button></div>
-    <div class="keyscols">
-      <div><kbd>g</kbd> guided: the plate's ROIs one at a time<br>
-        <kbd>s</kbd> skip an ROI that is not on this section<br>
-        <kbd>z</kbd> drop a corner<br>
-        <kbd>u</kbd> undo the last thing, whatever it was<br>
-        <kbd>h</kbd> hide the shapes on the plate<br>
-        <kbd>o</kbd> choose which ROIs you will draw<br>
-        <kbd>m</kbd> move / reshape what is placed; <kbd>shift</kbd>+arrows nudge<br>
-        <kbd>[</kbd> <kbd>]</kbd> background disc size</div>
-      <div><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> zoom in / out / fit<br>
-        <kbd>a</kbd> assign plate; again to take it back (or double-click the section in the strip)<br>
-        <kbd>i</kbd> interpolate plates between anchors on / off<br>
-        <kbd>p</kbd> hide / show the tool panel<br>
-        <kbd>f</kbd> favourite<br>
-        <kbd>q</kbd> flag as hard to attribute<br>
-        <kbd>x</kbd> exclude this section<br>
-        <kbd>d</kbd> background disc mode<br>
-        <kbd>&larr;</kbd> <kbd>&rarr;</kbd> previous / next plate<br>
-        <kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous / next section<br>
-        <kbd>,</kbd> <kbd>.</kbd> move the section earlier / later in the strip<br>
-        <kbd>r</kbd> restore the original tilt<br>
-        <kbd>t</kbd> tissue outline mode<br>
-        <kbd>c</kbd> scissors: two sections in one picture</div>
-    </div>
+    <input id="keysFind" type="search" placeholder="Search: undo, plate, outline..."
+           aria-label="Search the shortcuts" oninput="keysRender(this.value)">
+    <div id="keysList" class="keyscols"></div>
     <p><b>Drawing a region.</b> In guided mode click each corner of the region on
       the section, then <kbd>Enter</kbd>, a double-click or the first corner closes
       it. A closed region stays live: <kbd>drag</kbd> a corner to move it, click an
@@ -6662,10 +6646,76 @@ function citationsRender(){
 }
 citationsRender();
 
+// ---- the shortcuts pop-up ----------------------------------------------------
+// ONE table. The pop-up is built from it, and tests/keys_table.test.js checks
+// that every key the keydown handler acts on has a row here, on its screen:
+// Review reuses letters, so a row says which screen it belongs to.
+const KEYS = [
+  {screen:"curate", group:"Move around", keys:["ArrowUp","ArrowDown"], words:"previous / next section"},
+  {screen:"curate", group:"Move around", keys:["ArrowLeft","ArrowRight"], words:"previous / next plate"},
+  {screen:"curate", group:"Move around", keys:["+","-","0"], words:"zoom in / out / fit"},
+  {screen:"curate", group:"Move around", keys:["Escape"], words:"leave the current mode, or drop a region half drawn"},
+  {screen:"curate", group:"Move around", keys:["?"], words:"this list"},
+  {screen:"curate", group:"Slide", keys:["r"], words:"Reset tilt"},
+  {screen:"curate", group:"Slide", keys:[",","."], words:"Earlier / Later in the strip"},
+  {screen:"curate", group:"Slide", keys:["c"], words:"Scissors; Enter cuts"},
+  {screen:"curate", group:"Slide", keys:["Backspace"], words:"take a cut point back (in Scissors)"},
+  {screen:"curate", group:"Plate", keys:["a"], words:"Assign plate; again to take it back"},
+  {screen:"curate", group:"Plate", keys:["i"], words:"Interpolate on / off"},
+  {screen:"curate", group:"Curate", keys:["s"], words:"Skip ROI"},
+  {screen:"curate", group:"Curate", keys:["h"], words:"Atlas fill on / off"},
+  {screen:"curate", group:"Curate", keys:["g"], words:"Guided"},
+  {screen:"curate", group:"Curate", keys:["Enter"], words:"close the region"},
+  {screen:"curate", group:"Curate", keys:["m"], words:"Move; shift + arrows nudge"},
+  {screen:"curate", group:"Curate", keys:["e"], words:"Reshape", isNew:true},
+  {screen:"curate", group:"Curate", keys:["Delete"], words:"remove the corner under the cursor"},
+  {screen:"curate", group:"Curate", keys:["d"], words:"Background"},
+  {screen:"curate", group:"Curate", keys:["[","]"], words:"background disc size"},
+  {screen:"curate", group:"Extra commands", keys:["o"], words:"ROIs...: choose which you draw"},
+  {screen:"curate", group:"Extra commands", keys:["n"], words:"Add ROI"},
+  {screen:"curate", group:"Extra commands", keys:["t"], words:"Outline; Enter says it is right"},
+  {screen:"curate", group:"Extra commands", keys:["w"], words:"new outline piece (in Outline)", isNew:true},
+  {screen:"curate", group:"Extra commands", keys:["Tab"], words:"swap the side a redrawn stretch replaces (in Outline)"},
+  {screen:"curate", group:"This section", keys:["f"], words:"Favourite"},
+  {screen:"curate", group:"This section", keys:["q"], words:"Hard: hard to attribute"},
+  {screen:"curate", group:"This section", keys:["x"], words:"Exclude"},
+  {screen:"curate", group:"Undo and panels", keys:["u"], words:"Undo last"},
+  {screen:"curate", group:"Undo and panels", keys:["z"], words:"Undo point"},
+  {screen:"curate", group:"Undo and panels", keys:["p"], words:"hide / show the tool panel"},
+  {screen:"curate", group:"Undo and panels", keys:["l"], words:"hide / show the section panel", isNew:true},
+  {screen:"review", group:"Review screen", keys:["ArrowUp","ArrowDown"], words:"previous / next section in the filter"},
+  {screen:"review", group:"Review screen", keys:["d","k"], words:"counterstain / marker layer"},
+  {screen:"review", group:"Review screen", keys:["v","c"], words:"artifacts / censored layer"},
+  {screen:"review", group:"Review screen", keys:["m"], words:"apply the mask"},
+  {screen:"review", group:"Review screen", keys:["f"], words:"fullscreen; Escape leaves it"},
+  {screen:"review", group:"Review screen", keys:["Escape"], words:"leave fullscreen"},
+  {screen:"review", group:"Review screen", keys:["u"], words:"undo a verdict"},
+];
+const KEY_CAP = {ArrowUp:"\u2191", ArrowDown:"\u2193", ArrowLeft:"\u2190", ArrowRight:"\u2192",
+                 Escape:"Esc", "-":"\u2212"};
+function keysRender(filter){
+  const f = String(filter || "").trim().toLowerCase();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  const groups = [];
+  for(const r of KEYS){
+    if(f && !(r.words.toLowerCase().includes(f) || r.group.toLowerCase().includes(f)
+              || r.keys.some(k => k.toLowerCase() === f))) continue;
+    let g = groups.find(x => x.name === r.group);
+    if(!g) groups.push(g = {name: r.group, rows: []});
+    g.rows.push(r);
+  }
+  el("keysList").innerHTML = groups.map(g => '<div class="keysgrp"><h3>' + esc(g.name) + "</h3>"
+    + g.rows.map(r => '<div class="keysrow">' + r.keys.map(k => "<kbd>" + esc(KEY_CAP[k] || k) + "</kbd>").join(" ")
+      + " <span>" + esc(r.words) + "</span>" + (r.isNew ? '<span class="new">new key</span>' : "") + "</div>").join("")
+    + "</div>").join("") || '<div class="keysrow">No shortcut matches.</div>';
+}
+keysRender("");
+
 function keysIsOpen(){ return el("keysDlg").style.display === "flex"; }
 function keysOpen(){
   el("keysDlg").style.display = "flex";
-  el("keysClose").focus();
+  el("keysFind").value = ""; keysRender("");
+  el("keysFind").focus();
 }
 function keysClose(){
   el("keysDlg").style.display = "none";

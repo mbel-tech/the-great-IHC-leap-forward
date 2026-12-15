@@ -367,6 +367,10 @@ def invert_affine(M):
     return np.hstack([inv, t.reshape(2, 1)])
 
 
+#: The study's per-plate region renames (Atlas curator / Update atlas), read
+#: once from <out_root>/atlas/<set>/changes.csv; misreads corrected first.
+RENAMES = AP.RenameBook(OUT_ROOT)
+
 #: What 05a appends to a region measured one side at a time.
 SIDES = ("left", "right")
 
@@ -382,10 +386,13 @@ def measured_region(row):
     the export itself is never suffixed - the curation has to find its atlas
     outline again when imported back - so the split happens here, and an
     export from before these columns existed measures as it always did.
-    A known misread region name is corrected for the row's `plate_set`."""
+    A known misread region name is corrected for the row's `plate_set`, and a
+    region this study renamed on that plate in the Atlas curator (or that an
+    Update atlas renamed) counts under its new name: `RENAMES`."""
     # Corrected for the plate set it was drawn on (atlas_polygons.REGION_ALIASES):
-    # an export from before the Wullimann misreads were fixed names Dm "Om".
-    region = AP.canonical_region(row.get("plate_set", ""), row.get("region", "") or "")
+    # an export from before the Wullimann misreads were fixed names Dm "Om";
+    # then the study's own per-plate renames (atlas_polygons.plate_renames).
+    region = RENAMES.name(row.get("plate_set", ""), row.get("plate_id", ""), row.get("region", "") or "")
     side = (row.get("side") or "").strip().lower()
     if str(row.get("split_sides") or "").strip() in ("1", "true", "True") \
             and side in SIDES and region and not region.startswith("__"):

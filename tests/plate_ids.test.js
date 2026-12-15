@@ -8,7 +8,8 @@
 
 const { load, chk, done } = require("./harness");
 
-const X = load(`{PLATES, S, usedRois, firstUnusedRoi, hullFor, applyCustom,
+const X = load(`{PLATES, S, usedRois, firstUnusedRoi, hullFor, applyCustom, ATLAS_EDITS,
+  atlasChanged,
   get SEL(){return SEL}, set SEL(v){SEL=v}, set active(v){active=v}}`);
 X.SEL = null;
 
@@ -62,5 +63,26 @@ chk("a custom ROI the atlas now has is not added twice",
 P = plate([H("Dl", 1)]);
 X.applyCustom(X.PLATES, { p1: [{ region: "Mine", roi: 2 }] });
 chk("a custom ROI with a free number keeps it", P.hulls.find(h => h.region === "Mine").roi, 2);
+
+// ---- the study renamed an outline in the Atlas curator --------------------------
+plate([H("Dl", 1), H("Dd", 2)]);
+X.ATLAS_EDITS.renames = { p1: { Om: "Dd" } };
+const old = { region: "Om", part: 1, roi: 2, pl: "p1" };
+chk("a drawing under the old name answers the renamed outline", used(sec([old])), "2");
+chk("...and keeps the name it was drawn under (nothing rewritten)", old.region, "Om");
+chk("the rename is per plate", (X.PLATES[0].id = "p2", used(sec([{ region: "Om", part: 1, roi: 2 }]))), "");
+X.ATLAS_EDITS.renames = {};
+
+// ---- an outline changed after ROIs were drawn on it --------------------------------
+plate([H("Dl", 1), H("Dm", 2)]);
+X.ATLAS_EDITS.changed = { p1: { Dm: "2026-12-15T10:00:00" } };
+const pg = { region: "Dm", part: 1, roi: 2, pl: "p1" };
+chk("an ROI on a changed outline is listed for a look", X.atlasChanged(sec([pg, { region: "Dl", part: 1, roi: 1 }])).length, 1);
+chk("...and still counts", used(sec([pg])), "2");
+pg.atlasOk = "2026-12-15T10:00:00";
+chk("confirmed after the change: no longer listed", X.atlasChanged(sec([pg])).length, 0);
+X.ATLAS_EDITS.changed = { p1: { Dm: "2026-12-16T09:00:00" } };
+chk("changed again later: listed again", X.atlasChanged(sec([pg])).length, 1);
+X.ATLAS_EDITS.changed = {};
 
 done();

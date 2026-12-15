@@ -47,6 +47,8 @@ import ls_atlas as AT  # noqa: E402
 import atlas_polygons as AP  # noqa: E402
 
 QC_DIR = os.path.join(G5.OUT_ROOT, "results", "qc")
+# As 05a names a region (misreads corrected, then this study's per-plate renames).
+RENAMES = AP.RenameBook(G5.OUT_ROOT)
 QC_CSV = os.path.join(QC_DIR, "roi_area_qc.csv")
 QC_PNG = os.path.join(QC_DIR, "roi_area_qc.png")
 
@@ -92,8 +94,8 @@ def _export_index(marker):
             continue
         # As 05a measured it: a misread name of the row's plate set corrected,
         # or an older export would never meet its own box.
-        base, _s = Q.base_region(AP.canonical_region(r.get("plate_set", ""),
-                                                     r.get("region") or ""))
+        base, _s = Q.base_region(RENAMES.name(r.get("plate_set", ""), r.get("plate_id", ""),
+                                              r.get("region") or ""))
         out.setdefault((r["scene_uid"], base, pos), r)
     return out
 

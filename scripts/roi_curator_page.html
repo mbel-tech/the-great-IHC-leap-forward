@@ -862,6 +862,7 @@ body.side-off #sideShow{display:block}
     <div id="notices"><span class="row" id="seedOffer" style="display:none"></span><span
       class="row" id="plateWarn" style="display:none;color:#9a5b00"></span><span
       class="row" id="selWarn" style="display:none;color:#9a5b00"></span><span
+      class="row" id="atlasChk" style="display:none;color:#9a5b00"></span><span
       class="row" id="studyNote" style="display:none;color:#9a5b00"></span><span
       class="row" id="saveWarn" style="display:none;color:#cf222e;font-weight:600"></span><span
       class="row" id="syncNote" style="display:none;color:#9a5b00"></span><span
@@ -1057,6 +1058,18 @@ const PLATE_SET = __PLATESET__;
 // purpose: Dp and DP are different regions.
 const REGION_ALIAS = __REGIONALIAS__ || {};
 const canonRegion = n => Object.prototype.hasOwnProperty.call(REGION_ALIAS, n) ? REGION_ALIAS[n] : n;
+// This study's own edits to its atlas copy (the Atlas curator, Update atlas),
+// from atlas_polygons.plate_renames / changed_regions:
+//  - renames: {plate: {old: new}}. A polygon drawn under the old name answers
+//    the renamed outline (renamedOn), and 05a measures it under the new name;
+//    the polygon itself keeps the name it was drawn under (nothing rewritten).
+//  - changed: {plate: {region: time}}. Outlines deleted or reshaped since; the
+//    polygons drawn on them still count and are listed for a look (atlasChk).
+const ATLAS_EDITS = __ATLASEDITS__ || {};
+const renamedOn = (pid, n) => {
+  const m = ((ATLAS_EDITS.renames || {})[pid]) || {};
+  return Object.prototype.hasOwnProperty.call(m, n) ? m[n] : n;
+};
 // ls_atlas.ASPECT_TOLERANCE, substituted rather than repeated. See verifyPlate.
 const ASPECT_TOL = __ASPECTTOL__;
 // The unblinding key, and the ONLY thing in this page that reads one. Empty
@@ -4366,7 +4379,8 @@ const usedRois = s => {
   const out = new Set();
   for(const pg of polysOf(s)){
     if(pg.pl && pg.pl !== P.id) continue;
-    if(grouped.has(pg.region)){ out.add(grouped.get(pg.region)); continue; }
+    const nm = renamedOn(P.id, pg.region);
+    if(grouped.has(nm)){ out.add(grouped.get(nm)); continue; }
     const h = hullFor(P, pg);
     if(h && h.roi) out.add(h.roi);
   }
@@ -4695,7 +4709,7 @@ function polyRefuse(msg){
 // region key already follows. A plate reassigned to one without this region
 // leaves the polygon intact and unhulled; it is still the operator's region.
 const hullOf = (P, pg) => ((P && P.hulls) || []).find(
-  h => h.region === pg.region && h.part === pg.part) || null;
+  h => h.region === renamedOn(P.id, pg.region) && h.part === pg.part) || null;
 // The outline a drawn polygon answers, by identity rather than by number (see
 // usedRois): the stable outline id (`pid`, atlas_polygons.ensure_poly_ids) when
 // both carry one, then region + part, then number + region for a polygon that
@@ -4704,7 +4718,39 @@ function hullFor(P, pg){
   const H = (P && P.hulls) || [];
   if(pg.pid){ const h = H.find(x => x.pid && x.pid === pg.pid); if(h) return h; }
   if(pg.part) { const h = hullOf(P, pg); if(h) return h; }
-  return H.find(h => h.roi === pg.roi && h.region === pg.region) || null;
+  const name = renamedOn(P && P.id, pg.region);
+  return H.find(h => h.roi === pg.roi && h.region === name) || null;
+}
+// Polygons on this section drawn on an atlas outline that was deleted or
+// reshaped since (ATLAS_EDITS.changed) and not yet confirmed after that change.
+function atlasChanged(s){
+  const P = plateAt(s), ch = ((ATLAS_EDITS.changed || {})[P.id]) || {};
+  if(!Object.keys(ch).length) return [];
+  return polysOf(s).filter(pg => (!pg.pl || pg.pl === P.id)
+    && Object.prototype.hasOwnProperty.call(ch, pg.region)
+    && !(pg.atlasOk && pg.atlasOk >= ch[pg.region]));
+}
+function atlasChk(){
+  const box = el("atlasChk");
+  if(!box) return;
+  const s = active && st(active), L = s ? atlasChanged(s) : [];
+  box.style.display = L.length ? "" : "none";
+  if(!L.length){ box.textContent = ""; return; }
+  const names = [...new Set(L.map(pg => pg.region))].join(", ");
+  box.innerHTML = "";
+  box.append(`\u26a0 ${L.length} ROI${L.length > 1 ? "s" : ""} here (${names}) sit on an atlas outline `
+    + "changed since they were drawn. They still count; redraw if needed. ");
+  const b = document.createElement("button");
+  b.textContent = "They are fine";
+  b.onclick = () => atlasOk();
+  box.append(b);
+}
+function atlasOk(){
+  const s = active && st(active);
+  if(!s) return;
+  const ch = ((ATLAS_EDITS.changed || {})[plateAt(s).id]) || {};
+  for(const pg of atlasChanged(s)) pg.atlasOk = ch[pg.region];
+  save(); status();
 }
 
 // LEFT OR RIGHT, for a region the atlas draws on both sides of the plate.
@@ -6032,6 +6078,7 @@ function clearPts(){
 
 function status(){
   if(!active) return;
+  atlasChk();
   const s=st(active), T=transform(s);
   const nRoi = roiPairs(s).length, nBg = bgPairs(s).length;
   el("npair").textContent = nRoi;

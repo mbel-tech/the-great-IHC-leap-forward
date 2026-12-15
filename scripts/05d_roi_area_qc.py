@@ -44,6 +44,7 @@ from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_area_qc as Q  # noqa: E402
 import ls_regions as RG  # noqa: E402
 import ls_atlas as AT  # noqa: E402
+import atlas_polygons as AP  # noqa: E402
 
 QC_DIR = os.path.join(G5.OUT_ROOT, "results", "qc")
 QC_CSV = os.path.join(QC_DIR, "roi_area_qc.csv")
@@ -89,7 +90,10 @@ def _export_index(marker):
         pos = _pos(r)
         if pos is None:
             continue
-        base, _s = Q.base_region(r.get("region") or "")
+        # As 05a measured it: a misread name of the row's plate set corrected,
+        # or an older export would never meet its own box.
+        base, _s = Q.base_region(AP.canonical_region(r.get("plate_set", ""),
+                                                     r.get("region") or ""))
         out.setdefault((r["scene_uid"], base, pos), r)
     return out
 

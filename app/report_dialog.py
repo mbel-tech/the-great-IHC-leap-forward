@@ -23,6 +23,7 @@ import problem_report as PRP
 import report_queue as RQ
 import report_send as RS
 import window_fit
+import icons as IC  # noqa: E402
 
 KIND_WORDS = {
     "python_exception": "app error",
@@ -117,9 +118,12 @@ class ProblemReportsDialog(QDialog):
         lay.addWidget(self.note)
         row = QHBoxLayout()
         self.send_btn = QPushButton("Send")
+        IC.decorate(self.send_btn, "send")
         self.send_btn.setToolTip("Send this report to the app's maintainer")
         self.save_btn = QPushButton("Save to file…")
+        IC.decorate(self.save_btn, "download")
         self.delete_btn = QPushButton("Delete")
+        IC.decorate(self.delete_btn, "delete", only=True)
         row.addWidget(self.send_btn)
         row.addWidget(self.save_btn)
         row.addWidget(self.delete_btn)

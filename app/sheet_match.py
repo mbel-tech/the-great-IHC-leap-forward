@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 import ls_sampling as SAMPLING
 from widgets import COLOUR, QUIET
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 ROLES = ("Keep", "Animal ID", "Treatment", "Ignore")
 MATCH_WORDS = (("auto", "Automatically: by name, else by number"),
@@ -185,10 +186,12 @@ class SheetMatchDialog(QDialog):
         rules.addWidget(self.rules, 1)
         side = QVBoxLayout()
         self.add_rule_btn = QPushButton("Add rule…")
+        IC.decorate(self.add_rule_btn, "add")
         self.add_rule_btn.setToolTip("Fill a blank treatment cell from another column")
         self.add_rule_btn.clicked.connect(self.add_rule)
         side.addWidget(self.add_rule_btn)
         self.remove_rule_btn = QPushButton("Remove rule")
+        IC.decorate(self.remove_rule_btn, "delete")
         self.remove_rule_btn.clicked.connect(self.remove_rule)
         side.addWidget(self.remove_rule_btn)
         rules.addLayout(side)

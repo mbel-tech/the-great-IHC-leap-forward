@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 import slide_manifest as SM
 import theme as T
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 HEADERS = ("Animal", "Treatment", "Slides", "Files", "Slide files", "Status")
 
@@ -121,6 +122,7 @@ class SlideManifestDialog(QDialog):
         outer.addWidget(self.saved_line)
         box = QDialogButtonBox(QDialogButtonBox.Close)
         self.save_btn = QPushButton("Save as CSV")
+        IC.decorate(self.save_btn, "download")
         self.save_btn.setToolTip("Write this table to manifest/%s in the study's output "
                                  "folder" % SM.CSV_NAME)
         self.save_btn.setEnabled(bool(out_root) and not read_only)

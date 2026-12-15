@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 import ls_config as LC
 import theme as T
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 
 def reveal(path):
@@ -57,10 +58,13 @@ class StudyPicker(QDialog):
         where.setWordWrap(True)
 
         new = QPushButton("New study…")
+        IC.decorate(new, "add")
         new.clicked.connect(self._new)
         self.migrate_btn = QPushButton("Import existing config…")
+        IC.decorate(self.migrate_btn, "upload_file")
         self.migrate_btn.clicked.connect(self._migrate)
         show = QPushButton("Reveal folder")
+        IC.decorate(show, "folder_open")
         show.clicked.connect(lambda: reveal(LC.studies_dir()))
 
         row = QHBoxLayout()

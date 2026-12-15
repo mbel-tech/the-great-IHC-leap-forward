@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 import theme as T
 import updates as UP
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 TITLE = "Updates"
 
@@ -165,6 +166,7 @@ class Updater(QObject):
         self.banner_text = QLabel("")
         lay.addWidget(self.banner_text, 1)
         self.banner_button = QPushButton("Update now…")
+        IC.decorate(self.banner_button, "system_update_alt")
         self.banner_button.clicked.connect(self.open_dialog)
         lay.addWidget(self.banner_button)
         hide = QPushButton("Later")

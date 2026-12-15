@@ -3362,7 +3362,7 @@ headless run instead (section 5.4).
 
 The window is a step bar on the left and one screen at a time. The screens are defined in
 `app/workflow.py` and drawn by `app/screens.py`: **Project**, **Set up**, **Prepare**, **Curate**,
-**Measure** and **Results**, plus **Instrument characterisation** (the one-time work on the microscope) and **All stages**.
+**Measure** and **Results**, plus **Instrument** (instrument characterisation, the one-time work on the microscope) and **All stages**.
 `workflow.py` lays the stages of `stages.py` out by job, says in plain words what each does, defines
 the options each stage row offers (`Opt`, `options_for`, `build_argv`), and decides each stage's state
 (`state`: `todo`, `done`, `outdated`, `running`, `queued`, `failed`, `notused` for a stage this study's

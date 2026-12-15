@@ -93,7 +93,7 @@ SETUP = Screen(
     "when they run. Changes are kept in the project as you press <b>Apply</b> and "
     "are saved automatically before any stage runs.</p>"
     "<p>Each field shows a short hint; its (i) button gives the full reasoning "
-    "and which stages read it. The ↺ button puts a field back to its default.</p>",
+    "and which stages read it. The reset button beside a field puts it back to its default.</p>",
     role="Check each tab and press Apply on any you change. What the slide files say "
          "is already filled in. Nothing runs yet, so you cannot break anything.",
     subtitle="Tell the app about your slides")
@@ -232,7 +232,7 @@ RESULTS = Screen(
     subtitle="Unblind, then tables" + _AND_FIGURES)
 
 INSTRUMENT = Screen(
-    "instrument", "Instrument characterisation",
+    "instrument", "Instrument",
     "Measures the microscope rather than the tissue: the tile pattern and the "
     "uneven illumination. Done once per instrument, and already done for the first study "
     "dataset.",

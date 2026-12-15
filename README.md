@@ -530,11 +530,10 @@ with their defaults; what you change is kept in the project file and used every
 time that stage runs from the app (`app/workflow.py` lists them, and
 `tests/test_workflow.py` checks each is a real flag of its script and that an
 untouched option leaves the command exactly as before). Each setting in Set up
-shows its hint, an (i) with the full reasoning from `ls_config.SPEC`, and a ↺
+shows its hint, an (i) with the full reasoning from `ls_config.SPEC`, and a reset button
 to put it back to its default.
 
-The one-time instrument characterisation is under **Tools > Instrument
-characterisation**, every setting at once under **Tools > All settings...**, and
+The one-time instrument characterisation is under **Tools > Instrument**, every setting at once under **Tools > All settings...**, and
 the previous single list of every stage under **View > All stages**. A bar along
 the bottom shows what is running, a **progress bar** with the count done and,
 once it can tell, the time left; a stage's row says how long its last run took.
@@ -647,7 +646,7 @@ file-relative guess pointed at nothing.
 The Fiji export — step 4 of `run_all.sh`. It is a one-time instrument
 characterisation (it writes `qc/flatfield/tilefield_c*.npy`), and `01_overviews`
 applies the field it finds and works without one. It stays in `run_all.sh`, and the app lists it greyed out
-with the reason (Tools > Instrument characterisation) rather than hiding it; the Python halves of that chain (01e, 01f,
+with the reason (Tools > Instrument) rather than hiding it; the Python halves of that chain (01e, 01f,
 01c, 01h) run from the app like any other stage.
 
 Nuclei detection (05c) runs from the app whenever the interpreter can import

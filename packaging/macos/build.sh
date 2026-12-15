@@ -196,7 +196,9 @@ codesign --force --deep --sign - "$APP"
 codesign --verify --deep "$APP"
 
 # Where the size goes, so slimming is done from numbers.
-du -sm "$RES"/* "$SITE"/* 2>/dev/null | sort -rn | head -25
+# A report only: head closing the pipe early makes sort exit 2 (Broken pipe),
+# which pipefail would turn into a failed build.
+du -sm "$RES"/* "$SITE"/* 2>/dev/null | sort -rn | head -25 || true
 echo "Built $APP ($(du -sm "$APP" | cut -f1) MB)"
 
 # --- Disk image -----------------------------------------------------------

@@ -19,6 +19,7 @@ import tutorial_bubble as TB
 import tutorial_check as TC
 import tutorial_pack as TP
 import tutorial_steps as TS
+import icons as IC  # noqa: E402
 
 
 def _norm(path):
@@ -352,6 +353,7 @@ class TutorialController(QObject):
         box.setTextFormat(Qt.RichText)
         row = QHBoxLayout()
         retry = QPushButton("Try again")
+        IC.decorate(retry, "refresh")
         retry.setObjectName("tutRetry")
         retry.setToolTip("Clear your outlines on the practice sections and draw them again")
         retry.clicked.connect(self.retry_practice)

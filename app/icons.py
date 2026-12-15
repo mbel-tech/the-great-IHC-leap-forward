@@ -23,8 +23,8 @@ import os
 import weakref
 
 from PySide6.QtCore import QRect, QSize, Qt
-from PySide6.QtGui import (QColor, QFont, QFontDatabase, QIcon, QIconEngine,
-                           QPainter, QPixmap)
+from PySide6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QIcon,
+                           QIconEngine, QPainter, QPixmap)
 
 import theme as T
 
@@ -44,6 +44,10 @@ def codes():
 
 
 def _families():
+    # Registering a font before the QApplication exists crashes Qt: report the
+    # fonts as missing then, and try again once there is one.
+    if QGuiApplication.instance() is None:
+        return [None, None]
     if _state["families"] is None:
         fams = []
         for f in ("ls-symbols.ttf", "ls-symbols-filled.ttf"):
@@ -59,11 +63,14 @@ def ready():
     return all(_families())
 
 
-def _colour(kind, mode, state):
+def _colour(kind, mode, state, widget=None):
     if mode == QIcon.Disabled:
         return QColor(T.NOTUSED)
     if kind in ("primary", "danger"):
-        return QColor("#ffffff")
+        return QColor(T.ON_ACCENT)
+    if widget is not None and widget.objectName() == "infoButton":
+        # The (i) keeps the old italic i's colours: accent, white on its blue hover.
+        return QColor(T.ON_ACCENT if widget.underMouse() else T.ACCENT)
     if state == QIcon.On:
         return QColor(T.SELECTED_TEXT)
     return QColor(T.TEXT)
@@ -77,6 +84,16 @@ class _Engine(QIconEngine):
         super().__init__()
         self.glyph, self._kind = glyph, kind
         self._widget = weakref.ref(widget) if widget is not None else None
+
+    @property
+    def widget(self):
+        w = self._widget() if self._widget else None
+        try:
+            if w is not None:
+                w.objectName()
+            return w
+        except RuntimeError:                # the C++ widget is gone
+            return None
 
     @property
     def kind(self):
@@ -104,7 +121,7 @@ class _Engine(QIconEngine):
         painter.save()
         painter.setRenderHint(QPainter.TextAntialiasing)
         painter.setFont(f)
-        painter.setPen(_colour(self.kind, mode, state))
+        painter.setPen(_colour(self.kind, mode, state, self.widget))
         painter.drawText(QRect(rect), Qt.AlignCenter, self.glyph)
         painter.restore()
 

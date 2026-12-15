@@ -19,7 +19,7 @@ import sys
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(REPO, "app"))
+sys.path[:0] = [os.path.join(REPO, "app"), os.path.join(REPO, "scripts")]
 
 failures = []
 
@@ -83,6 +83,37 @@ def main():
             if img.pixelColor(x, y).alpha() > 200]
     chk("...and dark again when it stops being primary",
         bool(dark) and all(c.lightness() < 100 for c in dark), True)
+
+    # The (i): accent at rest like the old italic i, white on its blue hover.
+    import widgets as WG
+    info = WG.InfoButton("Pixel size", "x")
+    info.show()
+    app.processEvents()
+    def ink(btn):
+        img = btn.icon().pixmap(QSize(18, 18)).toImage()
+        return [img.pixelColor(x, y) for y in range(18) for x in range(18)
+                if img.pixelColor(x, y).alpha() > 200]
+    info.underMouse = lambda: False     # offscreen, the pointer can sit on it
+    rest = ink(info)
+    chk("(i) glyph is the accent colour at rest",
+        bool(rest) and all(c.blue() > 150 and c.red() < 80 for c in rest), True)
+    info.underMouse = lambda: True
+    hover = ink(info)
+    chk("(i) glyph is white on hover", bool(hover) and all(c.lightness() > 230 for c in hover), True)
+
+    # The reset buttons beside each setting are icon-only: they need a name.
+    import config_dialog as CD
+    sys.path.insert(0, HERE)
+    from _fixture import use_temp_study
+    study = use_temp_study()
+    bare = []
+    form = CD.SettingsForm(REPO, path=study.path)
+    if form is not None:
+        from PySide6.QtWidgets import QToolButton
+        for tb in form.findChildren(QToolButton):
+            if tb.property("icon_name") == "reset_settings" and not tb.accessibleName():
+                bare.append(tb.toolTip())
+        chk("every reset button has an accessible name", bare[:3], [])
 
     names = set(json.load(open(os.path.join(REPO, "scripts", "icons", "icons.json"),
                                encoding="utf-8"))["icons"])

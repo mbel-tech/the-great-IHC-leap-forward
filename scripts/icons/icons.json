@@ -107,5 +107,33 @@
   "warning": "f083",
   "zoom_in": "e8ff",
   "zoom_out": "e900"
- }
+ },
+ "app_only": [
+  "add",
+  "bar_chart",
+  "biotech",
+  "content_paste",
+  "conveyor_belt",
+  "delete",
+  "draw",
+  "home",
+  "list_alt",
+  "lock_open",
+  "menu_book",
+  "move_to_inbox",
+  "open_in_new",
+  "photo_library",
+  "play_arrow",
+  "receipt_long",
+  "refresh",
+  "reset_settings",
+  "science",
+  "send",
+  "share",
+  "stop_circle",
+  "straighten",
+  "system_update_alt",
+  "task_alt",
+  "upload_file"
+ ]
 }

@@ -522,6 +522,7 @@ class SettingsForm(QWidget):
             line.addWidget(widget, 1)
             reset = QToolButton()
             IC.decorate(reset, "reset_settings")
+            reset.setAccessibleName(f"Reset {key.label}")
             reset.setToolTip("Back to the default" if key.default is not None
                              else "Clear (this setting has no default)")
             reset.clicked.connect(lambda _=False, w=widget, k=key: _set_widget(w, k.default))
@@ -673,6 +674,7 @@ class SettingsForm(QWidget):
         line.addWidget(self.seg_row, 1)
         reset = QToolButton()
         IC.decorate(reset, "reset_settings")
+        reset.setAccessibleName("Reset where nuclei are found")
         reset.setToolTip("Back to the default: every marker on the counterstain")
         reset.clicked.connect(self.seg_row.reset)
         line.addWidget(reset)

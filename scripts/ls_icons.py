@@ -40,8 +40,13 @@ def manifest():
 
 
 def codepoints():
-    """name -> codepoint (int) for every icon in the set."""
-    return {n: int(c, 16) for n, c in manifest()["icons"].items()}
+    """name -> codepoint (int) for every icon the pages can use.
+
+    Names listed under "app_only" are in the desktop app's fonts but not in the
+    page font, so adding an app icon changes no built page (nor its stamp)."""
+    man = manifest()
+    skip = set(man.get("app_only", ()))
+    return {n: int(c, 16) for n, c in man["icons"].items() if n not in skip}
 
 
 def page_css(family=FAMILY):

@@ -4716,19 +4716,35 @@ const hullOf = (P, pg) => ((P && P.hulls) || []).find(
 // has no part. null when the outline is no longer on the plate.
 function hullFor(P, pg){
   const H = (P && P.hulls) || [];
-  if(pg.pid){ const h = H.find(x => x.pid && x.pid === pg.pid); if(h) return h; }
+  // By id first, but only while the outline still has the name the ROI counts
+  // under (05a measures by name: page and numbers must agree). A drawing whose
+  // outline was deleted finds nothing rather than a neighbour with its name.
+  if(pg.pid && H.some(x => x.pid)){
+    const h = H.find(x => x.pid === pg.pid);
+    if(!h) return null;
+    if(h.region === renamedOn(P && P.id, pg.region)) return h;
+  }
   if(pg.part) { const h = hullOf(P, pg); if(h) return h; }
   const name = renamedOn(P && P.id, pg.region);
   return H.find(h => h.roi === pg.roi && h.region === name) || null;
 }
 // Polygons on this section drawn on an atlas outline that was deleted or
 // reshaped since (ATLAS_EDITS.changed) and not yet confirmed after that change.
+// The change time that applies to a drawing: under the name it was drawn with,
+// or the name it was renamed to since. "" when none.
+function changeOf(P, pg){
+  const ch = ((ATLAS_EDITS.changed || {})[P.id]) || {}, has = k => Object.prototype.hasOwnProperty.call(ch, k);
+  const a = has(pg.region) ? ch[pg.region] : "", nm = renamedOn(P.id, pg.region), b = has(nm) ? ch[nm] : "";
+  return a > b ? a : b;
+}
 function atlasChanged(s){
   const P = plateAt(s), ch = ((ATLAS_EDITS.changed || {})[P.id]) || {};
   if(!Object.keys(ch).length) return [];
-  return polysOf(s).filter(pg => (!pg.pl || pg.pl === P.id)
-    && Object.prototype.hasOwnProperty.call(ch, pg.region)
-    && !(pg.atlasOk && pg.atlasOk >= ch[pg.region]));
+  return polysOf(s).filter(pg => {
+    if(pg.pl && pg.pl !== P.id) return false;
+    const t = changeOf(P, pg);
+    return t && !(pg.atlasOk && pg.atlasOk >= t);
+  });
 }
 function atlasChk(){
   const box = el("atlasChk");
@@ -4748,8 +4764,8 @@ function atlasChk(){
 function atlasOk(){
   const s = active && st(active);
   if(!s) return;
-  const ch = ((ATLAS_EDITS.changed || {})[plateAt(s).id]) || {};
-  for(const pg of atlasChanged(s)) pg.atlasOk = ch[pg.region];
+  const P = plateAt(s);
+  for(const pg of atlasChanged(s)) pg.atlasOk = changeOf(P, pg);
   save(); status();
 }
 
@@ -5076,6 +5092,8 @@ function commitPoly(){
   const rec = {v: draft.slice(), roi: h.roi, region: h.region, part: h.part,
                n: s.pairs.length, pl: plateAt(s).id};
   if(h.pid) rec.pid = h.pid;       // the outline's stable id, see hullFor
+  // Drawn on the outline as it is now: an earlier change to it is no news.
+  { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
   polysOf(s).push(rec);
   ownPlate(s);                   // a drawn region is plate work - see ownPlate
   draft = null;

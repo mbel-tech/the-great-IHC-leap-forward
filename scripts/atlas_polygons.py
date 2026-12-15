@@ -436,28 +436,44 @@ def _names_now(plate_dir):
 def plate_renames(plate_dir):
     """{plate_id: {old name: new name}} for the renames a drawn ROI can follow.
 
-    Renames are chained in order (A->B then B->C reads A->C). A rename whose
+    Renames are chained in order (A->B then B->C reads A->C), per outline
+    where the change list names its poly_id. A name renamed two different
+    ways is left out. A rename whose
     old name is still on the plate today is left out: some outline still has
     that name (plate 71 once had two outlines both read "VI" and only one was
     Dl), so an ROI drawn under it cannot be told apart and keeps its name.
     """
-    chains = {}
+    # Followed per outline (poly_id) where the row names one, so two outlines
+    # swapping or sharing names cannot cross-chain; rows without an id (dots,
+    # Update atlas) chain by name.
+    chains = {}                                         # plate -> [[first, now], ...]
     for r in read_changes(plate_dir):
         if r.get("kind") != "rename" or not r.get("old_name") or not r.get("new_name"):
             continue
-        m = chains.setdefault(r["plate_id"], {})        # first name -> name now
-        old, new = r["old_name"], r["new_name"]
+        rows = chains.setdefault(r["plate_id"], {})
+        old, new, ident = r["old_name"], r["new_name"], str(r.get("poly_id") or "")
+        if ident:
+            if ident in rows:
+                rows[ident][1] = new
+            else:
+                rows[ident] = [old, new]
+            continue
         moved = False
-        for k, v in m.items():
-            if v == old:
-                m[k] = new
+        for e in rows.values():
+            if e[1] == old:
+                e[1] = new
                 moved = True
-        if not moved and old not in m:
-            m[old] = new
+        if not moved:
+            rows["name:" + old] = [old, new]
     now = _names_now(plate_dir)
     out = {}
-    for pid, m in chains.items():
-        keep = {o: n for o, n in m.items() if o != n and o not in now.get(pid, set())}
+    for pid, rows in chains.items():
+        finals = {}
+        for first, last in rows.values():
+            finals.setdefault(first, set()).add(last)
+        # A name that ended up under two names cannot be followed; nor one still on the plate.
+        keep = {o: next(iter(n)) for o, n in finals.items()
+                if len(n) == 1 and o not in n and o not in now.get(pid, set())}
         if keep:
             out[pid] = keep
     return out

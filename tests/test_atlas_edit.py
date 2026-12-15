@@ -123,6 +123,29 @@ def test_rename_chain(tmp_path):
     assert AP.plate_renames(d)["p2"] == {"Vv": "B"}
 
 
+def test_rename_chains_follow_the_outline_not_the_name(tmp_path):
+    d = _set(tmp_path)
+    outs = _outlines(d, "p1")                      # Dm, Vl, Vl
+    outs[0]["name"] = "Zz"                         # outline 1: Dm -> Zz
+    E.apply_edits(d, {"plates": {"p1": {"outlines": outs}}})
+    outs = _outlines(d, "p1")
+    outs[1]["name"] = "Dm"                         # another outline takes the old name
+    E.apply_edits(d, {"plates": {"p1": {"outlines": outs}}})
+    outs = _outlines(d, "p1")
+    outs[1]["name"] = "Qq"                         # ...and is renamed again
+    E.apply_edits(d, {"plates": {"p1": {"outlines": outs}}})
+    # Drawn under Dm = outline 1, which is Zz now (not Qq).
+    assert AP.plate_renames(d)["p1"]["Dm"] == "Zz"
+
+
+def test_one_name_renamed_two_ways_is_left_alone(tmp_path):
+    d = _set(tmp_path)
+    outs = _outlines(d, "p1")
+    outs[1]["name"], outs[2]["name"] = "Dl", "Vx"  # both Vl outlines renamed differently
+    E.apply_edits(d, {"plates": {"p1": {"outlines": outs}}})
+    assert "Vl" not in AP.plate_renames(d).get("p1", {})
+
+
 def test_small_reshape_marks_nothing_delete_marks(tmp_path):
     d = _set(tmp_path)
     outs = _outlines(d, "p1")
@@ -172,6 +195,16 @@ def test_export_and_apply_corrections(tmp_path):
     assert E.apply_corrections(z, ship_root) == "plates_x"
     names = [q["region"] for q in AP.read_polygons(os.path.join(ship_root, "plates_x", "polygons.csv"))["p2"]]
     assert names == ["Vd"]
+    assert not os.path.exists(os.path.join(ship_root, "plates_x", AP.CHANGES))
+    bad = str(tmp_path / "bad.zip")
+    import zipfile
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("../polygons.csv", "x")
+    try:
+        E.apply_corrections(bad, ship_root)
+        raise AssertionError("a path outside the set was accepted")
+    except ValueError:
+        pass
 
 
 def test_update_atlas(tmp_path):
@@ -199,6 +232,40 @@ def test_update_atlas(tmp_path):
     assert [q["region"] for q in got["p2"]] == ["Vv"]
     assert AP.plate_renames(study) == {"p1": {"Dm": "Dd"}}
     assert E.set_status(study, ship_root) == "edited"
+
+
+def test_same_id_on_different_outlines_is_not_a_rename(tmp_path):
+    ship_root = str(tmp_path / "repo_atlas")
+    ship = _set(tmp_path / "ship")
+    shutil.move(ship, os.path.join(ship_root, "plates_x"))
+    ship = os.path.join(ship_root, "plates_x")
+    study = _set(tmp_path / "study")
+    # The study adds X; the shipped set later adds Y elsewhere; both get id 2.
+    outs = _outlines(study, "p2")
+    outs.append({"id": None, "name": "X", "v": SQ(.6)})
+    E.apply_edits(study, {"plates": {"p2": {"outlines": outs}}})
+    polys = AP.read_polygons(os.path.join(ship, "polygons.csv"))
+    polys["p2"].append({"roi_number": 2, "region": "Y", "status": "reviewed", "v": SQ(.05, .3)})
+    AP.write_polygons(os.path.join(ship, "polygons.csv"), polys)
+    d = E.diff_sets(study, ship)["p2"]
+    assert d["renamed"] == [] and d["added"] == ["Y"] and d["removed"] == ["X"]
+
+
+def test_untouched_auto_outline_keeps_status_and_unknown_plate_refused(tmp_path):
+    d = _set(tmp_path)
+    polys = AP.read_polygons(os.path.join(d, "polygons.csv"))
+    polys["p1"][2]["status"] = "auto"
+    AP.write_polygons(os.path.join(d, "polygons.csv"), polys)
+    outs = _outlines(d, "p1")
+    outs[0]["name"] = "Dd"
+    E.apply_edits(d, {"plates": {"p1": {"outlines": outs}}})
+    st = sorted(q["status"] for q in AP.read_polygons(os.path.join(d, "polygons.csv"))["p1"])
+    assert st == ["auto", "reviewed", "reviewed"], st
+    try:
+        E.apply_edits(d, {"plates": {"zzz": {"outlines": []}}})
+        raise AssertionError("an unknown plate was accepted")
+    except ValueError:
+        pass
 
 
 def test_update_never_overwrites_a_different_image(tmp_path):

@@ -9,7 +9,7 @@
 const { load, chk, done } = require("./harness");
 
 const X = load(`{PLATES, S, usedRois, firstUnusedRoi, hullFor, applyCustom, ATLAS_EDITS,
-  atlasChanged,
+  atlasChanged, changeOf,
   get SEL(){return SEL}, set SEL(v){SEL=v}, set active(v){active=v}}`);
 X.SEL = null;
 
@@ -47,8 +47,21 @@ plate([H("Vl", 1, "1"), H("Vl", 2, "7", 2)]);
 chk("pid picks the right one of two same-name outlines",
     used(sec([{ region: "Vl", part: 1, roi: 1, pid: "7", pl: "p1" }])), "2");
 chk("hullFor: pid first", X.hullFor(X.PLATES[0], { region: "Vl", part: 1, pid: "7" }).roi, 2);
-chk("hullFor: unknown pid falls back to region+part",
-    X.hullFor(X.PLATES[0], { region: "Vl", part: 1, pid: "99" }).roi, 1);
+chk("hullFor: a pid the plate no longer has answers nothing (its outline was deleted)",
+    X.hullFor(X.PLATES[0], { region: "Vl", part: 1, pid: "99" }), null);
+// Two Dm outlines; the first is deleted, the survivor becomes part 1.
+plate([H("Dm", 1, "5", 1)]);
+chk("a drawing on the deleted Dm (part 1) does not mark the surviving Dm done",
+    used(sec([{ region: "Dm", part: 1, roi: 1, pid: "4", pl: "p1" }])), "");
+// One of two VI outlines renamed Dl: 05a measures a drawing under VI as VI
+// (the old name is still on the plate), so the page counts it there too.
+plate([H("Dl", 1, "1"), H("VI", 2, "2")]);
+chk("pid on an outline now under another name: counted where 05a measures it",
+    used(sec([{ region: "VI", part: 1, roi: 1, pid: "1", pl: "p1" }])), "2");
+// An id the shipped set gave to a different region.
+plate([H("Y", 1, "2")]);
+chk("a pid now on a different region does not attach to it",
+    used(sec([{ region: "X", part: 1, roi: 1, pid: "2", pl: "p1" }])), "");
 
 // ---- added (custom) ROIs ------------------------------------------------------------
 let P = plate([H("Dl", 1), H("Dm", 2), H("Dc", 3)]);
@@ -83,6 +96,12 @@ pg.atlasOk = "2026-12-15T10:00:00";
 chk("confirmed after the change: no longer listed", X.atlasChanged(sec([pg])).length, 0);
 X.ATLAS_EDITS.changed = { p1: { Dm: "2026-12-16T09:00:00" } };
 chk("changed again later: listed again", X.atlasChanged(sec([pg])).length, 1);
+X.ATLAS_EDITS.renames = { p1: { Om: "Dm" } };
+chk("drawn under an old name, the renamed outline changed: listed",
+    X.atlasChanged(sec([{ region: "Om", part: 1, roi: 2, pl: "p1" }])).length, 1);
+chk("drawn after the change (stamped): not listed",
+    X.atlasChanged(sec([{ region: "Dm", part: 1, roi: 2, pl: "p1", atlasOk: X.changeOf(X.PLATES[0], { region: "Dm" }) }])).length, 0);
+X.ATLAS_EDITS.renames = {};
 X.ATLAS_EDITS.changed = {};
 
 done();

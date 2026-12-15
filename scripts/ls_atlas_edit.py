@@ -225,8 +225,12 @@ def _apply_outlines(plate_dir, plates_in, stamp):
                                 "old_name": q["region"], "new_name": name,
                                 "detail": "%.3f" % (((a1 - a0) / a0) if a0 else 1.0)})
             seen.add(q["poly_id"])
+            # A person named it here: reviewed. An outline left as it was keeps its status
+            # (an `auto` one stays out of the ROI curator, as before).
+            same = q.get("region") == name and name
+            status = (q.get("status") or "reviewed") if same else ("reviewed" if name else "unassigned")
             new.append({"poly_id": q["poly_id"], "region": name, "v": v, "roi_number": 0,
-                        "status": "reviewed" if name else "unassigned",
+                        "status": status,
                         "label_conf": q.get("label_conf", 0.0)})
         for oid, q in old.items():
             if oid not in seen:
@@ -340,6 +344,10 @@ def apply_edits(plate_dir, payload):
     checks = payload.get("checks") or {}
     if not plates_in and not checks:
         return {"changes": 0, "renamed": [], "marked": 0, "backup": ""}
+    known = {r["plate_id"] for r in _read_rows(os.path.join(plate_dir, "plates.csv"))[1]}
+    unknown = sorted(set(plates_in) - known)
+    if unknown:
+        raise ValueError("no such plate in this set: %s" % ", ".join(unknown))
     stamp = _now()
     where = backup(plate_dir, "before_edit")
     if kind_of(plate_dir) == "polygons":
@@ -384,9 +392,12 @@ def apply_corrections(zip_path, repo_atlas=REPO_ATLAS):
     them into the shipped set. Returns the set name. Raises ValueError on a
     zip that does not fit the shipped set."""
     with zipfile.ZipFile(zip_path) as z:
-        names = [n for n in z.namelist() if n.endswith(".csv")]
+        # Only `<set>/<one of SET_CSVS>`: the change list and checks stay with the
+        # study (a shipped set holding a change list would make every new study
+        # start "edited"), and a path can never leave the shipped atlas folder.
+        names = [n for n in z.namelist() if n.count("/") == 1 and n.split("/")[1] in SET_CSVS]
         sets = {n.split("/")[0] for n in names}
-        if len(sets) != 1:
+        if len(sets) != 1 or not all(x and x not in (".", "..") and "\\" not in x for x in sets):
             raise ValueError("the zip should hold one plate set, it holds %r" % sorted(sets))
         set_name = sets.pop()
         dest = os.path.join(repo_atlas, set_name)
@@ -398,8 +409,6 @@ def apply_corrections(zip_path, repo_atlas=REPO_ATLAS):
     if got and got != ship_ids:
         raise ValueError("the zip's plates differ from the shipped set's")
     for name, text in data.items():
-        if name in (CHECKS,):
-            continue
         with open(os.path.join(dest, name), "w", newline="", encoding="utf-8") as fh:
             fh.write(text)
     return set_name
@@ -524,10 +533,13 @@ def _iou(a, b, n=48):
 
 def _pair_outlines(old, new):
     """[(old key or None, new key or None)] pairing old outlines with new ones:
-    by id where both have one, else by best overlap (>= 0.5)."""
+    by id where both have one and it is plausibly the same outline (same name,
+    or overlapping: two copies edited apart can give one id to different
+    outlines), else by best overlap (>= 0.5)."""
     pairs, left = [], dict(new)
     for k, (name, v) in old.items():
-        if k in left and k[0] == "id":
+        if (k in left and k[0] == "id"
+                and (left[k][0] == name or _iou(v, left[k][1]) >= 0.3)):
             pairs.append((k, k))
             left.pop(k)
             continue

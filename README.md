@@ -152,6 +152,14 @@ Broaddus, C., & Myers, G. (2018). Cell detection with star-convex polygons. *MIC
 https://doi.org/10.1007/978-3-030-00934-2_30. [`REFERENCES.md`](REFERENCES.md) lists every method
 the pipeline uses, and `docs/software_versions.md` the library versions for a methods section.
 
+### Icons
+
+The button icons are [Material Symbols](https://fonts.google.com/icons) (Rounded) by Google,
+from [google/material-design-icons](https://github.com/google/material-design-icons), used under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The app ships a cut-down copy of
+the font in [`scripts/icons/`](scripts/icons/); its licence and notice are in
+[`scripts/icons/NOTICE.txt`](scripts/icons/NOTICE.txt).
+
 ---
 
 ## Reader architecture

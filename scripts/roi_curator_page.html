@@ -98,6 +98,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 #coach b{color:#116329;white-space:nowrap;margin-right:10px}
 #coach.rot{border-color:#c297ff;background:#fbefff}#coach.rot b{color:#6639ba}
 #coach.bg{border-color:#e68bc4;background:#ffeff7}#coach.bg b{color:#99286e}
+#coach.move{border-color:#54aeff;background:#ddf4ff}#coach.move b{color:#0550ae}
 /* display:contents, so each notice is its own row of #centre and a hidden one
    (display:none, set by the script) leaves no gap behind. */
 #notices{display:contents;font-size:12.5px}
@@ -136,6 +137,9 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 /* Guided mode. Green, matching the armed hull's ring on the plate, so the two
    panes say the same thing about which mode is live. */
 #cSec.regionmode{cursor:crosshair;outline:3px solid #1a7f37;outline-offset:-3px}
+/* Move: the hand. Blue like its coach line; grabbing while something is held. */
+#cSec.movemode{cursor:grab;outline:3px solid #0969da;outline-offset:-3px}
+#cSec.movemode.moving{cursor:grabbing}
 
 /* ---- Button colours by function (6.3) ------------------------------------
    Resting: the hue's text and border on white. On: tinted fill, darker text,
@@ -644,7 +648,9 @@ body.rail-off #railShow{display:block}
               title="choose which regions you will draw (o)">ROIs...</button>
       <button id="skipBtn" class="btn-guide" data-k="s" onclick="skipRoi()">Skip ROI</button>
       <button id="addRoiBtn" class="btn-region" data-k="n" onclick="addRoi()"
-              title="a region the plate has no outline for: name it, then draw it on the section (n)">ADD ROI</button></div>
+              title="a region the plate has no outline for: name it, then draw it on the section (n)">ADD ROI</button>
+      <button id="moveBtn" class="btn-region" data-k="m" onclick="toggleMoveMode()"
+              title="move a region or a background disc you have placed, or reshape a region: drag its corners, click an edge to add one (m)">&#9995; Move / reshape</button></div>
     <div class="grp"><h3>Tissue outline</h3>
       <button id="outlineBtn" class="btn-region" data-k="t" onclick="toggleOutlineMode()"
               title="check and correct the outline of the tissue (t)">Outline</button>
@@ -770,6 +776,7 @@ body.rail-off #railShow{display:block}
         <kbd>u</kbd> undo the last thing, whatever it was<br>
         <kbd>h</kbd> hide the shapes on the plate<br>
         <kbd>o</kbd> choose which ROIs you will draw<br>
+        <kbd>m</kbd> move / reshape what is placed; <kbd>shift</kbd>+arrows nudge<br>
         <kbd>[</kbd> <kbd>]</kbd> background disc size</div>
       <div><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> zoom in / out / fit<br>
         <kbd>a</kbd> assign plate; again to take it back (or double-click the section in the strip)<br>
@@ -792,6 +799,12 @@ body.rail-off #railShow{display:block}
       edge to add one, <kbd>Delete</kbd> removes the one under the cursor - any
       time you are not part-way through drawing another. With guided off, click
       the section then the plate to add a landmark pair.</p>
+    <p><b>Move / reshape</b> (<kbd>m</kbd>, the hand): drag inside a region to move all of
+      it, drag a corner to move that point, click anywhere on an edge for a new corner,
+      <kbd>Delete</kbd> removes the corner under the cursor. Background discs drag too.
+      Where regions overlap the smallest is picked; click again for the one beneath.
+      <kbd>shift</kbd>+arrows nudge the picked region. A region keeps the left/right
+      side it was drawn as. <kbd>Escape</kbd> or <kbd>m</kbd> leaves.</p>
     <p><b>Rotate</b>, then drag the section left or right (<kbd>shift</kbd> for
       fine steps); it is kept on release. <b>Background</b> discs mark tissue with
       NO signal, 2-3 per section: they are measured by the same detector, so they
@@ -2970,7 +2983,8 @@ function drawSec(){
   const Ppl = plateAt(s);
   let aqHere = [];
   try { aqHere = areaQcFor(active); } catch(e){ aqHere = []; }
-  polysOf(s).forEach(pg => {
+  const selPi = mvSelPi();
+  polysOf(s).forEach((pg, pi) => {
     const col = polyCol(Ppl, pg);
     x.beginPath();
     for(let i=0;i<pg.v.length;i+=2){
@@ -3006,14 +3020,28 @@ function drawSec(){
     // The CORNERS, but only while no new ring is being drawn. That is the whole
     // of the editing rule: with a draft open every click belongs to it, and
     // handles under the cursor would be a trap rather than an affordance.
-    if(!draft) for(let i=0;i<pg.v.length;i+=2){
+    // In Move mode only the selected region carries handles, larger, with a
+    // white ring round it: the one a drag will move. Edges take a new corner
+    // anywhere there, so the midpoint dots are left off.
+    const onSel = moveMode && pi === selPi;
+    if(onSel){
+      x.save(); x.setLineDash([5*u, 4*u]);
+      x.beginPath();
+      for(let i=0;i<pg.v.length;i+=2){
+        const [X,Y]=img2can(pg.v[i],pg.v[i+1],g);
+        i ? x.lineTo(X,Y) : x.moveTo(X,Y);
+      }
+      x.closePath(); x.lineWidth=2.5*u; x.strokeStyle="#ffffff"; x.stroke();
+      x.restore();
+    }
+    if(!draft && (!moveMode || onSel)) for(let i=0;i<pg.v.length;i+=2){
       const [X,Y]=img2can(pg.v[i],pg.v[i+1],g);
-      x.beginPath(); x.arc(X,Y,3.5*u,0,6.284);
+      x.beginPath(); x.arc(X,Y,(onSel ? 5 : 3.5)*u,0,6.284);
       x.fillStyle="#7ee787"; x.fill();
       x.lineWidth=1.5*u; x.strokeStyle="#04121f"; x.stroke();
     }
     // ...and an edge midpoint to click for a new one.
-    if(!draft) for(let i=0,j=pg.v.length-2;i<pg.v.length;j=i,i+=2){
+    if(!draft && !moveMode) for(let i=0,j=pg.v.length-2;i<pg.v.length;j=i,i+=2){
       const [X,Y]=img2can((pg.v[i]+pg.v[j])/2, (pg.v[i+1]+pg.v[j+1])/2, g);
       x.beginPath(); x.arc(X,Y,2*u,0,6.284);
       x.fillStyle="#04121f"; x.fill();
@@ -3310,7 +3338,7 @@ const effRot = () => (rotMode && draftRot!==null) ? draftRot : (st(active).rot||
 function toggleRotMode(){
   if(!active) return;
   rotMode = !rotMode;
-  if(rotMode){ outlineQuit(); cutOff(); }
+  if(rotMode){ outlineQuit(); cutOff(); moveQuit(); }
   draftRot = null;            // nothing is ever left uncommitted; this is belt and braces
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -3357,7 +3385,7 @@ function toggleCutMode(){
   const on = !cutMode;
   cutOff();
   if(on){
-    outlineQuit(); rotMode = false; bgMode = false; draft = null;
+    outlineQuit(); moveQuit(); rotMode = false; bgMode = false; draft = null;
     cutMode = true;
     el("cSec").classList.toggle("rotmode", false);
     el("cSec").classList.toggle("bgmode", false);
@@ -3639,6 +3667,13 @@ function secDown(e){
     outlineDown(ox, oy, e.shiftKey);
     return;
   }
+  if(moveMode){                              // the hand: only what is placed moves
+    e.preventDefault();
+    syncFrame(active);
+    const [mx, my] = can2img(...canvasXY(el("cSec"), e), secGeom());
+    moveDown(mx, my, e);
+    return;
+  }
   // A polygon is CLICKED OUT, vertex by vertex, not dragged. On a 256 px frame
   // one pixel spans about 25 um, so a lasso would be sketching an outline at a
   // scale where every pixel is four nuclei wide; clicking puts each corner where
@@ -3678,6 +3713,10 @@ addEventListener("mousemove", e=>{
     return;
   }
   if((oStretch || oNew) && active){ drawSec(); return; }
+  if(moveMode && active && secImg.naturalWidth){
+    if(mvDrag){ if(lastSec) moveDragTo(...lastSec, e); return; }
+    if(lastSec && e.target === el("cSec")) moveHover(...lastSec);
+  }
   // A corner of a finished polygon, following the cursor. One undoMark was taken
   // when the grab happened; its 900 ms coalescing makes the whole drag one step.
   if(vDrag && active){
@@ -3713,6 +3752,7 @@ addEventListener("mousemove", e=>{
 addEventListener("mouseup", ()=>{
   if(panDrag){ panDrag = null; return; }
   if(oDrag){ outlineDragEnd(); return; }
+  if(mvDrag){ moveDragEnd(); return; }
   if(vDrag){
     // A drag that leaves the outline crossing itself is put back where it
     // started: a crossed ring has no single area (see ringCrosses), and saving
@@ -4017,6 +4057,9 @@ const gRoi = () => {
   return roisOf(st(active)).find(h => h.roi === gTarget) || null;
 };
 function toggleGuided(){
+  // From Move, g means "back to drawing": the hand lets go and Guided is on,
+  // rather than Guided quietly flipping off behind it.
+  if(moveMode){ moveQuit(); if(guided){ gSync(); drawSec(); drawPl(); status(); return; } }
   guided=!guided;
   pending=null;            // a half-made free pair is not a guided one
   draft=null;              // nor is a half-drawn ring
@@ -4191,7 +4234,7 @@ function toggleBgMode(){
   if(!active) return;
   bgMode = !bgMode;
   if(bgMode) rotMode = false;          // two modes owning the mouse is one too many
-  if(bgMode){ outlineQuit(); cutOff(); }
+  if(bgMode){ outlineQuit(); cutOff(); moveQuit(); }
   el("cSec").classList.toggle("bgmode", bgMode);
   el("cSec").classList.toggle("rotmode", rotMode);
   drawSec(); status();
@@ -4692,6 +4735,225 @@ function dropCorner(ix, iy){
   return false;
 }
 
+// ---- Move: the hand tool (m) ------------------------------------------------
+//
+// Guided mode keeps a click inside a finished region for a NEW corner, because
+// regions can nest, so a whole region cannot be dragged there. Move is its own
+// mode for that: it never starts a ring or a disc, and every press is aimed at
+// something already placed.
+//   inside a region       select it and drag the whole region
+//   a corner              drag that corner (the selected region's first)
+//   anywhere on an edge   a new corner there, dragged if the mouse moves
+//   a background disc     drag the disc
+//   empty tissue          nothing selected
+// Delete removes the corner under the cursor (dropCorner), shift + arrows
+// nudge the selected region, Escape deselects and then leaves the mode.
+//
+// Only the vertex list `v` (or a disc's centre) changes. roi, region, part, n
+// and pl stay as they were and the order of s.polys is kept, so undo, exports
+// and the importers read a moved region exactly as they read a drawn one. The
+// SIDE is the plate's (sideOf reads the hull's part), not where the region sits,
+// so dragging a region across the midline does not relabel it - the coach line
+// says so. Landmarks do not move here: they feed the plate fit, and z plus a new
+// click is the honest way to change one.
+//
+// The selection is transient, never saved, and tied to its section by uid, so
+// a section change or an undo cannot leave it pointing at another region.
+let moveMode = false;
+let mvSel = null;          // {uid, pi}: the selected region
+let mvDrag = null;         // the press in progress, see moveDown
+
+function moveQuit(){
+  if(!moveMode) return;
+  moveMode = false; mvSel = null; mvDrag = null;
+  el("cSec").classList.remove("movemode", "moving");
+  el("cSec").style.cursor = "";
+}
+function toggleMoveMode(){
+  if(!active) return;
+  const on = !moveMode;
+  moveQuit();
+  if(on){
+    outlineQuit(); cutOff();
+    rotMode = false; bgMode = false; draft = null; pending = null;
+    moveMode = true;
+    el("cSec").classList.add("movemode");
+    el("cSec").classList.toggle("rotmode", false);
+    el("cSec").classList.toggle("bgmode", false);
+  }
+  drawSec(); status();
+}
+/** The selected region's index on the section on screen, or -1. */
+function mvSelPi(){
+  if(!moveMode || !mvSel || mvSel.uid !== active) return -1;
+  return polysOf(st(active))[mvSel.pi] ? mvSel.pi : -1;
+}
+function inRing(x, y, v){
+  let inside = false;
+  for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
+    const xi = v[i], yi = v[i+1], xj = v[j], yj = v[j+1];
+    if((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** The point on the edge nearest (x, y), and how far it is, for every edge. */
+function nearEdge(v, x, y){
+  let best = null;
+  for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
+    const ax = v[j], ay = v[j+1], bx = v[i], by = v[i+1];
+    const L = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = L ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)) : 0;
+    const px = ax + t * (bx - ax), py = ay + t * (by - ay);
+    const d = Math.hypot(px - x, py - y);
+    if(!best || d < best.d) best = {d, at: i, px, py};
+  }
+  return best;
+}
+/** What a press at (ix, iy) is aimed at, in the order described above. */
+function moveHit(ix, iy){
+  const s = st(active), P = polysOf(s), tol = closeR();
+  const sel = mvSelPi();
+  const order = sel >= 0 ? [sel].concat(P.map((_, i) => i).filter(i => i !== sel))
+                         : P.map((_, i) => i);
+  // A corner: the selected region's first, then any region's.
+  for(const pi of order){
+    const v = P[pi].v;
+    for(let i = 0; i < v.length; i += 2)
+      if(Math.hypot(v[i] - ix, v[i+1] - iy) <= tol) return {kind: "corner", pi, vi: i};
+  }
+  // An edge, anywhere along it - not only the midpoint Guided offers.
+  for(const pi of order){
+    const e = nearEdge(P[pi].v, ix, iy);
+    if(e && e.d <= tol) return {kind: "edge", pi, at: e.at, px: e.px, py: e.py};
+  }
+  // A background disc. Small, so it beats a region it sits inside.
+  for(let k = s.pairs.length - 1; k >= 0; k--){
+    const p = s.pairs[k];
+    if(isBg(p) && Math.hypot(p[0] - ix, p[1] - iy) <= Math.max(pairR(p), tol))
+      return {kind: "disc", k};
+  }
+  // Inside a region. Overlaps go to the smallest first; pressing again on the
+  // same spot without moving steps through the others (see moveDragEnd).
+  const hits = P.map((pg, pi) => ({pi, a: Math.abs(polyArea(pg.v))}))
+                .filter(h => inRing(ix, iy, P[h.pi].v))
+                .sort((a, b) => a.a - b.a).map(h => h.pi);
+  if(hits.length){
+    const pi = hits.includes(sel) ? sel : hits[0];
+    return {kind: "body", pi, hits};
+  }
+  return null;
+}
+const mvClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function moveDown(ix, iy, e){
+  const h = moveHit(ix, iy);
+  if(!h){ mvSel = null; mvDrag = null; drawSec(); status(); return; }
+  const s = st(active);
+  const wasSel = mvSelPi();
+  if(h.kind !== "disc") mvSel = {uid: active, pi: h.pi};
+  mvDrag = Object.assign({uid: active, x0: ix, y0: iy, cx: e.clientX, cy: e.clientY,
+                          live: false, wasSel}, h);
+  if(h.kind === "disc") mvDrag.was = [s.pairs[h.k][0], s.pairs[h.k][1]];
+  else mvDrag.was = polysOf(s)[h.pi].v.slice();
+  drawSec(); status();
+}
+const MV_LABEL = {corner: "move corner", edge: "add corner", body: "move region", disc: "move disc"};
+/** Put the new corner on the edge. Once per press, on the first movement or on release. */
+function mvInsert(d){
+  const pg = polysOf(st(d.uid))[d.pi];
+  pg.v.splice(d.at, 0, d.px, d.py);
+  d.kind = "corner"; d.vi = d.at; d.inserted = true;
+}
+function moveDragTo(mx, my, e){
+  const d = mvDrag;
+  if(!d || d.uid !== active){ mvDrag = null; return; }
+  if(!d.live){
+    // The jitter of a plain click is not a move, and leaves no undo step.
+    if(e && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) <= 3) return;
+    d.live = true;
+    undoMark(d.uid, MV_LABEL[d.kind]);
+    if(d.kind === "edge") mvInsert(d);
+    el("cSec").classList.add("moving");
+    el("cSec").style.cursor = "grabbing";
+  }
+  const s = st(d.uid), {w, h} = secGeom();
+  if(d.kind === "disc"){
+    const p = s.pairs[d.k];
+    if(p){ p[0] = mvClamp(d.was[0] + mx - d.x0, 0, w); p[1] = mvClamp(d.was[1] + my - d.y0, 0, h); }
+  } else {
+    const pg = polysOf(s)[d.pi];
+    if(!pg) return;
+    if(d.kind === "corner"){
+      pg.v[d.vi] = mvClamp(mx, 0, w); pg.v[d.vi+1] = mvClamp(my, 0, h);
+    } else {
+      // The whole region, kept on the picture: the shift is clamped so its
+      // bounding box stays inside, and the shape itself never changes.
+      pg.v = mvShift(d.was, mx - d.x0, my - d.y0, w, h);
+    }
+  }
+  drawSec();
+}
+function mvShift(v, dx, dy, w, h){
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for(let i = 0; i < v.length; i += 2){
+    x0 = Math.min(x0, v[i]); x1 = Math.max(x1, v[i]);
+    y0 = Math.min(y0, v[i+1]); y1 = Math.max(y1, v[i+1]);
+  }
+  dx = mvClamp(dx, Math.min(0, -x0), Math.max(0, w - x1));
+  dy = mvClamp(dy, Math.min(0, -y0), Math.max(0, h - y1));
+  return v.map((c, i) => i % 2 ? c + dy : c + dx);
+}
+function moveDragEnd(){
+  const d = mvDrag;
+  mvDrag = null;
+  el("cSec").classList.remove("moving");
+  if(!d || d.uid !== active){ drawSec(); status(); return; }
+  const s = st(d.uid);
+  if(!d.live){
+    if(d.kind === "edge"){                  // a click on an edge adds a corner there
+      undoMark(d.uid, MV_LABEL.edge);
+      mvInsert(d);
+      save(); drawSec(); status(); paintCell(active);
+      return;
+    }
+    // A second click, unmoved, on a region already selected steps to the next
+    // one under the cursor - the way to reach a region hidden under another.
+    if(d.kind === "body" && d.hits.length > 1 && d.wasSel === d.pi){
+      const nx = d.hits[(d.hits.indexOf(d.pi) + 1) % d.hits.length];
+      mvSel = {uid: d.uid, pi: nx};
+    }
+    drawSec(); status();
+    return;
+  }
+  const pg = d.kind === "disc" ? null : polysOf(s)[d.pi];
+  // A moved corner can make the ring cross itself, which has no single area
+  // (see ringCrosses): put the whole ring back, the new corner included.
+  if(pg && d.kind === "corner" && ringCrosses(pg.v)){
+    pg.v = d.was;
+    polyRefuse("MOVE UNDONE - that would make the outline cross or touch itself, so it has"
+             + " no single area. Move the corner to a place that keeps the edges apart.");
+  } else polyRefuse("");
+  save(); drawSec(); status(); paintCell(active);
+}
+/** Shift + arrow: the selected region one step, in the direction seen on screen. */
+function nudgeSel(sx, sy){
+  const pi = mvSelPi();
+  if(pi < 0) return false;
+  const g = secGeom(), step = imgK();
+  // A screen direction, turned back into the picture's own: the section may be
+  // shown rotated.
+  const dx = (sx * g.cos + sy * g.sin) * step, dy = (-sx * g.sin + sy * g.cos) * step;
+  undoMark(active, "nudge region");
+  const pg = polysOf(st(active))[pi];
+  pg.v = mvShift(pg.v, dx, dy, g.w, g.h);
+  save(); drawSec(); status(); paintCell(active);
+  return true;
+}
+/** The cursor says what a press would do, before it is made. */
+function moveHover(ix, iy){
+  const h = moveHit(ix, iy);
+  el("cSec").style.cursor = !h ? "" : h.kind === "corner" || h.kind === "edge" ? "pointer" : "move";
+}
+
 // ---- tissue outline -------------------------------------------------------
 //
 // The tissue's edge, as one or more rings (a torn section is several pieces).
@@ -4769,7 +5031,7 @@ function toggleOutlineMode(){
   if(!active) return;
   outlineMode = !outlineMode;
   oDrag = oStretch = oNew = null; oSwap = false;
-  if(outlineMode){ rotMode = false; bgMode = false; draft = null; cutOff(); }
+  if(outlineMode){ rotMode = false; bgMode = false; draft = null; cutOff(); moveQuit(); }
   el("cSec").classList.toggle("outlinemode", outlineMode);
   el("cSec").classList.toggle("rotmode", rotMode);
   el("cSec").classList.toggle("bgmode", bgMode);
@@ -5553,6 +5815,7 @@ function status(){
   el("zoomLvl").textContent = Math.round(secView.z * 100) + "%";
   el("rotBtn").textContent = rotMode ? "Rotate ✓" : "Rotate";
   el("rotBtn").classList.toggle("mode-on", rotMode);
+  el("moveBtn").classList.toggle("mode-on", moveMode);
   el("rotReset").disabled = !(saved || draftRot);
   const dim = t => `<span style="color:var(--dim)">${t}</span>`;
   el("rotInfo").innerHTML =
@@ -5568,12 +5831,19 @@ function status(){
 // precedence (Background, then Rotate, then Guided), so the line cannot claim a
 // mode the section is not in. The canvas outline follows the same state.
 function coach(){
-  const mode = cutMode ? "cut" : bgMode ? "bg" : rotMode ? "rot" : guided ? "guide" : "lm";
+  const mode = cutMode ? "cut" : bgMode ? "bg" : rotMode ? "rot" : moveMode ? "move"
+             : guided ? "guide" : "lm";
   const tgt = guided ? gRoi() : null;
   const words = {
     bg:    ["Background", "Click tissue with no signal to place a disc. Two or three per section."],
     cut:   ["Scissors", "Click two points on the gap between the two sections; the line carries"
                     + " on to the edges. Then answer the question on the picture (Enter cuts)."],
+    move:  ["Move", mvSelPi() >= 0
+      ? "Drag inside the region to move it, drag a corner to reshape it, click an edge to add a"
+        + " corner, Delete removes the one under the cursor. Shift + arrows nudge. Its left/right"
+        + " side stays the one it was drawn as."
+      : "Click a region to pick it, then drag it. Drag a corner to move just that point,"
+        + " click an edge to add one. Background discs drag too. Esc or m to stop."],
     rot:   ["Rotate", "Drag the section left or right to turn it upright. Shift for fine steps."
                     + " This is the only rotation step."],
     guide: ["Guided", tgt
@@ -5581,7 +5851,7 @@ function coach(){
       : "Every chosen ROI on this plate is drawn. Click one on the plate to redo it."],
     lm:    ["Landmarks", "Click the section, then the matching point on the plate."
                        + " Wheel zooms; middle or right drag pans."]}[mode];
-  el("coach").className = mode === "bg" ? "bg" : mode === "rot" ? "rot" : "";
+  el("coach").className = mode === "bg" ? "bg" : mode === "rot" ? "rot" : mode === "move" ? "move" : "";
   el("coachMode").textContent = words[0];
   el("coachText").textContent = words[1];
   el("cSec").classList.toggle("regionmode", mode === "guide");
@@ -6248,6 +6518,17 @@ addEventListener("keydown", e=>{
     }
     if(e.key==="p" || e.key==="P"){ outlineNewPiece(); e.preventDefault(); return; }
     if(e.key==="z" || e.key==="Z"){ if(!outlineDropLast()) undoLast(); e.preventDefault(); return; }
+  }
+  // m is Move, on and off. Inside it Escape lets go of the picked region and
+  // then leaves; shift + arrows nudge the picked region (plain arrows still step).
+  if(e.key==="m" || e.key==="M"){ toggleMoveMode(); e.preventDefault(); return; }
+  if(moveMode){
+    if(e.key==="Escape"){
+      if(mvSelPi() >= 0) mvSel = null; else moveQuit();
+      drawSec(); status(); e.preventDefault(); return;
+    }
+    const dir = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if(dir && e.shiftKey && nudgeSel(...dir)){ e.preventDefault(); return; }
   }
   const list=rows(), i=list.findIndex(d=>d.uid===active);
   if(e.key==="ArrowRight"){ stepPlate(1); e.preventDefault(); }

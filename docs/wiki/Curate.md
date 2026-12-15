@@ -30,12 +30,12 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 ## For each section
 
 1. **Find the plate.** Use ← and → until the plate matches the section, then press **a** (*Assign plate*). The plate stays put when you move to the next section with ↓. If it is already the right one, just carry on: drawing a region, placing a landmark or pressing **No ROI here** records that plate for the section.
-2. **Draw each region.** With **Guided** on (**g**), the cursor walks through your regions in order. Click the region's corners on the section and close the outline with **Enter**, a double-click, or a click on the first corner. Press **s** to skip a region that is not on this section.
+2. **Draw each region.** With **Guided** on (**g**), the cursor walks through your regions in order. Click the region's corners on the section, or press and drag to trace it freehand, and close the outline with **Enter**, a double-click, a click on the first corner, or by ending the trace at the start. The region being drawn is bright green on both panes. Press **s** to skip a region that is not on this section.
 3. **Place background discs (d).** Put at least one disc on tissue with no real signal. It sets the positivity cut for this section. **A section without a background disc cannot be used for positivity.**
 4. **Optional: landmarks.** With Guided off, click a point on the section, then the matching point on the plate. They record how well the plate fits.
 5. **Mark the section if needed:** **f** favourite, **q** *Hard to attribute* (you were unsure which plate or region it is; a flag only, exported in the `difficult` column of `roi_plates.csv`), **No ROI here** (fine, but nothing to measure), or **x** exclude.
 
-**Editing.** Drag a corner to move it, click an edge to add one, press Delete over a corner to remove it. **z** undoes the last corner or region, **u** is the general undo. **Move** (**m**) drags a placed region or disc; **Reshape** (**e**) changes corners only.
+**Editing.** Drag a corner to move it, click an edge to add one, press Delete over a corner to remove it. **z** undoes the last corner or region, **u** is the general undo. **Move** (**m**) drags a placed region or disc; **Reshape** (**e**) changes the outline only: drag along a border, starting and ending on it, to redraw that part (**Tab** right after swaps the side replaced).
 
 **Zoom and pan.** Scroll to zoom, drag with the middle or right button to pan, **0** fits the section. Zoom shows the scan's real pixels and never changes what is saved.
 

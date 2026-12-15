@@ -978,11 +978,15 @@ body.side-off #sideShow{display:block}
            aria-label="Search the shortcuts" oninput="keysRender(this.value)">
     <div id="keysList" class="keyscols"></div>
     <p><b>Drawing a region.</b> In guided mode click each corner of the region on
-      the section, then <kbd>Enter</kbd>, a double-click or the first corner closes
-      it. A closed region stays live: <kbd>drag</kbd> a corner to move it, click an
-      edge to add one, <kbd>Delete</kbd> removes the one under the cursor - any
-      time you are not part-way through drawing another. With guided off, click
-      the section then the plate to add a landmark pair.</p>
+      the section, or <kbd>press and drag</kbd> to trace it freehand - the two mix in
+      one region. <kbd>Enter</kbd>, a double-click, clicking the first corner or
+      ending a trace back at the start closes it. A small loop where a trace crossed
+      itself is dropped and said. The zone being drawn is green on both panes. To
+      fix a closed region use <b>Reshape</b> (<kbd>e</kbd>): drag along its border,
+      starting and ending on it, to redraw that part (<kbd>Tab</kbd> right after
+      replaces the other side instead); drag a corner, click an edge to add one,
+      <kbd>Delete</kbd> removes one. With guided off, click the section then the
+      plate to add a landmark pair.</p>
     <p><b>Move</b> (<kbd>m</kbd>, the hand): drag inside a region to move all of
       it, drag a corner to move that point, click anywhere on an edge for a new corner,
       <kbd>Delete</kbd> removes the corner under the cursor. Background discs drag too.
@@ -3444,18 +3448,13 @@ function drawSec(){
     // white ring round it: the one a drag will move. Edges take a new corner
     // anywhere there, so the midpoint dots are left off.
     const onSel = moveMode && pi === selPi;
-    if(!draft && (!moveMode || onSel)) for(let i=0;i<pg.v.length;i+=2){
+    // Guided shows (and grabs, see grabVertex) corners only on outlines with few
+    // enough of them to tell apart; Move / Reshape shows the selected region's.
+    if(!draft && (moveMode ? onSel && (!reshapeOnly || showsHandles(pg.v)) : showsHandles(pg.v))) for(let i=0;i<pg.v.length;i+=2){
       const [X,Y]=img2can(pg.v[i],pg.v[i+1],g);
       x.beginPath(); x.arc(X,Y,(onSel ? 5 : 3.5)*u,0,6.284);
       x.fillStyle="#7ee787"; x.fill();
       x.lineWidth=1.5*u; x.strokeStyle="#04121f"; x.stroke();
-    }
-    // ...and an edge midpoint to click for a new one.
-    if(!draft && !moveMode) for(let i=0,j=pg.v.length-2;i<pg.v.length;j=i,i+=2){
-      const [X,Y]=img2can((pg.v[i]+pg.v[j])/2, (pg.v[i+1]+pg.v[j+1])/2, g);
-      x.beginPath(); x.arc(X,Y,2*u,0,6.284);
-      x.fillStyle="#04121f"; x.fill();
-      x.lineWidth=1.2*u; x.strokeStyle="#7ee787"; x.stroke();
     }
   });
   // The ring being clicked out. Left OPEN, and dashed, so an unfinished polygon
@@ -3471,18 +3470,42 @@ function drawSec(){
       i ? x.lineTo(X,Y) : x.moveTo(X,Y);
     }
     x.lineWidth=2.5*u; x.strokeStyle=col; x.stroke();
+    // The rubber band: where the next corner would go, and the edge that would
+    // close the ring from there - so a crossing shows before it is made.
+    if(lastSec && !(gStroke && gStroke.live) && el("cSec").matches && el("cSec").matches(":hover")){
+      const [LX,LY]=img2can(draft[draft.length-2],draft[draft.length-1],g);
+      const [MX,MY]=img2can(lastSec[0],lastSec[1],g);
+      const [FX0,FY0]=img2can(draft[0],draft[1],g);
+      x.beginPath(); x.moveTo(LX,LY); x.lineTo(MX,MY);
+      x.lineWidth=1.8*u; x.globalAlpha=.9; x.strokeStyle=col; x.stroke();
+      if(draft.length >= 4){
+        x.beginPath(); x.moveTo(MX,MY); x.lineTo(FX0,FY0);
+        x.setLineDash([2*u, 5*u]); x.lineWidth=1.2*u; x.globalAlpha=.6; x.stroke();
+      }
+      x.globalAlpha=1;
+    }
     x.restore();
     // The first vertex gets a ring, because clicking it is what closes the shape
     // and an invisible target is not a target.
     const [FX,FY]=img2can(draft[0],draft[1],g);
     x.beginPath(); x.arc(FX,FY,closeR()*(g.D/(secImg.naturalWidth||SEC_GRID)),0,6.284);
     x.lineWidth=2*u; x.strokeStyle=col; x.stroke();
-    for(let i=0;i<draft.length;i+=2){
+    // Corner dots only while they can be told apart; a trace is a line.
+    if(draft.length / 2 <= HANDLE_MAX) for(let i=0;i<draft.length;i+=2){
       const [X,Y]=img2can(draft[i],draft[i+1],g);
       x.beginPath(); x.arc(X,Y,2.5*u,0,6.284); x.fillStyle=col; x.fill();
     }
   }
   drawCut(x, g, u);
+  // A redraw in progress (Reshape): the stroke, in the selection green, from
+  // where it left the border.
+  if(mvDrag && mvDrag.kind === "stretch" && mvDrag.uid === active){
+    const d = mvDrag;
+    x.save(); x.setLineDash([6*u, 4*u]); x.beginPath();
+    const [AX,AY]=img2can(d.A.x,d.A.y,g); x.moveTo(AX,AY);
+    for(let i=0;i<d.pts.length;i+=2){ const [X,Y]=img2can(d.pts[i],d.pts[i+1],g); x.lineTo(X,Y); }
+    x.lineWidth=2.5*u; x.strokeStyle=SEL_HI; x.stroke(); x.restore();
+  }
   // A landmark is a point now, not a disc. Nothing anatomical is measured by a
   // radius any more, so the ring shrinks to a marker and the number is the whole
   // of what it says. Background discs keep their radius: theirs is the area the
@@ -3549,7 +3572,8 @@ function drawPl(){
   // The selected zone: Guided's target, or the plate zone of the region picked
   // in Move / Reshape, so the plate shows which zone the section's pick is.
   const mvPi = mvSelPi(), mvPg = mvPi >= 0 ? polysOf(s)[mvPi] : null;
-  const selRoi = guided && gTarget ? gTarget : mvPg && mvPg.roi ? mvPg.roi : 0;
+  // In Move / Reshape the pick is the selection, not Guided's waiting target.
+  const selRoi = moveMode ? (mvPg && mvPg.roi ? mvPg.roi : 0) : guided && gTarget ? gTarget : 0;
   const isTgtRoi = h => !!selRoi && h.roi === selRoi;
   const anyTgt = !!selRoi && HL.some(h => isSel(h) && isTgtRoi(h));
   HL.forEach(h => {
@@ -4131,9 +4155,18 @@ function secDown(e){
     // Not drawing yet: a click may be grabbing a corner of a finished polygon,
     // or asking for a new one on an edge. Editing wins over starting a ring,
     // because a click that lands on a handle was aimed at that handle.
-    if(!draft && grabVertex(vx, vy)) return;
+    // Only a VISIBLE corner handle, and only from close by, is grabbed here
+    // (handleR, corners only). Edges and the bead-dense outlines a trace leaves
+    // are edited in Reshape (e), so the first click of a new region next to a
+    // finished one starts the new region instead of editing its neighbour.
+    if(!draft && grabVertex(vx, vy, true)) return;
     if(!gTarget){ status(); return; }        // plate finished - nothing to draw
+    const n0 = draft ? draft.length : 0;
     addVertex(vx, vy);
+    // The press may turn into a trace: see traceMove / traceEnd. A press that
+    // closed the ring (draft is null now) starts nothing.
+    if(draft) gStroke = {cx: e.clientX, cy: e.clientY, live: false,
+                         from: Math.max(0, draft.length - 2), n0};
     return;
   }
   syncFrame(active);
@@ -4151,6 +4184,10 @@ addEventListener("mousemove", e=>{
   if(active && secImg.naturalWidth){
     try { lastSec = can2img(...canvasXY(el("cSec"), e), secGeom()); } catch(err){}
   }
+  if(gStroke && traceMove(e)) return;
+  // The rubber band: the edge from the last corner to the mouse, redrawn once a
+  // frame while a ring is open in Guided.
+  if(draft && guided && !moveMode && e.target === el("cSec")) rubberSoon();
   if(oDrag && active){
     outlineDragTo(...can2img(...canvasXY(el("cSec"), e), secGeom()));
     return;
@@ -4194,6 +4231,7 @@ addEventListener("mousemove", e=>{
 // section shows it at the angle it was left at.
 addEventListener("mouseup", ()=>{
   if(plPanEnd()) return;
+  if(gStroke){ traceEnd(); return; }
   if(panDrag){ panDrag = null; return; }
   if(oDrag){ outlineDragEnd(); return; }
   if(mvDrag){ moveDragEnd(); return; }
@@ -4823,6 +4861,139 @@ function ringCrosses(v){
   }
   return false;
 }
+// A ring that crosses itself, cut at each crossing into two loops of which the
+// larger (by area) is kept, until none is left. Only proper crossings are cut;
+// a ring that merely touches itself is left to ringCrosses to refuse. Only a
+// SMALL loop is dropped - at most UNTANGLE_MAX of what is kept - because that
+// is a wobble of the hand; two lobes of a size are a figure-8 nobody meant, and
+// guessing which half was the region would be a guess, so that is refused.
+// Returns the flat ring, or null if it cannot be untangled.
+const UNTANGLE_MAX = 0.15;
+function untangle(v){
+  let p = ringPts(v);
+  const cross = (a, b, c, d) => {
+    const den = (b[0]-a[0])*(d[1]-c[1]) - (b[1]-a[1])*(d[0]-c[0]);
+    if(!den) return null;
+    const t = ((c[0]-a[0])*(d[1]-c[1]) - (c[1]-a[1])*(d[0]-c[0])) / den;
+    const u = ((c[0]-a[0])*(b[1]-a[1]) - (c[1]-a[1])*(b[0]-a[0])) / den;
+    return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])] : null;
+  };
+  for(let guard = 0; guard < 200; guard++){
+    const n = p.length;
+    if(n < 4) return n >= 3 ? ptsFlat(p) : null;
+    let hit = null;
+    for(let i = 0; i < n && !hit; i++){
+      for(let j = i + 2; j < n; j++){
+        if(i === 0 && j === n - 1) continue;
+        const X = cross(p[i], p[(i+1) % n], p[j], p[(j+1) % n]);
+        if(X){ hit = {i, j, X}; break; }
+      }
+    }
+    if(!hit) return ptsFlat(p);
+    const {i, j, X} = hit;
+    const A = [X, ...p.slice(i + 1, j + 1)];
+    const B = [X, ...p.slice(j + 1), ...p.slice(0, i + 1)];
+    const a = Math.abs(ptsArea(A)), b = Math.abs(ptsArea(B));
+    if(Math.min(a, b) > UNTANGLE_MAX * Math.max(a, b)) return null;
+    p = a >= b ? A : B;
+  }
+  return null;
+}
+// Douglas-Peucker on an open polyline [x,y,...]: corners closer than `tol` to
+// the line through their neighbours go. A trace samples every couple of screen
+// pixels; this keeps the shape and drops the jitter.
+function simplifyLine(v, tol){
+  const n = v.length / 2;
+  if(n <= 2) return v.slice();
+  const keep = new Uint8Array(n); keep[0] = keep[n-1] = 1;
+  const stack = [[0, n - 1]];
+  while(stack.length){
+    const [a, b] = stack.pop();
+    const ax = v[2*a], ay = v[2*a+1], bx = v[2*b], by = v[2*b+1];
+    const L = Math.hypot(bx - ax, by - ay);
+    let best = -1, bd = tol;
+    for(let k = a + 1; k < b; k++){
+      const px = v[2*k], py = v[2*k+1];
+      const d = L ? Math.abs((bx-ax)*(ay-py) - (ax-px)*(by-ay)) / L : Math.hypot(px-ax, py-ay);
+      if(d > bd){ bd = d; best = k; }
+    }
+    if(best > 0){ keep[best] = 1; stack.push([a, best], [best, b]); }
+  }
+  const out = [];
+  for(let k = 0; k < n; k++) if(keep[k]) out.push(v[2*k], v[2*k+1]);
+  return out;
+}
+/** The point of ring `v` nearest (x, y), as {seg, t, x, y, d} - spliceStretch's ends. */
+function ringNearest(v, x, y){
+  const n = v.length / 2;
+  let best = null;
+  for(let i = 0; i < n; i++){
+    const j = (i + 1) % n;
+    const ax = v[2*i], ay = v[2*i+1], bx = v[2*j], by = v[2*j+1];
+    const dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy;
+    let t = L ? ((x - ax) * dx + (y - ay) * dy) / L : 0;
+    t = Math.max(0, Math.min(1, t));
+    const px = ax + t * dx, py = ay + t * dy, d = Math.hypot(x - px, y - py);
+    if(!best || d < best.d) best = {seg: i, t, x: px, y: py, d};
+  }
+  return best;
+}
+
+// ---- tracing an ROI (Guided) ------------------------------------------------
+//
+// One mode, the gesture decides. A press that does not move is a corner, as it
+// always was. A press that moves more than a few screen pixels is a TRACE: the
+// outline follows the mouse until release, sampled every couple of screen
+// pixels and then simplified (simplifyLine) at about a screen pixel, so zoomed
+// in gives a finer outline. Clicks and traces mix in one ring. A trace released
+// near the ring's first corner closes it; so does Enter, a double-click or a
+// click on the first corner. The ring is stored like a clicked one - any number
+// of corners - so nothing downstream changes.
+let gStroke = null;          // {cx, cy, live, from, n0}: the press in progress
+let rubberAsk = false;
+function rubberSoon(){
+  if(rubberAsk) return;
+  rubberAsk = true;
+  (window.requestAnimationFrame || (f => setTimeout(f, 16)))(() => { rubberAsk = false; drawSec(); });
+}
+const TRACE_START_PX = 4, TRACE_STEP_PX = 2, TRACE_TOL_PX = 0.7;
+function traceMove(e){
+  const g = gStroke;
+  if(!g || !draft) { gStroke = null; return false; }
+  if(!g.live){
+    if(Math.hypot(e.clientX - g.cx, e.clientY - g.cy) <= TRACE_START_PX) return true;
+    g.live = true;
+  }
+  const [x, y] = can2img(...canvasXY(el("cSec"), e), secGeom());
+  const L = draft.length, u = uiScale(el("cSec"));
+  if(Math.hypot(x - draft[L-2], y - draft[L-1]) >= TRACE_STEP_PX * u){
+    const w = secImg.naturalWidth || SEC_GRID, h = secImg.naturalHeight || SEC_GRID;
+    draft.push(mvClamp(x, 0, w), mvClamp(y, 0, h));
+    drawSec();
+  }
+  return true;
+}
+function traceEnd(){
+  const g = gStroke;
+  gStroke = null;
+  if(!g || !g.live || !draft) return false;
+  const u = uiScale(el("cSec"));
+  // Only the traced stretch is simplified; clicked corners before it stay.
+  const head = draft.slice(0, g.from), tail = simplifyLine(draft.slice(g.from), TRACE_TOL_PX * u);
+  draft = head.concat(tail);
+  draft.traced = true;           // see commitPoly: a traced ring may be tidied
+  // Released near the first corner: the ring is closed. The trailing points
+  // that crowd the start go, so the closing edge is not a knot.
+  const near = (i) => Math.hypot(draft[i] - draft[0], draft[i+1] - draft[1]) <= closeR();
+  if(draft.length >= 8 && near(draft.length - 2)){
+    while(draft.length > 6 && near(draft.length - 2)) draft.length -= 2;
+    commitPoly();
+    return true;
+  }
+  drawSec(); status();
+  return true;
+}
+
 // Said in the header, where it stays until the next outline is accepted: the
 // hint line under the canvas is rewritten by every status() call.
 function polyRefuse(msg){
@@ -5173,8 +5344,25 @@ function toggleHulls(){ hullsOn = !hullsOn; drawPl(); status(); }
 // canonical pixels would be a target the size of a region.
 const closeR = () => Math.min(6 * imgK(), 16 * uiScale(el("cSec")));
 
+// A corner handle is grabbed only from this close, in screen pixels: the size of
+// the dot drawn plus a little, not closeR's 16.
+const handleR = () => Math.min(6 * imgK(), 7 * uiScale(el("cSec")));
+// Handles are drawn - and so can be grabbed in Guided - only on outlines with
+// few enough corners to be told apart. A traced outline has dozens; its
+// handles would be a beaded line, and it is reshaped in Reshape (e).
+const HANDLE_MAX = 24;
+const showsHandles = v => v.length / 2 <= HANDLE_MAX;
+
 function addVertex(ix, iy){
   if(!draft) draft = [];
+  // A second press on the corner just placed is not a new corner: it is the
+  // second half of a double-click, or a hand that clicked twice. Placing it
+  // anyway stored a duplicate corner and, with the double-click closing the
+  // ring, ended regions early.
+  const L = draft.length;
+  if(L >= 2 && Math.hypot(ix - draft[L-2], iy - draft[L-1]) <= 4 * uiScale(el("cSec"))){
+    drawSec(); status(); return;
+  }
   // Clicking the first vertex closes the ring. That is how a polygon says it is
   // finished without reaching for a second control mid-gesture; Enter and a
   // double-click do the same thing for anyone who would rather not aim.
@@ -5190,6 +5378,21 @@ function commitPoly(){
   if(!draft || draft.length < 6 || !active || !gTarget){ return; }
   const h = gRoi();
   if(!h){ return; }
+  // Repeated corners go first (see ringPts), then a ring that crosses itself is
+  // TIDIED rather than refused when it can be: a trace that wobbles over its own
+  // line leaves a small loop, and the region meant is the big one. What is
+  // dropped is said; u undoes the whole region if it was not what was meant.
+  // Only a ring with a TRACE in it is tidied: a crossing made of clicked
+  // corners is a corner in the wrong place, and z is the fix for that.
+  const traced = !!draft.traced;
+  draft = ptsFlat(ringPts(draft));
+  let tidied = false;
+  if(traced && ringCrosses(draft)){
+    const t = untangle(draft);
+    if(t && !ringCrosses(t) && t.length >= 6){ draft = t; tidied = true; }
+  }
+  if(draft.length < 6){ draft.traced = traced; drawSec(); status(); return; }
+  draft.traced = traced;
   // ...one that does not cross itself. Tested BEFORE the area: a symmetric
   // bowtie's lobes cancel to an area of about 0, so the area test caught it
   // first and refused it with no word - Enter seemed to do nothing. The ring
@@ -5208,7 +5411,8 @@ function commitPoly(){
     drawSec(); status();
     return;
   }
-  polyRefuse("");
+  polyRefuse(tidied ? "TIDIED - the outline crossed itself, so the small loop was dropped"
+                    + " and the largest part kept. Press u to undo if that was not meant." : "");
   undoMark(active, "region polygon");
   const s = st(active);
   stampFrame(s, active);
@@ -5236,11 +5440,12 @@ function commitPoly(){
 // being built, and afterwards every click is aimed at an existing one.
 
 /** Grab a corner, or insert one on an edge and grab that. True if it took. */
-function grabVertex(ix, iy){
-  const s = st(active), tol = closeR();
+function grabVertex(ix, iy, cornersOnly){
+  const s = st(active), tol = cornersOnly ? handleR() : closeR();
   const P = polysOf(s);
   for(let pi = 0; pi < P.length; pi++){
     const v = P[pi].v;
+    if(cornersOnly && !showsHandles(v)) continue;     // no handle drawn, none grabbed
     for(let i = 0; i < v.length; i += 2)
       if(Math.hypot(v[i] - ix, v[i+1] - iy) <= tol){
         undoMark(active, "move corner");
@@ -5252,6 +5457,9 @@ function grabVertex(ix, iy){
   // Then an edge midpoint, which puts a new corner there and starts dragging it.
   // Same order the atlas tracer used: a corner beats an edge, because moving one
   // is much the commoner action and must not be stolen by a hit on the line.
+  // Not from Guided any more (cornersOnly): Reshape adds corners anywhere on an
+  // edge, and a midpoint hit was what stole the first click of a new region.
+  if(cornersOnly) return false;
   for(let pi = 0; pi < P.length; pi++){
     const v = P[pi].v;
     for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
@@ -5349,7 +5557,7 @@ function toggleMoveMode(){
     el("cSec").classList.toggle("rotmode", false);
     el("cSec").classList.toggle("bgmode", false);
   }
-  drawSec(); status();
+  drawSec(); drawPl(); status();
 }
 function toggleReshapeMode(){
   if(!active) return;
@@ -5430,11 +5638,20 @@ function moveHit(ix, iy){
 }
 const mvClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function moveDown(ix, iy, e){
-  const h = moveHit(ix, iy);
-  if(!h){ mvSel = null; mvDrag = null; drawSec(); status(); return; }
+  lastStretch = null;            // Tab swaps only the redraw just made
+  let h = moveHit(ix, iy);
+  if(!h){ mvSel = null; mvDrag = null; drawSec(); drawPl(); status(); return; }
   const s = st(active);
+  // Reshape on a dense (traced) outline: its corners have no handles, so a
+  // press on one is a press on the BORDER - a drag redraws from there, and a
+  // plain click adds nothing (a corner is already there).
+  if(reshapeOnly && h.kind === "corner" && !showsHandles(polysOf(s)[h.pi].v)){
+    const v = polysOf(s)[h.pi].v;
+    h = {kind: "edge", pi: h.pi, at: h.vi, px: v[h.vi], py: v[h.vi+1], onCorner: true};
+  }
   const wasSel = mvSelPi();
   if(h.kind !== "disc") mvSel = {uid: active, pi: h.pi};
+  drawPl();                      // the pick's zone lights on the plate too
   // Reshape picks a region from inside but never drags it whole, nor a disc.
   if(reshapeOnly && (h.kind === "body" || h.kind === "disc")){ mvDrag = null; drawSec(); status(); return; }
   mvDrag = Object.assign({uid: active, x0: ix, y0: iy, cx: e.clientX, cy: e.clientY,
@@ -5457,12 +5674,29 @@ function moveDragTo(mx, my, e){
     // The jitter of a plain click is not a move, and leaves no undo step.
     if(e && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) <= 3) return;
     d.live = true;
+    // Reshape: a press on an edge that moves REDRAWS that stretch of the border
+    // (see stretchEnd) instead of dragging one new corner, which on a traced
+    // outline of sixty corners would move almost nothing.
+    if(d.kind === "edge" && reshapeOnly){
+      d.kind = "stretch";
+      d.A = ringNearest(d.was, d.x0, d.y0);
+      d.pts = [];               // the region is untouched until release: see stretchEnd
+      return;
+    }
     undoMark(d.uid, MV_LABEL[d.kind]);
     if(d.kind === "edge") mvInsert(d);
     el("cSec").classList.add("moving");
     el("cSec").style.cursor = "grabbing";
   }
   const s = st(d.uid), {w, h} = secGeom();
+  if(d.kind === "stretch"){
+    const L = d.pts.length, u = uiScale(el("cSec"));
+    const lx = L ? d.pts[L-2] : d.A.x, ly = L ? d.pts[L-1] : d.A.y;
+    if(Math.hypot(mx - lx, my - ly) >= TRACE_STEP_PX * u){
+      d.pts.push(mvClamp(mx, 0, w), mvClamp(my, 0, h)); drawSec();
+    }
+    return;
+  }
   if(d.kind === "disc"){
     const p = s.pairs[d.k];
     if(p){ p[0] = mvClamp(d.was[0] + mx - d.x0, 0, w); p[1] = mvClamp(d.was[1] + my - d.y0, 0, h); }
@@ -5496,6 +5730,7 @@ function moveDragEnd(){
   if(!d || d.uid !== active){ drawSec(); status(); return; }
   const s = st(d.uid);
   if(!d.live){
+    if(d.kind === "edge" && d.onCorner){ drawSec(); status(); return; }
     if(d.kind === "edge"){                  // a click on an edge adds a corner there
       undoMark(d.uid, MV_LABEL.edge);
       mvInsert(d);
@@ -5511,6 +5746,7 @@ function moveDragEnd(){
     drawSec(); status();
     return;
   }
+  if(d.kind === "stretch"){ stretchEnd(d); return; }
   const pg = d.kind === "disc" ? null : polysOf(s)[d.pi];
   // A moved corner can make the ring cross itself, which has no single area
   // (see ringCrosses): put the whole ring back, the new corner included.
@@ -5520,6 +5756,58 @@ function moveDragEnd(){
              + " no single area. Move the corner to a place that keeps the edges apart.");
   } else polyRefuse("");
   save(); drawSec(); status(); paintCell(active);
+}
+// REDRAW A STRETCH (Reshape). The stroke must end back on the same region's
+// border; the part of the border between its two ends is replaced by the
+// stroke. Of the two parts it could replace, the one that encloses the smaller
+// area with the stroke goes (spliceStretch, shared with the tissue outline);
+// Tab right after swaps to the other part. Ending anywhere else changes
+// nothing and says why.
+let lastStretch = null;      // {uid, pi, was, A, B, pts, swap}: for Tab
+function stretchEnd(d){
+  const s = st(d.uid), pg = polysOf(s)[d.pi];
+  const u = uiScale(el("cSec"));
+  const end = d.pts.length ? [d.pts[d.pts.length-2], d.pts[d.pts.length-1]] : [d.A.x, d.A.y];
+  const B = pg ? ringNearest(d.was, end[0], end[1]) : null;
+  if(!pg || !B || B.d > Math.max(closeR(), 10 * u) || d.pts.length < 4){
+    polyRefuse("NOT CHANGED - to redraw part of a region, start the stroke on its border"
+             + " and end it back on the same border.");
+    drawSec(); status();
+    return;
+  }
+  const pts = simplifyLine(d.pts, TRACE_TOL_PX * u);
+  // The stroke's last sample sits a little off the border; B is on it.
+  if(pts.length >= 2){ pts.length -= 2; }
+  const r = stretchApply(d.was, d.A, B, pts, false);
+  if(!r){
+    polyRefuse("NOT CHANGED - that redraw would leave the region crossing itself or with no area.");
+    drawSec(); status();
+    return;
+  }
+  undoMark(d.uid, "redraw part of a region");      // the snapshot still holds `was`
+  pg.v = r;
+  lastStretch = {uid: d.uid, pi: d.pi, was: d.was, A: d.A, B, pts, swap: false};
+  polyRefuse("");
+  save(); drawSec(); status(); paintCell(active);
+}
+function stretchApply(was, A, B, pts, swap){
+  let out = spliceStretch(was, A, B, pts, swap);
+  out = ptsFlat(ringPts(out));
+  if(ringCrosses(out)){ const t = untangle(out); out = t && !ringCrosses(t) ? t : null; }
+  if(!out || out.length < 6 || polyArea(out) < 4 * imgK() * imgK()) return null;
+  return out;
+}
+/** Tab after a redraw: replace the other part of the border instead. */
+function stretchSwap(){
+  const L = lastStretch;
+  if(!L || L.uid !== active) return false;
+  const pg = polysOf(st(active))[L.pi];
+  if(!pg) return false;
+  const r = stretchApply(L.was, L.A, L.B, L.pts, !L.swap);
+  if(!r){ polyRefuse("NOT SWAPPED - the other part would leave the region crossing itself."); return true; }
+  L.swap = !L.swap; pg.v = r;
+  save(); drawSec(); status(); paintCell(active);
+  return true;
 }
 /** Shift + arrow: the selected region one step, in the direction seen on screen. */
 function nudgeSel(sx, sy){
@@ -6156,6 +6444,7 @@ function undoMark(uid, label){
 }
 
 function undoLast(){
+  lastStretch = null;
   const e = UNDO.pop();
   if(!e){ undoState(); return; }
   // ORDER MATTERS HERE, and getting it wrong silently dropped the plate.
@@ -6278,13 +6567,13 @@ function status(){
     el("lmHint").innerHTML = tgt
       ? `<b style="color:${selColour(tgt)}">ROI ${dispLabel(tgt)}</b> &middot; `
         + `<b>${esc(nameOf(tgt))}</b> &middot; ${nDone} of ${nRois} drawn`
-        + `<br><span style="color:var(--dim)">click each corner &middot; `
-        + `<b>Enter</b>, a double-click or the first corner closes it &middot; `
+        + `<br><span style="color:var(--dim)">click corners, or press and drag to trace &middot; `
+        + `<b>Enter</b>, a double-click or ending at the start closes it &middot; `
         + `z drops a corner &middot; Skip if it is not on this section</span>`
       : `all ${nRois} ROIs drawn - click one on the plate to redo it`;
     if(!draft && nPoly) el("lmHint").innerHTML +=
-      `<br><span style="color:var(--dim)">drag a corner to move it &middot; click an`
-      + ` edge to add one &middot; Delete removes one</span>`;
+      `<br><span style="color:var(--dim)">to fix a region: Reshape (e) and drag along its`
+      + ` border to redraw that part, or Move (m)</span>`;
   } else {
     el("secTitle").textContent = pending
       ? "SECTION - landmark " + nextN + " placed"
@@ -6458,7 +6747,10 @@ function coach(){
     bg:    ["Background", "Click tissue with no signal to place a disc. Two or three per section."],
     cut:   ["Scissors", "Click two points on the gap between the two sections; the line carries"
                     + " on to the edges. Then answer the question on the picture (Enter cuts)."],
-    move:  [reshapeOnly ? "Reshape" : "Move", mvSelPi() >= 0
+    move:  [reshapeOnly ? "Reshape" : "Move", reshapeOnly
+      ? "Drag along a border to redraw that part: start on the border, end back on it (Tab swaps"
+        + " the side replaced). Drag a corner, click an edge to add one, Delete removes one."
+      : mvSelPi() >= 0
       ? "Drag inside the region to move it, drag a corner to reshape it, click an edge to add a"
         + " corner, Delete removes the one under the cursor. Shift + arrows nudge. Its left/right"
         + " side stays the one it was drawn as."
@@ -6467,7 +6759,8 @@ function coach(){
     rot:   ["Rotate", "Drag the section left or right to turn it upright. Shift for fine steps."
                     + " This is the only rotation step."],
     guide: ["Guided", tgt
-      ? `Click where ROI ${dispLabel(tgt)} belongs on the section. Enter or double-click closes the region.`
+      ? `Draw ROI ${dispLabel(tgt)} on the section: click corners, or press and drag to trace.`
+        + " Enter, a double-click or ending back at the start closes it."
       : "Every chosen ROI on this plate is drawn. Click one on the plate to redo it."],
     lm:    ["Landmarks", "Click the section, then the matching point on the plate."
                        + " Wheel zooms; middle or right drag pans."]}[mode];
@@ -7194,6 +7487,7 @@ addEventListener("keydown", e=>{
   // Enter closes the ring, Escape abandons it. Both only while one is open, so
   // neither steals a key from the rest of the page.
   else if(e.key==="Enter" && draft){ commitPoly(); e.preventDefault(); }
+  else if(e.key==="Tab" && moveMode && lastStretch && stretchSwap()){ e.preventDefault(); }
   else if(e.key==="Escape" && draft){ draft=null; drawSec(); status(); e.preventDefault(); }
   // Delete removes the corner under the cursor. Only meaningful with no ring
   // open, which `dropCorner` enforces rather than trusting the caller.
@@ -7285,10 +7579,11 @@ const KEYS = [
   {screen:"curate", group:"Curate", keys:["s"], words:"Skip ROI"},
   {screen:"curate", group:"Curate", keys:["h"], words:"Atlas fill on / off"},
   {screen:"curate", group:"Curate", keys:["g"], words:"Guided"},
-  {screen:"curate", group:"Curate", keys:["Enter"], words:"close the region"},
+  {screen:"curate", group:"Curate", keys:["Enter"], words:"close the region (click corners or press and drag to trace)"},
   {screen:"curate", group:"Curate", keys:["m"], words:"Move; shift + arrows nudge"},
-  {screen:"curate", group:"Curate", keys:["e"], words:"Reshape", isNew:true},
+  {screen:"curate", group:"Curate", keys:["e"], words:"Reshape: drag along a border to redraw that part", isNew:true},
   {screen:"curate", group:"Curate", keys:["Delete"], words:"remove the corner under the cursor"},
+  {screen:"curate", group:"Curate", keys:["Tab"], words:"right after a redraw in Reshape: replace the other part instead", isNew:true},
   {screen:"curate", group:"Curate", keys:["d"], words:"Background"},
   {screen:"curate", group:"Curate", keys:["[","]"], words:"background disc size"},
   {screen:"curate", group:"Extra commands", keys:["o"], words:"ROIs...: choose which you draw"},

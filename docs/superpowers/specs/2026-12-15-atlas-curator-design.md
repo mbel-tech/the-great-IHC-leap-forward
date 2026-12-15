@@ -64,6 +64,10 @@ Anti-goals (a failure even if it works)
 3. It should feel like the owner's review artifacts, inside the app.
 4. ROIs drawn on an outline later split, reshaped or deleted: mark for a
    check, keep counting (see 6.7).
+5. After an ease-of-use re-appraisal: one big plate, hold h to hide
+   outlines (card).
+6. Merged areas: draw the real areas, then delete the merged outline; no
+   Split tool in the first version (card).
 
 ## 4. Approaches considered
 
@@ -131,30 +135,52 @@ curator is, with the same save bridge. Opens on any plate set with
 `polygons.csv`; in the app, on the study's current set. Button "Correct
 atlas…" in Set up > Atlas, beside "Add atlas from Fiji…".
 
-Layout (as in the mockup):
-- Left: plate list with "checked" and "n to look at" badges and a count
-  "x of 42 checked".
-- Middle, two panes:
-  - **Edit**: the plate with editable outlines on the drawing half and the
-    mirrored outlines live (dashed) on the micrograph half, plus the midline.
-  - **Reference** (switchable): the plate with no outlines (to read printed
-    labels), the plate's legend, or the next/previous plate with outlines
-    (for name continuity, e.g. Dl across 71/85/92). Default: plate with no
-    outlines.
-- Right: tools, the selected outline's name, "Plate checked", and the list of
-  changes this session.
+The two core jobs (owner, 2026-12-15): **correct the names of existing
+outlines** and **add and name new outlines**. The page was re-appraised for
+ease (Fable) and simplified; the mockup (v2) shows the result.
 
-Tools (keys as in the mockup): Select (s), Draw new (d), Corners (e, drag,
-add and delete corners), Split (x, two clicks, line extended to the outline's
-edges, both halves keep their `poly_id` lineage), Merge (two outlines), Delete,
-Undo (Ctrl+Z). Names: typed or picked from the plate's legend; a name that is
-not in the legend, or used twice on the plate, is flagged; known misreads
-suggest the fix. Legend text comes from `atlas/wullimann1996/legends.csv`,
-which has its own OCR misreads (VI) and lacks Dl; the page shows the legend
-through the same alias map and allows names not in the legend (with the flag).
+Layout (1366x768 first; owner chose one big plate on a card):
+- Header: plate name with previous/next, "n to look at" badge, **Next
+  problem** (the one solid button, key n), Undo (u), More (Export
+  corrections, Shortcuts), Save and close.
+- Left: tile panel in the ROI curator's style: Rename/select (Esc), New
+  outline (w), Reshape (e), Hide outlines (hold h, same key as the ROI
+  curator), Fit (0); a one-line coach under the tiles says what a click does.
+- Middle: **one big plate**, zoom (wheel, + - 0) and pan (drag empty space).
+  Outlines on the drawing half; their mirror dashed on the micrograph half.
+  One neutral outline colour; outlines that need a look are amber and dashed
+  with a warning mark (not red: red is for destructive actions only).
+- Right: plate list with problem counts and checked ticks, "x of 42 checked",
+  and a Legend button that opens a drawer over the plate (closed by default).
+- Font that tells I from l apart (e.g. Atkinson Hyperlegible), so "VI" and
+  "Vl" never look the same.
 
-"Problems on this plate" lists outlines with no name, a name not in the
-legend, or a duplicate name, so a person can walk them.
+Renaming: click an outline or its label and a **name box opens on the
+outline**, focused with the text selected. Suggestions: the known fix first,
+then this plate's legend (with full names), then names used on other plates
+of the set; anything typed can be used as a new name. Enter saves and jumps to
+the next problem; Esc closes. A flagged outline offers "Name is right", which
+silences that flag (stored with the plate checks) so flags stay meaningful.
+
+New outline (w): click corners on either half (clicks on the micrograph half
+fold over the midline onto the drawing half); finish with Enter, a
+double-click or the first corner (large target); Backspace drops the last
+corner; the same name box opens where it closed.
+
+Reshape (e): drag corners, click an edge to add a corner, double-click a
+corner to delete it. Delete key or the red button in the name box deletes an
+outline (warning first if drawn ROIs in this study sit on it).
+
+Next problem walks outlines with no name, a known misread, a name used twice
+by outlines a person should tell apart, or a name not in the legend; it zooms
+to each and opens the name box. When a plate has none left it offers "Mark
+checked, next plate" (no separate tick box).
+
+Merged areas (owner's choice on a card): draw the real areas with
+New outline over the merged one, then delete it. No Split or Merge tool in the
+first version.
+
+Update atlas is not on this page; it lives in Set up > Atlas (6.5).
 
 Saving (Save and close):
 1. Back up the set's CSVs to `<out_root>/atlas/_backups/<set>_<timestamp>/`
@@ -166,8 +192,8 @@ Saving (Save and close):
    kind (rename, add, delete, reshape, split, merge, checked), old name,
    new name.
 4. Keep per-plate "checked" in `<out_root>/atlas/<set>/plate_checks.csv`.
-5. Tell the operator to Rebuild page in the ROI curator (as other atlas
-   changes do), and mark Measure as out of date if any name changed.
+5. Rebuild the ROI curator page automatically and mark Measure as out of
+   date if any name changed (nothing for the operator to remember).
 
 Images are never written. The page refuses to open while the ROI curator page
 for the same study is open with unsaved changes (same busy rule as other
@@ -244,7 +270,8 @@ A helper script checks and applies a corrections zip (validation as
 ### 6.7 ROIs drawn on an outline that is later split, reshaped or deleted (owner's decision 4)
 
 Chosen on a card, 2026-12-15: **mark for a check, keep counting.** Drawn ROIs
-on that plate whose outline was split, reshaped, merged or deleted get a
+on that plate whose outline was deleted, or reshaped so its area moved by
+more than 10% (my call, so a corner nudge does not mark everything), get a
 "check this ROI" mark in the ROI curator (strip badge on the section and a mark
 on the ROI) and keep counting under their name until the operator redraws or
 confirms them. Nothing is changed or left out on its own. Confirming clears the
@@ -271,7 +298,5 @@ User guide and UI design guide updated in the PR that adds the visible part.
 ## 8. Left to the builder
 
 - Exact file and function names, test layout.
-- Whether Merge ships in PR 2 or later.
 - Geometry-overlap threshold for matching old/new outlines.
-- How the reference pane picks previous vs next plate.
 - Icons (Material Symbols, per the UI design guide).

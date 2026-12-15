@@ -6,8 +6,8 @@ are generated between marker comments and cannot drift:
   tokens           every colour constant in app/theme.py, with its comment
   curator-colours  the ROI curator page's button classes: resting text and
                    border, and the fill and text they wear when on
-  curator-keys     the curator's keyboard shortcuts, read from its shortcuts
-                   pop-up (#keysDlg)
+  curator-keys     the curator's keyboard shortcuts, read from its KEYS
+                   table (the one the shortcuts pop-up draws)
   icons            every Material Symbol in scripts/icons/icons.json, with
                    the curator elements that show it (data-ic / data-ic2)
 
@@ -88,25 +88,21 @@ def curator_classes():
     return out
 
 
+_KEY_ROW = re.compile(r'\{screen:"curate",\s*group:"[^"]*",\s*keys:\[(.*?)\],\s*words:"((?:[^"\\]|\\.)*)"[^}]*\}')
+_KEY_CAP = {"ArrowUp": "\u2191", "ArrowDown": "\u2193", "ArrowLeft": "\u2190",
+            "ArrowRight": "\u2192", "Escape": "Esc"}
+
+
 def curator_keys():
-    """[(keys, meaning)] from the two-column list in the shortcuts pop-up."""
+    """[(keys, meaning)] from the curate rows of the page's KEYS table, the
+    same table the shortcuts pop-up is drawn from."""
     page = _read(PAGE)
-    start = page.index('id="keysDlg"')
-    block = page[start:page.index("</p>", start)]
+    start = page.index("const KEYS = [")
+    block = page[start:page.index("];", start)]
     out = []
-    for col in re.findall(r"<div>(.*?)</div>", block, re.S):
-        for item in re.split(r"<br\s*/?>", col):
-            keys = re.findall(r"<kbd>(.*?)</kbd>", item)
-            if not keys:
-                continue
-            first = item.index("<kbd>")
-            text = item[first:]
-            # The meaning starts after the leading run of key caps.
-            lead = re.match(r"(?:\s*<kbd>.*?</kbd>)+", text).group(0)
-            meaning = re.sub(r"<[^>]+>", "", text[len(lead):])
-            meaning = html.unescape(re.sub(r"\s+", " ", meaning)).strip(" ;")
-            lead_keys = " ".join(html.unescape(k) for k in re.findall(r"<kbd>(.*?)</kbd>", lead))
-            out.append((lead_keys, meaning))
+    for keys, words in _KEY_ROW.findall(block):
+        caps = [_KEY_CAP.get(k, k) for k in re.findall(r'"((?:[^"\\]|\\.)*)"', keys)]
+        out.append((" ".join(caps), words.replace('\\"', '"')))
     return out
 
 

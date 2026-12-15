@@ -8,6 +8,8 @@ are generated between marker comments and cannot drift:
                    border, and the fill and text they wear when on
   curator-keys     the curator's keyboard shortcuts, read from its shortcuts
                    pop-up (#keysDlg)
+  icons            every Material Symbol in scripts/icons/icons.json, with
+                   the curator elements that show it (data-ic / data-ic2)
 
 Nothing is imported: theme.py needs Qt, and the page is HTML. Both are read as
 text. The markers are `<!-- ui:<key> -->` and `<!-- /ui:<key> -->`. Run this
@@ -19,6 +21,7 @@ tests/test_ui_guide.py fails until you do.
 """
 
 import html
+import json
 import os
 import re
 import sys
@@ -28,8 +31,9 @@ REPO = os.path.dirname(HERE)
 GUIDE = os.path.join(HERE, "guides", "ui-design-guide.md")
 THEME = os.path.join(REPO, "app", "theme.py")
 PAGE = os.path.join(REPO, "scripts", "roi_curator_page.html")
+ICONS = os.path.join(REPO, "scripts", "icons", "icons.json")
 
-KEYS = ("tokens", "curator-colours", "curator-keys")
+KEYS = ("tokens", "curator-colours", "curator-keys", "icons")
 
 _CONST = re.compile(r'^([A-Z][A-Z0-9_]*)\s*=\s*("#[0-9a-fA-F]{3,6}"|[A-Z][A-Z0-9_]*)\s*(?:#\s*(.*))?$')
 _ROOT = re.compile(r":root\s*\{([^}]*)\}")
@@ -106,6 +110,38 @@ def curator_keys():
     return out
 
 
+_TAG = re.compile(r"<[a-z]+\b[^>]*\bdata-ic2?=[^>]*>")
+_ATTR = re.compile(r'([a-z0-9-]+)="([^"]*)"')
+
+
+def icon_names():
+    """[(name, codepoint)] from the icon manifest, sorted by name."""
+    with open(ICONS, encoding="utf-8") as fh:
+        return sorted(json.load(fh)["icons"].items())
+
+
+def icon_uses():
+    """{icon name: [where]} for each curator element with data-ic or data-ic2.
+    An element is named by its id, else its handler, else its text."""
+    page = _read(PAGE)
+    uses = {}
+    for m in _TAG.finditer(page):
+        a = dict(_ATTR.findall(m.group(0)))
+        if "id" in a:
+            where = "#" + a["id"]
+        elif "onclick" in a:
+            where = a["onclick"].split(";")[0].strip()
+        else:
+            rest = page[m.end():m.end() + 80]
+            where = html.unescape(re.sub(r"<[^>]+>", "", rest).split("<")[0]).strip()[:30] or "(unnamed)"
+        for key in ("data-ic", "data-ic2"):
+            if key in a:
+                uses.setdefault(a[key], [])
+                if where not in uses[a[key]]:
+                    uses[a[key]].append(where)
+    return uses
+
+
 def cell(text):
     return re.sub(r"\s+", " ", str(text)).strip().replace("|", "\\|")
 
@@ -130,6 +166,9 @@ def build_tables():
         "curator-keys": table(["Key", "What it does"],
                               [(" ".join(code(k) for k in keys.split(" ")), m)
                                for keys, m in curator_keys()]),
+        "icons": table(["Icon", "Codepoint", "Shown on (curator page)"],
+                       [(code(n), code(cp), ", ".join(code(w) for w in icon_uses().get(n, [])) or "not used on the page yet")
+                        for n, cp in icon_names()]),
     }
 
 

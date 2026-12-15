@@ -22,7 +22,7 @@ import os
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
     QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox,
     QTableWidget, QVBoxLayout)
 
@@ -32,6 +32,7 @@ import ls_channel_guess as G
 import ls_channels as CH
 import slide_read as SRD
 import citations as CIT
+import colour_pick as CP
 import theme as T
 from widgets import InfoButton
 import window_fit  # noqa: E402
@@ -238,6 +239,8 @@ class ChannelEditor(QDialog):
         if value and value not in CH.NAMED_COLOURS:
             c.insertItem(c.count() - 1, value)         # a #rrggbb the study already had
         c.setCurrentText(value if value else DEFAULT_TEXT)
+        c.setToolTip("Avoid red together with green: magenta and green stay apart for "
+                     "colour-blind readers. See (i).")
         c.activated.connect(lambda _i, w=c: self._colour_picked(w))
         c.currentTextChanged.connect(lambda *_: self._refresh())
         return c
@@ -245,7 +248,7 @@ class ChannelEditor(QDialog):
     def _colour_picked(self, combo):
         if combo.currentText() != CUSTOM_TEXT:
             return
-        picked = QColorDialog.getColor(QColor("#ff00ff"), self, "Marker colour")
+        picked = CP.get_colour(QColor("#ff00ff"), self, "Marker colour", channel=True)
         if picked.isValid():
             hexs = picked.name()
             if combo.findText(hexs) < 0:
@@ -314,8 +317,15 @@ class ChannelEditor(QDialog):
                     "model) or a plain threshold. <b>Nucleus-shaped</b>: whether the "
                     "marker's objects look like nuclei, which decides whether a nucleus "
                     "model may be used on them.</p>")
-        return what + CIT.evidence_html("key:acquisition.markers",
-                                        "key:acquisition.marker_segmentation")
+        colours = ("<p><b>Colour</b>: what the marker is drawn in on screen and in "
+                   "pictures; nothing measured depends on it. Avoid red together with "
+                   "green, which many colour-blind readers cannot tell apart: magenta "
+                   "and green, with a blue or cyan counterstain, stay distinct. "
+                   "<b>Custom...</b> opens a colour window whose Custom colors row holds "
+                   "the colour-blind-safe Okabe-Ito colours (Okabe &amp; Ito 2008).</p>")
+        return what + colours + CIT.evidence_html("key:acquisition.markers",
+                                                  "key:acquisition.marker_segmentation",
+                                                  "key:display.colours")
 
     @staticmethod
     def _detected_label(r):

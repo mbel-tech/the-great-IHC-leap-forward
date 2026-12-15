@@ -248,9 +248,8 @@ class _ColourRow(QWidget):
         self.button.setStyleSheet(f"background:{c};color:{ink};border:1px solid #888")
 
     def _pick(self):
-        from PySide6.QtGui import QColor
-        from PySide6.QtWidgets import QColorDialog
-        got = QColorDialog.getColor(QColor(self.colour), self, "Overlay colour")
+        import colour_pick as CP
+        got = CP.get_colour(self.colour, self, "Overlay colour")
         if got.isValid():
             self.colour = got.name().lower()
             self.show_box.setChecked(True)
@@ -308,9 +307,8 @@ class _RegionColours(QWidget):
         self.buttons[r].setStyleSheet(f"background:{c};color:{ink};border:1px solid #888")
 
     def _pick(self, r):
-        from PySide6.QtGui import QColor
-        from PySide6.QtWidgets import QColorDialog
-        got = QColorDialog.getColor(QColor(self.colour(r)), self, f"Colour of {r}")
+        import colour_pick as CP
+        got = CP.get_colour(self.colour(r), self, f"Colour of {r}")
         if got.isValid():
             self.picked[r] = got.name().lower()
             self._paint(r)

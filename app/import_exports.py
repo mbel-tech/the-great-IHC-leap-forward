@@ -234,6 +234,10 @@ def rebuild(plates_csv, landmarks_csv=None, k=None, regions_csv=None, frame_of=N
             # stored as `excl` it would outlive its reason. 04q does the same.
             e["excl"] = r.get("excluded") == "1"
             e["noroi"] = (r.get("status") or "") == "no_roi"
+            # An interpolated plate drawn on keeps its flag, as in 04q.
+            kept = AT.kept_suggestion(r)
+            if kept is not None:
+                e["interp"] = kept
             try:
                 e["rot"] = float(r.get("view_rotation_deg") or 0) or 0.0
             except ValueError:

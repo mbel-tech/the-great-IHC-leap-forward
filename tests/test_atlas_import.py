@@ -112,6 +112,19 @@ try:
     chk("a micrograph-half set with midline_frac passes",
         AI.check(make_set(os.path.join(tmp, "half"), half=True), "polygons", True).ok, True)
 
+    d = make_set(os.path.join(tmp, "ids"))
+    edit_csv(os.path.join(d, "polygons.csv"),
+             lambda r: [row.append("poly_id" if i == 0 else str(i)) for i, row in enumerate(r)])
+    chk("a set with poly_id passes", AI.check(d, "polygons").ok, True)
+    d = make_set(os.path.join(tmp, "dupids"))
+    edit_csv(os.path.join(d, "polygons.csv"),
+             lambda r: [row.append("poly_id" if i == 0 else "1") for i, row in enumerate(r)])
+    chk("a poly_id used twice on a plate is refused", mentions(AI.check(d, "polygons"), "used twice"), True)
+    d = make_set(os.path.join(tmp, "badid"))
+    edit_csv(os.path.join(d, "polygons.csv"),
+             lambda r: [row.append("poly_id" if i == 0 else "x") for i, row in enumerate(r)])
+    chk("a poly_id that is not a number is refused", mentions(AI.check(d, "polygons"), "whole number"), True)
+
     # ---- a bad one is refused, and the reason is named -----------------------
     chk("an unknown region kind is refused", AI.check(good, "blobs").ok, False)
     chk("a missing folder is refused", mentions(AI.check(os.path.join(tmp, "nope"), "polygons"), "not a folder"), True)

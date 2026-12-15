@@ -1549,6 +1549,11 @@ def main():
 
     page = IO.fill(PAGE, {
         "__REGIONALIAS__": aliases,
+        # This study's own edits to its atlas copy (Atlas curator, Update atlas):
+        # per-plate renames a drawn ROI follows, and the outlines changed since,
+        # whose drawn ROIs the page marks for a look. atlas_polygons.CHANGES.
+        "__ATLASEDITS__": {"renames": AP.plate_renames(PLATE_DIR),
+                           "changed": AP.changed_regions(PLATE_DIR)},
         "__ATLASSCOPE__": scope,
         "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__ORDER__": order, "__PROV__": load_provenance(), "__DATA__": data,
         "__SPLITS__": splits,

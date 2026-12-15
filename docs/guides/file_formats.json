@@ -2702,6 +2702,94 @@
      "type": "text",
      "units": "",
      "meaning": "The outline as `x y` pairs joined with `;`, as fractions of the plate."
+    },
+    {
+     "name": "poly_id",
+     "type": "int",
+     "units": "",
+     "meaning": "The outline's stable id, unique on its plate and never reused; the curator matches drawn ROIs to outlines by it. Empty in copies made before it existed."
+    }
+   ]
+  },
+  {
+   "path": "<out_root>/atlas/<set>/changes.csv",
+   "names": [
+    "changes.csv"
+   ],
+   "writer": "04x_wullimann_polygons.py (`--import-review`), ls_atlas_edit.py (the Atlas curator, Update atlas)",
+   "what": "The change list of a plate set whose outlines or dots a person edited. Read back for per-plate renames (drawn ROIs count under the new name from the next Measure) and for the outlines whose drawn ROIs the ROI curator marks for a check. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).",
+   "columns_from": "atlas_polygons.py:CHANGE_KEYS",
+   "columns": [
+    {
+     "name": "time",
+     "type": "text",
+     "units": "",
+     "meaning": "When the change was made (local time, ISO)."
+    },
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate."
+    },
+    {
+     "name": "poly_id",
+     "type": "int",
+     "units": "",
+     "meaning": "The outline's stable id, empty for a whole-plate change."
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "units": "",
+     "meaning": "What changed: `rename`, `add`, `delete`, `reshape`, `dot-add`, `dot-move`, `dot-delete`, `checked`, `update` (from the shipped set), `import-review` (a whole plate replaced by 04x)."
+    },
+    {
+     "name": "old_name",
+     "type": "text",
+     "units": "",
+     "meaning": "The region name before, for a rename."
+    },
+    {
+     "name": "new_name",
+     "type": "text",
+     "units": "",
+     "meaning": "The region name after, for a rename."
+    },
+    {
+     "name": "detail",
+     "type": "text",
+     "units": "",
+     "meaning": "For `reshape`, the change in area as a fraction (0.25 = a quarter larger or smaller); otherwise a short note."
+    }
+   ]
+  },
+  {
+   "path": "<out_root>/atlas/<set>/plate_checks.csv",
+   "names": [
+    "plate_checks.csv"
+   ],
+   "writer": "ls_atlas_edit.py (the Atlas curator's Mark checked)",
+   "what": "Which plates of the study's atlas copy a person marked as checked in the Atlas curator, and the names they confirmed as right although they look odd (so Next problem skips them). Display only; nothing measured reads it.",
+   "columns_from": "ls_atlas_edit.py:CHECK_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate."
+    },
+    {
+     "name": "checked",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when the plate was marked checked."
+    },
+    {
+     "name": "ok_names",
+     "type": "text",
+     "units": "",
+     "meaning": "Outline ids (or dot names) confirmed as right, separated by `|`."
     }
    ]
   },
@@ -8730,6 +8818,7 @@
   }
  ],
  "not_files": {
-  "shotgun_manifest.csv": "the curator's Shotgun deck export, a picture list (never bundled: it carries the group key)"
+  "shotgun_manifest.csv": "the curator's Shotgun deck export, a picture list (never bundled: it carries the group key)",
+  "abbreviations.csv": "a source table of the Teleocichla atlas (atlas/teleocichla2025), read by the Atlas curator for name suggestions; never written by a run"
  }
 }

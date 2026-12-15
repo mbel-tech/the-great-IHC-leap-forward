@@ -123,11 +123,14 @@ chk("no plate holds a misread and its corrected name", collide, [])
 src = {n: open(os.path.join(REPO, "scripts", n), encoding="utf-8").read()
        for n in ("05a_roi_geometry.py", "05d_roi_area_qc.py", "04q_import_curation.py",
                  "04l_roi_curator.py")}
+# 05a and 05d name a region through atlas_polygons.RenameBook, which corrects
+# the misread first (then applies the study's own per-plate renames).
 chk("05a measures a region under its corrected name",
-    'AP.canonical_region(row.get("plate_set", ""), row.get("region", "") or "")'
+    'RENAMES.name(row.get("plate_set", ""), row.get("plate_id", ""), row.get("region", "") or "")'
     in src["05a_roi_geometry.py"], True)
 chk("05d matches the export under the corrected name",
-    "AP.canonical_region(r.get(\"plate_set\", \"\")" in src["05d_roi_area_qc.py"], True)
+    'RENAMES.name(r.get("plate_set", ""), r.get("plate_id", "")' in src["05d_roi_area_qc.py"], True)
+chk("RenameBook corrects the misread", AP.RenameBook("").name("plates_wullimann", "wplate_071", "Om"), "Dm")
 chk("04q imports a region under its corrected name",
     'AP.canonical_region(cell(r, "plate_set"), cell(r, "region"))'
     in src["04q_import_curation.py"], True)

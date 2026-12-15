@@ -29,7 +29,10 @@ import csv
 import hashlib
 import os
 
-KEYS = ["plate_id", "roi_number", "region", "status", "label_conf", "vertices"]
+# `poly_id` is the outline's stable identity (see `ensure_poly_ids`); last, so a
+# reader that predates it sees the columns it always saw, and optional, so a
+# study's older copy of a set without it reads exactly as before.
+KEYS = ["plate_id", "roi_number", "region", "status", "label_conf", "vertices", "poly_id"]
 STATUSES = ("auto", "reviewed", "unassigned")
 
 # The same two widths 04l uses to run a plate's seeds down vertical strips
@@ -105,19 +108,52 @@ def read_polygons(path):
                 "status": r.get("status") or "auto",
                 "label_conf": float(r["label_conf"]) if r.get("label_conf") else 0.0,
                 "v": decode_vertices(r["vertices"]),
+                "poly_id": _int_or_none(r.get("poly_id")),
             })
     return out
 
 
+def _int_or_none(text):
+    try:
+        return int(str(text).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def ensure_poly_ids(by_plate):
+    """Give every outline that has none a `poly_id`; returns how many it gave.
+
+    `roi_number` is reading order and moves whenever an outline is added,
+    deleted or reshaped; `poly_id` never does, so the curator can tell which
+    outline a drawn ROI belongs to after a plate changes (see the page's
+    `hullFor`). Ids are per plate, never reused: a missing one gets the plate's
+    highest id + 1, in list order. An existing id is never changed.
+    """
+    given = 0
+    for polys in by_plate.values():
+        top = max([q.get("poly_id") or 0 for q in polys] or [0])
+        for q in polys:
+            if q.get("poly_id") is None:
+                top += 1
+                q["poly_id"] = top
+                given += 1
+    return given
+
+
 def write_polygons(path, by_plate):
-    """Write {plate_id: [polygon dicts]} atomically-enough for a hand-run tool."""
+    """Write {plate_id: [polygon dicts]} atomically-enough for a hand-run tool.
+
+    Every outline leaves with a `poly_id`: missing ones are given here
+    (`ensure_poly_ids`, which mutates `by_plate`), so no writer can forget."""
+    ensure_poly_ids(by_plate)
     rows = []
     for pid in sorted(by_plate):
         for p in by_plate[pid]:
             rows.append({"plate_id": pid, "roi_number": p["roi_number"],
                          "region": p["region"], "status": p["status"],
                          "label_conf": "%.3f" % p.get("label_conf", 0.0),
-                         "vertices": encode_vertices(p["v"])})
+                         "vertices": encode_vertices(p["v"]),
+                         "poly_id": "" if p.get("poly_id") is None else p["poly_id"]})
     tmp = path + ".tmp"
     with open(tmp, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=KEYS)
@@ -311,9 +347,12 @@ def plate_view(polys, midline=None, statuses=("reviewed",), size=None):
         p = use[i]
         hexc = region_colour(p["region"])
         seen[p["region"]] = seen.get(p["region"], 0) + 1
-        seeds.append({"region": p["region"], "amb": "", "unk": 0,
+        # The outline's stable id for the page ("" when the set has none);
+        # its mirror is a different outline on screen, so it gets its own.
+        pid = "" if p.get("poly_id") is None else str(p["poly_id"]) + ("m" if p.get("mirrored") else "")
+        seeds.append({"region": p["region"], "amb": "", "unk": 0, "pid": pid,
                       "xf": pts[i][0], "yf": pts[i][1], "hex": hexc, "n": n, "roi": n})
-        hulls.append({"region": p["region"], "amb": "", "unk": 0, "hex": hexc,
+        hulls.append({"region": p["region"], "amb": "", "unk": 0, "hex": hexc, "pid": pid,
                       "part": seen[p["region"]], "n_parts": counts[p["region"]],
                       "seeds": [n], "v": [[round(x, 6), round(y, 6)] for x, y in p["v"]],
                       "roi": n})
@@ -336,3 +375,150 @@ def registration_seeds(polys, midline, statuses=("reviewed",), size=None):
         x, y = interior_point(p["v"])
         out.append({"region": p["region"], "xf": x, "yf": y})
     return out
+
+
+# ---- hand edits: the change list, and what it means for drawn ROIs ----------
+#
+# A plate set whose outlines (or dots) a person edited - in the Atlas curator,
+# or by `04x --import-review` - keeps `changes.csv` beside its other CSVs. It is
+# the record the rest of the pipeline reads the edits back from:
+#
+#   - `plate_renames`: a region renamed on a plate. ROIs already drawn under the
+#     old name count under the new one wherever they are read (the curator's
+#     matching, 05a, 05d, 04q), without the saved curation being rewritten.
+#   - `changed_regions`: an outline deleted or reshaped (or a dot moved or
+#     deleted). ROIs drawn on it keep counting, and the curator marks them for
+#     a look.
+
+CHANGES = "changes.csv"
+CHANGE_KEYS = ["time", "plate_id", "poly_id", "kind", "old_name", "new_name", "detail"]
+# A reshape that moves an outline's area by less than this is a tidy-up, not a
+# change anyone needs to re-check a drawn ROI for.
+RESHAPE_MARK = 0.10
+
+
+def read_changes(plate_dir):
+    """The set's change list, oldest first ([] when it has none)."""
+    path = os.path.join(plate_dir, CHANGES)
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as fh:
+        return [dict(r) for r in csv.DictReader(fh)]
+
+
+def log_changes(plate_dir, rows):
+    """Append rows (keys from CHANGE_KEYS; missing ones blank) to the change list."""
+    if not rows:
+        return
+    path = os.path.join(plate_dir, CHANGES)
+    new = not os.path.exists(path)
+    with open(path, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CHANGE_KEYS, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerows([{k: r.get(k, "") for k in CHANGE_KEYS} for r in rows])
+
+
+def _names_now(plate_dir):
+    """{plate_id: set of region names the plate has today} (outlines or dots)."""
+    out = {}
+    for pid, qs in read_polygons(os.path.join(plate_dir, "polygons.csv")).items():
+        out.setdefault(pid, set()).update(q["region"] for q in qs if q["region"])
+    seeds = os.path.join(plate_dir, "seeds.csv")
+    if os.path.exists(seeds):
+        with open(seeds, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("region"):
+                    out.setdefault(r["plate_id"], set()).add(r["region"])
+    return out
+
+
+def plate_renames(plate_dir):
+    """{plate_id: {old name: new name}} for the renames a drawn ROI can follow.
+
+    Renames are chained in order (A->B then B->C reads A->C), per outline
+    where the change list names its poly_id. A name renamed two different
+    ways is left out. A rename whose
+    old name is still on the plate today is left out: some outline still has
+    that name (plate 71 once had two outlines both read "VI" and only one was
+    Dl), so an ROI drawn under it cannot be told apart and keeps its name.
+    """
+    # Followed per outline (poly_id) where the row names one, so two outlines
+    # swapping or sharing names cannot cross-chain; rows without an id (dots,
+    # Update atlas) chain by name.
+    chains = {}                                         # plate -> [[first, now], ...]
+    for r in read_changes(plate_dir):
+        if r.get("kind") != "rename" or not r.get("old_name") or not r.get("new_name"):
+            continue
+        rows = chains.setdefault(r["plate_id"], {})
+        old, new, ident = r["old_name"], r["new_name"], str(r.get("poly_id") or "")
+        if ident:
+            if ident in rows:
+                rows[ident][1] = new
+            else:
+                rows[ident] = [old, new]
+            continue
+        moved = False
+        for e in rows.values():
+            if e[1] == old:
+                e[1] = new
+                moved = True
+        if not moved:
+            rows["name:" + old] = [old, new]
+    now = _names_now(plate_dir)
+    out = {}
+    for pid, rows in chains.items():
+        finals = {}
+        for first, last in rows.values():
+            finals.setdefault(first, set()).add(last)
+        # A name that ended up under two names cannot be followed; nor one still on the plate.
+        keep = {o: next(iter(n)) for o, n in finals.items()
+                if len(n) == 1 and o not in n and o not in now.get(pid, set())}
+        if keep:
+            out[pid] = keep
+    return out
+
+
+def changed_regions(plate_dir):
+    """{plate_id: {region: time of its latest change}} for outlines deleted or
+    reshaped by more than RESHAPE_MARK of their area (and dots moved or deleted).
+    `region` is the name it had then; the time lets a curator page tell an ROI
+    confirmed before the change from one confirmed after."""
+    out = {}
+    for r in read_changes(plate_dir):
+        k = r.get("kind")
+        if k == "reshape":
+            try:
+                if abs(float(r.get("detail") or 0)) < RESHAPE_MARK:
+                    continue
+            except ValueError:
+                pass
+        elif k not in ("delete", "dot-move", "dot-delete"):
+            continue
+        if r.get("old_name"):
+            out.setdefault(r["plate_id"], {})[r["old_name"]] = r.get("time", "")
+    return out
+
+
+class RenameBook:
+    """The region name a drawn ROI counts under, for the measuring stages.
+
+    `name(plate_set, plate_id, region)`: the known misread corrected
+    (`canonical_region`), then this study's own per-plate renames of that set
+    (`plate_renames` of <out_root>/atlas/<set>). Each set is read once.
+    """
+
+    def __init__(self, out_root):
+        self.out_root = out_root or ""
+        self._sets = {}
+
+    def _renames(self, plate_set):
+        key = os.path.basename(os.path.normpath(str(plate_set or "")))
+        if key not in self._sets:
+            d = os.path.join(self.out_root, "atlas", key) if key and self.out_root else ""
+            self._sets[key] = plate_renames(d) if d and os.path.isdir(d) else {}
+        return self._sets[key]
+
+    def name(self, plate_set, plate_id, region):
+        region = canonical_region(plate_set, region or "")
+        return self._renames(plate_set).get(plate_id or "", {}).get(region, region)

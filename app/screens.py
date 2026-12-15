@@ -1392,6 +1392,7 @@ class SetupScreen(QWidget):
             pl.addWidget(_scroll(form), 1)
             if sid == "atlas":
                 self._add_fiji_row(pl, project)
+                self._add_atlas_fix_row(pl, project)
             if sid == "steps":
                 self._add_auto_steps(pl)
             if sid == "detection":
@@ -2127,6 +2128,87 @@ class SetupScreen(QWidget):
         self.fiji_btn.clicked.connect(self.add_fiji_atlas)
         row.addWidget(self.fiji_btn)
         layout.addLayout(row)
+
+    def _add_atlas_fix_row(self, layout, project):
+        """'Correct atlas…' (the Atlas curator) and 'Update atlas…', for the study's copy."""
+        row = QHBoxLayout()
+        note = QLabel("Fix the study's atlas: rename, add, reshape or delete regions on its "
+                      "plates, or bring it up to date with the atlas this app ships.")
+        note.setWordWrap(True)
+        note.setStyleSheet(QUIET)
+        row.addWidget(note, 1)
+        row.addWidget(InfoButton(
+            "Correcting the atlas",
+            "<p><b>Correct atlas…</b> opens the Atlas curator: every plate of the study's "
+            "atlas, one at a time. Click a region to rename it, draw a new one with "
+            "<i>New outline</i> (w), change its corners with <i>Reshape</i> (e), or delete "
+            "it. <i>Next problem</i> (n) walks through names that look wrong. It works on "
+            "every atlas, also the salmon one, whose regions are dots.</p>"
+            "<p>Changes go into this study's own copy, after a backup in "
+            "<code>atlas/_backups</code>. ROIs already drawn on a renamed region count "
+            "under the new name from the next Measure; ROIs on an outline you deleted or "
+            "reshaped get a mark in the ROI curator so you can check them. Press "
+            "<i>Rebuild page</i> on the ROI curator afterwards.</p>"
+            "<p><b>More ▸ Export corrections</b> saves your fixes as one zip, to send so "
+            "the atlas shipped with the app gets them too.</p>"
+            "<p><b>Update atlas…</b> compares the study's copy with the atlas this version "
+            "of the app ships and refreshes it after a backup, keeping your own "
+            "corrections if you want. Plate pictures are never changed.</p>"))
+        self.atlas_fix_btn = QPushButton("Correct atlas…")
+        IC.decorate(self.atlas_fix_btn, "draw")
+        self.atlas_fix_btn.setEnabled(not project.read_only)
+        self.atlas_fix_btn.clicked.connect(self.correct_atlas)
+        row.addWidget(self.atlas_fix_btn)
+        self.atlas_update_btn = QPushButton("Update atlas…")
+        IC.decorate(self.atlas_update_btn, "system_update_alt")
+        self.atlas_update_btn.setEnabled(not project.read_only)
+        self.atlas_update_btn.clicked.connect(self.update_atlas)
+        row.addWidget(self.atlas_update_btn)
+        layout.addLayout(row)
+
+    def _atlas_copy(self):
+        """(out_root, plate_dir, cfg) of the study's atlas copy, or None after saying why."""
+        import atlas_curator_view as ACV
+        project = self.session.project
+        cfg = dict(project.cfg or {})
+        out_root = cfg.get("out_root") or ""
+        plate_dir = ACV.study_set(cfg) if out_root and os.path.isdir(out_root) else None
+        if not plate_dir:
+            QMessageBox.information(
+                self, "Atlas", "This study has no atlas plates yet. Choose the atlas above "
+                "and Apply, then try again.")
+            return None
+        return out_root, plate_dir, cfg
+
+    def correct_atlas(self):
+        import atlas_curator_view as ACV
+        import updates as UP
+        got = self._atlas_copy()
+        if not got:
+            return
+        out_root, plate_dir, cfg = got
+        info = UP.installed_info(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) or {}
+        dlg = ACV.AtlasCuratorDialog(out_root, plate_dir, cfg, self,
+                                     version=str(info.get("version", "")),
+                                     log=self.logged.emit)
+        dlg.exec()
+        if dlg.saved:
+            self.logged.emit(ACV.AFTER_SAVE)
+
+    def update_atlas(self):
+        import atlas_curator_view as ACV
+        got = self._atlas_copy()
+        if not got:
+            return
+        dlg = ACV.UpdateAtlasDialog(got[1], self)
+        if dlg.exec() and dlg.result_summary:
+            r = dlg.result_summary
+            self.logged.emit(
+                "atlas updated: %d plate(s) refreshed, %d kept as you had them%s; backup %s. %s"
+                % (len(r["plates_updated"]), len(r["kept"]),
+                   (", %d picture(s) differ and were left alone" % len(r["images_refused"])
+                    if r["images_refused"] else ""), r["backup"],
+                   "Press Rebuild page on the ROI curator to see it there."))
 
     def add_fiji_atlas(self):
         import atlas_dialog as AD

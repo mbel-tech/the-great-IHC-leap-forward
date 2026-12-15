@@ -2656,6 +2656,10 @@ and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>`
 
 Shared module, standard library only: which version of its template a built curator page was made from. 04l writes `<meta name="ls-page-template" content="…">` (a 12-character SHA-1 of `roi_curator_page.html`, read with default newline handling so CRLF does not change it) after the page's charset line. `page_behind(sid, path)` is true when a study's built page carries another stamp or none; the app's ROI curator row then shows *Out of date* with "press Build page". Display only: `workflow.outdated`, run plans and everything made from the curator's export do not read it. Reads no study file other than the page.
 
+### `ls_overview_gain.py`
+
+Shared module (numpy, Pillow): how much the ROI curator's Review pane brightens each section's marker. The pane shows the 01 overview, drawn through one frozen study-wide range (`qc/display_ranges.json`); when that range's top is the 16-bit ceiling, ordinary staining sits near 10/255. `mark_gain(mark, tissue)` maps the in-tissue 99.5th percentile of `_MARK.png` to 230/255, never below 1 and at most 32 (the tissue mask is used only when it matches the overview's frame). `gains(rows, out_root, cache_path)` is what 04l calls; it caches in `qc/review_mark_gain.csv`, keyed by the file's size and mtime. The page carries the factor as `mark_gain` and multiplies only the marker's input column of its colour matrix. Display only: nothing downstream reads it.
+
 ### `ls_icons.py`
 
 Shared module, standard library only: the button icons. `manifest()` reads `scripts/icons/icons.json` (the Material Symbols Rounded names and codepoints the subset carries, and the pinned upstream commit); `page_css()` returns the CSS a page needs: an `@font-face` with `scripts/icons/ls-symbols.woff2` as a data URI, one `[data-ic="name"]::before` rule per icon (and `[data-ic2]::after` for a corner badge), filled glyphs on buttons that are on (`aria-pressed="true"` or the page's on classes) and `.ic-only` for a button that shows its icon alone while keeping its label for screen readers and tests. `inject(page)` puts that CSS at the template's `/*__ICONS__*/` marker inside `<style>`, never in a `<script>`. 04l calls it on the curator template; the smaller pages (01j, 04a3, 04b, 04k, 04x, 05e) call `inject_before_style_end(page)`, which puts the same CSS at the end of the page's first `<style>`. Names under `app_only` in icons.json are the desktop app's (`app/icons.py`) and stay out of the pages' woff2. The font is rebuilt with `tools/build_icons.py` (fontTools); `NOTICE.txt` carries the Apache 2.0 licence. Reads no study file.
@@ -3231,6 +3235,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_nucleus_features.py` | (none) |  |  |
 | `ls_outline.py` | (none) |  |  |
 | `ls_overlay.py` | (none) |  |  |
+| `ls_overview_gain.py` | (none) |  |  |
 | `ls_page_stamp.py` | (none) |  |  |
 | `ls_parallel.py` | (none) |  |  |
 | `ls_paths.py` | `--migrate` | off | list the legacy files on the drive. Moves nothing. |
@@ -5156,6 +5161,21 @@ A cache for the curator's live area check: per section, µm² on the slide per c
 | `angle` | text | ° | The reformat index's angle it was worked out under. |
 | `manual_rotation` | text | ° | The index's manual rotation. |
 | `manual_flip` | 0/1 |  | The index's manual flip. |
+
+#### `qc/review_mark_gain.csv`
+
+A cache for the ROI curator's Review pane: per section, how much the pane brightens the marker of the 01 overview (display only), with the overview file's size and modification time it was worked out from.
+
+- **Written by:** 04l_roi_curator.py
+- **Read by:** 04l_roi_curator.py
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `scene_uid` | text |  | One section. |
+| `marker` | text |  | The overview's marker folder. |
+| `size` | int | bytes | Size of the _MARK.png it was worked out from. |
+| `mtime_ns` | int | ns | Modification time of that file; a change redoes the row. |
+| `gain` | float |  | Factor on the marker, 1 to 32: in-tissue 99.5th percentile to 230/255. |
 
 #### `reformatted/roi_regions_used_<marker>.csv`
 

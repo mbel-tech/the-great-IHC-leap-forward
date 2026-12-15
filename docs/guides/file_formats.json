@@ -5829,6 +5829,50 @@
    ]
   },
   {
+   "path": "qc/review_mark_gain.csv",
+   "names": [
+    "review_mark_gain.csv"
+   ],
+   "writer": "04l_roi_curator.py",
+   "what": "A cache for the ROI curator's Review pane: per section, how much the pane brightens the marker of the 01 overview (display only), with the overview file's size and modification time it was worked out from.",
+   "columns_from": "ls_overview_gain.py:CACHE_COLS",
+   "readers": [
+    "04l_roi_curator.py"
+   ],
+   "columns": [
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section."
+    },
+    {
+     "name": "marker",
+     "type": "text",
+     "units": "",
+     "meaning": "The overview's marker folder."
+    },
+    {
+     "name": "size",
+     "type": "int",
+     "units": "bytes",
+     "meaning": "Size of the _MARK.png it was worked out from."
+    },
+    {
+     "name": "mtime_ns",
+     "type": "int",
+     "units": "ns",
+     "meaning": "Modification time of that file; a change redoes the row."
+    },
+    {
+     "name": "gain",
+     "type": "float",
+     "units": "",
+     "meaning": "Factor on the marker, 1 to 32: in-tissue 99.5th percentile to 230/255."
+    }
+   ]
+  },
+  {
    "path": "reformatted/roi_regions_used_<marker>.csv",
    "names": [
     "roi_regions_used_{marker}.csv"

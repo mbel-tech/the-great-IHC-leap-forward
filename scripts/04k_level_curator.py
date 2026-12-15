@@ -69,6 +69,7 @@ import ls_atlas as AT  # noqa: E402
 import ls_curation as CU  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_reagent_controls as RC  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 REFORMAT_DIR = os.path.join(OUT_ROOT, "reformatted")
@@ -151,8 +152,8 @@ kbd{display:inline-block;padding:1px 6px;border:1px solid var(--line);border-rad
   <span class="row" id="studyNote" style="color:#d29922;display:none"></span>
   <span class="row" id="live"></span>
   <span class="grow"></span>
-  <button onclick="clearAnimal()">Clear this animal</button>
-  <button class="primary" onclick="exportCsv()">Export CSV</button>
+  <button onclick="clearAnimal()" data-ic="delete_sweep">Clear this animal</button>
+  <button class="primary" onclick="exportCsv()" data-ic="download">Export CSV</button>
 </header>
 <div id="stage">
   <div id="big">
@@ -170,8 +171,8 @@ kbd{display:inline-block;padding:1px 6px;border:1px solid var(--line);border-rad
       <div class="kv"><b id="plateName">-</b> <span id="plateIdx"></span></div>
       <div class="regions" id="plateRegions"></div>
       <div style="margin-top:8px;display:flex;gap:6px">
-        <button onclick="setAnchor()" style="flex:1">Set anchor</button>
-        <button onclick="dropAnchor()" style="flex:1">Drop anchor</button>
+        <button onclick="setAnchor()" style="flex:1" data-ic="anchor">Set anchor</button>
+        <button onclick="dropAnchor()" style="flex:1" data-ic="remove_circle">Drop anchor</button>
       </div>
     </div>
     <div class="card">
@@ -608,7 +609,7 @@ def main():
                           # Made here once if the study has none: see TOKEN in the page.
                           "__TOKEN__": CU.study_token(OUT_ROOT, create=True)})
     with open(args.out, "w", encoding="utf-8") as fh:
-        fh.write(page)
+        fh.write(ICONS.inject_before_style_end(page))
 
     labelled = sum(1 for p in pl if p["regions"])
     print(f"wrote {args.out}")

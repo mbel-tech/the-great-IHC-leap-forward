@@ -50,6 +50,7 @@ import atlas_polygons as AP  # noqa: E402
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402,F401
 import ls_atlas as AT  # noqa: E402
 import ls_io as IO  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 try:
     import pytesseract
@@ -250,11 +251,11 @@ kbd{background:#21262d;border:1px solid #30363d;border-radius:3px;padding:0 4px}
 </style></head><body>
 <div id="side"></div>
 <div id="main"><div id="bar"><span id="info"></span>
-<button onclick="confirmSel()">Confirm name <kbd>Enter</kbd></button>
-<button onclick="unassignSel()">Unname <kbd>u</kbd></button>
-<button onclick="removeSel()">Delete <kbd>Del</kbd></button>
-<button onclick="startDraw()">Draw polygon <kbd>n</kbd></button>
-<button onclick="exportCsv()">Export</button>
+<button onclick="confirmSel()" data-ic="check">Confirm name <kbd>Enter</kbd></button>
+<button onclick="unassignSel()" data-ic="ink_eraser">Unname <kbd>u</kbd></button>
+<button onclick="removeSel()" data-ic="remove_circle">Delete <kbd>Del</kbd></button>
+<button onclick="startDraw()" data-ic="polyline">Draw polygon <kbd>n</kbd></button>
+<button onclick="exportCsv()" data-ic="download">Export</button>
 <span style="color:#8b949e">click a polygon, then a legend entry to name it. Reviewed polygons are the ones 04l shows.</span></div>
 <canvas id="cv"></canvas></div>
 <div id="leg"></div>
@@ -376,7 +377,7 @@ def build_review(plate_dir, legends_path, out):
                                 "v": q["v"]} for q in polys.get(p["plate_id"], [])]})
     page = IO.fill(PAGE, {"__KEY__": "wullimann_polygon_review_v1", "__PLATES__": data})
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write(page)
+        fh.write(ICONS.inject_before_style_end(page))
     return len(data)
 
 

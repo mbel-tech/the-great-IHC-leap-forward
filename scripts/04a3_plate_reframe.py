@@ -42,6 +42,7 @@ if _HERE not in sys.path:
 # the whole process. Imported, not re-implemented: this block used to be four
 # lines copy-pasted into every stage.
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 ATLAS_DIR = os.path.join(OUT_ROOT, "atlas")
@@ -96,9 +97,9 @@ kbd{display:inline-block;padding:1px 5px;border:1px solid var(--line);border-rad
   <span class="row" style="color:#3fb950"><b id="nedit"></b> edited</span>
   <span class="row"><b id="nbox"></b> boxes here</span>
   <span class="grow"></span>
-  <button onclick="restore()">Restore proposed</button>
-  <button onclick="delSel()">Delete box</button>
-  <button class="primary" onclick="exportCsv()">Export</button>
+  <button onclick="restore()" data-ic="settings_backup_restore">Restore proposed</button>
+  <button onclick="delSel()" data-ic="remove_circle">Delete box</button>
+  <button class="primary" onclick="exportCsv()" data-ic="download">Export</button>
 </header>
 <div id="wrap">
   <div id="stage"><canvas id="c"></canvas></div>
@@ -284,7 +285,7 @@ def main():
         figs = json.load(fh)
 
     with open(CURATOR_HTML, "w", encoding="utf-8") as fh:
-        fh.write(PAGE.replace("__FIGS__", json.dumps(figs)))
+        fh.write(ICONS.inject_before_style_end(PAGE.replace("__FIGS__", json.dumps(figs))))
 
     multi = [f for f in figs if len(f["boxes"]) > 1]
     total = sum(len(f["boxes"]) for f in figs)

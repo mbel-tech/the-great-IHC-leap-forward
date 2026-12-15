@@ -33,6 +33,7 @@ if _HERE not in sys.path:
 # as every other stage. Reading the repo's config.json directly here ignored
 # the study the app or a suite had pointed at.
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
+import ls_icons as ICONS  # noqa: E402
 
 OUT_ROOT = CONFIG["out_root"]
 REPORT_DIR = os.path.join(OUT_ROOT, "qc", "multisection")
@@ -75,7 +76,7 @@ footer{padding:9px 16px;border-top:1px solid var(--line);display:flex;gap:10px;a
   <div class="bar"><i id="prog"></i></div>
   <span id="done" class="row"></span>
   <span class="grow"></span>
-  <button onclick="exportCsv()" class="primary">Export CSV</button>
+  <button onclick="exportCsv()" class="primary" data-ic="download">Export CSV</button>
 </header>
 <main>
   <div id="stage"><img id="img" alt=""><svg id="boxes"></svg></div>
@@ -218,7 +219,7 @@ def main():
 
     os.makedirs(REPORT_DIR, exist_ok=True)
     with open(CURATOR_HTML, "w", encoding="utf-8") as fh:
-        fh.write(PAGE.replace("__DATA__", json.dumps(data)))
+        fh.write(ICONS.inject_before_style_end(PAGE.replace("__DATA__", json.dumps(data))))
 
     print(f"wrote {CURATOR_HTML}")
     print(f"  {len(data)} scenes, most ambiguous first")

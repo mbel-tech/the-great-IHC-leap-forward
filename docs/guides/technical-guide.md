@@ -1653,6 +1653,16 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
   `excluded`, which is the operator's judgement and which 04q and the app's import store as one. The
   flag is as of the last curator page build: a section carried again since then stays `not_carried=1`
   until the page is rebuilt.
+- **Atlas proposals** (`roi_proposals.enabled`, off by default; `__PROPOSALS__`): each plate row carries
+  `sil`, the plate's brain silhouette (`ls_silhouette`, cached in the set's `silhouettes.json`). The page
+  fits it to the section's tissue outline (04r, or the person's) with a six-parameter affine plus a
+  mirror, Dice on a 256 px raster, a per-half refinement when it scores better (`fitSil`), or uses the
+  landmark transform from three pairs; the region hulls or polygons go through the same map. Proposals
+  are a page cache (`PROPOSALS`), never stored; accepting one (`y`, `Y`) writes an ordinary polygon with
+  `src`, `src_score` and `src_v`, and the export appends `roi_source`, `roi_source_score` and
+  `roi_source_iou` (overlap of `src_v` with the final shape) only when some polygon has `src`. 04q reads
+  them back as `src`, `src_score`, `src_iou`. `scripts/bench_roi_proposals.js` scores proposals against
+  hand-drawn regions on a real study.
 - **How:** Python collects the data and fills twenty-two placeholders (`__DATA__`, `__PLATES__`, `__SEED__` and the rest) in one HTML template with `ls_io.fill`, which escapes the JSON for a `<script>` block.
 - **Settings:** `acquisition`, `atlas_source`, `atlas_scope` (`existing_regions`, `regions_to_add`),
   `atlas_polygon_mirror`, `export_dir`, `display`, and the Shotgun deck's groups

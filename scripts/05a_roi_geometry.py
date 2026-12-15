@@ -126,6 +126,7 @@ import ls_config as LC  # noqa: E402
 from ls_config import CONFIG, CONFIG_PATH  # noqa: E402
 import ls_channels as CH  # noqa: E402
 import ls_split as SP  # noqa: E402
+import atlas_polygons as AP  # noqa: E402
 import czi_read as CR  # noqa: E402
 OUT_ROOT = RF.OUT_ROOT
 REFORMAT_DIR = RF.REFORMAT_DIR
@@ -380,8 +381,11 @@ def measured_region(row):
     "Keep left and right separate" was ticked at export). The region column of
     the export itself is never suffixed - the curation has to find its atlas
     outline again when imported back - so the split happens here, and an
-    export from before these columns existed measures as it always did."""
-    region = row.get("region", "") or ""
+    export from before these columns existed measures as it always did.
+    A known misread region name is corrected for the row's `plate_set`."""
+    # Corrected for the plate set it was drawn on (atlas_polygons.REGION_ALIASES):
+    # an export from before the Wullimann misreads were fixed names Dm "Om".
+    region = AP.canonical_region(row.get("plate_set", ""), row.get("region", "") or "")
     side = (row.get("side") or "").strip().lower()
     if str(row.get("split_sides") or "").strip() in ("1", "true", "True") \
             and side in SIDES and region and not region.startswith("__"):

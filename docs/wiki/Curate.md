@@ -16,10 +16,11 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 
 ## The page
 
-- **Top bar.** *Animal* and *Marker* menus, *favourites only*, *difficult only* and *hide excluded*, counts, **Review**, **?** (every keyboard shortcut) and the export buttons.
-- **Tool rail (left).** Every tool, grouped, with its key in brackets.
+- **Top bar.** *Animal* and *Marker* menus, **Filter** (*favourites only*, *difficult only*, *hide excluded*), counts, **Review**, **Export** (a menu with the exports folder, Export CSVs, Shotgun and By region) and the keyboard button with a **?** key cap, which lists every shortcut.
+- **Tools panel (left).** Tiles with an icon, a name and a key cap, in cards in the order you work: *Slide* (rotate, cut, order), *Plate* (assign, interpolate), *Curate* (Skip ROI, the *Show* row of layers, Guided, Move, Reshape, Background), *Undo action*, and **Extra commands** at the foot (ROIs…, Add ROI, Outline, Landmarks).
 - **Coach line.** Names the tool you are in and says what a click will do.
 - **Two panes.** The section on the left, the atlas plate on the right.
+- **This section panel (right).** Favourite, Hard, No ROI and Exclude for the open section, then cards for progress, landmarks, regions and background discs. Each panel, the strip and the plate slider can be hidden from its header and brought back.
 - **Section strip (bottom).** Every section, grouped by animal. Purple border: registered. Blue: plate assigned only. Gold edge: favourite. Dashed orange outline: hard to attribute. Red and greyed: excluded. Faded: no ROI.
 
 ![The ROI curator: top bar, tool rail, coach line, section and plate panes, info cards and the section strip](images/11-roi-curator.png)
@@ -34,11 +35,11 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 4. **Optional: landmarks.** With Guided off, click a point on the section, then the matching point on the plate. They record how well the plate fits.
 5. **Mark the section if needed:** **f** favourite, **q** *Hard to attribute* (you were unsure which plate or region it is; a flag only, exported in the `difficult` column of `roi_plates.csv`), **No ROI here** (fine, but nothing to measure), or **x** exclude.
 
-**Editing.** Drag a corner to move it, click an edge to add one, press Delete over a corner to remove it. **z** undoes the last corner or region, **u** is the general undo.
+**Editing.** Drag a corner to move it, click an edge to add one, press Delete over a corner to remove it. **z** undoes the last corner or region, **u** is the general undo. **Move** (**m**) drags a placed region or disc; **Reshape** (**e**) changes corners only.
 
 **Zoom and pan.** Scroll to zoom, drag with the middle or right button to pan, **0** fits the section. Zoom shows the scan's real pixels and never changes what is saved.
 
-**Rotate** turns the view of a section that is not upright: press it and drag. It changes the view and how your clicks are read, not the saved coordinates. **r** restores the tilt. Mirroring is not possible.
+**Rotate** turns the view of a section that is not upright: press it and drag. It changes the view and how your clicks are read, not the saved coordinates. **Reset tilt** (**r**) restores it. Mirroring is not possible.
 
 **ADD ROI** draws a region the plate has no outline for.
 
@@ -48,13 +49,13 @@ In every curator, **a dashed amber border is a proposal the program made; a soli
 
 ## Export
 
-Export writes three files to your exports folder, which Measure reads: `roi_plates.csv` (plate and status per section), `roi_landmarks.csv` and `roi_regions.csv` (every region and background disc). It includes every section you have curated, also those not in the current build of the page, and says how many came from outside it (one the reformat has set aside goes out marked *not carried*, so Measure leaves it out; it is not recorded as your exclusion); a curated section it cannot write correctly is named in red and left out until the page is rebuilt with it. In a browser without a chosen folder the three files download a moment apart, and the line under the tools lists each as a link to download again if the browser refused one.
+Export writes three files to your exports folder, which Measure reads: `roi_plates.csv` (plate and status per section), `roi_landmarks.csv` and `roi_regions.csv` (every region and background disc). It includes every section you have curated, also those not in the current build of the page, and says how many came from outside it (one the reformat has set aside goes out marked *not carried*, so Measure leaves it out; it is not recorded as your exclusion); a curated section it cannot write correctly is named in red and left out until the page is rebuilt with it. In a browser without a chosen folder the three files download a moment apart, and the Export menu lists each as a link to download again if the browser refused one.
 
 Review's own export (`section_review_<date>.csv`) is applied by the next reformat run with overrides, which takes the newest one it finds in the exports folder, in `reformatted/` or, for this study's sections, in your downloads folder.
 
 An outline may not cross itself: one that would is not closed, and a corner dragged across another edge springs back, with a red line saying why. A region from earlier work that crosses itself is named in red when its section is opened; redraw it, or ROI placement in Measure fails.
 
-**Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group. They are the only curator buttons that read the groups, and are off unless the study lists them. When they are off, a short reason sits beside them: *off: no treatment groups loaded* (choose them with **Shotgun groups…** in Set up, then press **Build page**), *off: not used in this study* (that was the answer given in Set up; **Shotgun groups…** changes it), or *off: page opened from disk* (open the curator from the app, or run `serve_curators.bat`). *building...* means a deck is being made. The full reason is at the foot of the tool column. Two groups split each slide in half; three or more get one panel each with fewer sections across. See [Troubleshooting](Troubleshooting) for each reason.
+**Shotgun** and **By region** build a PowerPoint deck of your favourites, split by treatment group. They are the only curator buttons that read the groups, and are off unless the study lists them. When they are off, a short reason sits beside them: *off: no treatment groups loaded* (choose them with **Shotgun groups…** in Set up, then press **Build page**), *off: not used in this study* (that was the answer given in Set up; **Shotgun groups…** changes it), or *off: page opened from disk* (open the curator from the app, or run `serve_curators.bat`). *building...* means a deck is being made. The full reason is in the Export menu. Two groups split each slide in half; three or more get one panel each with fewer sections across. See [Troubleshooting](Troubleshooting) for each reason.
 
 **"N section(s) need their plate re-confirming"** above the panes means the plate recorded for those sections cannot be checked against the atlas now loaded. Their landmarks are left out of the fit until you confirm them; drawn regions are not affected. Select each section, check the plate shown, and press **a** (*Assign plate*).
 

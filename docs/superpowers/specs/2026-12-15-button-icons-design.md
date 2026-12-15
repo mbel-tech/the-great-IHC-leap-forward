@@ -17,8 +17,12 @@ from many Windows fonts).
   grade 0, 18 px beside text and 20 px when shown alone.
 - Icon plus label on almost every button. Icon-only where the owner chose it,
   or where the meaning is universal.
-- An on/off button keeps its tint class, and its icon fills in (FILL 1) while
-  it is on.
+- An on/off button's icon fills in (FILL 1) while it is on. The icon layer
+  does not depend on any colour: the glyph draws in `currentColor`, and "on" is
+  read from `aria-pressed="true"` (set by the page's `pressed()` helper) or the
+  existing on-classes. Which colours an on button wears is the UI design
+  guide's decision, not this spec's (the curator redesign moves to neutral
+  tiles with one shared selected look).
 - Remove the stray text symbols the icons replace: arrows (‹ › ▸ ◂), ⛶, ★ ⚑ ✕
   ✓ suffixes on toggles, ↺, ⌂, the italic "i" and the "(k)" brackets around
   shortcut hints. Shortcut hints stay, drawn as key caps without brackets.
@@ -72,7 +76,7 @@ from many Windows fonts).
 
 - **DAPI button**: label is just the nuclear stain's name ("DAPI"). It works
   like Marker: on means the layer is shown, off means hidden. Only the button
-  wording and tint change; the saved view state and the drawing are the same.
+  wording and on/off look change; the saved view state and the drawing are the same.
 - **Step list**: "Instrument characterisation" reads "Instrument".
 - **Keyboard shortcuts button**: keyboard and help symbols combined, shown as
   `keyboard_alt` with a small `help` badge.

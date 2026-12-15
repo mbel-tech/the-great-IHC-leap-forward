@@ -62,6 +62,8 @@ Anti-goals (a failure even if it works)
    Old exports and results are kept as they are; saved curation is not
    rewritten (chosen on a card, 2026-12-15).
 3. It should feel like the owner's review artifacts, inside the app.
+4. ROIs drawn on an outline later split, reshaped or deleted: mark for a
+   check, keep counting (see 6.7).
 
 ## 4. Approaches considered
 
@@ -217,6 +219,41 @@ A helper script checks and applies a corrections zip (validation as
   recomputed with the study's mirror setting).
 - Then Rebuild page for the ROI curator, Measure marked out of date if any name
   changed.
+
+### 6.6 Calls made after the builder check (mine, open to correction)
+
+- **04x and its review import.** Once a set has `poly_id`s or a
+  `changes.csv`, 04x refuses to rebuild that set's `polygons.csv` (it says to
+  use the Atlas curator, or pass `--force`, which backs up first).
+  `04x --import-review` keeps working but assigns ids and appends to
+  `changes.csv`. Guard ships in PR 1.
+- **Copies made before versioning.** A maintainer script computes the CSV
+  digests of every past release's shipped sets from git history into each
+  `atlas_version.json`, so a study copy seeded from any earlier release reads
+  as untouched and takes the update by default. Copies that match nothing
+  (built by 04x in the study, or hand-edited) read as "edited here" and show
+  the full diff; default keep mine.
+- **Drawings that can't be matched to one outline** (two outlines with one
+  old name, as on plate 71, and no `roi_n`/`part` recorded): they keep their
+  old name and are listed for the operator in the ROI curator (the same
+  "check this ROI" mark as 6.7), never guessed.
+- Folder names: shipped polygon sets are `atlas/plates_wullimann` and
+  `atlas/plates_teleocichla`; `atlas_version.json` lives in those, keyed like
+  `REGION_ALIASES`.
+
+### 6.7 ROIs drawn on an outline that is later split, reshaped or deleted (owner's decision 4)
+
+Chosen on a card, 2026-12-15: **mark for a check, keep counting.** Drawn ROIs
+on that plate whose outline was split, reshaped, merged or deleted get a
+"check this ROI" mark in the ROI curator (strip badge on the section and a mark
+on the ROI) and keep counting under their name until the operator redraws or
+confirms them. Nothing is changed or left out on its own. Confirming clears the
+mark (stored with the curation, per ROI). While a section has a marked ROI, the
+curator does not ask for the new outlines on that plate as missing in Guided
+mode, so the same tissue is not drawn twice by accident; they can still be drawn
+by hand. 06a carries a `qc_atlas_changed` 0/1 column so results show which ROIs
+still sit on a changed outline. The mark comes from `changes.csv` (and from
+Update atlas, 6.5).
 
 ## 7. Delivery (staged, one PR at a time, each from main)
 

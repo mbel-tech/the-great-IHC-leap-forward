@@ -275,7 +275,9 @@ body.rail-off #railShow{display:block}
 .evidence{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
 .evidence p{margin:4px 0}
 .evidence .inhouse{background:#fff8c5;color:#7d4e00;font-weight:600;padding:0 4px}
-.cell.interp{border-color:#0969da;border-style:dashed;background:#f3f9ff}
+/* An interpolated plate counts as assigned: the plate-only blue, DASHED so
+   it can still be told from a plate the operator gave. */
+.cell.interp{border-color:#0969da;border-style:dashed;background:#ddf4ff}
 /* Dragging a section along the strip: where it will land. */
 .cell.dragging{opacity:.4}
 .cell.drop-before{box-shadow:inset 4px 0 0 #0969da}
@@ -439,7 +441,7 @@ body.rail-off #railShow{display:block}
     <span class="row"><b id="nsec"></b> shown</span>
     <span class="row" style="color:#6639ba"><b id="ndone" style="color:inherit"></b> registered</span>
     <span class="row" style="color:#0969da"><b id="nassign" style="color:inherit"></b> plate only</span>
-    <span class="row" style="color:#0969da" title="plates filled in between two sections you gave a plate - dashed in the strip, follow the anchors until you touch them"><b id="ninterp" style="color:inherit"></b> &#8776; interpolated</span>
+    <span class="row" style="color:#0969da" title="of the plate-only sections, those whose plate was interpolated from the sections you gave a plate - dashed in the strip; they follow the anchors until you draw on them or change them"><b id="ninterp" style="color:inherit"></b> &#8776; interpolated</span>
     <span class="row"><b id="nnoroi"></b> no ROI</span>
     <span class="row" style="color:#9a6700"><b id="nfav" style="color:inherit"></b> &#9733; favourite</span>
     <span class="row" style="color:#bc4c00"><b id="nhard" style="color:inherit"></b> difficult</span>
@@ -626,12 +628,15 @@ body.rail-off #railShow{display:block}
         a run) gets <b>&#9888;</b> in the strip: worth a second look, because a
         wrong anchor pulls every suggestion around it.
         <br><br>
-        A suggestion has a <b>dashed blue</b> border and <b>&#8776;</b> before
-        its plate in the strip, and follows its anchors: change an anchor and
-        the sections around it move with it. It becomes <b>yours</b> - an
-        anchor itself - as soon as you press <kbd>a</kbd>, change its plate,
-        place a landmark or draw a region on it. Your own plates are never
-        changed. On Export a suggestion you left as it is counts as a normal
+        An interpolated plate <b>counts as assigned</b>: plate-only blue with
+        a <b>dashed</b> border and <b>&#8776;</b> before its plate in the
+        strip, and Guided walks its ROIs straight away. It follows its
+        anchors: change an anchor and the sections around it move with it.
+        It becomes <b>yours</b> - an anchor itself - as soon as you press
+        <kbd>a</kbd> or change its plate. Placing a landmark or drawing a
+        region on it fixes it on that plate too (it stops following), but it
+        stays marked interpolated until you press <kbd>a</kbd> or change the
+        plate. Your own plates are never changed. On Export a suggestion you left as it is counts as a normal
         plate assignment, flagged in a <code>plate_interpolated</code> column,
         and a favourite goes into the Shotgun deck on its suggested plate.
         <div id="interpEvidence" class="evidence" hidden></div></div></div>
@@ -2235,6 +2240,30 @@ function storable(u){
   if(VIEWED[u] === undefined) delete o.plate; else o.plate = VIEWED[u];
   return o;
 }
+// A SUGGESTION THAT WORK IS PLACED ON KEEPS ITS FLAG. An interpolated plate
+// counts as assigned, so Guided walks its ROIs straight away; the first
+// landmark or region drawn on it makes the plate the section's own (it stops
+// following its anchors), but it was still the interpolation's plate, not one
+// the operator picked, so the record says so - `interp`, the spacing it was made
+// with - and the export keeps plate_interpolated = 1 for it. A gesture on the
+// plate itself (a, a plate step, the slider) is a pick and clears it.
+// SHOWN_SUGG: per section opened on a suggestion, that suggestion.
+let SHOWN_SUGG = {};
+function keepSuggestions(){
+  for(const u in SHOWN_SUGG){
+    const r = S[u], g = SHOWN_SUGG[u];
+    if(!r || !hasPlateWork(r)) continue;
+    delete SHOWN_SUGG[u];
+    if(!r.assigned && +r.plate === g.plate) r.interp = g.how;
+  }
+}
+function noteSuggestion(uid, ip){
+  if(ip !== undefined)
+    SHOWN_SUGG[uid] = {plate: ip, how: INTERP_SPACING.how + (isExtrap(uid) ? "+extrapolated" : "")};
+  else delete SHOWN_SUGG[uid];
+}
+// The plate became the operator's pick: no longer an interpolated one.
+const pickedPlate = s => { delete s.interp; };
 // A look that moves the plate on screen: remember what the record had first.
 function viewPlate(u, p){
   const s = st(u);
@@ -2325,6 +2354,7 @@ function saveOk(){
   if(box && box.textContent){ box.textContent = ""; box.style.display = "none"; }
 }
 function save(){
+  keepSuggestions();
   let took = [];
   try {
     // What this tab changed since it last synced. One pass over S; when it is
@@ -4039,7 +4069,9 @@ function firstUnusedRoi(s){
 // plate nobody had said this section is. The walk waits until the plate is the
 // section's own (assigned, or work placed against it). Clicking an ROI on the
 // plate still starts one there by hand: that is a choice, not a prompt.
-const gWaits = () => !!active && !hasPlateWork(S[active]);
+// An interpolated plate counts as assigned (Interpolate plates on), so the walk
+// does not wait on it.
+const gWaits = () => !!active && !hasPlateWork(S[active]) && !isInterp(active);
 function gSync(){ gTarget = active && !gWaits() ? firstUnusedRoi(st(active)) : 0; }
 function gAdvance(){
   // Walks the SELECTED ROIs in their order, not the seeds and not 1..n: bounding
@@ -4521,7 +4553,7 @@ function areaQcRows(){
     const s = S[d.uid];
     if(!s || !(d.aq > 0) || isExcl(d.uid) || !(s.polys && s.polys.length)) continue;
     let plate, P, interp = false;
-    if(hasPlateWork(s)){ plate = plateIdOf(s); P = plateAt(s); }
+    if(hasPlateWork(s)){ plate = plateIdOf(s); P = plateAt(s); interp = !!s.interp; }
     else {
       const ip = interpPlate(d.uid);
       if(ip === undefined || !PLATES[ip]) continue;
@@ -5624,9 +5656,12 @@ function clearPts(){
   const s = st(active);
   s.pairs = [];
   s.polys = [];
+  // Cleared, an unassigned section is a suggestion again, not a kept one.
+  if(!s.assigned) delete s.interp;
   pending = null;
   draft = null;
   save();
+  noteSuggestion(active, interpPlate(active));
   gSync(); drawSec(); drawPl(); status(); paintCell(active);
 }
 
@@ -5788,12 +5823,17 @@ function status(){
   el("bgInfo").innerHTML = bgLine(sa);
   // The plate button says whether this section's plate is a decision yet - the
   // same `assigned` the strip's blue "plate only" reads.
-  el("assignBtn").title = sa.assigned
+  // An interpolated plate counts as assigned; a makes it the operator's own.
+  const interpOn = isInterp(active) || (!!sa.interp && hasPlateWork(sa));
+  el("assignBtn").title = interpOn
+    ? "Interpolated plate, counted as assigned. Press a to make it your own plate"
+      + (isInterp(active) ? "; until then it follows the sections you gave a plate" : "")
+    : sa.assigned
     ? "Plate assigned. Press again (a), or double-click the section in the strip, to take it back"
     : "Assign this plate to the section (a)";
-  el("assignBtn").textContent = sa.assigned ? "Plate assigned ✓"
-    : isInterp(active) ? "Keep interpolated plate" : "Assign plate";
-  el("assignBtn").classList.toggle("mode-on", !!sa.assigned);
+  el("assignBtn").textContent = interpOn ? "Plate assigned (interpolated)"
+    : sa.assigned ? "Plate assigned ✓" : "Assign plate";
+  el("assignBtn").classList.toggle("mode-on", !!sa.assigned || interpOn);
   plGuess();
   el("favBtn").textContent = sa.fav ? "Favourite ★" : "Favourite";
   el("favBtn").classList.toggle("fav-on", !!sa.fav);
@@ -5915,7 +5955,7 @@ function ownPlate(s){
 }
 function onSlideUser(v){
   undoMark(active, "plate");
-  const s=st(active); s.assigned=true; ownView(active); confirmPlate(s, v); save(); onSlide(v); paintCell(active);
+  const s=st(active); s.assigned=true; pickedPlate(s); ownView(active); confirmPlate(s, v); save(); onSlide(v); paintCell(active);
 }
 // ASSIGN IS A SWITCH. a (or the button) on a section whose plate is already a
 // decision takes the decision back, as a double-click on its cell in the strip
@@ -5943,7 +5983,7 @@ function unassignPlate(uid){
   }
   undoMark(uid, "take back plate");
   s.assigned = false;
-  delete s.plate_id; delete s.plate_fp; delete s.plate_px; delete s.verified;
+  delete s.plate_id; delete s.plate_fp; delete s.plate_px; delete s.verified; delete s.interp;
   save(); render();
   if(uid === active){ gSync(); draft = null; }
   if(uid === active){ const ip = interpPlate(uid); if(ip !== undefined){ el("slider").value = ip; showPlate(ip); } status(); }
@@ -5955,7 +5995,8 @@ function markAssigned(){
   // the atlas no longer vouches for (by_index, resized...), a is still what
   // confirms it - the one gesture that re-stamps its identity.
   const cur = st(active);
-  if(cur.assigned && cur.verified === "ok" && cur.plate_id){ unassignPlate(active); return; }
+  // A kept interpolated plate (`interp`) is confirmed by a, not taken back.
+  if(cur.assigned && cur.verified === "ok" && cur.plate_id && !cur.interp){ unassignPlate(active); return; }
   undoMark(active, "assign plate");
   const s=st(active);
   // Keeping a suggestion keeps the one the strip shows NOW. Another tab can
@@ -5963,7 +6004,7 @@ function markAssigned(){
   // the old suggestion; confirming that would record a plate nobody saw.
   const ip = interpPlate(active);
   if(ip !== undefined && ip !== +s.plate){ s.plate = ip; el("slider").value = ip; showPlate(ip); }
-  s.assigned=true; ownView(active); confirmPlate(s, s.plate); save(); paintCell(active); gSync(); drawSec(); drawPl(); status();
+  s.assigned=true; pickedPlate(s); ownView(active); confirmPlate(s, s.plate); save(); paintCell(active); gSync(); drawSec(); drawPl(); status();
 }
 // Favourite marks the subset chosen for actual quantification. It is ORTHOGONAL
 // to the plate assignment - a section can be worth quantifying before anyone has
@@ -6023,6 +6064,7 @@ function stepPlate(d){
   // the suggestion is shown again.
   const wasInterp = isInterp(active);
   if(wasInterp) st(active).assigned = true;
+  pickedPlate(st(active));
   ownView(active);             // a step is a choice: the plate it lands on is kept
   confirmPlate(st(active), v);
   onSlide(v);
@@ -6129,6 +6171,7 @@ function select(uid, keep){
   // Shown, not saved: on a section with no plate work the plate on screen is a
   // view (storable keeps the stored one), so nothing is written for a look.
   if(plated) onSlide(p); else { viewPlate(uid, p); showPlate(p); }
+  noteSuggestion(uid, ip);
   // A crossed outline already in the store - drawn before the page refused
   // them, or imported by 04q - is said on arrival. 05a refuses it and fails
   // the run, and this is the place it can be redrawn, so the operator hears
@@ -6172,8 +6215,8 @@ function cellClass(uid){
   // anything else about the section matters.
   const base = isExcl(uid) ? "excl"
              : isDone(uid) ? "done" : isNoRoi(uid) ? "noroi"
-             : isPlateOnly(uid) ? "plateonly"
-             : isInterp(uid) ? (isExtrap(uid) ? "interp extrap" : "interp") : "";
+             : isPlateOnly(uid) ? (S[uid].interp ? "plateonly interp" : "plateonly")
+             : isInterp(uid) ? (isExtrap(uid) ? "plateonly interp extrap" : "plateonly interp") : "";
   const cls = isReinstated(uid) ? (base + " reinstated").trim() : base;
   const ook = ["checked", "corrected"].includes(S[uid]?.outline?.status);
   return ((S[uid]?.fav ? cls + " fav" : cls) + (S[uid]?.hard ? " hard" : "")
@@ -6189,7 +6232,7 @@ function cellTag(uid){
   const odd = oddAnchor(uid) !== undefined
     ? `<span class="odd" title="Off this fish's trend: check this plate">&#9888;</span> ` : "";
   return odd + (isNoRoi(uid) ? "no ROI" : n ? n+" pts"
-       : isPlateOnly(uid) ? plateLabel(plateAt(s).id)
+       : isPlateOnly(uid) ? (s.interp ? "&#8776;" : "") + plateLabel(plateAt(s).id)
        : isInterp(uid) ? "&#8776;" + plateLabel((PLATES[interpPlate(uid)] || BLANK_PLATE).id)
                          + (isExtrap(uid) ? "?" : "")
        : "");
@@ -6199,8 +6242,10 @@ function countsNow(){
   const list=rows();
   el("nsec").textContent    = list.length;
   el("ndone").textContent   = list.filter(d=>isDone(d.uid)).length;
-  el("nassign").textContent = list.filter(d=>isPlateOnly(d.uid)).length;
-  if(el("ninterp")) el("ninterp").textContent = list.filter(d=>isInterp(d.uid)).length;
+  // An interpolated plate counts as assigned; ninterp says how many of them.
+  el("nassign").textContent = list.filter(d=>isPlateOnly(d.uid) || isInterp(d.uid)).length;
+  if(el("ninterp")) el("ninterp").textContent = list.filter(d=>isInterp(d.uid)
+    || (isPlateOnly(d.uid) && S[d.uid].interp)).length;
   el("nnoroi").textContent  = list.filter(d=>isNoRoi(d.uid)).length;
   // counted over the animal, not the filtered view, so it does not collapse to
   // the list length the moment "favourites only" is ticked
@@ -6824,8 +6869,11 @@ function exportCsv(){
                  : s.noroi ? "no_roi" : n>=3 ? "registered"
                  : chosen ? "plate_only"
                  : (s.hard && !s.fav) ? "difficult_only" : "favourite_only";
-    sug.push(ip === undefined ? 0 : 1);
-    sugHow.push(ip === undefined ? "" : INTERP_SPACING.how + (isExtrap(d.uid) ? "+extrapolated" : ""));
+    // A suggestion drawn on keeps its flag (`interp`): "<how>+kept".
+    const kept = ip === undefined && chosen && !!s.interp;
+    sug.push(ip === undefined && !kept ? 0 : 1);
+    sugHow.push(kept ? s.interp + "+kept"
+      : ip === undefined ? "" : INTERP_SPACING.how + (isExtrap(d.uid) ? "+extrapolated" : ""));
     // Blank rather than plate_001 when no plate was ever chosen - otherwise a
     // favourite with no assignment reads as a deliberate call on plate_001.
     //

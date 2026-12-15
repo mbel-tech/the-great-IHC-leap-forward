@@ -4346,9 +4346,16 @@ const roisOf = s => selectedHulls(allHullsOf(s));
 // not a region: ROI 1 is Dl on one plate and a tuberal nucleus on another. Read
 // by number alone, a polygon drawn before the plate was changed answered the
 // same number on the new plate, and the guided walk skipped a region nobody had
-// drawn. A polygon records the plate it was drawn against (`pl`, commitPoly);
-// one from before that was recorded counts when the plate's ROI of that number
-// is the region it names - the most that can be said for it.
+// drawn. A polygon records the plate it was drawn against (`pl`, commitPoly).
+//
+// AND NOT BY NUMBER EVEN THERE. The numbers are reading order, rebuilt on every
+// page build, so an outline added to or deleted from the atlas (the Atlas
+// curator) shifts them: by number, a drawing would then answer its neighbour.
+// So a polygon is matched to its outline by identity (`hullFor`): the outline's
+// stable id where both carry one, else its region and part, else - for an
+// export from before parts were kept - the number AND the region together.
+// A polygon whose outline is gone answers nothing. On a plate that never
+// changed all three agree, so nothing a started study sees moves.
 const usedRois = s => {
   const P = plateAt(s);
   // A polygon drawn under one of a REGION GROUP's own atlas names (before TN
@@ -4356,10 +4363,14 @@ const usedRois = s => {
   // asking for TN again would measure the same tissue twice.
   const grouped = new Map();
   for(const h of (P.hulls || [])) for(const n of (h.members || [])) grouped.set(n, h.roi);
-  return new Set(polysOf(s).filter(pg => pg.pl ? pg.pl === P.id
-      : grouped.has(pg.region)
-        || (P.hulls || []).some(h => h.roi === pg.roi && h.region === pg.region))
-    .map(pg => grouped.has(pg.region) ? grouped.get(pg.region) : pg.roi).filter(n => n));
+  const out = new Set();
+  for(const pg of polysOf(s)){
+    if(pg.pl && pg.pl !== P.id) continue;
+    if(grouped.has(pg.region)){ out.add(grouped.get(pg.region)); continue; }
+    const h = hullFor(P, pg);
+    if(h && h.roi) out.add(h.roi);
+  }
+  return out;
 };
 // Resume where the section was left off.
 function firstUnusedRoi(s){
@@ -4435,14 +4446,25 @@ try { const raw = ownOr(CUSTOM_KEY); if(raw !== undefined) CUSTOM = parseCustom(
 if(!Object.keys(CUSTOM).length) CUSTOM = parseCustom(CUSTOM_SEED) || {};
 const customHull = c => ({region: c.region, amb: "", unk: 0, hex: "#ff7b72", part: 1,
                           n_parts: 1, seeds: [], v: [], roi: c.roi, custom: 1});
-(function applyCustom(){
-  const mine = CUSTOM[PLATE_SET] || {};
-  PLATES.forEach(P => {
+// An added ROI is shown on its plate unless the atlas itself now has an
+// outline of that name there (an atlas fix added it: that outline answers it,
+// and a second one would ask for the same tissue twice). Its number was max+1
+// when it was made; an outline added since can hold that number now, so a taken
+// number is moved to a free one for this page only - the store is not touched,
+// and drawn polygons find it by name and part (hullFor), not by number.
+function applyCustom(plates, mine){
+  (plates || []).forEach(P => {
     if(!P || !mine[P.id]) return;
     const H = P.hulls || (P.hulls = []);
-    for(const c of mine[P.id]) if(!H.some(h => h.roi === c.roi)) H.push(customHull(c));
+    for(const c of mine[P.id]){
+      if(H.some(h => h.region === c.region)) continue;
+      const roi = H.some(h => h.roi === c.roi)
+        ? H.reduce((m, x) => Math.max(m, x.roi || 0), 0) + 1 : c.roi;
+      H.push(customHull({region: c.region, roi}));
+    }
   });
-})();
+}
+applyCustom(PLATES, CUSTOM[PLATE_SET] || {});
 function addRoi(){
   extraToggle(false);
   if(!active) return;
@@ -4674,6 +4696,16 @@ function polyRefuse(msg){
 // leaves the polygon intact and unhulled; it is still the operator's region.
 const hullOf = (P, pg) => ((P && P.hulls) || []).find(
   h => h.region === pg.region && h.part === pg.part) || null;
+// The outline a drawn polygon answers, by identity rather than by number (see
+// usedRois): the stable outline id (`pid`, atlas_polygons.ensure_poly_ids) when
+// both carry one, then region + part, then number + region for a polygon that
+// has no part. null when the outline is no longer on the plate.
+function hullFor(P, pg){
+  const H = (P && P.hulls) || [];
+  if(pg.pid){ const h = H.find(x => x.pid && x.pid === pg.pid); if(h) return h; }
+  if(pg.part) { const h = hullOf(P, pg); if(h) return h; }
+  return H.find(h => h.roi === pg.roi && h.region === pg.region) || null;
+}
 
 // LEFT OR RIGHT, for a region the atlas draws on both sides of the plate.
 //
@@ -4995,8 +5027,10 @@ function commitPoly(){
   // That is the whole order stamp: if it still carries that many, nothing has
   // been placed since and this region is the newer of the two. See undoZ.
   // `pl` is the plate the ROI number belongs to (see usedRois).
-  polysOf(s).push({v: draft.slice(), roi: h.roi, region: h.region, part: h.part,
-                   n: s.pairs.length, pl: plateAt(s).id});
+  const rec = {v: draft.slice(), roi: h.roi, region: h.region, part: h.part,
+               n: s.pairs.length, pl: plateAt(s).id};
+  if(h.pid) rec.pid = h.pid;       // the outline's stable id, see hullFor
+  polysOf(s).push(rec);
   ownPlate(s);                   // a drawn region is plate work - see ownPlate
   draft = null;
   gAdvance();

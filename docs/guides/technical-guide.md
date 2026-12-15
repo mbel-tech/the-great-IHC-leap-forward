@@ -4254,6 +4254,7 @@ One row per enclosed area of a plate drawing: its outline and the region it name
 | `status` | text |  | `auto` (from OCR), `reviewed` (a person confirmed) or `unassigned`. |
 | `label_conf` | float |  | OCR confidence for the label, 0 to 1. |
 | `vertices` | text |  | The outline as `x y` pairs joined with `;`, as fractions of the plate. |
+| `poly_id` | int |  | The outline's stable id, unique on its plate and never reused; the curator matches drawn ROIs to outlines by it. Empty in copies made before it existed. |
 
 #### `atlas/plates_teleocichla/plates.csv`
 

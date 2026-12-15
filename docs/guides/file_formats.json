@@ -2702,6 +2702,12 @@
      "type": "text",
      "units": "",
      "meaning": "The outline as `x y` pairs joined with `;`, as fractions of the plate."
+    },
+    {
+     "name": "poly_id",
+     "type": "int",
+     "units": "",
+     "meaning": "The outline's stable id, unique on its plate and never reused; the curator matches drawn ROIs to outlines by it. Empty in copies made before it existed."
     }
    ]
   },

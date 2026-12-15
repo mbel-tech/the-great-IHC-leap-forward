@@ -441,8 +441,8 @@ Status: Built
 | `upload_file` | `e9fc` | not used on the page yet |
 | `visibility` | `e8f4` | `(unnamed)` |
 | `warning` | `f083` | `${nm}: ${esc(v.reason)}` `, `${esc(v.region)}: left and rig`, `` : ""; return odd + (isNoRo` |
-| `zoom_in` | `e8ff` | `secZoom(1.5)` |
-| `zoom_out` | `e900` | `secZoom(1/1.5)` |
+| `zoom_in` | `e8ff` | `secZoom(1.5)`, `plZoom(1.5)` |
+| `zoom_out` | `e900` | `secZoom(1/1.5)`, `plZoom(1/1.5)` |
 <!-- /ui:icons -->
 
 ### 5.3 Icons in the desktop app
@@ -637,7 +637,7 @@ letters with other meanings, which is why each row names its screen.
 |---|---|---|---|
 | curate | Move around | `↑` `↓` | previous / next section |
 | curate | Move around | `←` `→` | previous / next plate |
-| curate | Move around | `+` `-` `0` | zoom in / out / fit |
+| curate | Move around | `+` `-` `0` | zoom in / out / fit the pane under the mouse (section or plate) |
 | curate | Move around | `Esc` | leave the current mode, or drop a region half drawn |
 | curate | Move around | `?` | this list |
 | curate | Slide | `r` | Reset tilt |
@@ -649,10 +649,11 @@ letters with other meanings, which is why each row names its screen.
 | curate | Curate | `s` | Skip ROI |
 | curate | Curate | `h` | Atlas fill on / off |
 | curate | Curate | `g` | Guided |
-| curate | Curate | `Enter` | close the region |
+| curate | Curate | `Enter` | close the region (click corners or press and drag to trace) |
 | curate | Curate | `m` | Move; shift + arrows nudge |
-| curate | Curate | `e` | Reshape |
+| curate | Curate | `e` | Reshape: drag along a border to redraw that part |
 | curate | Curate | `Delete` | remove the corner under the cursor |
+| curate | Curate | `Tab` | right after a redraw in Reshape: replace the other part instead |
 | curate | Curate | `d` | Background |
 | curate | Curate | `[` `]` | background disc size |
 | curate | Extra commands | `o` | ROIs...: choose which you draw |

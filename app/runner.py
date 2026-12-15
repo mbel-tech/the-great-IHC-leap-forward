@@ -73,7 +73,9 @@ class StageResult:
         self.error = error
         # Waits for a dropped drive: [{at, seconds, folder, label}].
         self.pauses = list(pauses or [])
-        # Stopped while waiting for the drive (ls_drive.Stopped); ended by Ctrl+C.
+        # Stopped on request: while waiting for the drive (error is then
+        # SV.STOPPED_IN_PAUSE) or by Stop now between items (SV.STOPPED...);
+        # ended by Ctrl+C.
         self.stopped = bool(stopped)
         self.interrupted = bool(interrupted)
         # The problem report this failure left (app/report_queue.py), if any.
@@ -84,7 +86,8 @@ class StageResult:
         if self.ok:
             return None
         if self.stopped:
-            return SV.STOPPED_IN_PAUSE
+            first = str(self.error or "").strip().splitlines()
+            return first[0][:300] if first else SV.STOPPED_IN_PAUSE
         if not self.error:
             return None
         first = str(self.error).strip().splitlines()
@@ -402,6 +405,11 @@ class Runner:
                 # Only an int or a message counts: a few mains hand back data.
                 failed = ((isinstance(rc, int) and not isinstance(rc, bool) and rc != 0)
                           or (isinstance(rc, str) and rc))
+                if failed and own_stop and os.path.exists(stop_file):
+                    # Stop now, and the stage gave up at a safe point by itself
+                    # (ls_parallel's "STOPPED on request", return 1): a stop.
+                    return done(StageResult(stage.sid, False, time.time() - t0,
+                                            tee.text(), SV.STOPPED, stopped=True))
                 if failed:
                     said = [ln.strip() for ln in tee.text().splitlines() if ln.strip()]
                     msg = rc if isinstance(rc, str) else (
@@ -424,8 +432,14 @@ class Runner:
             except BaseException as e:                      # noqa: BLE001
                 tee.flush()
                 if _is_stopped(e):
+                    # In a wait for the drive, or (Stop now) before the next
+                    # slide with the drive there (ls_drive.per_slide's own
+                    # words): the record says which.
+                    asked = getattr(SV._drive_module(), "STOP_ASKED", None)
+                    why = (SV.STOPPED if asked and str(e).startswith(asked)
+                           else SV.STOPPED_IN_PAUSE)
                     return done(StageResult(stage.sid, False, time.time() - t0, tee.text(),
-                                            SV.STOPPED_IN_PAUSE, stopped=True))
+                                            why, stopped=True))
                 if isinstance(e, KeyboardInterrupt) and drive.open is not None:
                     # Ctrl+C during a wait for the drive: a stop in a pause.
                     return done(StageResult(stage.sid, False, time.time() - t0, tee.text(),
@@ -514,7 +528,8 @@ class Runner:
                 report = next((p for p in native if p), None) or RQ.find(stage.sid, t0)
             return StageResult(stage.sid, rc == 0, time.time() - t0, "".join(out),
                                None if rc == 0 else tail, pauses,
-                               stopped=(rc == 1 and tail == SV.STOPPED_IN_PAUSE),
+                               stopped=(rc == 1 and (tail == SV.STOPPED_IN_PAUSE
+                                                     or str(tail).startswith(SV.STOPPED))),
                                interrupted=(rc == 130), report=report)
 
     def _keep_report(self, build):
@@ -548,6 +563,25 @@ class Runner:
             os.remove(stop_file)
         except OSError:
             pass
+
+    def request_stop(self):
+        """Ask the running stage to stop at its next safe point (Stop now).
+
+        Only creates the run's stop file - nothing is killed. A stage gives up
+        there between items: before its next slide (ls_drive.per_slide), its
+        workers between sections (ls_parallel), a wait for the drive at once;
+        what it finished is kept and a rerun carries on. A stage with no such
+        point runs to its end. A request while a run is starting is kept for it.
+        """
+        with self._stop_lock:
+            stop_file = self._stop_file
+            if stop_file:
+                try:
+                    open(stop_file, "w").close()
+                except OSError:
+                    pass
+            elif self._starting:
+                self._stop_pending = True
 
     def stop(self):
         """Ask the running stage to stop now.

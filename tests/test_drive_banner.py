@@ -111,6 +111,29 @@ chk("Stop goes back to how it was",
     (d.stop_btn.isVisibleTo(d), d.stop_btn.text()), (False, "Stop after this stage"))
 chk("no raw marker reached the log", "@@drive" in log(), False)
 
+print("--- Stop now (a safe stop of the running stage) ---")
+d.stop_now_btn.setVisible(True)                 # as while a stage runs
+w._stage_line(LOST)
+pump(banner_up)
+chk("during a drop only one Stop now is on screen",
+    (d.stop_now_btn.isVisibleTo(d), d.stop_btn.text()), (False, "Stop now"))
+w._stage_line("@@drive back 12")
+chk("...and it is back after the drop", d.stop_now_btn.isVisibleTo(d), True)
+_asks = []
+_real_req = w.runner.request_stop
+w.runner.request_stop = lambda: _asks.append(True)
+d.stop_now_btn.click()
+chk("pressing it asks the runner for a safe stop, kills nothing",
+    (_asks, w._stopped_now, w._stop_requested, d.stop_now_btn.isEnabled()),
+    ([True], True, True, False))
+chk("...and the log says what is kept", "what is finished is kept" in log())
+w.runner.request_stop = _real_req
+w._stop_requested = w._stopped_now = False
+d.stop_now_btn.setEnabled(True)
+d.stop_now_btn.setVisible(False)
+d.stop_btn.setEnabled(True)
+del notes[:]
+
 print("--- a second lost after Stop now keeps Stop disabled ---")
 _stops = []
 _real_stop = w.runner.stop

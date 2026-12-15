@@ -31,7 +31,11 @@ config before each run (app/runner.py), which needs no read at all.
 
 Stopping: while waiting there is no deadline, so the app (or anything else)
 asks the stage to give up by creating the file named by env `LS_STOP_FILE`;
-the wait notices within one poll and raises `Stopped`.
+the wait notices within one poll and raises `Stopped`. The same file also stops
+a stage that is NOT waiting (the app's Stop now): `per_slide` checks it before
+it starts each unit and raises `Stopped` there, between slides, so the slide in
+hand is finished and nothing is left half-written. Stages already pass
+`Stopped` through their per-slide `except Exception` (01_overviews.is_stop).
 
 What the app sees. With env `LS_PROGRESS=1` the module prints exactly
 `@@drive lost <folder> | <label>` and `@@drive back <seconds>`, in the style of
@@ -85,7 +89,17 @@ _KNOWN = {}
 
 
 class Stopped(Exception):
-    """The stop file appeared while waiting for the drive."""
+    """The stop file appeared: while waiting for the drive, or before a unit."""
+
+
+#: The words of a stop asked for between units (Stop now), not in a wait.
+STOP_ASKED = "stopped on request"
+
+
+def stop_asked():
+    """Whether the app's stop file (env LS_STOP_FILE) exists now."""
+    stop = os.environ.get("LS_STOP_FILE")
+    return bool(stop) and os.path.exists(stop)
 
 
 def _progress():
@@ -270,6 +284,9 @@ def per_slide(fn, *, label):
     """Run `fn`; if it fails because the drive went away, wait and run it again."""
     global _ANNOUNCED
     watched()                   # the config's folders known before the drive can go
+    # A stop asked for while the previous unit ran: this one does not start.
+    if stop_asked():
+        raise Stopped(f"{STOP_ASKED}, before {label}")
     while True:
         try:
             with Watchdog(label) as wd:

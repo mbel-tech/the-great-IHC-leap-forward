@@ -6184,6 +6184,23 @@ function polyRecord(s, h, v){
   { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
   return rec;
 }
+/** Overlap (intersection over union) of two flat rings, on a raster of their box. */
+function polyIou(a, b){
+  if(!a || !b || a.length < 6 || b.length < 6) return 0;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for(const v of [a, b]) for(let i = 0; i < v.length; i += 2){
+    x0 = Math.min(x0, v[i]); x1 = Math.max(x1, v[i]); y0 = Math.min(y0, v[i+1]); y1 = Math.max(y1, v[i+1]);
+  }
+  const W = x1 - x0, H = y1 - y0;
+  if(!(W > 0 && H > 0)) return 0;
+  // Each axis stretched to the raster: an affine map keeps the ratio of areas.
+  const n = 256, A = new Uint8Array(n * n), B = new Uint8Array(n * n);
+  const px = v => v.map((c, i) => i % 2 ? (c - y0) / H * n : (c - x0) / W * n);
+  propFill(A, n, px(a)); propFill(B, n, px(b));
+  let I = 0, U = 0;
+  for(let i = 0; i < A.length; i++){ if(A[i] && B[i]) I++; if(A[i] || B[i]) U++; }
+  return U ? I / U : 0;
+}
 function propTake(uid, p){
   const s = st(uid);
   const rec = polyRecord(s, p.h, p.v.slice());
@@ -8119,6 +8136,7 @@ function exportCsv(){
              // sides as region_left / region_right. Appended, like every new
              // column: an older reader never sees them.
              "side","split_sides"]];
+  const rgSrc = new Map();      // region row -> its roi_source* cells, see below
 
   // EVERY SECTION THE STORE HOLDS WORK FOR, not only the sections in this
   // build. DATA is what this page was built with - the worklist, the analysis
@@ -8375,6 +8393,10 @@ function exportCsv(){
                "polygon", pg.part, vs.join(";"), pg.roi || "",
                pg.n === undefined ? "" : pg.n,
                sideOf(P, pg), SPLIT_SIDES ? 1 : 0]);
+      if(pg.src) rgSrc.set(rg[rg.length - 1], [pg.src,
+        Number.isFinite(pg.src_score) ? +pg.src_score.toFixed(4) : "",
+        pg.src_v ? +polyIou(pg.src_v, pg.v).toFixed(3)
+                 : (Number.isFinite(pg.src_iou) ? pg.src_iou : "")]);
     }
   }
   // The tissue outlines: one row per ring of every outline a person has
@@ -8428,6 +8450,14 @@ function exportCsv(){
       const m = /^(.+_sc\d+)-(\d+)$/.exec(t[i][0]);
       t[i].push(m ? m[1] : "", m ? m[2] : "");
     }
+  }
+  // Where an ROI came from, when it was an accepted atlas proposal: the source,
+  // the fit's score and how much of the accepted shape survived the operator's
+  // edits (1 = untouched). Appended last, and only when some ROI has one, so a
+  // study that never accepts a proposal exports the columns it always did.
+  if(rgSrc.size){
+    rg[0].push("roi_source", "roi_source_score", "roi_source_iou");
+    for(let i = 1; i < rg.length; i++) rg[i].push(...(rgSrc.get(rg[i]) || ["", "", ""]));
   }
   expSay("exporting " + (pl.length - 1) + " section(s)");
   dl(pl,"roi_plates.csv");

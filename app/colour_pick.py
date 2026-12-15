@@ -16,8 +16,16 @@ Qt's dialog, not the platform's: the macOS colour panel ignores Qt's custom
 colours, so the suggestions would not be there on a Mac.
 """
 
+import os
+
+import ls_icons as LI
 import ls_roi_pictures as RP
 import theme as T
+
+#: The icon beside the tip: Material Symbols "visibility" (an eye), from the
+#: app's own icon font (scripts/icons, tools/build_icons.py).
+TIP_ICON = "visibility"
+_FAMILY = []                                # the loaded icon font's family, once
 
 #: The Okabe-Ito colours, in Okabe & Ito's order, white for black.
 OKABE_ITO = tuple(RP.PALETTE[:8])
@@ -56,6 +64,30 @@ def seed_custom_colours():
         QColorDialog.setCustomColor(_slot(k), QColor(hexs))
 
 
+def _icon_label():
+    """An eye from the icon font, or None when the font cannot be loaded."""
+    from PySide6.QtGui import QFont, QFontDatabase
+    from PySide6.QtWidgets import QLabel
+    try:
+        if not _FAMILY:
+            fid = QFontDatabase.addApplicationFont(os.path.join(LI.ICONS_DIR, "ls-symbols.ttf"))
+            fams = QFontDatabase.applicationFontFamilies(fid) if fid >= 0 else []
+            _FAMILY.append(fams[0] if fams else "")
+        cp = LI.codepoints()[TIP_ICON]
+    except (OSError, ValueError, KeyError):
+        return None
+    if not _FAMILY[0]:
+        return None
+    icon = QLabel(chr(cp))
+    icon.setObjectName("okabe_ito_icon")
+    font = QFont(_FAMILY[0])
+    font.setPixelSize(22)
+    icon.setFont(font)
+    icon.setStyleSheet(f"color:{T.ACCENT};background:transparent;border:none")
+    icon.setAccessibleName("Colour-blind safe")
+    return icon
+
+
 def make_dialog(initial, parent=None, title="Colour", channel=False):
     """The colour window, not yet shown: Qt's dialog with the tip on top."""
     from PySide6.QtGui import QColor
@@ -64,14 +96,25 @@ def make_dialog(initial, parent=None, title="Colour", channel=False):
     dlg = QColorDialog(QColor(initial), parent)
     dlg.setOption(QColorDialog.DontUseNativeDialog, True)
     dlg.setWindowTitle(title)
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QFrame, QHBoxLayout
+    box = QFrame()
+    box.setObjectName("okabe_ito_box")
+    box.setStyleSheet(f"QFrame#okabe_ito_box{{background:{T.ACCENT_BG};"
+                      f"border:1px solid {T.ACCENT_LINE}}}")
+    row = QHBoxLayout(box)
+    row.setContentsMargins(6, 6, 6, 6)
+    icon = _icon_label()
+    if icon is not None:
+        row.addWidget(icon, 0, Qt.AlignTop)
     tip = QLabel(TIP_CHANNEL if channel else TIP_DARK)
     tip.setObjectName("okabe_ito_tip")
     tip.setWordWrap(True)
-    tip.setStyleSheet(f"background:{T.ACCENT_BG};border:1px solid {T.ACCENT_LINE};"
-                      f"color:{T.TEXT};padding:6px")
+    tip.setStyleSheet(f"color:{T.TEXT};background:transparent;border:none")
+    row.addWidget(tip, 1)
     lay = dlg.layout()
     if lay is not None and hasattr(lay, "insertWidget"):
-        lay.insertWidget(0, tip)
+        lay.insertWidget(0, box)
     else:                                   # a Qt whose dialog lays out otherwise
         dlg.setToolTip(tip.text())
     return dlg

@@ -66,6 +66,8 @@ tip = dlg.findChild(QLabel, "okabe_ito_tip")
 check("a tip is shown", tip is not None)
 check("the tip names Okabe-Ito and Wong", tip is not None
       and "Okabe" in tip.text() and "Wong 2011" in tip.text())
+icon = dlg.findChild(QLabel, "okabe_ito_icon")
+check("an eye icon sits beside the tip", icon is not None and icon.text() == chr(0xE8F4))
 check("the picture tip warns blue is faint", tip is not None and "faint" in tip.text())
 ch_dlg = CP.make_dialog("#00ff00", None, "Marker colour", channel=True)
 ch = ch_dlg.findChild(QLabel, "okabe_ito_tip")

@@ -141,6 +141,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
        user-select:none;-webkit-user-drag:none}
 #cSec.rotmode{cursor:ew-resize}
+#cPl.panning{cursor:grabbing}
 #cSec.rotating{cursor:ew-resize}
 #cSec.bgmode{cursor:crosshair;outline:3px solid #bf3989;outline-offset:-3px}
 /* Guided mode. Green, matching the armed hull's ring on the plate, so the two
@@ -882,7 +883,7 @@ body.side-off #sideShow{display:block}
           <span class="hint">or click more points to bend the line</span></div>
         <canvas id="cSec" tabindex="0" aria-label="Section" onmousedown="secPanStart(event); secDown(event)"
                 onwheel="secWheel(event)" oncontextmenu="return false"
-                ondblclick="if(draft) commitPoly()"></canvas>
+                onmouseenter="zoomPane='sec'" ondblclick="if(draft) commitPoly()"></canvas>
         <div class="zoombar">
           <button class="ic-only" data-ic="zoom_out" onclick="secZoom(1/1.5)" aria-label="Zoom out" title="Zoom out (-)">Zoom out</button>
           <button id="zoomLvl" onclick="secFit()" aria-label="Fit the section to the pane" title="Fit (0)">100%</button>
@@ -892,7 +893,13 @@ body.side-off #sideShow{display:block}
         <button class="nav r ic-only" id="secNext" data-ic="chevron_right" tabindex="-1" title="Next section (down arrow)"
                 aria-label="Next section" onclick="stepSection(1)">Next section</button></div>
       <div class="pane"><h2 id="plTitle">ATLAS PLATE - click the matching point</h2>
-        <canvas id="cPl" tabindex="0" aria-label="Atlas plate" onclick="clickPl(event)"></canvas>
+        <canvas id="cPl" tabindex="0" aria-label="Atlas plate" onclick="clickPl(event)"
+                onmousedown="plPanStart(event)" onwheel="plWheel(event)" oncontextmenu="return false"
+                onmouseenter="zoomPane='pl'"></canvas>
+        <div class="zoombar">
+          <button class="ic-only" data-ic="zoom_out" onclick="plZoom(1/1.5)" aria-label="Zoom out on the plate" title="Zoom out on the plate (- with the mouse over the plate)">Zoom out</button>
+          <button id="plZoomLvl" onclick="plFit()" aria-label="Fit the plate to the pane" title="Fit the plate (0 with the mouse over the plate)">100%</button>
+          <button class="ic-only" data-ic="zoom_in" onclick="plZoom(1.5)" aria-label="Zoom in on the plate" title="Zoom in on the plate (+ with the mouse over the plate)">Zoom in</button></div>
         <!-- The plate slider, over the bottom of the plate (it was a card in the
              right panel). It folds to a small "Plate N" button; the arrow keys
              step the plate either way. -->
@@ -3185,7 +3192,7 @@ const SEC_ZMAX = 64;
 let secView = {z: 1, cx: 0.5, cy: 0.5, uid: null};   // centre as a fraction of D
 let SV = {D: 1, P: 1, k: 1, ox: 0, oy: 0};          // the view as last drawn
 let panDrag = null;
-const viewK = c => (c && c === el("cSec")) ? SV.k : 1;
+const viewK = c => !c ? 1 : c === el("cSec") ? SV.k : c === el("cPl") ? PV.k : 1;
 function secViewFor(c, D){
   if(secView.uid !== active) secView = {z: 1, cx: 0.5, cy: 0.5, uid: active};
   const b = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -3234,6 +3241,93 @@ function secPanMove(e){
   secView.cx = panDrag.cx - (e.clientX - panDrag.x) * u / SV.D;
   secView.cy = panDrag.cy - (e.clientY - panDrag.y) * u / SV.D;
   drawSec();
+  return true;
+}
+
+// ---- zoom and pan on the plate --------------------------------------------
+//
+// The same gestures as the section: wheel zooms about the cursor, the middle or
+// right button drags, and so does the left button once zoomed in (a left press
+// that moves more than a few pixels is a pan, not a click - see plClickEaten).
+// + / - / 0 act on whichever pane the mouse was last over.
+//
+// Unlike the section the canvas keeps the plate image's own size: every plate
+// coordinate (landmark plate points, seed fractions times c.width) is in that
+// frame, and an atlas plate is a drawing small enough to repaint whole. The view
+// is only a transform on top, so nothing saved or exported depends on it.
+const PL_ZMAX = 8;
+// THE SELECTION COLOUR. Whatever zone is selected - the ROI Guided is asking for,
+// or the region picked in Move / Reshape - is drawn in this one bright green on
+// BOTH panes, with a soft halo, and the other zones fade while it is. One colour
+// for any selection, whatever the atlas colours the region (user's choice
+// 2026-12-15): "which one am I on" is answered by the green, not by matching
+// hues across panes. The region's own colour still marks it when it is not
+// selected.
+const SEL_HI = "#2ee66b";
+// Halo + dark casing + bright line, so the green reads on a pale plate and on
+// dark tissue alike.
+function hiStroke(x, u){
+  x.save(); x.lineJoin = "round";
+  x.globalAlpha = .35; x.lineWidth = 14*u; x.strokeStyle = SEL_HI; x.stroke();
+  x.globalAlpha = 1;   x.lineWidth = 6.5*u; x.strokeStyle = "rgba(4,18,31,.85)"; x.stroke();
+  x.lineWidth = 3.8*u; x.strokeStyle = SEL_HI; x.stroke();
+  x.restore();
+}
+let plView = {z: 1, cx: 0.5, cy: 0.5, key: null};   // centre as a fraction of the plate
+let PV = {k: 1, ox: 0, oy: 0};                      // the view as last drawn
+let plDrag = null, plClickEaten = false, zoomPane = "sec";
+function plViewFor(c, key){
+  if(plView.key !== key) plView = {z: 1, cx: 0.5, cy: 0.5, key};
+  const z = plView.z, half = 0.5 / z;
+  plView.cx = Math.min(1 - half, Math.max(half, plView.cx));
+  plView.cy = Math.min(1 - half, Math.max(half, plView.cy));
+  PV = {k: z, ox: (plView.cx - half) * c.width, oy: (plView.cy - half) * c.height};
+  return PV;
+}
+function plZoom(f, X, Y){
+  const c = el("cPl");
+  if(!active || !c.width) return;
+  const z0 = plView.z, z1 = Math.min(PL_ZMAX, Math.max(1, z0 * f));
+  if(z1 === z0) return;
+  if(X === undefined){ X = plView.cx * c.width; Y = plView.cy * c.height; }
+  plView.cx = (X + (plView.cx * c.width - X) * z0 / z1) / c.width;
+  plView.cy = (Y + (plView.cy * c.height - Y) * z0 / z1) / c.height;
+  plView.z = z1;
+  drawPl(); plZoomLabel();
+}
+function plFit(){ plView.z = 1; plView.cx = plView.cy = 0.5; drawPl(); plZoomLabel(); }
+function plZoomLabel(){ const b = el("plZoomLvl"); if(b) b.textContent = Math.round(plView.z * 100) + "%"; }
+function plWheel(e){
+  if(!active) return;
+  e.preventDefault();
+  zoomPane = "pl";
+  const [X, Y] = canvasXY(el("cPl"), e);
+  plZoom(Math.pow(1.0015, -e.deltaY), X, Y);
+}
+function plPanStart(e){
+  zoomPane = "pl";
+  if(!active || plView.z <= 1) return;
+  if(e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+  if(e.button !== 0) e.preventDefault();
+  plDrag = {x: e.clientX, y: e.clientY, cx: plView.cx, cy: plView.cy, live: e.button !== 0};
+}
+function plPanMove(e){
+  if(!plDrag) return false;
+  if(!plDrag.live && Math.hypot(e.clientX - plDrag.x, e.clientY - plDrag.y) <= 4) return true;
+  plDrag.live = true;
+  const c = el("cPl"), u = uiScale(c);
+  plView.cx = plDrag.cx - (e.clientX - plDrag.x) * u / c.width;
+  plView.cy = plDrag.cy - (e.clientY - plDrag.y) * u / c.height;
+  c.classList.add("panning");
+  drawPl();
+  return true;
+}
+function plPanEnd(){
+  if(!plDrag) return false;
+  // A left press that became a pan must not also land as a landmark or re-aim
+  // the target: the click event that follows mouseup is eaten once.
+  if(plDrag.live) plClickEaten = true;
+  plDrag = null; el("cPl").classList.remove("panning");
   return true;
 }
 
@@ -3300,18 +3394,28 @@ function drawSec(){
   let aqHere = [];
   try { aqHere = areaQcFor(active); } catch(e){ aqHere = []; }
   const selPi = mvSelPi();
+  // A selection (Move / Reshape's pick, or a ring being drawn) makes the other
+  // regions step back, and the selected one is drawn in SEL_HI - see hiStroke.
+  const dimOthers = selPi >= 0 || !!(draft && draft.length);
   polysOf(s).forEach((pg, pi) => {
-    const col = polyCol(Ppl, pg);
+    const col = polyCol(Ppl, pg), isHi = pi === selPi;
     x.beginPath();
     for(let i=0;i<pg.v.length;i+=2){
       const [X,Y]=img2can(pg.v[i],pg.v[i+1],g);
       i ? x.lineTo(X,Y) : x.moveTo(X,Y);
     }
     x.closePath();
-    x.fillStyle=col; x.globalAlpha=.22; x.fill(); x.globalAlpha=1;
-    x.lineJoin="round";
-    x.lineWidth=4.5*u; x.strokeStyle="rgba(4,18,31,.75)"; x.stroke();
-    x.lineWidth=2.5*u; x.strokeStyle=col; x.stroke();
+    if(isHi){
+      x.fillStyle=SEL_HI; x.globalAlpha=.28; x.fill(); x.globalAlpha=1;
+      hiStroke(x, u);
+    } else {
+      x.fillStyle=col; x.globalAlpha=dimOthers ? .10 : .22; x.fill(); x.globalAlpha=1;
+      x.lineJoin="round";
+      x.globalAlpha = dimOthers ? .6 : 1;
+      x.lineWidth=4.5*u; x.strokeStyle="rgba(4,18,31,.75)"; x.stroke();
+      x.lineWidth=2.5*u; x.strokeStyle=col; x.stroke();
+      x.globalAlpha = 1;
+    }
     // The ROI's number at its centre, so the section can be read against the
     // plate without counting shapes.
     let cx=0, cy=0;
@@ -3323,7 +3427,7 @@ function drawSec(){
     x.textAlign="center"; x.textBaseline="middle";
     x.lineWidth=4*u; x.strokeStyle="#04121f"; x.lineJoin="round";
     x.strokeText(polyLabel(Ppl, pg), CX, CY);
-    x.fillStyle=col; x.fillText(polyLabel(Ppl, pg), CX, CY);
+    x.fillStyle=isHi ? SEL_HI : col; x.fillText(polyLabel(Ppl, pg), CX, CY);
     // The area check's warning, beside the number: amber to check, red strong.
     const aq = areaQcOf(aqHere, Ppl, pg);
     if(aq && (aq.flag || aq.lr_flag)){
@@ -3340,16 +3444,6 @@ function drawSec(){
     // white ring round it: the one a drag will move. Edges take a new corner
     // anywhere there, so the midpoint dots are left off.
     const onSel = moveMode && pi === selPi;
-    if(onSel){
-      x.save(); x.setLineDash([5*u, 4*u]);
-      x.beginPath();
-      for(let i=0;i<pg.v.length;i+=2){
-        const [X,Y]=img2can(pg.v[i],pg.v[i+1],g);
-        i ? x.lineTo(X,Y) : x.moveTo(X,Y);
-      }
-      x.closePath(); x.lineWidth=2.5*u; x.strokeStyle="#ffffff"; x.stroke();
-      x.restore();
-    }
     if(!draft && (!moveMode || onSel)) for(let i=0;i<pg.v.length;i+=2){
       const [X,Y]=img2can(pg.v[i],pg.v[i+1],g);
       x.beginPath(); x.arc(X,Y,(onSel ? 5 : 3.5)*u,0,6.284);
@@ -3367,7 +3461,9 @@ function drawSec(){
   // The ring being clicked out. Left OPEN, and dashed, so an unfinished polygon
   // never looks like a finished one.
   if(draft && draft.length){
-    const col = gRoi() ? selColour(gRoi()) : "#d29922";
+    // The ring being drawn IS the selected zone, so it is in the selection
+    // green, matching its zone on the plate.
+    const col = gRoi() ? SEL_HI : "#d29922";
     x.save(); x.setLineDash([6*u, 4*u]);
     x.beginPath();
     for(let i=0;i<draft.length;i+=2){
@@ -3418,6 +3514,7 @@ function drawPl(){
     // never reachable here before the plate array stopped dropping them.
     // This is only the minimal guard; the full banner/confirm flow is
     // Task 5's.
+    x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, c.width, c.height);
     x.fillStyle="#1a1a1a"; x.fillRect(0, 0, c.width, c.height);
     x.fillStyle="#e5534b"; x.textAlign="center";
@@ -3429,7 +3526,13 @@ function drawPl(){
   }
   const img=plateImg();
   if(!img.naturalWidth){ img.addEventListener("load", drawPl, {once:true}); return; }
-  fit(c,img); x.drawImage(img,0,0);
+  fit(c,img);
+  const V=plViewFor(c, active + "|" + s.plate + "|" + c.width + "x" + c.height);
+  x.setTransform(V.k,0,0,V.k,-V.ox*V.k,-V.oy*V.k);
+  // Past two screen pixels per plate pixel, show the drawing's pixels as they are.
+  x.imageSmoothingEnabled = 1 / uiScale(c) < 2;
+  x.drawImage(img,0,0);
+  plZoomLabel();
   const u=uiScale(c), done=usedRois(s);
   const ns=numScale(P, c, u);
   // ---- the ROIs, as areas --------------------------------------------------
@@ -3443,7 +3546,12 @@ function drawPl(){
   // A done ROI goes hollow and the target gets a bright ring, so progress is
   // visible without reading anything.
   const HL = hullsOn ? (P.hulls || []) : [];
-  const isTgtRoi = h => guided && h.roi === gTarget;
+  // The selected zone: Guided's target, or the plate zone of the region picked
+  // in Move / Reshape, so the plate shows which zone the section's pick is.
+  const mvPi = mvSelPi(), mvPg = mvPi >= 0 ? polysOf(s)[mvPi] : null;
+  const selRoi = guided && gTarget ? gTarget : mvPg && mvPg.roi ? mvPg.roi : 0;
+  const isTgtRoi = h => !!selRoi && h.roi === selRoi;
+  const anyTgt = !!selRoi && HL.some(h => isSel(h) && isTgtRoi(h));
   HL.forEach(h => {
     if(h.v.length < 3) return;                 // a dot or a segment; drawn below
     x.beginPath();
@@ -3454,18 +3562,25 @@ function drawPl(){
     const tgt = on && isTgtRoi(h), dn = done.has(h.roi);
     // Colour off the seed, never a table - the same rule the region key follows,
     // and the reason the two panes cannot drift apart.
+    if(tgt){
+      // The selected zone: bright green fill and line, over everything else.
+      x.fillStyle = SEL_HI; x.globalAlpha = .30; x.fill(); x.globalAlpha = 1;
+      hiStroke(x, u);
+      return;
+    }
     x.fillStyle = col;
-    x.globalAlpha = !on ? .05 : tgt ? .34 : dn ? .07 : .15; x.fill();
+    // While a zone is selected the others step back, so it stands out.
+    x.globalAlpha = !on ? .05 : anyTgt ? .06 : dn ? .07 : .15; x.fill();
     x.globalAlpha = 1;
     // Cased: a dark stroke under the colour. The atlas draws Dl in pure yellow
     // and prints its own yellow markers on these plates, so an uncased yellow
     // line on pale tissue is close to invisible - measured on this pane.
     x.lineJoin = "round";
-    x.globalAlpha = on ? 1 : .55;                // dimmed, not gone
-    x.lineWidth = (tgt ? 6 : on ? 3.6 : 1.6) * u;
+    x.globalAlpha = !on ? .55 : anyTgt ? .6 : 1;  // dimmed, not gone
+    x.lineWidth = (on ? 3.6 : 1.6) * u;
     x.strokeStyle = "rgba(4,18,31,.75)"; x.stroke();
-    x.lineWidth = (tgt ? 3.5 : on ? 1.8 : 0.9) * u;
-    x.strokeStyle = tgt ? "#7ee787" : col; x.stroke();
+    x.lineWidth = (on ? 1.8 : 0.9) * u;
+    x.strokeStyle = col; x.stroke();
     x.globalAlpha = 1;
   });
   // One- and two-seed ROIs are ordinary - Vs and Vc carry four seeds in the
@@ -3480,26 +3595,35 @@ function drawPl(){
       x.beginPath();
       x.moveTo(h.v[0][0]*c.width, h.v[0][1]*c.height);
       x.lineTo(h.v[1][0]*c.width, h.v[1][1]*c.height);
-      x.lineWidth = 9*u; x.strokeStyle = "rgba(4,18,31,.75)"; x.stroke();
-      x.lineWidth = 6*u; x.strokeStyle = tgt ? "#7ee787" : col;
-      x.globalAlpha = .8; x.stroke(); x.globalAlpha = 1;
+      if(tgt){ hiStroke(x, 1.6*u); }
+      else {
+        x.globalAlpha = anyTgt ? .45 : 1;
+        x.lineWidth = 9*u; x.strokeStyle = "rgba(4,18,31,.75)"; x.stroke();
+        x.lineWidth = 6*u; x.strokeStyle = col;
+        x.globalAlpha = anyTgt ? .4 : .8; x.stroke(); x.globalAlpha = 1;
+      }
     } else {
-      x.beginPath(); x.arc(h.v[0][0]*c.width, h.v[0][1]*c.height, 9*u, 0, 6.284);
-      x.lineWidth = 4*u; x.strokeStyle = "rgba(4,18,31,.75)"; x.stroke();
-      x.lineWidth = 2*u; x.strokeStyle = tgt ? "#7ee787" : col;
-      x.stroke();
+      x.beginPath(); x.arc(h.v[0][0]*c.width, h.v[0][1]*c.height, (tgt ? 12 : 9)*u, 0, 6.284);
+      if(tgt){ hiStroke(x, u); }
+      else {
+        x.globalAlpha = anyTgt ? .45 : 1;
+        x.lineWidth = 4*u; x.strokeStyle = "rgba(4,18,31,.75)"; x.stroke();
+        x.lineWidth = 2*u; x.strokeStyle = col; x.stroke();
+        x.globalAlpha = 1;
+      }
     }
     x.lineCap = "butt";
   });
   P.seeds.forEach(sd=>{
     if(!isSel(sd)) return;                     // dimmed outlines carry no dots
     const N=sd.roi, X=sd.xf*c.width, Y=sd.yf*c.height;
-    const isDone=done.has(N), isTgt=guided && N===gTarget;
+    const isDone=done.has(N), isTgt=!!selRoi && N===selRoi;
     const base = HL.length ? 3.5 : 5;          // smaller once a shape carries the meaning
     x.beginPath(); x.arc(X,Y,(isTgt?7:base)*u,0,6.284);
-    x.fillStyle=selColour(sd); x.globalAlpha=isDone?.25:.85; x.fill();
-    x.globalAlpha=1; x.lineWidth=(isTgt?3:1.2)*u;
-    x.strokeStyle=isTgt?"#3fb950":"#000"; x.stroke();
+    x.fillStyle=isTgt ? SEL_HI : selColour(sd);
+    x.globalAlpha=isTgt ? 1 : isDone ? .25 : anyTgt ? .5 : .85; x.fill();
+    x.globalAlpha=1; x.lineWidth=(isTgt?2.5:1.2)*u;
+    x.strokeStyle="#000"; x.stroke();
   });
   // The NUMBER goes once per ROI, not once per dot. Every dot of an ROI carries
   // the same number now, so drawing it on each of six Dl seeds would print "1"
@@ -3508,7 +3632,7 @@ function drawPl(){
   HL.forEach(h => {
     if(!isSel(h) || !h.v.length) return;       // dimmed outlines are unnumbered
     const N = dispLabel(h);
-    const isDone = done.has(h.roi), isTgt = guided && h.roi === gTarget;
+    const isDone = done.has(h.roi), isTgt = isTgtRoi(h);
     const cx = h.v.reduce((a,v)=>a+v[0],0)/h.v.length*c.width;
     const cy = h.v.reduce((a,v)=>a+v[1],0)/h.v.length*c.height;
     x.save();
@@ -3517,7 +3641,7 @@ function drawPl(){
     x.textAlign="center"; x.textBaseline="middle";
     x.lineWidth=4*u; x.strokeStyle="#04121f"; x.lineJoin="round";
     x.strokeText(N, cx, cy);
-    x.fillStyle = isTgt ? "#7ee787" : isDone ? "#6e7681" : "#fff";
+    x.fillStyle = isTgt ? SEL_HI : isDone ? "#6e7681" : "#fff";
     x.fillText(N, cx, cy);
     x.restore();
   });
@@ -3538,7 +3662,7 @@ function drawPl(){
     // and POA cannot be told apart at this level and the pane must not claim
     // they can. `?` is the atlas's own doubt, kept separate from ours.
     const nm = (h.amb || h.region) + (h.unk ? "?" : "");
-    x.strokeText(nm, cx, cy); x.fillStyle = selColour(h);
+    x.strokeText(nm, cx, cy); x.fillStyle = isTgtRoi(h) ? SEL_HI : selColour(h);
     x.fillText(nm, cx, cy);
     x.restore();
   });
@@ -3631,6 +3755,7 @@ const canvasXY = (c,e) => {
   const px=(e.clientX-ox)/k, py=(e.clientY-oy)/k;
   // The section canvas is zoomed: undo the view to get back to the canvas
   // coordinates every stored point is mapped through. Identity everywhere else.
+  if(c === el("cPl")) return [px/PV.k + PV.ox, py/PV.k + PV.oy];
   if(c !== el("cSec")) return [px, py];
   return [px/SV.k + SV.ox, py/SV.k + SV.oy];
 };
@@ -4021,6 +4146,7 @@ function secDown(e){
 // question, so it is remembered here rather than guessed at.
 let lastSec = null;
 addEventListener("mousemove", e=>{
+  if(plPanMove(e)) return;
   if(secPanMove(e)) return;
   if(active && secImg.naturalWidth){
     try { lastSec = can2img(...canvasXY(el("cSec"), e), secGeom()); } catch(err){}
@@ -4067,6 +4193,7 @@ addEventListener("mousemove", e=>{
 // turned. It is stored per section like every other decision, so returning to a
 // section shows it at the angle it was left at.
 addEventListener("mouseup", ()=>{
+  if(plPanEnd()) return;
   if(panDrag){ panDrag = null; return; }
   if(oDrag){ outlineDragEnd(); return; }
   if(mvDrag){ moveDragEnd(); return; }
@@ -5950,6 +6077,7 @@ function commitPoint(ix, iy, r){
   drawSec(); status();
 }
 function clickPl(e){
+  if(plClickEaten){ plClickEaten = false; return; }
   if(!active) return;
   const [px,py]=canvasXY(el("cPl"), e);
   // RE-AIMING. Clicking a region on the plate points the cursor at it, which is
@@ -7047,9 +7175,10 @@ addEventListener("keydown", e=>{
   // one a trap for the other.
   else if(e.key==="ArrowDown"){ stepSection(1); e.preventDefault(); }
   else if(e.key==="ArrowUp"){ stepSection(-1); e.preventDefault(); }
-  else if(e.key==="+" || e.key==="="){ secZoom(1.5); e.preventDefault(); }
-  else if(e.key==="-" || e.key==="_"){ secZoom(1/1.5); e.preventDefault(); }
-  else if(e.key==="0"){ secFit(); e.preventDefault(); }
+  // Zoom keys act on the pane the mouse was last over: the section or the plate.
+  else if(e.key==="+" || e.key==="="){ zoomPane==="pl" ? plZoom(1.5) : secZoom(1.5); e.preventDefault(); }
+  else if(e.key==="-" || e.key==="_"){ zoomPane==="pl" ? plZoom(1/1.5) : secZoom(1/1.5); e.preventDefault(); }
+  else if(e.key==="0"){ zoomPane==="pl" ? plFit() : secFit(); e.preventDefault(); }
   else if(e.key==="a" || e.key==="A"){ markAssigned(); }
   else if(e.key==="i" || e.key==="I"){ interpToggle(); }
   else if(e.key==="p" || e.key==="P"){ railToggle(); e.preventDefault(); }
@@ -7144,7 +7273,7 @@ citationsRender();
 const KEYS = [
   {screen:"curate", group:"Move around", keys:["ArrowUp","ArrowDown"], words:"previous / next section"},
   {screen:"curate", group:"Move around", keys:["ArrowLeft","ArrowRight"], words:"previous / next plate"},
-  {screen:"curate", group:"Move around", keys:["+","-","0"], words:"zoom in / out / fit"},
+  {screen:"curate", group:"Move around", keys:["+","-","0"], words:"zoom in / out / fit the pane under the mouse (section or plate)"},
   {screen:"curate", group:"Move around", keys:["Escape"], words:"leave the current mode, or drop a region half drawn"},
   {screen:"curate", group:"Move around", keys:["?"], words:"this list"},
   {screen:"curate", group:"Slide", keys:["r"], words:"Reset tilt"},

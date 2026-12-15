@@ -1889,7 +1889,8 @@ polygons.
 
 - **Reads:** `plates_wullimann/`, the legends, and optionally a reviewed file (`--import-review`).
 - **Writes:** `atlas/plates_wullimann/polygons.csv`; `--review` builds `polygon_review.html`; `--qc` draws
-  checks.
+  checks. `--import-review` also appends to the set's `changes.csv`; while that file exists a rebuild is
+  refused (`--force` rebuilds after a backup to `atlas/_backups/`), so hand edits are never wiped.
 - **How:** the drawing half (left of `midline_frac`) is thresholded; white is region interior and every
   dark pixel is wall, thickened by one pixel so a dashed gap does not merge two regions. Enclosed cells
   are labelled, each cell's own label is read by Tesseract on a crop of that cell only and accepted only
@@ -2419,6 +2420,14 @@ Shared module: the contract for `polygons.csv`, the region outlines of an atlas 
 (`auto`, `reviewed` or `unassigned`), `label_conf` and `vertices` as `"x y;x y;..."` fractions of the plate.
 It reads, writes, numbers and colours polygons, so the extractor, the review page and the curator cannot
 disagree. The curator skips `unassigned` polygons. Used by `04e`, `04l`, `04x` and `ls_atlas_imagej.py`.
+
+`poly_id` (optional, last column) is an outline's stable id, unique on its plate and never reused.
+`roi_number` is only reading order: the curator renumbers every build, so an outline added or deleted
+shifts the numbers. `write_polygons` gives every outline without an id one (`ensure_poly_ids`), and
+`plate_view` passes it to the page as `pid` (`"3"`, and `"3m"` for the mirrored copy). The page's
+`hullFor` matches a drawn polygon to its outline by `pid`, then region + part, then number + region;
+`usedRois` and the guided walk go through it, so an atlas edit never marks the wrong region done. A
+study's older copy of a set without the column reads as before (blank `pid`, region + part matching).
 
 ### `atlas_registry.py`
 

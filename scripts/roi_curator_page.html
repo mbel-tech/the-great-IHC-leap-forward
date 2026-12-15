@@ -101,14 +101,13 @@ button.ic-only:not(.nav){padding:6px 7px}
 .disc{font-size:12px;color:var(--dim)}.disc b{color:var(--fg)}
 input[type=range]{width:100%;accent-color:var(--accent)}
 
-/* Coach line: the live mode and what to do in it, one sentence. Coloured like
-   the button that turns the mode on, so the line and the rail agree. */
-#coach{flex:0 0 auto;border:1px solid #4ac26b;background:#dafbe1;border-radius:8px;
-       padding:7px 12px}
-#coach b{color:#116329;white-space:nowrap;margin-right:10px}
-#coach.rot{border-color:#c297ff;background:#fbefff}#coach.rot b{color:#6639ba}
-#coach.bg{border-color:#e68bc4;background:#ffeff7}#coach.bg b{color:#99286e}
-#coach.move{border-color:#54aeff;background:#ddf4ff}#coach.move b{color:#0550ae}
+/* Coach line: the live mode and what to do in it, on one line. The mode tag
+   uses the same blue "on" look as the button that turns the mode on; the
+   whole sentence is the line's tooltip when it does not fit. */
+#coach{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:8px;
+       padding:5px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#coach b{display:inline-block;color:#0969da;background:#ddf4ff;border:1px solid #0969da;
+         border-radius:5px;padding:0 7px;margin-right:10px;white-space:nowrap}
 /* display:contents, so each notice is its own row of #centre and a hidden one
    (display:none, set by the script) leaves no gap behind. */
 #notices{display:contents;font-size:12.5px}
@@ -238,9 +237,18 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 /* Sticky to the bottom of the window, so the place you are in the animal is
    on screen however far the page has scrolled. Grouped by animal, each group
    labelled with its count. */
-#strip{flex:0 0 auto;position:sticky;bottom:0;z-index:6;display:flex;gap:14px;
-       overflow-x:auto;overflow-y:hidden;padding:6px 14px;border-top:1px solid var(--line);
-       background:#f3f5f7}
+#stripDock{flex:0 0 auto;position:sticky;bottom:0;z-index:6;background:#f3f5f7;border-top:1px solid var(--line)}
+/* Sits over the strip's top-right corner, so it costs no height. */
+.stripHead{position:absolute;top:3px;right:14px;left:40%;z-index:1;display:flex;align-items:center;gap:8px;
+           font-size:11px;color:var(--dim);pointer-events:none}
+.stripHead>*{pointer-events:auto}
+.stripHead .legend{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stripShow{display:none;width:100%;justify-content:flex-start;border:0;border-radius:0;min-height:26px;
+           padding:2px 14px;font-size:12px;background:#fff;color:var(--dim)}
+body.strip-off #strip,body.strip-off .stripHead{display:none}
+body.strip-off #stripShow{display:flex}
+#strip{flex:0 0 auto;display:flex;gap:14px;
+       overflow-x:auto;overflow-y:hidden;padding:12px 14px 6px;background:#f3f5f7}
 .sgrp{flex:0 0 auto;display:flex;flex-direction:column;gap:3px}
 .sglab{font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.04em;
        text-transform:uppercase;white-space:nowrap}
@@ -386,6 +394,8 @@ button.extra{width:100%;justify-content:center;font-size:12px;color:var(--dim);m
 button.extra.mode-on{background:#ddf4ff !important;color:#0969da !important;border-color:#0969da !important}
 #side{flex:0 0 220px;max-width:220px;display:flex;flex-direction:column}
 #side .marks button.tile{min-height:44px}
+#side h4.sub{margin:10px 0 3px;font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.03em}
+#side h4.sub:first-of-type{margin-top:2px}
 #sideShow{display:none;flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;padding:10px 3px;font-size:12px}
 body.side-off #side{display:none}
 body.side-off #sideShow{display:block}
@@ -430,8 +440,12 @@ body.side-off #sideShow{display:block}
    near-identical thumbnails once done, plate-only and excluded are all
    colouring their borders too. box-sizing is border-box globally, so the cell
    keeps its 74px and the strip does not reflow as the selection moves. */
-.cell.active{border-color:var(--accent);border-width:6px;box-shadow:0 0 0 2px rgba(9,105,218,.35)}
-.cell.active.fav{box-shadow:inset 0 0 0 2px #9a6700,0 0 0 2px rgba(9,105,218,.35)}
+/* The open section: a dark ring and a caret above it. Its border keeps the
+   status colour (blue means plate, never "selected"). */
+.cell.active{position:relative;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f2328}
+.cell.active.fav{box-shadow:inset 0 0 0 2px #9a6700,0 0 0 2px #fff,0 0 0 4px #1f2328}
+.cell.active::before{content:"\25BC";position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+                     font-size:9px;line-height:1;color:#1f2328}
 /* The thumbnail is a fluorescence image, so it sits on dark like the panes. */
 .cell img{width:100%;aspect-ratio:1;object-fit:contain;display:block;border-radius:3px;background:var(--ink)}
 .cap{font-size:10px;color:var(--dim);text-align:center;line-height:1.15;margin-top:1px}
@@ -909,23 +923,35 @@ body.side-off #sideShow{display:block}
       <div class="kv" id="rotInfo"></div>
       <div class="kv" id="cutInfo"></div>
 </div>
-    <div class="card"><h3>LANDMARKS</h3>
+    <!-- One Progress card: landmarks, placed ROIs and background discs. -->
+    <div class="card"><h3>Progress</h3>
+      <h4 class="sub">Landmarks</h4>
       <div class="kv"><b id="npair"></b> on this section</div>
       <div class="kv" id="lmHint">click section, then plate</div>
       <div id="lmlist"></div>
-    </div>
-    <div class="card"><h3>ROIs PLACED</h3>
+      <h4 class="sub">ROIs placed</h4>
       <div class="kv" id="fit"></div>
       <div class="kv" id="regInfo">needs 3 pairs</div>
       <div id="regKey"></div>
       <div id="plLab"></div>
       <!-- ROI area check, warn only (areaQcPanel) -->
-      <div class="kv" id="areaQc"></div></div>
-    <div class="card"><h3>BACKGROUND DISCS</h3>
+      <div class="kv" id="areaQc"></div>
+      <h4 class="sub">Background discs</h4>
       <div class="kv" id="bgInfo">-</div></div>
   </aside>
 </div>
-<div id="strip"></div>
+<!-- The section strip and its title row, docked at the bottom together. The
+     strip's cells are rebuilt on every render, so the hide icon lives in the
+     row above it, not inside it. -->
+<div id="stripDock">
+  <div class="stripHead"><span class="legend"><span style="color:#6639ba">purple</span> registered &middot;
+    <span style="color:#0969da">blue</span> plate &middot; dashed &#8776; suggested &middot; ringed = open</span>
+    <button id="stripHide" class="ib" data-ic="bottom_panel_close" onclick="stripToggle(false); this.blur()"
+            aria-label="Hide the section strip" title="Hide the section strip">Hide</button></div>
+  <div id="strip"></div>
+  <button id="stripShow" class="btn-edit" data-ic="bottom_panel_open" onclick="stripToggle(true); this.blur()"
+          title="Show the section strip">Sections</button>
+</div>
 <!-- The shortcuts, behind the ? button. This was a paragraph in a footer
      across the whole bottom of the window - every key and every colour in one
      run-on line - which a new operator never read and an experienced one no
@@ -2128,18 +2154,27 @@ function extraToggle(open){
     try { el("extraCard").scrollIntoView({block: "nearest"}); } catch(e) {}
   }
 }
+// The section strip folds to a one-line bar, per browser.
+const STRIP_KEY = "ls_roi_curator_v1_strip";
+function stripToggle(on){
+  const off = on === undefined ? !document.body.classList.contains("strip-off") : !on;
+  document.body.classList.toggle("strip-off", off);
+  try { localStorage.setItem(STRIP_KEY, off ? "off" : "on"); } catch(e) {}
+  try { dispatchEvent(new Event("resize")); } catch(e) {}
+}
+try { if(localStorage.getItem(STRIP_KEY) === "off") document.body.classList.add("strip-off"); } catch(e) {}
 // The side columns stop at the section strip, whose height depends on the
 // thumbnails: measured, not guessed, and again whenever it changes.
 function fitSideColumns(){
-  const st = document.getElementById("strip");
+  const st = document.getElementById("stripDock") || document.getElementById("strip");
   if(st && st.offsetHeight)
     document.documentElement.style.setProperty("--strip-h", st.offsetHeight + "px");
 }
 try {
   addEventListener("resize", fitSideColumns);
   addEventListener("load", fitSideColumns);
-  if(typeof ResizeObserver === "function" && document.getElementById("strip"))
-    new ResizeObserver(fitSideColumns).observe(document.getElementById("strip"));
+  if(typeof ResizeObserver === "function" && document.getElementById("stripDock"))
+    new ResizeObserver(fitSideColumns).observe(document.getElementById("stripDock"));
 } catch(e) {}
 function interpToggle(on){
   INTERP_ON = on === undefined ? !INTERP_ON : !!on;
@@ -6096,7 +6131,7 @@ function coach(){
     bg:    ["Background", "Click tissue with no signal to place a disc. Two or three per section."],
     cut:   ["Scissors", "Click two points on the gap between the two sections; the line carries"
                     + " on to the edges. Then answer the question on the picture (Enter cuts)."],
-    move:  ["Move", mvSelPi() >= 0
+    move:  [reshapeOnly ? "Reshape" : "Move", mvSelPi() >= 0
       ? "Drag inside the region to move it, drag a corner to reshape it, click an edge to add a"
         + " corner, Delete removes the one under the cursor. Shift + arrows nudge. Its left/right"
         + " side stays the one it was drawn as."
@@ -6112,6 +6147,8 @@ function coach(){
   el("coach").className = mode === "bg" ? "bg" : mode === "rot" ? "rot" : mode === "move" ? "move" : "";
   el("coachMode").textContent = words[0];
   el("coachText").textContent = words[1];
+  // One line; the whole sentence stays reachable as the tooltip.
+  el("coach").title = words[1];
   el("cSec").classList.toggle("regionmode", mode === "guide");
 }
 

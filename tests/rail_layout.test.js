@@ -5,7 +5,7 @@ const { env, load, chk, done } = require("./harness");
 const { els, store, fire } = env;
 
 store.ls_roi_curator_v1_side = "on";
-const X = load(`{rows, select, status, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
+const X = load(`{rows, select, status, stripToggle, coach, toggleReshapeMode, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
   toggleGuided, toggleMoveMode, toggleOutlineMode, railToggle,
   get guided(){return guided}, get moveMode(){return moveMode}, get reshapeOnly(){return reshapeOnly},
   get outlineMode(){return outlineMode}, get extraOpen(){return extraOpen},
@@ -74,5 +74,16 @@ chk("the plate slider bar hides", document.body.classList.contains("plbar-off"),
 chk("...and remembers it", store.ls_roi_curator_v1_plbar, "off");
 X.plBarToggle();
 chk("and comes back", document.body.classList.contains("plbar-off"), false);
+
+X.stripToggle(false);
+chk("the section strip hides", document.body.classList.contains("strip-off"), true);
+chk("...and remembers it", store.ls_roi_curator_v1_strip, "off");
+X.stripToggle();
+chk("and comes back", document.body.classList.contains("strip-off"), false);
+
+X.toggleReshapeMode(); X.coach();
+chk("the coach line names Reshape", els.coachMode.textContent, "Reshape");
+chk("...and carries its words as a tooltip", els.coach.title.length > 10, true);
+X.toggleReshapeMode();
 
 done();

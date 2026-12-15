@@ -85,21 +85,24 @@ def tile_cache_bytes(width_px, rows=2):
     return rows * across * TILE_BYTES
 
 
-def open_czi(path, width_px=None, rows=2, pyczi=None):
+def open_czi(path, width_px=None, rows=2, pyczi=None, subblocks=None):
     """pylibCZIrw's `open_czi`, keeping decoded tiles for reads of a scene up
     to `width_px` wide (no cache when it is None).
 
     A pylibCZIrw without `CacheOptions` - or a stand-in for one in a test -
     opens the file without a cache: slower, the same pixels. `pyczi` is the
-    module to open with, for a caller that was handed one.
+    module to open with, for a caller that was handed one. `subblocks`, when
+    given, sizes the cache in decoded tiles instead (for scattered reads, such
+    as 01m's sample tiles, that follow no band).
     """
     if pyczi is None:
         from pylibCZIrw import czi as pyczi
     opts_cls = getattr(pyczi, "CacheOptions", None)
     kind = getattr(getattr(pyczi, "CacheType", None), "Standard", None)
-    if width_px is None or opts_cls is None or kind is None:
+    if (width_px is None and not subblocks) or opts_cls is None or kind is None:
         return pyczi.open_czi(path)
-    nbytes = tile_cache_bytes(width_px, rows)
+    nbytes = (int(subblocks) * TILE_BYTES if subblocks
+              else tile_cache_bytes(width_px, rows))
     opts = opts_cls(type=kind, max_memory_usage=int(nbytes),
                     max_sub_block_count=int(nbytes // TILE_BYTES))
     try:

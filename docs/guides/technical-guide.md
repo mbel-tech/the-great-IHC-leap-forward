@@ -1345,6 +1345,12 @@ the operator to confirm or reject in Set up. It never assigns one.
   `reagent_screen.csv` as it was until every section has features. A thumbnail that cannot be saved is
   reported, and the strip reads that tile again. A file that will not open, or a scene missing from it, is
   listed with empty features and a note, and is tried again next run.
+  `--workers N` screens up to N CZIs at once (default half the cores, at most 4, fewer when free RAM
+  will not hold each file's 24-tile decode cache); each file is still its own unit, results are taken
+  in file order and the checkpoint is written in manifest order, so the outputs are the same bytes
+  with any N. Stop now is honoured between sections: what the file has screened is checkpointed first.
+  For speed, a tile's planes are read nuclear plane first and the rest are not read once one is
+  clipped, and the DAPI Otsu and each marker's ranks are made once per tile; neither changes a number.
   Reads no group key.
 
 ### `02_pair_passes.py`
@@ -2945,6 +2951,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `01m_reagent_screen.py` | `--force` | off | screen even when the study does not ask for it (still resumes) |
 | `01m_reagent_screen.py` | `--reread` | off | read every section again rather than reuse the checkpoint; resumable, and a run while one is pending continues it |
 | `01m_reagent_screen.py` | `--limit` | `0` | read at most N sections this run (0: all); a later run resumes |
+| `01m_reagent_screen.py` | `--workers` | `DEFAULT_WORKERS` | screen up to N CZIs at once (default: half the cores, at most 4: <DEFAULT_WORKERS> here); the results are the same with any N |
 | `02_pair_passes.py` | (none) |  |  |
 | `04a2_atlas_remerge.py` | `--dpi` | `300` |  |
 | `04a2_atlas_remerge.py` | `--dry-run` | off |  |

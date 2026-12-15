@@ -4171,6 +4171,7 @@ const selEsc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;")
 let selDraft = null;                    // pick-ordered names while the pop-up is open
 const selIsOpen = () => selDraft !== null;
 function selOpen(){
+  extraToggle(false);   // a command picked in Extra commands closes the card
   const all = selRegions().map(r => r.name);
   if(!all.length) return;
   // Nothing chosen yet: the study's own list, if it has one that this atlas can
@@ -4367,6 +4368,7 @@ const customHull = c => ({region: c.region, amb: "", unk: 0, hex: "#ff7b72", par
   });
 })();
 function addRoi(){
+  extraToggle(false);
   if(!active) return;
   const P = plateAt(st(active));
   if(!P || !P.id){ alert("Assign this section's atlas plate first."); return; }

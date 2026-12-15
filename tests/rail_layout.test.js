@@ -5,7 +5,7 @@ const { env, load, chk, done } = require("./harness");
 const { els, store, fire } = env;
 
 store.ls_roi_curator_v1_side = "on";
-const X = load(`{rows, select, status, expSay, stripToggle, coach, toggleReshapeMode, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
+const X = load(`{rows, select, status, expSay, selOpen, addRoi, stripToggle, coach, toggleReshapeMode, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
   toggleGuided, toggleMoveMode, toggleOutlineMode, railToggle,
   get guided(){return guided}, get moveMode(){return moveMode}, get reshapeOnly(){return reshapeOnly},
   get outlineMode(){return outlineMode}, get extraOpen(){return extraOpen},
@@ -98,5 +98,12 @@ X.expToggle(false);
 X.expSay("wrote 2 files");
 chk("an export message opens the Export menu", els.expMenu.hidden, false);
 X.expToggle(false);
+
+// Review finding: the spec says picking a command in Extra commands closes
+// the card; ROIs... and Add ROI left it open.
+X.extraToggle(true); X.selOpen();
+chk("ROIs... closes the Extra commands card", els.extraCard.hidden, true);
+X.extraToggle(true); X.addRoi();
+chk("Add ROI closes the Extra commands card", els.extraCard.hidden, true);
 
 done();

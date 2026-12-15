@@ -40,6 +40,17 @@ from update_ui import Updater
 from screens import CurateScreen, HomeScreen, SetupScreen, StageListScreen
 from widgets import COLOUR, QUIET, StepList, UnblindDialog
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
+
+#: The step list's icons (the owner's picks; Project's house sits in its circle).
+STEP_ICONS = {"home": "home", "setup": "tune", "prepare": "conveyor_belt",
+              "curate": "draw", "measure": "straighten", "results": "bar_chart"}
+ADVANCED_ICONS = {"all": "list_alt", "instrument": "biotech"}
+
+
+def _badge(i):
+    """The step's number; Project has its house icon instead (the old ⌂ without the font)."""
+    return str(i) if i else ("" if IC.ready() else "\u2302")
 
 
 # The project's own pages, by the same repository name the updater checks for
@@ -117,18 +128,21 @@ class ActivityDrawer(QFrame):
         top.addWidget(self.count)
         self.time_left = PR.TimeLeft()
         self.stop_btn = QPushButton("Stop after this stage")
+        IC.decorate(self.stop_btn, "stop_circle")
         self.stop_btn.setVisible(False)
         top.addWidget(self.stop_btn)
         # Stop the running stage itself, at its next safe point: before its
         # next slide, or its workers between sections. Nothing is killed and
         # what is finished is kept, so running it again carries on.
         self.stop_now_btn = QPushButton("Stop now")
+        IC.decorate(self.stop_now_btn, "stop_circle")
         self.stop_now_btn.setToolTip(
             "Stop this stage at the next safe point (after the slide or section it is "
             "working on). What is finished is kept: run it again to carry on from there.")
         self.stop_now_btn.setVisible(False)
         top.addWidget(self.stop_now_btn)
         self.toggle = QPushButton("Show log")
+        IC.decorate(self.toggle, "receipt_long")
         self.toggle.setCheckable(True)
         self.toggle.toggled.connect(self._toggle)
         top.addWidget(self.toggle)
@@ -314,7 +328,8 @@ class MainWindow(QMainWindow):
             it = QListWidgetItem(scr.title)
             it.setData(Qt.UserRole, scr.sid)
             self.nav.addItem(it)
-            self.nav.set_step(i, title=scr.title, badge=str(i) if i else "⌂",
+            self.nav.set_step(i, title=scr.title, badge=_badge(i),
+                              icon=STEP_ICONS.get(scr.sid, ""),
                               sub=scr.subtitle)
         self.nav.currentItemChanged.connect(self._nav_changed)
         steps = QFrame()
@@ -330,10 +345,11 @@ class MainWindow(QMainWindow):
         adv.setContentsMargins(16, 6, 0, 2)
         sl.addWidget(adv)
         self.advanced = {}
-        for sid, label in (("all", "All stages"), ("instrument", "Instrument characterisation")):
+        for sid, label in (("all", "All stages"), ("instrument", "Instrument")):
             b = QPushButton(label)
             b.setObjectName("advButton")
             b.setCheckable(True)
+            IC.decorate(b, ADVANCED_ICONS[sid])
             b.setToolTip(W.SCREENS[sid].intro)
             b.clicked.connect(lambda _=False, s=sid: self.goto(s))
             box = QHBoxLayout()
@@ -442,7 +458,7 @@ class MainWindow(QMainWindow):
         self._actions.append(act)
 
         self._tools_menu = self.menuBar().addMenu("&Tools")
-        for label, slot in (("Instrument characterisation", lambda: self.goto("instrument")),
+        for label, slot in (("Instrument", lambda: self.goto("instrument")),
                             ("All settings…", self._settings),
                             ("Switch study…", self._studies)):
             act = self._tools_menu.addAction(label)
@@ -1256,7 +1272,8 @@ class MainWindow(QMainWindow):
                 done, total = (sd, st) if scr.sid == "setup" else W.step_progress(scr.sid, study)
                 words = W.progress_words(scr.sid, done, total, study)
                 complete = bool(total) and done >= total
-            self.nav.set_step(i, title=scr.title, badge=str(i) if i else "⌂",
+            self.nav.set_step(i, title=scr.title, badge=_badge(i),
+                              icon=STEP_ICONS.get(scr.sid, ""),
                               sub=scr.subtitle, progress=words, complete=complete)
         self.sb_study.setText(f"Study: {self._study_name()}")
         self.sb_out.setText(self.out_root)

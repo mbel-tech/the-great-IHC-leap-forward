@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 import citations as CIT
 import theme as T
+import icons as IC  # noqa: E402
 
 #: Status colours, shared by every screen so one state is one colour everywhere.
 #: The values live in theme.py with the rest of the tokens.
@@ -102,17 +103,21 @@ class InfoButton(QToolButton):
 
     def __init__(self, title, body, parent=None):
         super().__init__(parent)
-        self.setText("i")
         self.setObjectName("infoButton")
         self.setToolTip("What is this?")
         # An icon-only button: a screen reader needs to hear what it is about.
         self.setAccessibleName(f"About {title}")
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedSize(22, 22)
-        f = self.font()
-        f.setBold(True)
-        f.setItalic(True)
-        self.setFont(f)
+        if IC.ready():
+            self.setIcon(IC.icon("info", widget=self))
+            self.setIconSize(QSize(18, 18))
+        else:                           # no icon font: the old italic i
+            self.setText("i")
+            f = self.font()
+            f.setBold(True)
+            f.setItalic(True)
+            self.setFont(f)
         self.title, self._body = title, body
         self.popup = None
         self.clicked.connect(self.show_info)
@@ -320,6 +325,7 @@ class OptionsPanel(QFrame):
         lay.addLayout(form)
         foot = QHBoxLayout()
         self.reset_btn = QPushButton("Reset to defaults")
+        IC.decorate(self.reset_btn, "reset_settings")
         self.reset_btn.clicked.connect(self.reset)
         foot.addWidget(self.reset_btn)
         note = QLabel("Remembered in the project and used every time this stage runs.")
@@ -458,6 +464,7 @@ class StageRow(QFrame):
         self.info = InfoButton(stage.title, "")
         al.addWidget(self.info)
         self.run_btn = QPushButton("Build page" if stage.curator else "Run")
+        IC.decorate(self.run_btn, "play_arrow")
         self.run_btn.setObjectName(f"run_{stage.sid}")
         self.run_btn.setMinimumWidth(96)
         self.run_btn.clicked.connect(self._action)
@@ -528,6 +535,8 @@ class StageRow(QFrame):
                 action = "Redo" if state == "done" else "Run"
         self._goto = goto
         self.run_btn.setText(action)
+        IC.decorate(self.run_btn, "chevron_right" if goto else
+                    "refresh" if action.startswith(("Redo", "Rebuild")) else "play_arrow")
         primary = goto is not None or (state not in ("done", "notused", "off", "manual")
                                        and action != "Redo")
         T.mark(self.run_btn, kind="primary" if primary else "")
@@ -555,6 +564,8 @@ class StepDelegate(QStyledItemDelegate):
     ROLE_SUB = Qt.UserRole + 2          # one line under the title
     ROLE_PROGRESS = Qt.UserRole + 3     # "5 of 6 cards", "Done", or ""
     ROLE_COMPLETE = Qt.UserRole + 4     # True: the circle turns green with a tick
+    ROLE_ICON = Qt.UserRole + 5         # a Material Symbols name (app/icons.py), or ""
+    ICON = 18                           # the glyph before the title
 
     MARGIN, PAD, CIRCLE, GAP = 6, 10, 28, 12
 
@@ -630,18 +641,32 @@ class StepDelegate(QStyledItemDelegate):
             fg = QColor(T.TEXT_MUTED)
         painter.drawEllipse(circle)
         painter.setPen(fg)
-        painter.setFont(self.badge_font)
-        painter.drawText(circle, Qt.AlignCenter, badge)
+        glyph = IC.glyph(index.data(self.ROLE_ICON) or "")
+        if not badge and glyph:
+            # Project has no number: its icon (the house) goes in the circle.
+            painter.setFont(IC.font(self.ICON))
+            painter.drawText(circle, Qt.AlignCenter, glyph)
+            glyph = ""
+        else:
+            painter.setFont(self.badge_font)
+            painter.drawText(circle, Qt.AlignCenter, badge)
 
         x = circle.right() + 1 + self.GAP
         tw = self._text_width(option.rect.width())
+        tx, ttw = x, tw                 # the title moves right of its icon; the lines under it do not
+        if glyph:
+            painter.setPen(QColor(T.ACCENT_STRONG if selected else T.TEXT_MUTED))
+            painter.setFont(IC.font(self.ICON))
+            th0 = QFontMetrics(self.title_font).height()
+            painter.drawText(QRect(x, r.top() + self.PAD, self.ICON, th0), Qt.AlignCenter, glyph)
+            tx, ttw = x + self.ICON + 6, tw - self.ICON - 6
         y = r.top() + self.PAD
         painter.setPen(QColor(T.ACCENT_STRONG if selected else T.TEXT))
         painter.setFont(self.title_font)
         th = QFontMetrics(self.title_font).height()
         title = index.data(Qt.DisplayRole) or ""
-        painter.drawText(QRect(x, y, tw, th), Qt.AlignLeft | Qt.AlignVCenter,
-                         QFontMetrics(self.title_font).elidedText(title, Qt.ElideRight, tw))
+        painter.drawText(QRect(tx, y, ttw, th), Qt.AlignLeft | Qt.AlignVCenter,
+                         QFontMetrics(self.title_font).elidedText(title, Qt.ElideRight, ttw))
         y += th + 2
         sub = (index.data(self.ROLE_SUB) or "") if self._shows_sub(index) else ""
         if sub:
@@ -696,10 +721,12 @@ class StepList(QListWidget):
         super().resizeEvent(e)
         self._fit()
 
-    def set_step(self, row, *, title, badge, sub, progress="", complete=False):
+    def set_step(self, row, *, title, badge, sub, progress="", complete=False, icon=""):
         it = self.item(row)
         it.setText(title)
         it.setData(StepDelegate.ROLE_BADGE, badge)
+        if icon:
+            it.setData(StepDelegate.ROLE_ICON, icon)
         it.setData(StepDelegate.ROLE_SUB, sub)
         it.setData(StepDelegate.ROLE_PROGRESS, progress)
         it.setData(StepDelegate.ROLE_COMPLETE, complete)
@@ -761,6 +788,7 @@ class UnblindDialog(QDialog):
         self.cancel_btn.setDefault(True)
         buttons.addWidget(self.cancel_btn)
         self.ok_btn = QPushButton("Unblind and run")
+        IC.decorate(self.ok_btn, "lock_open")
         self.ok_btn.setAutoDefault(False)
         T.mark(self.ok_btn, kind="danger")
         self.ok_btn.clicked.connect(self.accept)

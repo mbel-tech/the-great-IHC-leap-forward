@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 
 import slides as SL
 import theme as T
+import icons as IC  # noqa: E402
 
 
 class ImportScreen(QWidget):
@@ -38,8 +39,10 @@ class ImportScreen(QWidget):
         head.setWordWrap(True)
 
         b_folder = QPushButton("Choose folder…")
+        IC.decorate(b_folder, "folder_open")
         b_folder.clicked.connect(self._pick_folder)
         b_files = QPushButton("Choose files…")
+        IC.decorate(b_files, "upload_file")
         b_files.clicked.connect(self._pick_files)
 
         self.summary = QLabel("Nothing selected yet.")

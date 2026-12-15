@@ -49,6 +49,7 @@ import citations as CIT
 import export_backup as EB
 import state as ST
 import theme as T
+import icons as IC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -226,6 +227,7 @@ class CuratorView(QWidget):
         self.title.setStyleSheet(f"{T.QUIET};padding:2px 6px")
 
         reload_btn = QPushButton("Reload", self)
+        IC.decorate(reload_btn, "refresh")
         reload_btn.clicked.connect(self.view.reload)
         # No "Open in browser" here any more. It opened this page on the app's
         # local server, whose port changes every run, in a browser that does not
@@ -237,6 +239,7 @@ class CuratorView(QWidget):
         # fills, so the canvases vanish and the last row of buttons is cut off.
         # Its own maximised window gives it the whole screen.
         self.window_btn = QPushButton("Own window", self)
+        IC.decorate(self.window_btn, "open_in_new")
         self.window_btn.setCheckable(True)
         self.window_btn.setToolTip("Open the curator in its own full-size window; "
                                    "close that window to put it back here")
@@ -246,6 +249,7 @@ class CuratorView(QWidget):
         # bar rather than on the screen around it so it moves with the page into
         # its own window.
         self.done_btn = QPushButton("", self)
+        IC.decorate(self.done_btn, "task_alt")
         self.done_btn.setObjectName("curatorDone")
         T.mark(self.done_btn, kind="primary")
         self.done_btn.setVisible(False)
@@ -253,12 +257,14 @@ class CuratorView(QWidget):
         # Only in a study that saves training examples (set_share). In the bar,
         # like Done, so it goes with the page into its own window.
         self.share_btn = QPushButton("Share with the dataset", self)
+        IC.decorate(self.share_btn, "share")
         self.share_btn.setObjectName("curatorShare")
         self.share_btn.setVisible(False)
         self.share_btn.clicked.connect(self.share_requested.emit)
         # The ROI curator only (set_pictures). Draws the favourites of the
         # newest export with their ROIs outlined, for articles (stage 04u).
         self.pictures_btn = QPushButton("ROI pictures (favourites)", self)
+        IC.decorate(self.pictures_btn, "photo_library")
         self.pictures_btn.setObjectName("curatorPictures")
         self.pictures_btn.setVisible(False)
         self.pictures_btn.setToolTip(
@@ -270,6 +276,7 @@ class CuratorView(QWidget):
         # The ROI curator only, and only while the page holds a cut or a join not
         # made yet (set_cuts). Runs 04y and the preparation stages after it.
         self.cuts_btn = QPushButton("Apply cuts", self)
+        IC.decorate(self.cuts_btn, "content_cut")
         self.cuts_btn.setObjectName("curatorCuts")
         T.mark(self.cuts_btn, kind="primary")
         self.cuts_btn.setVisible(False)
@@ -291,6 +298,7 @@ class CuratorView(QWidget):
         # storage, nor for a page set aside after an import): the exports would fail
         # the same way, so they go to a folder on this computer instead.
         self.backup_btn = QPushButton("Save exports on this computer…", self)
+        IC.decorate(self.backup_btn, "download")
         self.backup_btn.setObjectName("curatorBackup")
         self.backup_btn.setToolTip(
             "Export the curator's decisions to a folder on this computer instead of the "

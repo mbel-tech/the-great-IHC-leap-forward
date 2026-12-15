@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 import naming_build as B
 import theme as T
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 MONO = "Consolas, Menlo, monospace"
 
@@ -94,6 +95,7 @@ class GuidedNamingDialog(QDialog):
         self.none_btn.clicked.connect(self._not_there)
         roles.addWidget(self.none_btn)
         guess = QPushButton("Guess again")
+        IC.decorate(guess, "refresh")
         guess.setToolTip("Go back to the program's reading of the name")
         guess.clicked.connect(self._guess)
         roles.addWidget(guess)

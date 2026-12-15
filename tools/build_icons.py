@@ -73,6 +73,16 @@ def build(font, codepoints_file, add=()):
         var.save(os.path.join(OUT, "ls-symbols.woff2"))
         for fill, name in ((0, "ls-symbols.ttf"), (1, "ls-symbols-filled.ttf")):
             st = instancer.instantiateVariableFont(TTFont(cut), dict(axes, FILL=fill))
+            # A private family per file: Qt keys fonts by family, and two files
+            # both called "Material Symbols Rounded" would resolve to one.
+            fam = "LS Symbols Filled" if fill else "LS Symbols"
+            for rec in st["name"].names:
+                if rec.nameID in (1, 16):
+                    rec.string = fam
+                elif rec.nameID == 4:
+                    rec.string = fam + " Regular"
+                elif rec.nameID == 6:
+                    rec.string = fam.replace(" ", "") + "-Regular"
             st.save(os.path.join(OUT, name))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -44,6 +44,7 @@ import citations as CIT
 import theme as T
 from widgets import InfoButton
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 BY = "negative reagent controls"
 
@@ -535,6 +536,7 @@ class ReagentControlsDialog(QDialog):
 
         bar = QHBoxLayout()
         add = QPushButton("Add a file…")
+        IC.decorate(add, "upload_file")
         add.setToolTip("A slide file that is a negative reagent control although its name does not say so")
         add.clicked.connect(self._add_file)
         bar.addWidget(add)

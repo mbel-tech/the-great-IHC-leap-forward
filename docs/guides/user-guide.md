@@ -12,7 +12,7 @@ The step list on the left shows six screens in the order you work, each with a o
 
 | # | Screen | What you do there | You are done when |
 | --- | --- | --- | --- |
-| ⌂ | **Project** | Open or create your study's project. Read the **Next up** card (if settings are missing, it names each Set up card and what it lacks) and press **Go**. | You know which screen to go to next. |
+| (house icon) | **Project** | Open or create your study's project. Read the **Next up** card (if settings are missing, it names each Set up card and what it lacks) and press **Go**. | You know which screen to go to next. |
 | 1 | **Set up** | Check the few cards it shows: the folders, the file names, the section thickness and markers, and the atlas. Everything the slide files can tell the app is already filled in; the rest is under **Show advanced settings**. Press **Apply** on any card you change. | No red rows on the Slides tab, and the step list says every card is applied. |
 | 2 | **Prepare** | Press **Run all remaining**. It runs straight through to the ROI curator. | The step list shows Prepare done and Next up sends you to Curate. |
 | 3 | **Curate** | In the ROI curator, bring back any section that was set aside by mistake, match each section to its atlas plate and draw the brain regions. Then press **Done: export and go to Measure**. | Every section is curated or excluded, for each marker (the step list counts them, for example *23 of 48 sections curated*). |
@@ -80,7 +80,7 @@ Nucleus detection needs StarDist. The installer and `work/appenv` both have it. 
 
 ### The main window
 
-- **Step list (left).** The six screens, each with a numbered circle, a one-line description and a progress mark such as *5 of 6 cards* or *10 of 19 stages*. A finished step turns green with a tick; the current one is blue. Progress is read from the output folder, so it is right even for work done outside the app. Under **Advanced** at the foot are *All stages* and *Instrument characterisation*.
+- **Step list (left).** The six screens, each with a numbered circle, a one-line description and a progress mark such as *5 of 6 cards* or *10 of 19 stages*. A finished step turns green with a tick; the current one is blue. Progress is read from the output folder, so it is right even for work done outside the app. Each step also has its icon beside its name (Project's house sits in its circle). Under **Advanced** at the foot are *All stages* and *Instrument*.
 - **Screen header.** The screen's title and (i), a short sentence on what it is for, and a blue **Your part** box saying what you do there.
 - **Notices.** An amber box above the stages warns you about something to fix first.
 - **Stage rows.** Each stage shows a status dot (green done, grey to do, purple waiting for you, blue running, red failed, amber waiting or out of date), its name in plain words and one plain sentence on what it does. The six step screens leave out the stage's number and the pipeline's own name; hold the pointer over the name to see them (for example `00d  CZI self-test`), or open *All stages*, which shows both. The tables in this guide give the number and the pipeline's name. Under the status, a stage whose last complete run took a minute or more says how long, for example *Last run took 3 h 12 min*. Its buttons are:
@@ -101,7 +101,7 @@ Nucleus detection needs StarDist. The installer and `work/appenv` both have it. 
 | File | Project history | Every stage that ran in this project, and when. |
 | File | Export a copy | A copy of the project to share or archive. |
 | View | One item per screen, All stages, Refresh status | Jump to a screen; see every stage in one list; re-read progress from disk. |
-| Tools | Instrument characterisation | The once-per-microscope stages (section 9). |
+| Tools | Instrument | The once-per-microscope stages (section 9). |
 | Tools | All settings | Every setting in one dialog. |
 | Tools | Switch study | Move to another study's project. |
 | Tools | Migrate browser curation | Bring in curation done earlier in a web browser (section 6). |
@@ -138,7 +138,7 @@ The tutorial walks you through a whole study on a small demo study: a few sectio
 
 Set up is where you describe the study once: where the slides are, how their files are named, how they were imaged, which atlas to use and how nuclei are counted. Only what the slide files cannot tell the app is asked: the two folders, the section thickness, the markers and the atlas. The pixel size, the file-name rule, the channels and how the markers were scanned are read from the slide files themselves, and every other folder sits inside the output folder. All of those are still there, filled in: tick **Show advanced settings** at the top of Set up to see and change them (the Pictures and Nucleus detection cards, among others). A required setting that is still empty is always shown. Come back any time to change a setting; stages read the new value the next time they run.
 
-Every field has a short hint, an **(i)** with the full reasoning and which stages read it, and a **↺** button that puts it back to its default. Changes are kept when you press **Apply** on that card, and saved automatically before any stage runs.
+Every field has a short hint, an **(i)** with the full reasoning and which stages read it, and a reset button (the circular arrow) that puts it back to its default. Changes are kept when you press **Apply** on that card, and saved automatically before any stage runs.
 
 > **Starting a new study.** Use **File > New project** (or **New study…** in the study picker). It asks for two folders, the folder with the `.czi` files and an output folder, plus the section thickness and the atlas. The slides are read straight away and their pixel size, file names and channels are filled in; once they are read, a box per marker asks what it is (pERK, PCNA), starting from the dye name. It also asks **Negative reagent controls in this folder?** (**No**, **Yes** or **Not sure, check for me**) and **How does your lab mark negative reagent controls in file names?** (both under *Slides tab* below), and, optionally, the **Sampling sheet** and a **Name**. Both can be left for later. If the read finds something to look at (files that could not be read, no pixel size in any file, file names that do not fit the rule), **Create study** lists it and asks *Create the study anyway?*: **Yes** makes the study, and you fix those in Set up; **No** goes back to change the folders. If you answered **Yes** or **Not sure**, or a slide name clearly marks a negative reagent control that is not yet answered, the negative reagent controls list opens as the study is made. The study's file (`study.json`), the curation, the pictures and the results all go in the output folder, so a study is one folder you can move or back up whole. Choosing an output folder that already holds a study opens it. **Copying a study to run it again:** if you copy the whole output folder and open the copy's `study.json` while the original is still there, the app asks *This study was copied*: **Use this copy** makes every step write into the copy (it carries on from the curation and results it was copied with); **Keep the original** keeps writing into the original folder, as before. Either answer is saved, so it is asked once. **The same study in two places at once:** while a step runs, the app keeps a small note (`.running.json`) in the output folder. If you start a step while another window, or another computer sharing the drive, is running this study, it says what is running there and asks before going on (**Wait** or **Run anyway**). A note left by a crash or a closed laptop is ignored after 10 minutes. To continue an existing study, use **File > Open project** or **Tools > Switch study**; studies made before this keep working where they are. The app reopens the study you had open last.
 
@@ -731,7 +731,7 @@ It stays provisional until it has been checked on a study with known controls, b
 
 ## 9. Extras: instrument characterisation and All stages
 
-### Instrument characterisation (Tools menu)
+### Instrument characterisation (Tools > Instrument)
 
 These stages measure the microscope, not the tissue: where the camera tiles sit and how unevenly each tile is lit. **They are done once per microscope**, so a new study on a scanner that has been characterised can skip them. Section export uses the correction when it exists and works without it.
 

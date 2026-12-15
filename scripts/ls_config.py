@@ -684,6 +684,16 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "carries (04r), to check and correct in the curator's Outline mode.",
         default=True, label="Tissue outlines", consumers=["app", "04r"]),
 
+    # ---- ROI proposals (opt-in) ----------------------------------------------
+    Key("roi_proposals.enabled", "bool",
+        "Show proposed ROIs in the ROI curator: each plate's brain outline is "
+        "fitted to the section's tissue outline (04r) and the chosen regions "
+        "are drawn as dashed proposals to accept or fix.",
+        default=False, label="Propose ROIs from the atlas", consumers=["04l", "app"],
+        note="Off by default. Proposals are only shown: nothing is saved or "
+             "exported until you accept one, and an accepted one is an ordinary "
+             "ROI you can move and reshape. Takes effect at the next Build page."),
+
     # ---- training data (opt-in) --------------------------------------------
     Key("training.save_examples", "bool",
         "Save each checked or corrected tissue outline as a training example "

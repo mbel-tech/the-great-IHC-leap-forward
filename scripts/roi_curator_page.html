@@ -5869,6 +5869,7 @@ function moveHover(ix, iy){
 // edited, src: "auto"|"drawn"} in the pixels of the picture it was edited on;
 // syncFrame lifts it like the ROI polygons.
 const OUTLINE_DIR = __OUTLINEDIR__;
+const PROPOSALS_DEFAULT = __PROPOSALS__;   // roi_proposals.enabled, see "Atlas proposals"
 const OUTLINE_COL = "#00e5ff";
 const AUTO_OUTLINE = {};        // uid -> {rings, frame} as 04r wrote it, or null
 let outlineMode = false;

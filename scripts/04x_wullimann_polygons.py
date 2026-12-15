@@ -382,27 +382,17 @@ def build_review(plate_dir, legends_path, out):
 
 
 # A set whose outlines a person has edited - in the Atlas curator, or by
-# merging a review here - keeps a change list beside polygons.csv. A rebuild
-# from OCR would throw those edits away, so it is refused while that list
-# exists (see `guard_rebuild`).
-CHANGES = "changes.csv"
-CHANGE_KEYS = ["time", "plate_id", "poly_id", "kind", "old_name", "new_name"]
+# merging a review here - keeps a change list beside polygons.csv
+# (atlas_polygons.CHANGES). A rebuild from OCR would throw those edits away,
+# so it is refused while that list exists (see `guard_rebuild`).
+CHANGES = AP.CHANGES
+CHANGE_KEYS = AP.CHANGE_KEYS
+log_changes = AP.log_changes
 
 
 def edited_set(plate_dir):
     """True when a person has edited this set's outlines (it has a change list)."""
     return os.path.exists(os.path.join(plate_dir, CHANGES))
-
-
-def log_changes(plate_dir, rows):
-    """Append rows ({CHANGE_KEYS}) to the set's change list, header on first write."""
-    path = os.path.join(plate_dir, CHANGES)
-    new = not os.path.exists(path)
-    with open(path, "a", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=CHANGE_KEYS)
-        if new:
-            w.writeheader()
-        w.writerows(rows)
 
 
 def backup_polygons(plate_dir):

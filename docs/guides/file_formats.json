@@ -2716,9 +2716,9 @@
    "names": [
     "changes.csv"
    ],
-   "writer": "04x_wullimann_polygons.py (`--import-review`), later the Atlas curator",
-   "what": "The change list of a plate set whose outlines a person edited. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).",
-   "columns_from": "04x_wullimann_polygons.py:CHANGE_KEYS",
+   "writer": "04x_wullimann_polygons.py (`--import-review`), ls_atlas_edit.py (the Atlas curator, Update atlas)",
+   "what": "The change list of a plate set whose outlines or dots a person edited. Read back for per-plate renames (drawn ROIs count under the new name from the next Measure) and for the outlines whose drawn ROIs the ROI curator marks for a check. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).",
+   "columns_from": "atlas_polygons.py:CHANGE_KEYS",
    "columns": [
     {
      "name": "time",
@@ -2742,7 +2742,7 @@
      "name": "kind",
      "type": "text",
      "units": "",
-     "meaning": "What changed: `import-review` (a whole plate replaced), and the Atlas curator's own kinds."
+     "meaning": "What changed: `rename`, `add`, `delete`, `reshape`, `dot-add`, `dot-move`, `dot-delete`, `checked`, `update` (from the shipped set), `import-review` (a whole plate replaced by 04x)."
     },
     {
      "name": "old_name",
@@ -2755,6 +2755,12 @@
      "type": "text",
      "units": "",
      "meaning": "The region name after, for a rename."
+    },
+    {
+     "name": "detail",
+     "type": "text",
+     "units": "",
+     "meaning": "For `reshape`, the change in area as a fraction (0.25 = a quarter larger or smaller); otherwise a short note."
     }
    ]
   },

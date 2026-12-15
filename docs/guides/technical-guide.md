@@ -4081,7 +4081,7 @@ The salmon atlas plates as the PDF stores them (one row per stored image). The b
 One row per region dot. The same columns in every plate set; the Wullimann set's is header-only because its regions are polygons.
 
 - **Written by:** 04a_atlas_extract.py (also 04a2, 04a4, 04w and the Fiji importer)
-- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, atlas_polygons.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4254,7 +4254,7 @@ The Wullimann plates arranged for the curator.
 One row per enclosed area of a plate drawing: its outline and the region it names. The review page exports `polygons_review.csv`, which `04x --merge` folds back in.
 
 - **Written by:** 04x_wullimann_polygons.py (04v2_teleocichla_plates.py for the Teleocichla set, and the Fiji importer for an own atlas)
-- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04e_register_elastix.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, atlas_polygons.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
@@ -4268,19 +4268,20 @@ One row per enclosed area of a plate drawing: its outline and the region it name
 
 #### `<out_root>/atlas/<set>/changes.csv`
 
-The change list of a plate set whose outlines a person edited. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).
+The change list of a plate set whose outlines or dots a person edited. Read back for per-plate renames (drawn ROIs count under the new name from the next Measure) and for the outlines whose drawn ROIs the ROI curator marks for a check. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).
 
-- **Written by:** 04x_wullimann_polygons.py (`--import-review`), later the Atlas curator
-- **Read by:** a person
+- **Written by:** 04x_wullimann_polygons.py (`--import-review`), ls_atlas_edit.py (the Atlas curator, Update atlas)
+- **Read by:** atlas_polygons.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|
 | `time` | text |  | When the change was made (local time, ISO). |
 | `plate_id` | text |  | The plate. |
 | `poly_id` | int |  | The outline's stable id, empty for a whole-plate change. |
-| `kind` | text |  | What changed: `import-review` (a whole plate replaced), and the Atlas curator's own kinds. |
+| `kind` | text |  | What changed: `rename`, `add`, `delete`, `reshape`, `dot-add`, `dot-move`, `dot-delete`, `checked`, `update` (from the shipped set), `import-review` (a whole plate replaced by 04x). |
 | `old_name` | text |  | The region name before, for a rename. |
 | `new_name` | text |  | The region name after, for a rename. |
+| `detail` | text |  | For `reshape`, the change in area as a fraction (0.25 = a quarter larger or smaller); otherwise a short note. |
 
 #### `atlas/plates_teleocichla/plates.csv`
 

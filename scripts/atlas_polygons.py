@@ -375,3 +375,134 @@ def registration_seeds(polys, midline, statuses=("reviewed",), size=None):
         x, y = interior_point(p["v"])
         out.append({"region": p["region"], "xf": x, "yf": y})
     return out
+
+
+# ---- hand edits: the change list, and what it means for drawn ROIs ----------
+#
+# A plate set whose outlines (or dots) a person edited - in the Atlas curator,
+# or by `04x --import-review` - keeps `changes.csv` beside its other CSVs. It is
+# the record the rest of the pipeline reads the edits back from:
+#
+#   - `plate_renames`: a region renamed on a plate. ROIs already drawn under the
+#     old name count under the new one wherever they are read (the curator's
+#     matching, 05a, 05d, 04q), without the saved curation being rewritten.
+#   - `changed_regions`: an outline deleted or reshaped (or a dot moved or
+#     deleted). ROIs drawn on it keep counting, and the curator marks them for
+#     a look.
+
+CHANGES = "changes.csv"
+CHANGE_KEYS = ["time", "plate_id", "poly_id", "kind", "old_name", "new_name", "detail"]
+# A reshape that moves an outline's area by less than this is a tidy-up, not a
+# change anyone needs to re-check a drawn ROI for.
+RESHAPE_MARK = 0.10
+
+
+def read_changes(plate_dir):
+    """The set's change list, oldest first ([] when it has none)."""
+    path = os.path.join(plate_dir, CHANGES)
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as fh:
+        return [dict(r) for r in csv.DictReader(fh)]
+
+
+def log_changes(plate_dir, rows):
+    """Append rows (keys from CHANGE_KEYS; missing ones blank) to the change list."""
+    if not rows:
+        return
+    path = os.path.join(plate_dir, CHANGES)
+    new = not os.path.exists(path)
+    with open(path, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CHANGE_KEYS, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerows([{k: r.get(k, "") for k in CHANGE_KEYS} for r in rows])
+
+
+def _names_now(plate_dir):
+    """{plate_id: set of region names the plate has today} (outlines or dots)."""
+    out = {}
+    for pid, qs in read_polygons(os.path.join(plate_dir, "polygons.csv")).items():
+        out.setdefault(pid, set()).update(q["region"] for q in qs if q["region"])
+    seeds = os.path.join(plate_dir, "seeds.csv")
+    if os.path.exists(seeds):
+        with open(seeds, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("region"):
+                    out.setdefault(r["plate_id"], set()).add(r["region"])
+    return out
+
+
+def plate_renames(plate_dir):
+    """{plate_id: {old name: new name}} for the renames a drawn ROI can follow.
+
+    Renames are chained in order (A->B then B->C reads A->C). A rename whose
+    old name is still on the plate today is left out: some outline still has
+    that name (plate 71 once had two outlines both read "VI" and only one was
+    Dl), so an ROI drawn under it cannot be told apart and keeps its name.
+    """
+    chains = {}
+    for r in read_changes(plate_dir):
+        if r.get("kind") != "rename" or not r.get("old_name") or not r.get("new_name"):
+            continue
+        m = chains.setdefault(r["plate_id"], {})        # first name -> name now
+        old, new = r["old_name"], r["new_name"]
+        moved = False
+        for k, v in m.items():
+            if v == old:
+                m[k] = new
+                moved = True
+        if not moved and old not in m:
+            m[old] = new
+    now = _names_now(plate_dir)
+    out = {}
+    for pid, m in chains.items():
+        keep = {o: n for o, n in m.items() if o != n and o not in now.get(pid, set())}
+        if keep:
+            out[pid] = keep
+    return out
+
+
+def changed_regions(plate_dir):
+    """{plate_id: {region: time of its latest change}} for outlines deleted or
+    reshaped by more than RESHAPE_MARK of their area (and dots moved or deleted).
+    `region` is the name it had then; the time lets a curator page tell an ROI
+    confirmed before the change from one confirmed after."""
+    out = {}
+    for r in read_changes(plate_dir):
+        k = r.get("kind")
+        if k == "reshape":
+            try:
+                if abs(float(r.get("detail") or 0)) < RESHAPE_MARK:
+                    continue
+            except ValueError:
+                pass
+        elif k not in ("delete", "dot-move", "dot-delete"):
+            continue
+        if r.get("old_name"):
+            out.setdefault(r["plate_id"], {})[r["old_name"]] = r.get("time", "")
+    return out
+
+
+class RenameBook:
+    """The region name a drawn ROI counts under, for the measuring stages.
+
+    `name(plate_set, plate_id, region)`: the known misread corrected
+    (`canonical_region`), then this study's own per-plate renames of that set
+    (`plate_renames` of <out_root>/atlas/<set>). Each set is read once.
+    """
+
+    def __init__(self, out_root):
+        self.out_root = out_root or ""
+        self._sets = {}
+
+    def _renames(self, plate_set):
+        key = os.path.basename(os.path.normpath(str(plate_set or "")))
+        if key not in self._sets:
+            d = os.path.join(self.out_root, "atlas", key) if key and self.out_root else ""
+            self._sets[key] = plate_renames(d) if d and os.path.isdir(d) else {}
+        return self._sets[key]
+
+    def name(self, plate_set, plate_id, region):
+        region = canonical_region(plate_set, region or "")
+        return self._renames(plate_set).get(plate_id or "", {}).get(region, region)

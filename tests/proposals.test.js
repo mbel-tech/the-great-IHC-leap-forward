@@ -11,6 +11,7 @@ const { els, fire } = env;
 const X = load(`{S, st, rows, select, drawSec, status, PLATES, plateAt, recJsonU,
   outlineSetAuto, AUTO_OUTLINE, proposalsFor, acceptProposal, acceptAllProposals,
   undoLast, onSlideUser, interpToggle, isInterp, interpPlate, PROPOSALS_DEFAULT,
+  set propsEnabled(v){propsEnabled=v},
   get proposalsOn(){return proposalsOn}, set proposalsOn(v){proposalsOn=v},
   set lastSec(v){lastSec=v}, set SEL(v){SEL=v},
   set active(v){active=v}, get active(){return active}}`);
@@ -41,6 +42,7 @@ const centre = v => { let x = 0, y = 0; for(let i = 0; i < v.length; i += 2){ x 
 const hullCentre = h => at(h.v.reduce((a, p) => a + p[0], 0) / h.v.length,
                            h.v.reduce((a, p) => a + p[1], 0) / h.v.length);
 
+X.propsEnabled = true;   // as if the study switched roi_proposals.enabled on
 X.proposalsOn = true;
 X.SEL = ["Dl"];
 const A = U[0];

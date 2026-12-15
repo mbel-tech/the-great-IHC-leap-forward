@@ -4991,7 +4991,8 @@ function syncFrame(uid){
   if(have === w) { if(!s.frame){ s.frame = w; } return; }
   const k = w / have;
   s.pairs.forEach(p => { p[0]*=k; p[1]*=k; if(p[5]) p[5]*=k; });
-  (s.polys || []).forEach(pg => { pg.v = pg.v.map(c => c * k); });
+  (s.polys || []).forEach(pg => { pg.v = pg.v.map(c => c * k);
+                                  if(pg.src_v) pg.src_v = pg.src_v.map(c => c * k); });
   s.frame = w; save();
 }
 // Called wherever a pair is pushed: the frame is the image it was clicked on.
@@ -6114,54 +6115,115 @@ const PROPOSALS_DEFAULT = __PROPOSALS__;   // roi_proposals.enabled, see "Atlas 
 // page keeps and never saves, and only acceptProposal turns one into an
 // ordinary polygon - which then carries where it came from (src, src_score,
 // src_v) so the export can say how much it was changed.
-const PROPOSALS = {};           // uid -> {key, fit, list}; a cache, never stored
+const PROPOSALS = {};           // uid -> {key, list, scale, animal}; a cache, never stored
+// The study's switch (roi_proposals.enabled, baked in at Build page) decides
+// whether proposals exist at all; j only shows or hides them within a study
+// that has them. The j choice is filed per study, with the switch it was made
+// under: flipping the switch in Set up starts from the switch again.
 const PROPS_KEY = "ls_roi_curator_v1_props";
+let propsEnabled = PROPOSALS_DEFAULT;
 let proposalsOn = PROPOSALS_DEFAULT;
-try { const v = localStorage.getItem(PROPS_KEY); if(v === "1" || v === "0") proposalsOn = v === "1"; } catch(e){}
+try { const v = ownOr(PROPS_KEY);
+      if(v && typeof v === "object" && v.cfg === PROPOSALS_DEFAULT) proposalsOn = !!v.on; } catch(e){}
 let propWhy = "";               // why the shown section has none, for the hint
+let propTimer = null;           // a fit waiting to run, see propsLater
 function proposalsToggle(on){
+  if(!propsEnabled) return;
   proposalsOn = on === undefined ? !proposalsOn : !!on;
-  try { localStorage.setItem(PROPS_KEY, proposalsOn ? "1" : "0"); } catch(e){}
+  try { saveStudy(PROPS_KEY, {on: proposalsOn, cfg: PROPOSALS_DEFAULT}); } catch(e){}
   drawSec(); status();
 }
-/** The proposals for `uid` on the plate it shows, outlines it answers left out. */
-function proposalsFor(uid){
+// What a section's proposals depend on, and the cache key for them. null with
+// propWhy set when it can have none.
+function propInputs(uid){
   propWhy = "";
-  if(!proposalsOn || !uid || !S[uid]) return [];
+  if(!propsEnabled || !proposalsOn || !uid || !S[uid]) return null;
   const s = S[uid], P = plateAt(s);
-  if(s.verified && s.verified !== "ok") return [];
-  if(!P || !P.id || !(P.sil && P.sil.length >= 3) || !(P.hulls || []).length) return [];
+  if(s.verified && s.verified !== "ok") return null;
+  if(!P || !P.id || !(P.sil && P.sil.length >= 3) || !(P.hulls || []).length) return null;
   const T = transform(s);
   const lm = !!T && s.pairs.filter(q => q[6] !== "bg").length >= 3;
   const o = outlineOf(uid);
   const w = (uid === active && secImg.naturalWidth) || (o && o.frame) || frameOf(uid);
   const k = o && o.frame ? w / o.frame : 1;
   const rings = o ? (o.rings || []).filter(r => r && r.length >= 6) : [];
-  if(!lm && !rings.length){ propWhy = "nooutline"; return []; }
+  if(!lm && !rings.length){ propWhy = "nooutline"; return null; }
+  // Every coordinate: a corner dragged in Outline mode must refit.
   const key = [P.id, P.sil.length, w, lm ? JSON.stringify(s.pairs) : "",
-               rings.length, rings.map(r => r.length + ":" + r[0] + ":" + r[1]).join("|"), s.rot || 0].join(";");
-  let c = PROPOSALS[uid];
-  if(!c || c.key !== key){
-    c = PROPOSALS[uid] = {key, list: []};
-    let map = null, score = null, low = false, src = "landmarks";
-    if(lm) map = (x, y) => apply(T, x, y);
-    else {
-      const F = fitSil(P.sil, P, rings.map(r => r.map(v => v * k)), {rot: (s.rot || 0) * Math.PI / 180});
-      if(F){ map = (x, y) => applyFit(F, x, y); score = F.score; low = F.low; src = "atlas_fit"; }
-    }
-    if(map) for(const h of P.hulls){
-      if(h.custom || !(h.v && h.v.length >= 3)) continue;
-      let v = [];
-      for(const [fx, fy] of h.v) v.push(...map(fx * P.w, fy * P.h));
-      if(!v.every(Number.isFinite)) continue;
-      v = densify(v, 15 * imgK(), 60);
-      c.list.push({region: h.region, part: h.part, roi: h.roi, pid: h.pid,
-                   side: sideOf(P, h), v, src, score, low, h});
+               rings.map(r => r.join(",")).join("|"), s.rot || 0].join(";");
+  return {s, P, T, lm, w, k, rings, key};
+}
+function propCompute(uid, I){
+  const {s, P, T, lm, w, k, rings, key} = I;
+  const c = PROPOSALS[uid] = {key, list: [], scale: null, animal: (D_BY[uid] || {}).animal};
+  let map = null, score = null, low = false, src = "landmarks";
+  if(lm) map = (x, y) => apply(T, x, y);
+  else {
+    const F = fitSil(P.sil, P, rings.map(r => r.map(v => v * k)), {rot: s.rot || 0});
+    if(F){
+      map = (x, y) => applyFit(F, x, y); score = F.score; low = F.low; src = "atlas_fit";
+      const a = F.T.a, d = F.T.d;
+      c.scale = Math.sqrt(Math.abs(a[0] * d[1] - a[1] * d[0])) / w;
     }
   }
+  if(map) for(const h of P.hulls){
+    if(h.custom || !(h.v && h.v.length >= 3)) continue;
+    let v = [];
+    for(const [fx, fy] of h.v) v.push(...map(fx * P.w, fy * P.h));
+    if(!v.every(Number.isFinite)) continue;
+    v = densify(v, 15 * imgK(), 60);
+    c.list.push({region: h.region, part: h.part, roi: h.roi, pid: h.pid,
+                 side: sideOf(P, h), v, src, score, low, h});
+  }
+  return c;
+}
+// A fit that matched the tissue by shrinking onto what is left of it (one lobe
+// torn off) scores well on its own, so its size is checked against the same
+// animal's other well-fitted sections: more than a third off their median, and
+// it is marked low. Needs two such sections; read at every call, never cached.
+const PROP_SCALE_TOL = Math.log(1.33);
+function propScaleOff(uid, c){
+  if(!(c.scale > 0)) return false;
+  const peers = [];
+  for(const [u, o] of Object.entries(PROPOSALS))
+    if(u !== uid && o.animal === c.animal && o.scale > 0 && o.list.length
+       && !o.list[0].low && o.list[0].score >= 0.8) peers.push(o.scale);
+  if(peers.length < 2) return false;
+  peers.sort((x, y) => x - y);
+  const m = peers.length >> 1, med = peers.length % 2 ? peers[m] : (peers[m - 1] + peers[m]) / 2;
+  return Math.abs(Math.log(c.scale / med)) > PROP_SCALE_TOL;
+}
+function propRead(uid, c){
+  const s = S[uid];
+  const off = propScaleOff(uid, c);
   // Read at every call, not cached: the selection and the drawn outlines move.
   const used = usedRois(Object.assign({}, s, {polys: s.polys || []}));
-  return c.list.filter(p => isSel(p.h) && !used.has(p.roi));
+  return c.list.filter(p => isSel(p.h) && !used.has(p.roi))
+               .map(p => off && !p.low ? Object.assign({}, p, {low: true}) : p);
+}
+/** The proposals for `uid` on the plate it shows, outlines it answers left out. */
+function proposalsFor(uid){
+  const I = propInputs(uid);
+  if(!I) return [];
+  let c = PROPOSALS[uid];
+  if(!c || c.key !== I.key) c = propCompute(uid, I);
+  return propRead(uid, c);
+}
+// For drawing: what is already fitted, and a fit queued for a moment later
+// when it is not - so stepping through plates or sections never waits on one.
+function propsLater(uid){
+  const I = propInputs(uid);
+  if(!I) return [];
+  const c = PROPOSALS[uid];
+  if(c && c.key === I.key) return propRead(uid, c);
+  if(propTimer) clearTimeout(propTimer);
+  propTimer = setTimeout(() => {
+    propTimer = null;
+    if(uid !== active) return;
+    try { proposalsFor(uid); } catch(e){}
+    drawSec(); status();
+  }, 150);
+  return [];
 }
 /** The proposal `y` takes: the one under the pointer (smallest first), else Guided's. */
 function propPick(uid){
@@ -6212,9 +6274,20 @@ function propDone(uid){
   if(uid === active && guided) gSync();
   save(); drawSec(); drawPl(); status(); paintCell(uid);
 }
+// Held to the rules a drawn region is (commitPoly): one area, not crossing itself.
+function propBad(p){
+  if(ringCrosses(p.v)) return "NOT ACCEPTED - this proposal crosses or touches itself, so it has no"
+                            + " single area. Draw this region by hand.";
+  if(Math.abs(polyArea(p.v)) < 4 * imgK() * imgK())
+    return "NOT ACCEPTED - this proposal encloses no area. Draw this region by hand.";
+  return "";
+}
 function acceptProposal(uid, i){
   const p = proposalsFor(uid)[i];
   if(!p) return false;
+  const bad = propBad(p);
+  polyRefuse(bad);
+  if(bad){ drawSec(); status(); return false; }
   undoMark(uid, "accept proposal");
   stampFrame(st(uid), uid);
   propTake(uid, p);
@@ -6222,7 +6295,8 @@ function acceptProposal(uid, i){
   return true;
 }
 function acceptAllProposals(uid){
-  const L = proposalsFor(uid);
+  // A poor fit is offered one at a time (y), never swept in with the rest.
+  const L = proposalsFor(uid).filter(p => !p.low && !propBad(p));
   if(!L.length) return 0;
   undoMark(uid, "accept all proposals");
   stampFrame(st(uid), uid);
@@ -6232,7 +6306,7 @@ function acceptAllProposals(uid){
 }
 function drawProposals(x, g, u){
   let L = [];
-  try { L = proposalsFor(active); } catch(e){ L = []; }
+  try { L = propsLater(active); } catch(e){ L = []; }
   if(!L.length) return;
   const pick = propPick(active);
   L.forEach((p, i) => {
@@ -6253,7 +6327,7 @@ function drawProposals(x, g, u){
 }
 function propHint(){
   if(!proposalsOn || !active) return "";
-  const n = proposalsFor(active).length;
+  const n = propsLater(active).length;
   if(propWhy === "nooutline")
     return `<div style="color:var(--dim);margin-top:4px">No atlas proposals: this section has no`
          + ` tissue outline. Run Tissue outlines (Prepare), or draw one with Outline.</div>`;
@@ -7030,7 +7104,8 @@ function status(){
   el("hullBtn").title = "show each ROI on the plate as one shape rather than"
                       + " loose seeds (h)";
   el("undoPolyBtn").disabled = !nPoly;
-  { const b = el("propBtn"); if(b){ pressed("propBtn", proposalsOn); b.classList.toggle("reg-on", proposalsOn); } }
+  { const b = el("propBtn"); if(b){ b.style.display = propsEnabled ? "" : "none";
+      pressed("propBtn", proposalsOn); b.classList.toggle("reg-on", proposalsOn); } }
   if(ptDrag){
     el("lmHint").innerHTML =
       `radius <b>${(ptDrag.r/imgK()).toFixed(1)} px</b> `

@@ -135,6 +135,7 @@ A key marked *required* has to be present before any stage will run.
 | `positivity.cut_k_source` | raw | `{"by": "default"}` | `06c`, `app` | Where positivity.cut_k came from: the default, the operator, or the negative reagent control check, and when. |
 | `positivity.fp_min_nuclei` | int | `50` | `06a`, `app` | The fewest negative reagent control nuclei a false-positive rate is given for; below it the rate is left blank with a note, never 0. |
 | `reagent_controls.declared` | str | `"no"` | `01m`, `app` | Whether this study has negative reagent controls: no, yes, or unsure. |
+| `reagent_controls.whole_slides` | bool | `true` | `01m`, `app` | Negative reagent controls are whole slides: screen a few sections per slide first. |
 | `reagent_controls.files` | raw | `{}` | `00`, `01`, `01b`, `01d`, `01m`, `02`, `04b`, `04c`, `04k`, `04n`, `05b`, `05c`, `06a`, `06c`, `06d`, `06k`, `app` | Slide files confirmed as negative reagent controls, by file name. |
 | `reagent_controls.scenes` | raw | `{}` | `00`, `01`, `01b`, `01d`, `01m`, `02`, `04b`, `04c`, `04k`, `04n`, `05b`, `05c`, `06a`, `06c`, `06d`, `06k`, `app` | Scenes confirmed as negative reagent controls, by scene uid. |
 | `reagent_controls.paired_with` | raw | `{}` | `05b`, `05c`, `06a`, `app` | Which stained scenes or files each negative reagent control is compared with. |

@@ -370,12 +370,15 @@ STAGES = [
           # It screens only while the study is unsure (or says yes with nothing
           # confirmed), and never proposes what is confirmed or rejected.
           settings=["reagent_controls.declared", "reagent_controls.files",
-                    "reagent_controls.scenes", "reagent_controls.rejected"],
+                    "reagent_controls.scenes", "reagent_controls.rejected",
+                    "reagent_controls.whole_slides"],
           blurb="Proposes sections that look like negative reagent controls (no primary, "
                 "unstained) from 12 native tiles each: nuclear spot enrichment, "
                 "similarity between markers and tail spread, all blind to brightness. "
-                "Never assigns: you confirm or reject in Set up. Runs only when the "
-                "study says unsure, or yes with nothing confirmed; otherwise skips."),
+                "With 'Negative reagent controls are whole slides' on (the default) it "
+                "reads 3 sections per slide and every section only of slides that look "
+                "control-like. Never assigns: you confirm or reject in Set up. Runs only "
+                "when the study says unsure, or yes with nothing confirmed; otherwise skips."),
 
     Stage("contactsheets", "01d  Contact sheets and gallery", "Ingest and QC",
           script="01d_contactsheets.py",

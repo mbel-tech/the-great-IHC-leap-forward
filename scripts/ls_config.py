@@ -1441,6 +1441,17 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "blinding information." + _RC_WARNS,
         consumers=["01m", "app"]),
 
+    Key("reagent_controls.whole_slides", "bool",
+        "Negative reagent controls are whole slides: screen a few sections per slide first.",
+        default=True, label="Negative reagent controls are whole slides",
+        note="On (the default): 01m reads 3 sections spread over each slide file, and every "
+             "section only of a slide whose sampled sections look control-like (every "
+             "available feature at a robust z of 2 or more, or a status). Much faster on a "
+             "large study, and safe when a no-primary or unstained control is always a slide "
+             "of its own. Off: every section is read, for a lab that mounts a single control "
+             "section among stained ones. 01m --every-section reads every section either way.",
+        consumers=["01m", "app"]),
+
     Key("reagent_controls.files", "raw",
         "Slide files confirmed as negative reagent controls, by file name.",
         default={}, ui=False, in_example=False,

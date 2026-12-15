@@ -1210,6 +1210,11 @@ def drive_drop_check():
                 if drop["at"] == key:
                     drop["at"] = None
                     drop["thread"] = vanish_for(0.3)
+                    if drop.get("stop"):
+                        # Stop pressed while the drive is out. Not before: a
+                        # stop file there from the start stops the stage before
+                        # its first section (ls_drive.per_slide, Stop now).
+                        open(drop.pop("stop"), "wb").close()
                     raise OSError(5, "Input/output error", self.path)
                 reads.append(key)
                 rng = np.random.default_rng(1000 * key[0] + key[1])
@@ -1359,14 +1364,16 @@ def drive_drop_check():
             print("--- 05c: Stopped is not swallowed ---")
             clear()
             stop = os.path.join(study.root, "STOP")
-            open(stop, "wb").close()
             os.environ["LS_STOP_FILE"] = stop
             drop["at"] = (1, 430)
+            drop["stop"] = stop
             try:
                 rc, text = run05c()
             finally:
                 os.environ.pop("LS_STOP_FILE", None)
-                os.remove(stop)
+                drop.pop("stop", None)
+                if os.path.exists(stop):
+                    os.remove(stop)
             chk("the stop file stops the stage", type(rc).__name__, "Stopped")
             chk("...the stopped section is not logged done",
                 sorted(M.read_done_log(M.DONE_LOG, marker) or set()), ["AB12_1a-s0"])

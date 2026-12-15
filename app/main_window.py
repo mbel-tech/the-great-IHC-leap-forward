@@ -119,6 +119,15 @@ class ActivityDrawer(QFrame):
         self.stop_btn = QPushButton("Stop after this stage")
         self.stop_btn.setVisible(False)
         top.addWidget(self.stop_btn)
+        # Stop the running stage itself, at its next safe point: before its
+        # next slide, or its workers between sections. Nothing is killed and
+        # what is finished is kept, so running it again carries on.
+        self.stop_now_btn = QPushButton("Stop now")
+        self.stop_now_btn.setToolTip(
+            "Stop this stage at the next safe point (after the slide or section it is "
+            "working on). What is finished is kept: run it again to carry on from there.")
+        self.stop_now_btn.setVisible(False)
+        top.addWidget(self.stop_now_btn)
         self.toggle = QPushButton("Show log")
         self.toggle.setCheckable(True)
         self.toggle.toggled.connect(self._toggle)
@@ -169,7 +178,10 @@ class ActivityDrawer(QFrame):
         self.banner.setText(PR.drive_lost_words(folder, label))
         self.banner.setVisible(True)
         if self._stop_saved is None:
-            self._stop_saved = (self.stop_btn.text(), self.stop_btn.isVisibleTo(self))
+            self._stop_saved = (self.stop_btn.text(), self.stop_btn.isVisibleTo(self),
+                                self.stop_now_btn.isVisibleTo(self))
+        # One Stop now on screen: during a drop it is the one that ends the wait.
+        self.stop_now_btn.setVisible(False)
         self.stop_btn.setText("Stop now")
         self.stop_btn.setVisible(True)
         self.stop_btn.setEnabled(True)
@@ -179,10 +191,11 @@ class ActivityDrawer(QFrame):
         self.banner.setVisible(False)
         if self._stop_saved is None:
             return
-        text, visible = self._stop_saved
+        text, visible, now_visible = self._stop_saved
         self._stop_saved = None
         self.stop_btn.setText(text)
         self.stop_btn.setVisible(visible)
+        self.stop_now_btn.setVisible(now_visible)
 
     def append(self, text):
         self.log.appendPlainText(text)
@@ -236,6 +249,8 @@ class MainWindow(QMainWindow):
         self._queue_total = 0
         self._shortfalls = []
         self._stop_requested = False
+        # Stop now pressed for the running stage (see _stop_now_safe).
+        self._stopped_now = False
         # Set when the window was asked to close mid-run: it closes once the
         # running stage has finished, never while its thread is still writing.
         self._close_when_idle = False
@@ -330,6 +345,7 @@ class MainWindow(QMainWindow):
         # ---- the activity drawer -------------------------------------------
         self.drawer = ActivityDrawer()
         self.drawer.stop_btn.clicked.connect(self._stop_clicked)
+        self.drawer.stop_now_btn.clicked.connect(self._stop_now_safe)
         self.log = self.drawer.log
 
         body = QWidget()
@@ -1281,6 +1297,9 @@ class MainWindow(QMainWindow):
         # _done's failure branch, which only hides it; without this the next
         # queue's Stop stays greyed out.
         self.drawer.stop_btn.setEnabled(True)
+        self._stopped_now = False
+        self.drawer.stop_now_btn.setVisible(True)
+        self.drawer.stop_now_btn.setEnabled(True)
         self._run_next()
         return True
 
@@ -1361,6 +1380,20 @@ class MainWindow(QMainWindow):
         self.drawer.state.setText(self.drawer.state.text() + " - stopping now")
         self.runner.stop()
 
+    def _stop_now_safe(self):
+        """Stop the running stage at its next safe point, and nothing after it.
+
+        Unlike Stop now during a drop (`_stop_now`), nothing is terminated: the
+        stage sees the stop file between slides or sections and ends there."""
+        self._stop_requested = True
+        self._stopped_now = True
+        self.drawer.stop_now_btn.setEnabled(False)
+        self.drawer.stop_btn.setEnabled(False)
+        self.drawer.state.setText(self.drawer.state.text() + " - stopping at the next safe point")
+        self._log("--- Stop now: the stage stops after the slide or section it is working on; "
+                  "what is finished is kept")
+        self.runner.request_stop()
+
     def _request_stop(self):
         self._stop_requested = True
         if self.drawer.drive_flagged():
@@ -1377,6 +1410,7 @@ class MainWindow(QMainWindow):
             self._queue = []
             self.drawer.stop_btn.setVisible(False)
             self.drawer.stop_btn.setEnabled(True)
+            self.drawer.stop_now_btn.setVisible(False)
             self.drawer.state.setText("Stopped" if stopped else "Idle")
             self._set_run_state("Stopped" if stopped else "Idle")
             self.refresh()
@@ -1580,6 +1614,7 @@ class MainWindow(QMainWindow):
                     self._running.pop(sid, None)
                 self._queue = []
                 self.drawer.stop_btn.setVisible(False)
+                self.drawer.stop_now_btn.setVisible(False)
                 self.drawer.state.setText(hold[0])
                 self.drawer.state.setStyleSheet(f"color:{COLOUR['waiting']}")
                 self._set_run_state("Idle")
@@ -1599,11 +1634,28 @@ class MainWindow(QMainWindow):
                 self.drawer.state.setText(done)
                 self._set_run_state("Idle")
             return
+        if res.stopped and getattr(self, "_stopped_now", False):
+            # Stop now: not a failure. The stage gave up where it was safe to;
+            # the run record says it did not finish, so it shows as to do.
+            self._running.pop(st.sid, None)
+            for sid in self._queue:
+                self._running.pop(sid, None)
+            self._queue = []
+            self._stopped_now = False
+            self.drawer.stop_btn.setVisible(False)
+            self.drawer.stop_now_btn.setVisible(False)
+            self.drawer.state.setText(f"{W.display_title(st, self.study())} stopped")
+            self._set_run_state("Stopped")
+            self._log(f"--- {W.log_title(st, self.study())}: stopped on request. What was "
+                      "finished is kept; run it again to carry on.")
+            self.refresh()
+            return
         self._running[st.sid] = "failed"
         for sid in self._queue:
             self._running.pop(sid, None)
         self._queue = []
         self.drawer.stop_btn.setVisible(False)
+        self.drawer.stop_now_btn.setVisible(False)
         self.drawer.state.setText(f"{W.display_title(st, self.study())} failed")
         self.drawer.state.setStyleSheet(f"color:{COLOUR['failed']}")
         self._set_run_state(f"Failed: {W.display_title(st, self.study())}", "failed")

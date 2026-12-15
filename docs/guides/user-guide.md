@@ -89,7 +89,7 @@ Nucleus detection needs StarDist. The installer and `work/appenv` both have it. 
   - **Options** lists the stage's switches. It says *Options (2 changed)* when you have changed any.
   - **(i)** explains what the stage needs first, what it leaves behind, when it last ran, and the technical detail underneath.
 - **Run all remaining.** On Prepare, Measure and Results, runs every stage on that screen that has not finished or is out of date, in order. It stops at the first failure and never runs past a curator you have not exported. On Measure it also stops before nucleus detection when the signal check finds a marker's signal *poor* (section 7). It never unblinds: that always waits for you to press it and confirm. It also leaves out the stages you run on their own when you want them: the scene pictures and the renderings of cell detection (pictures for looking at), the repairs for older results, and the two negative reagent control stages on Measure, *Per-nucleus shape and texture* and *Autofluorescence flag* (section 7).
-- **Status bar (bottom).** Shows what is running and its last log line, with a progress bar that also appears on the running stage's row. It slides until the stage reports a count, then fills, for example 12 of 454 sections (3%). Once the stage has been counting for a little while it adds the time left, for example *12 of 454 sections (3%), about 2 h 10 min left*. When a run finishes, it says if a stage could not make everything (for example *3 scenes not drawn, see log*). **Show log** opens the full log; **Stop after this stage** finishes the current stage cleanly and stops.
+- **Status bar (bottom).** Shows what is running and its last log line, with a progress bar that also appears on the running stage's row. It slides until the stage reports a count, then fills, for example 12 of 454 sections (3%). Once the stage has been counting for a little while it adds the time left, for example *12 of 454 sections (3%), about 2 h 10 min left*. When a run finishes, it says if a stage could not make everything (for example *3 scenes not drawn, see log*). **Show log** opens the full log; **Stop after this stage** finishes the current stage cleanly and stops. **Stop now** stops the running stage itself at the next safe point: the steps that read slides stop after the slide they are on, and those that work section by section after the sections in hand. Nothing is cut off half-written, what is finished is kept, and running the stage again carries on from there. A stage with no such point (a short one) finishes first. The stage is then shown as stopped, not failed, and still to do.
 
 ![The step list: six steps with their descriptions and progress, and the Advanced group at the foot](img/user-guide/10-step-list.png)
 
@@ -579,7 +579,7 @@ Two details worth knowing. A region is mapped corner by corner, so it keeps its 
 
 - **Nuclei are found on DAPI, not on the marker (PCNA is the one exception, below).** The marker is measured afterwards inside each nucleus, and "positive" is decided later still. So you can change the positivity rule without re-reading any scans.
 - **StarDist** separates touching nuclei, which matters in densely packed regions. It is used as published, without tuning.
-- **It takes hours.** You can stop it with **Stop after this stage** or close the app, and run it again later. Finished sections are not redone.
+- **It takes hours.** You can stop it with **Stop now** (or **Stop after this stage**, or close the app), and run it again later. Finished sections are not redone.
 - **Measurement order.** *balanced* (default) alternates treatment and control, so a part-finished run is already a fair comparison; it reads the group key only to choose the order. *uid* keeps the run fully blind. The finished file is identical either way.
 - **Check pictures** (`--qc`) save one picture per region with nuclei outlined: green counted, red found but outside the region. Turn this on for a first run on a new study.
 
@@ -784,7 +784,7 @@ The full walk-through, with every option, the exit codes, a batch-file example a
 - **Out of date never deletes anything.** It only changes the status and what Run all remaining runs; the old outputs stay until the stage runs again. It is judged from the run history the app keeps in the project, so a stage last run outside the app, or with *Only the first N*, is judged by file dates instead, which can tell that an input is newer but not that a setting changed.
 - **After changing a setting** that no Out of date row picks up (stages before *Place the ROIs on the slide*), re-run the stages that read it with **Redo … already done** switched on in Options. The setting's (i) says which stages read it. Then switch Redo off again.
 - **Nothing is deleted.** Excluded sections can be reinstated in the ROI curator's Review. Repair tools back up the results file before changing it.
-- **Stop cleanly** with **Stop after this stage** on the status bar, rather than closing the app mid-stage.
+- **Stop cleanly** with **Stop now** or **Stop after this stage** on the status bar, rather than closing the app mid-stage.
 
 ### If the drive drops
 

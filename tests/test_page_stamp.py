@@ -42,6 +42,9 @@ chk("a page with no charset line gets it at the top",
 
 with open(os.path.join(P.HERE, "roi_curator_page.html"), encoding="utf-8") as fh:
     real = fh.read()
+# 04l stamps the template as it fills it: icons already put in (ls_icons).
+import ls_icons
+real = ls_icons.inject(real)
 chk("the stamp ignores Windows line ends (read as 04l reads it)",
     P.stamp(real.replace("\r\n", "\n")), P.template_stamp("roi_curator"))
 

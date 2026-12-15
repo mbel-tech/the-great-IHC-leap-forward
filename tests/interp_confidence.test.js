@@ -147,7 +147,7 @@ chk("...a section between anchors as before", row(U[5])[col("interp_spacing")], 
 note("\nan odd anchor\n");
 set(10, 20); set(12, 40); set(13, 23);
 chk("the anchor far off the trend is flagged", X.oddAnchor(U[12]) !== undefined, true);
-chk("...in the strip", X.cellTag(U[12]).includes("&#9888;"), true);
+chk("...in the strip", X.cellTag(U[12]).includes(`data-ic="warning"`), true);
 chk("...not its neighbours", X.oddAnchor(U[10]), undefined);
 X.select(U[12], true); X.active = U[12];
 chk("...and the plate panel says why", els["plGuess"].textContent.includes("Off this fish's trend"), true);

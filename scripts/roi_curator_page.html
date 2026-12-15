@@ -74,18 +74,28 @@ kbd{display:inline-block;padding:0 5px;border:1px solid var(--line);border-radiu
 .grp h3{margin:0 0 2px;font-size:11px;color:var(--dim);letter-spacing:.04em;
         text-transform:uppercase;font-weight:600}
 .grp button{width:100%;display:flex;align-items:center;justify-content:flex-start;text-align:left}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* Two to a row where they fit; with an icon in front a longer label ("Outline
+   OK" beside "Reset") wraps to its own row instead of being cut short. */
+.two{display:flex;flex-wrap:wrap;gap:6px}
+.two button{flex:1 1 calc(50% - 3px);min-width:max-content}
 .two button{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Hide <marker> takes the marker's own ink (markBtnState); its "on" fill is
    neutral, because no single tint suits every colour a marker can be. */
 #markBtn{--onbg:#eef1f4}
 /* SHORTCUT HINTS ARE CSS, NOT TEXT. status() rewrites these buttons'
-   textContent on every redraw ("Guided ✓", "Excluded ✕"), so a hint written
-   into the label would be wiped the first time anything happened. A data-k
-   attribute survives that, and the key it names is the binding in the keydown
-   handler - the title tooltip still says it too. */
-button[data-k]::after{content:"(" attr(data-k) ")";margin-left:auto;padding-left:8px;
-                      font-size:12px;font-weight:400;opacity:.7}
+   textContent on every redraw, so a hint written into the label would be
+   wiped the first time anything happened. A data-k attribute survives that,
+   and the key it names is the binding in the keydown handler - the title
+   tooltip still says it too. Drawn as a small key cap, not "(k)". The icon is
+   the same idea on the other side: ::before, from data-k's sibling data-ic. */
+button[data-k]::after{content:attr(data-k);margin-left:auto;padding:0 4px;min-width:9px;
+                      text-align:center;border:1px solid currentColor;border-radius:4px;
+                      font:600 11px/15px ui-monospace,Consolas,monospace;opacity:.6}
+/* An icon-only button is as wide as its icon, in the rail too. */
+button.ic-only:not(.nav){padding:6px 7px}
+.grp button.ic-only{width:auto;align-self:flex-start}
+.selfil{display:flex;align-items:center;gap:6px}.selfil #selFilter{flex:1 1 auto;min-width:0}
+.selfil .ic[data-ic]::before{font-size:20px;color:var(--dim)}
 .railfoot{font-size:12px;display:flex;flex-direction:column;gap:2px;padding:0 2px}
 #savedAt{color:var(--ok)}
 .disc{font-size:12px;color:var(--dim)}.disc b{color:var(--fg)}
@@ -141,7 +151,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #cSec.movemode{cursor:grab;outline:3px solid #0969da;outline-offset:-3px}
 #cSec.movemode.moving{cursor:grabbing}
 
-/* ---- Button colours by function (6.3) ------------------------------------
+/* ---- Button colours by function (docs/guides/ui-design-guide.md) --------
    Resting: the hue's text and border on white. On: tinted fill, darker text,
    stronger border. One set of variables per class and ONE rule for every "on"
    class, so a hue cannot mean one thing resting and another switched on - the
@@ -149,7 +159,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
    resolve through it, which is why the script that toggles them is unchanged.
    Export stays .primary: solid fill is its own category, the one confirming
    action. */
-.btn-plate {--c:#0969da;--b:#54aeff;--onbg:#ddf4ff;--ont:#0550ae}
+.btn-plate {--c:#0969da;--b:#54aeff;--onbg:#ddf4ff;--ont:#0969da}
 .btn-rot   {--c:#8250df;--b:#c297ff;--onbg:#fbefff;--ont:#6639ba}
 .btn-fav   {--c:#9a6700;--b:#d4a72c;--onbg:#fff8c5;--ont:#9a6700}
 .btn-excl  {--c:#bc4c00;--b:#e8873a;--onbg:#fff1e5;--ont:#bc4c00}
@@ -164,7 +174,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .btn-plate:hover,.btn-rot:hover,.btn-fav:hover,.btn-hard:hover,.btn-excl:hover,.btn-kill:hover,.btn-bg:hover,
 .btn-region:hover,.btn-guide:hover,.btn-edit:hover,.btn-shot:hover{border-color:var(--c)}
 .mode-on,.fav-on,.hard-on,.kill-on,.bg-on,.reg-on,.guide-on{background:var(--onbg,#ddf4ff) !important;
-       color:var(--ont,#0550ae) !important;border-color:var(--c,#0969da) !important}
+       color:var(--ont,#0969da) !important;border-color:var(--c,#0969da) !important}
 /* Disabled, but never FAINT. Shotgun spends most of its life disabled - a page
    opened from disk cannot build a deck at all, which is the normal way this
    file gets opened - and under the global button[disabled]{opacity:.4} it read
@@ -243,12 +253,13 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 /* A plate filled in between two anchors: the plate-only blue, DASHED, because
    it is a suggestion that follows the anchors rather than a decision. */
 #rail .irow{display:flex;gap:6px;align-items:center}
-#rail .irow #interpBtn{flex:1 1 auto;min-width:0;white-space:nowrap}
+#rail .irow #interpBtn{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
 /* A true circle whatever the row's height: fixed width AND height, and the row
    centres it rather than stretching it into an oval. */
 #rail .irow .info{flex:0 0 22px;width:22px;height:22px;min-height:0;padding:0;
                   display:inline-flex;align-items:center;justify-content:center;
                   font:italic 700 12px/1 Georgia,serif;border-radius:50%}
+#rail .irow .info.ic-only{border-color:transparent;background:none;flex-basis:24px;width:24px;height:24px}
 /* The tool rail can be put away (button at its top, or the p key) so the two
    canvases get its width; a slim tab at the left brings it back. Per browser. */
 #railHide{align-self:flex-end;padding:1px 8px;font-size:12px}
@@ -425,6 +436,8 @@ body.rail-off #railShow{display:block}
         color:var(--fg);border:2px solid #f85149;border-radius:6px;padding:8px 10px;font-size:13px}
 #cutAsk button{margin:6px 6px 0 0} #cutAsk .hint{font-size:11px;color:#8c959f}
 .cell.pendhalf{border-style:dashed;border-color:#a371f7;cursor:default}
+/* The button icons (scripts/ls_icons.py): put here by 04l when the page is built. */
+/*__ICONS__*/
 </style>
 <header>
   <h1>ROI curator</h1>
@@ -443,24 +456,24 @@ body.rail-off #railShow{display:block}
     <span class="row" style="color:#0969da"><b id="nassign" style="color:inherit"></b> plate only</span>
     <span class="row" style="color:#0969da" title="of the plate-only sections, those whose plate was interpolated from the sections you gave a plate - dashed in the strip; they follow the anchors until you draw on them or change them"><b id="ninterp" style="color:inherit"></b> &#8776; interpolated</span>
     <span class="row"><b id="nnoroi"></b> no ROI</span>
-    <span class="row" style="color:#9a6700"><b id="nfav" style="color:inherit"></b> &#9733; favourite</span>
+    <span class="row" style="color:#9a6700"><b id="nfav" style="color:inherit"></b> <span class="ic filled" data-ic="star" aria-hidden="true"></span> favourite</span>
     <span class="row" style="color:#bc4c00"><b id="nhard" style="color:inherit"></b> difficult</span>
     <span class="row" style="color:#cf222e"><b id="nexcl" style="color:inherit"></b> excluded</span>
   </span>
   <span class="deliver">
-    <button id="revBtn" class="btn-guide" onclick="toggleReview()">Review</button>
-    <button id="keysBtn" onclick="keysOpen()" aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts and what the colours mean (?)" style="min-width:34px;padding:6px 0">?</button>
+    <button id="revBtn" class="btn-guide" data-ic="fact_check" onclick="toggleReview()">Review</button>
+    <button id="keysBtn" class="ic-only" data-ic="keyboard_alt" data-ic2="help" onclick="keysOpen()" aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts and what the colours mean (?)">Shortcuts</button>
   </span>
   <span class="deliver">
-    <button id="expDirBtn" class="btn-edit" onclick="chooseExportDir()"
+    <button id="expDirBtn" class="btn-edit" data-ic="folder_open" onclick="chooseExportDir()"
             title="pick the folder exports are written into">Folder...</button>
     <span id="expDirLbl" class="expdir"></span>
     <label id="sidesLbl" class="row" title="Bilateral regions (one outline on each side of the atlas plate) are exported as two regions, e.g. Dl_left and Dl_right, so the results have a column for each side. Left and right are as seen on the atlas plate in this window. Unticked, the two sides are pooled into one region, as before.">
       <input type="checkbox" id="sidesChk" onchange="sidesSet(this.checked)"> Keep left and right separate</label>
-    <button class="primary" onclick="exportCsv()">Export</button>
-    <button id="shotBtn" class="btn-shot" onclick="shotgun()">Shotgun</button>
-    <button id="shotRegBtn" class="btn-shot" onclick="shotgun('region')">By region</button>
+    <button class="primary" data-ic="download" onclick="exportCsv()">Export</button>
+    <button id="shotBtn" class="btn-shot" data-ic="slide_library" onclick="shotgun()">Shotgun</button>
+    <button id="shotRegBtn" class="btn-shot" data-ic="category" onclick="shotgun('region')">By region</button>
     <span id="shotWhy" class="shotwhy" style="display:none"></span>
   </span>
 </header>
@@ -498,11 +511,11 @@ body.rail-off #railShow{display:block}
     <div class="card"><h3 id="revTitle">SECTION REVIEW</h3>
       <div class="kv" id="revHint">pick a section on the left</div>
       <div class="deliver" style="margin-top:5px">
-        <button class="btn-edit" onclick="revStep(-1)" title="Previous section (up arrow)"
-                aria-label="Previous section">&lsaquo;</button>
+        <button class="btn-edit ic-only" data-ic="chevron_left" onclick="revStep(-1)" title="Previous section (up arrow)"
+                aria-label="Previous section">Previous section</button>
         <span class="kv" id="revPos" style="flex:1 1 auto;text-align:center">-</span>
-        <button class="btn-edit" onclick="revStep(1)" title="Next section (down arrow)"
-                aria-label="Next section">&rsaquo;</button>
+        <button class="btn-edit ic-only" data-ic="chevron_right" onclick="revStep(1)" title="Next section (down arrow)"
+                aria-label="Next section">Next section</button>
       </div>
       <select id="revFilter" onchange="revRender(); this.blur()" style="width:100%;margin-top:5px">
         <option value="all">every scanned section</option>
@@ -518,22 +531,22 @@ body.rail-off #railShow{display:block}
         <canvas id="revOv"></canvas></div>
       <div class="kv" id="revImgNote" style="margin-top:4px"></div>
       <div class="deliver" style="flex-wrap:wrap;margin-top:4px">
-        <button id="revDapiBtn" class="btn-plate" onclick="revLayer('dapi')">__NUCLEAR__</button>
-        <button id="revMarkBtn" class="btn-fav" onclick="revLayer('mark')">Marker</button>
-        <button id="revArtBtn" class="btn-rot" onclick="revLayer('art')">Artifacts</button>
-        <button id="revCenBtn" class="btn-kill" onclick="revLayer('cen')">Censored</button>
-        <button id="revApplyBtn" class="btn-excl" onclick="revLayer('apply')">Apply mask</button>
+        <button id="revDapiBtn" class="btn-plate" data-ic="grain" onclick="revLayer('dapi')">__NUCLEAR__</button>
+        <button id="revMarkBtn" class="btn-fav" data-ic="flare" onclick="revLayer('mark')">Marker</button>
+        <button id="revArtBtn" class="btn-rot" data-ic="healing" onclick="revLayer('art')">Artifacts</button>
+        <button id="revCenBtn" class="btn-kill" data-ic="hide_image" onclick="revLayer('cen')">Censored</button>
+        <button id="revApplyBtn" class="btn-excl" data-ic="masked_transitions" onclick="revLayer('apply')">Apply mask</button>
         <span class="fsonly">
-          <button class="btn-edit" onclick="revStep(-1)"
-                  title="Previous section (up arrow)">&lsaquo;</button>
+          <button class="btn-edit ic-only" data-ic="chevron_left" onclick="revStep(-1)"
+                  title="Previous section (up arrow)" aria-label="Previous section">Previous section</button>
           <span id="revFsPos">-</span>
-          <button class="btn-edit" onclick="revStep(1)"
-                  title="Next section (down arrow)">&rsaquo;</button>
-          <button id="revFsRestore" class="btn-plate" onclick="revAct('restore')"
+          <button class="btn-edit ic-only" data-ic="chevron_right" onclick="revStep(1)"
+                  title="Next section (down arrow)" aria-label="Next section">Next section</button>
+          <button id="revFsRestore" class="btn-plate" data-ic="settings_backup_restore" onclick="revAct('restore')"
                   title="Put this section back into the pipeline">Reinstate</button>
         </span>
-        <button id="revFullBtn" class="btn-edit" onclick="revFull()"
-                title="Fullscreen (f) - double-clicking the image does it too">&#9974; Full</button>
+        <button id="revFullBtn" class="btn-edit" data-ic="fullscreen" onclick="revFull()"
+                title="Fullscreen (f) - double-clicking the image does it too">Full</button>
       </div>
       <label class="chk" style="margin-top:5px;display:block">
         <input type="checkbox" id="revPenChk" checked onchange="revImg()">
@@ -544,16 +557,16 @@ body.rail-off #railShow{display:block}
       <textarea class="revWhy" id="revWhy" rows="2"
                 placeholder="why - recorded with the decision"></textarea>
       <div class="deliver" style="flex-wrap:wrap">
-        <button id="revRestore" class="btn-plate" onclick="revAct('restore')">Reinstate</button>
-        <button id="revDrop" class="btn-kill" onclick="revAct('drop')">Drop</button>
-        <button id="revUnmask" class="btn-rot" onclick="revAct('unmask')">Reject mask</button>
+        <button id="revRestore" class="btn-plate" data-ic="settings_backup_restore" onclick="revAct('restore')">Reinstate</button>
+        <button id="revDrop" class="btn-kill" data-ic="remove_circle" onclick="revAct('drop')">Drop</button>
+        <button id="revUnmask" class="btn-rot" data-ic="layers_clear" onclick="revAct('unmask')">Reject mask</button>
         <button class="btn-edit" onclick="revAct('')">Clear</button>
       </div>
       <div class="kv" id="revState" style="margin-top:5px"></div>
       <div class="kv" id="revUndone" style="margin-top:3px;color:var(--dim)"></div></div>
     <div class="card"><h3>EXPORT</h3>
       <div class="kv" id="revCount">-</div>
-      <button class="primary" onclick="exportReview()" style="margin-top:5px">
+      <button class="primary" data-ic="download" onclick="exportReview()" style="margin-top:5px">
         Export review decisions</button></div>
   </div>
 </div>
@@ -563,28 +576,28 @@ body.rail-off #railShow{display:block}
        Background discs / Undo" instead of one row of twenty buttons. Every id
        and handler is the one the old header row had: the suites, the app and
        the Shotgun deck reach these by name. -->
-  <button id="railShow" class="btn-edit" onclick="railToggle(true); this.blur()"
-          title="Show the tool panel (p)">Tools &#9656;</button>
+  <button id="railShow" class="btn-edit" data-ic="left_panel_open" onclick="railToggle(true); this.blur()"
+          title="Show the tool panel (p)">Tools</button>
   <nav id="rail" aria-label="Tools">
-    <button id="railHide" class="btn-edit" onclick="railToggle(false); this.blur()"
-            title="Hide the tool panel so the pictures get its width; p brings it back">&#9666; Hide panel</button>
+    <button id="railHide" class="btn-edit ic-only" data-ic="left_panel_close" onclick="railToggle(false); this.blur()"
+            title="Hide the tool panel so the pictures get its width; p brings it back">Hide panel</button>
     <div class="grp"><h3>This section</h3>
-      <button id="favBtn" class="btn-fav" data-k="f" onclick="toggleFav()">Favourite</button>
-      <button id="hardBtn" class="btn-hard" data-k="q" onclick="toggleHard()"
+      <button id="favBtn" class="btn-fav" data-ic="star" data-k="f" onclick="toggleFav()">Favourite</button>
+      <button id="hardBtn" class="btn-hard" data-ic="flag" data-k="q" onclick="toggleHard()"
               title="Flag this section as hard to attribute (q)">Hard to attribute</button>
-      <button id="noroiBtn" class="btn-excl" onclick="toggleNoRoi()">No ROI here</button>
-      <button id="exclBtn" class="btn-kill" data-k="x" onclick="toggleExcl()">Exclude</button>
-      <button id="cutBtn" class="btn-edit" data-k="c" onclick="toggleCutMode()"
+      <button id="noroiBtn" class="btn-excl" data-ic="remove_selection" onclick="toggleNoRoi()">No ROI here</button>
+      <button id="exclBtn" class="btn-kill" data-ic="block" data-k="x" onclick="toggleExcl()">Exclude</button>
+      <button id="cutBtn" class="btn-edit" data-ic="content_cut" data-k="c" onclick="toggleCutMode()"
               title="this picture holds two sections: draw a line between them, edge to edge (c)">Scissors</button></div>
     <div class="grp"><h3>Atlas plate</h3>
-      <button id="assignBtn" class="btn-plate" data-k="a" onclick="markAssigned()">Assign plate</button>
+      <button id="assignBtn" class="btn-plate" data-ic="anchor" data-k="a" onclick="markAssigned()">Assign plate</button>
       <!-- Interpolation: on/off for this browser, and an (i) that opens the
            explanation underneath rather than a pop-up, so it never takes the
            keyboard away from the curation. -->
       <div class="irow">
-        <button id="interpBtn" class="btn-plate" data-k="i" onclick="interpToggle(); this.blur()"
+        <button id="interpBtn" class="btn-plate" data-ic="auto_fix_high" data-k="i" onclick="interpToggle(); this.blur()"
                 title="Interpolate plate assignment (i): suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plates</button>
-        <button id="interpInfoBtn" class="btn-edit info" onclick="interpInfo(); this.blur()"
+        <button id="interpInfoBtn" class="btn-edit info ic-only" data-ic="info" onclick="interpInfo(); this.blur()"
                 aria-label="What interpolate plate assignment does" aria-expanded="false"
                 title="What this does">i</button></div>
       <div id="interpSpacing" class="spacing"></div>
@@ -642,41 +655,41 @@ body.rail-off #railShow{display:block}
         <div id="interpEvidence" class="evidence" hidden></div></div></div>
     <div class="grp"><h3>Look</h3>
       <div class="two">
-        <button id="dapiBtn" class="btn-plate" onclick="toggleDapi()">__NUCLEAR__</button>
-        <button id="markBtn" class="btn-fav" onclick="toggleMarker()">Marker</button></div>
-      <button id="hullBtn" class="btn-region" data-k="h" onclick="toggleHulls()">Hulls</button>
-      <button id="rotBtn" class="btn-rot" onclick="toggleRotMode()">Rotate</button>
-      <button id="rotReset" class="btn-rot" data-k="r" onclick="restoreTilt()">Restore tilt</button></div>
+        <button id="dapiBtn" class="btn-plate" data-ic="grain" onclick="toggleDapi()">__NUCLEAR__</button>
+        <button id="markBtn" class="btn-fav" data-ic="flare" onclick="toggleMarker()">Marker</button></div>
+      <button id="hullBtn" class="btn-region" data-ic="pentagon" data-k="h" onclick="toggleHulls()">Hulls</button>
+      <button id="rotBtn" class="btn-rot ic-only" data-ic="rotate_right" title="Rotate the section" onclick="toggleRotMode()">Rotate</button>
+      <button id="rotReset" class="btn-rot" data-ic="restart_alt" data-k="r" onclick="restoreTilt()">Restore tilt</button></div>
     <div class="grp"><h3>Draw ROIs</h3>
-      <button id="guideBtn" class="btn-guide" data-k="g" onclick="toggleGuided()">Guided</button>
-      <button id="selBtn" class="btn-region" data-k="o" onclick="selOpen()"
+      <button id="guideBtn" class="btn-guide" data-ic="route" data-k="g" onclick="toggleGuided()">Guided</button>
+      <button id="selBtn" class="btn-region" data-ic="checklist" data-k="o" onclick="selOpen()"
               title="choose which regions you will draw (o)">ROIs...</button>
-      <button id="skipBtn" class="btn-guide" data-k="s" onclick="skipRoi()">Skip ROI</button>
-      <button id="addRoiBtn" class="btn-region" data-k="n" onclick="addRoi()"
+      <button id="skipBtn" class="btn-guide" data-ic="step_over" data-k="s" onclick="skipRoi()">Skip ROI</button>
+      <button id="addRoiBtn" class="btn-region" data-ic="add_circle" data-k="n" onclick="addRoi()"
               title="a region the plate has no outline for: name it, then draw it on the section (n)">ADD ROI</button>
-      <button id="moveBtn" class="btn-region" data-k="m" onclick="toggleMoveMode()"
-              title="move a region or a background disc you have placed, or reshape a region: drag its corners, click an edge to add one (m)">&#9995; Move / reshape</button></div>
+      <button id="moveBtn" class="btn-region ic-only" data-ic="pan_tool" data-k="m" onclick="toggleMoveMode()"
+              title="move a region or a background disc you have placed, or reshape a region: drag its corners, click an edge to add one (m)">Move / reshape</button></div>
     <div class="grp"><h3>Tissue outline</h3>
-      <button id="outlineBtn" class="btn-region" data-k="t" onclick="toggleOutlineMode()"
+      <button id="outlineBtn" class="btn-region" data-ic="activity_zone" data-k="t" onclick="toggleOutlineMode()"
               title="check and correct the outline of the tissue (t)">Outline</button>
       <div class="two">
-        <button id="outlineOkBtn" class="btn-guide" onclick="outlineAccept()"
+        <button id="outlineOkBtn" class="btn-guide" data-ic="check_circle" onclick="outlineAccept()"
                 title="the outline is right as it stands (Enter in Outline mode)">Outline OK</button>
-        <button id="outlineResetBtn" class="btn-edit" onclick="outlineReset()"
+        <button id="outlineResetBtn" class="btn-edit" data-ic="restart_alt" onclick="outlineReset()"
                 title="throw away your changes and go back to the automatic outline">Reset</button></div></div>
     <div class="grp"><h3>Background discs</h3>
-      <button id="bgBtn" class="btn-bg" data-k="d" onclick="toggleBgMode()">Background</button>
+      <button id="bgBtn" class="btn-bg" data-ic="circle" data-k="d" onclick="toggleBgMode()">Background</button>
       <label class="disc">disc size <kbd>[</kbd> <kbd>]</kbd> &middot; <b id="roiSizeVal"></b> px
         <input type="range" id="roiSize" min="2" max="60" step="1"
                title="Default radius for a background disc - the only thing still placed as a circle. Dragging as you place one still overrides it."
                oninput="onRoiSize(this.value)" onchange="this.blur()"></label></div>
     <div class="grp"><h3>Undo</h3>
       <div class="two">
-        <button class="btn-edit" data-k="z" onclick="undoPt()" title="drop the last corner or point (z)">Point</button>
-        <button id="undoPolyBtn" class="btn-edit" onclick="undoPoly()" title="undo the last region drawn">Region</button></div>
-      <button id="undoBtn" class="btn-rot" data-k="u" onclick="undoLast()" disabled
+        <button class="btn-edit" data-ic="backspace" data-k="z" onclick="undoPt()" title="drop the last corner or point (z)">Point</button>
+        <button id="undoPolyBtn" class="btn-edit" data-ic="ink_eraser" onclick="undoPoly()" title="undo the last region drawn">Region</button></div>
+      <button id="undoBtn" class="btn-rot ic-only" data-ic="undo" data-k="u" onclick="undoLast()" disabled
               title="Nothing to undo (u)">Undo last</button>
-      <button class="btn-edit" onclick="clearPts()"
+      <button class="btn-edit" data-ic="delete_sweep" onclick="clearPts()"
               title="take back everything placed on this section - landmarks, an unfinished outline and the regions. u puts it back">Clear section</button></div>
     <!-- Saved state and what the deliverable buttons can do, under the tools
          rather than across the top of the panes: Shotgun's "off" reason is a
@@ -702,26 +715,26 @@ body.rail-off #railShow{display:block}
       <div class="pane"><h2 id="secTitle">SECTION - click to place a point</h2>
         <div id="cutAsk" role="alertdialog" aria-live="assertive" style="display:none">
           <div id="cutAskText"></div>
-          <button class="btn-kill" onclick="cutApply()">Yes, cut in two (Enter)</button>
+          <button class="btn-kill" data-ic="content_cut" onclick="cutApply()">Yes, cut in two (Enter)</button>
           <button class="btn-edit" onclick="cutCancel()">Cancel (Esc)</button>
           <span class="hint">or click more points to bend the line</span></div>
         <canvas id="cSec" tabindex="0" aria-label="Section" onmousedown="secPanStart(event); secDown(event)"
                 onwheel="secWheel(event)" oncontextmenu="return false"
                 ondblclick="if(draft) commitPoly()"></canvas>
         <div class="zoombar">
-          <button onclick="secZoom(1/1.5)" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+          <button class="ic-only" data-ic="zoom_out" onclick="secZoom(1/1.5)" aria-label="Zoom out" title="Zoom out (-)">Zoom out</button>
           <button id="zoomLvl" onclick="secFit()" aria-label="Fit the section to the pane" title="Fit (0)">100%</button>
-          <button onclick="secZoom(1.5)" aria-label="Zoom in" title="Zoom in (+)">+</button></div>
-        <button class="nav l" id="secPrev" tabindex="-1" title="Previous section (up arrow)"
-                aria-label="Previous section" onclick="stepSection(-1)">&lsaquo;</button>
-        <button class="nav r" id="secNext" tabindex="-1" title="Next section (down arrow)"
-                aria-label="Next section" onclick="stepSection(1)">&rsaquo;</button></div>
+          <button class="ic-only" data-ic="zoom_in" onclick="secZoom(1.5)" aria-label="Zoom in" title="Zoom in (+)">Zoom in</button></div>
+        <button class="nav l ic-only" id="secPrev" data-ic="chevron_left" tabindex="-1" title="Previous section (up arrow)"
+                aria-label="Previous section" onclick="stepSection(-1)">Previous section</button>
+        <button class="nav r ic-only" id="secNext" data-ic="chevron_right" tabindex="-1" title="Next section (down arrow)"
+                aria-label="Next section" onclick="stepSection(1)">Next section</button></div>
       <div class="pane"><h2 id="plTitle">ATLAS PLATE - click the matching point</h2>
         <canvas id="cPl" tabindex="0" aria-label="Atlas plate" onclick="clickPl(event)"></canvas>
-        <button class="nav l" id="plPrev" tabindex="-1" title="Previous plate (left arrow)"
-                aria-label="Previous plate" onclick="stepPlate(-1)">&lsaquo;</button>
-        <button class="nav r" id="plNext" tabindex="-1" title="Next plate (right arrow)"
-                aria-label="Next plate" onclick="stepPlate(1)">&rsaquo;</button></div>
+        <button class="nav l ic-only" id="plPrev" data-ic="chevron_left" tabindex="-1" title="Previous plate (left arrow)"
+                aria-label="Previous plate" onclick="stepPlate(-1)">Previous plate</button>
+        <button class="nav r ic-only" id="plNext" data-ic="chevron_right" tabindex="-1" title="Next plate (right arrow)"
+                aria-label="Next plate" onclick="stepPlate(1)">Next plate</button></div>
     </div>
   </main>
 
@@ -730,18 +743,18 @@ body.rail-off #railShow{display:block}
       <div class="kv" id="rotInfo"></div>
       <div class="kv" id="cutInfo"></div>
       <div id="cutBar">
-        <button id="cutApply" class="btn-kill" style="display:none" onclick="cutApply()"
+        <button id="cutApply" class="btn-kill ic-only" data-ic="content_cut" style="display:none" onclick="cutApply()"
                 title="cut this section in two along the line (Enter)">Cut in two</button>
-        <button id="cutUndoBtn" class="btn-edit" style="display:none" onclick="undoCut()"
+        <button id="cutUndoBtn" class="btn-edit ic-only" data-ic="undo" style="display:none" onclick="undoCut()"
                 title="forget the cut and bring this section's curation back">Undo cut</button>
-        <button id="cutJoin" class="btn-edit" style="display:none" onclick="cutJoin()"
+        <button id="cutJoin" class="btn-edit" data-ic="call_merge" style="display:none" onclick="cutJoin()"
                 title="put the two halves back together as one section">Join back</button></div>
       <!-- Moving a section in the strip, for a slide whose scan regions were
            drawn out of turn. See "Section order, by hand" in the script. -->
       <div class="ordbar" id="ordBar">
-        <button id="ordEarlier" onclick="moveSection(-1)" title="Move this section one place earlier in the strip (,)">&lsaquo; Earlier</button>
-        <button id="ordLater" onclick="moveSection(1)" title="Move this section one place later in the strip (.)">Later &rsaquo;</button>
-        <button id="ordReset" onclick="resetOrder()" title="Put this animal's sections back in the order they were scanned">Scanner order</button>
+        <button id="ordEarlier" data-ic="move_up" onclick="moveSection(-1)" title="Move this section one place earlier in the strip (,)">Earlier</button>
+        <button id="ordLater" data-ic="move_down" onclick="moveSection(1)" title="Move this section one place later in the strip (.)">Later</button>
+        <button id="ordReset" data-ic="format_list_numbered" onclick="resetOrder()" title="Put this animal's sections back in the order they were scanned">Scanner order</button>
       </div></div>
     <div class="card"><h3>PLATE</h3>
       <input type="range" id="slider" min="0" max="0" value="0" aria-label="Atlas plate"
@@ -773,7 +786,7 @@ body.rail-off #railShow{display:block}
 <div id="keysDlg" class="seldlg" onclick="if(event.target===this) keysClose()">
   <div class="keyscard" role="dialog" aria-modal="true" aria-labelledby="keysH">
     <div style="display:flex;align-items:center"><h2 id="keysH">Keyboard shortcuts</h2>
-      <button id="keysClose" onclick="keysClose()">Close</button></div>
+      <button id="keysClose" class="ic-only" data-ic="close" title="Close" onclick="keysClose()">Close</button></div>
     <div class="keyscols">
       <div><kbd>g</kbd> guided: the plate's ROIs one at a time<br>
         <kbd>s</kbd> skip an ROI that is not on this section<br>
@@ -849,14 +862,14 @@ body.rail-off #railShow{display:block}
        cannot be clicked. The choice applies to every section and animal, and
        you can reopen this with <b>o</b> at any time. It never deletes a
        polygon you have already drawn.</p>
-    <input id="selFilter" placeholder="filter regions..." oninput="selRender()">
+    <div class="selfil"><span class="ic" data-ic="filter_list" aria-hidden="true"></span><input id="selFilter" placeholder="filter regions..." oninput="selRender()"></div>
     <div id="selList" onclick="selPick(event)"></div>
     <div class="selbar">
       <span id="selCount" class="row"></span><span class="grow"></span>
-      <button onclick="selAll()">All</button>
-      <button onclick="selNone()">None</button>
+      <button data-ic="select_all" onclick="selAll()">All</button>
+      <button data-ic="deselect" onclick="selNone()">None</button>
       <button onclick="selCancel()">Cancel</button>
-      <button id="selOk" class="primary" onclick="selConfirm()">Confirm</button>
+      <button id="selOk" class="primary" data-ic="check" onclick="selConfirm()">Confirm</button>
     </div>
   </div>
 </div>
@@ -1913,7 +1926,8 @@ try { INTERP_ON = localStorage.getItem(INTERP_KEY) === "1"; } catch(e) {}
 function interpBtnState(){
   const b = document.getElementById("interpBtn");
   if(!b) return;
-  b.textContent = "Interpolate plates" + (INTERP_ON ? " ✓" : "");
+  b.textContent = "Interpolate plates";
+  pressed(b, INTERP_ON);
   b.classList.toggle("mode-on", INTERP_ON);
 }
 function interpInfo(){
@@ -2166,6 +2180,13 @@ function plateNotice(){
 let S = initState(openMine(), SEED_STATE);
 let active = null, pending = null;   // pending section point awaiting its plate partner
 const el = id => document.getElementById(id);
+// What an on/off button says to a screen reader, and what fills its icon
+// (scripts/ls_icons.py). The label itself stays plain: no tick, star or cross.
+function pressed(b, on){
+  b = typeof b === "string" ? el(b) : b;
+  if(b && b.setAttribute) b.setAttribute("aria-pressed", on ? "true" : "false");
+  return b;
+}
 // Everything interpolated into markup that this page did not write itself goes
 // through esc: a CSV's free text, and names the operator typed or the study
 // supplied - a region added with ADD ROI, a scene uid, an animal id. Up here
@@ -2793,14 +2814,14 @@ function toggleDapi(){
 function dapiBtnState(){
   const rgb = hasRgb(active), on = rgb && dapiOn;
   el("dapiBtn").disabled = !rgb;
-  // Tinted while the layer is HIDDEN: the resting look is the normal view, and
-  // the button that is lit is the one that changed it - so "Show DAPI" on a
-  // blue fill reads as "something is switched off here".
-  el("dapiBtn").classList.toggle("mode-on", rgb && !dapiOn);
+  // A plain on/off switch named by its channel, like the Review pane's: lit
+  // (and its icon filled) while the layer is SHOWN, unlit while hidden.
+  el("dapiBtn").classList.toggle("mode-on", on);
+  pressed("dapiBtn", on);
   // FILTERS.nuclearLabel, not "DAPI". The label in the button's HTML comes
   // from the study; relabelling it from a literal here would put the word back
   // the first time a section was shown, so the template alone was never enough.
-  el("dapiBtn").textContent = (on || !rgb ? "Hide " : "Show ") + FILTERS.nuclearLabel;
+  el("dapiBtn").textContent = FILTERS.nuclearLabel;
   el("dapiBtn").title = rgb ? ""
     : "no colour composite for this section - run 04o_section_rgb.py --all";
 }
@@ -2871,8 +2892,10 @@ function markBtnState(){
   const rgb = hasRgb(active), m = MARKERS.find(k => k.id === D_BY[active]?.m);
   const name = m ? m.label : "marker";
   b.disabled = !rgb;
-  b.classList.toggle("mode-on", rgb && !markOn);
-  b.textContent = (markOn || !rgb ? "Hide " : "Show ") + name;
+  // On/off like the counterstain button beside it: lit while shown.
+  b.classList.toggle("mode-on", rgb && markOn);
+  pressed(b, rgb && markOn);
+  b.textContent = name;
   // Through the button's own colour variables rather than color/borderColor,
   // so the "on" rule (tinted fill, stronger border) uses the marker's ink too
   // instead of falling back to the gold of the class underneath.
@@ -3630,7 +3653,8 @@ function cutState(){
     }
   }
   el("cutInfo").innerHTML = lines.join("<br>");
-  el("cutBtn").textContent = cutMode ? "Scissors ✓" : "Scissors";
+  el("cutBtn").textContent = "Scissors";
+  pressed("cutBtn", cutMode);
   el("cutBtn").classList.toggle("mode-on", cutMode);
   el("cutBtn").disabled = !!sp;
   el("cutApply").style.display = cutMode ? "" : "none";
@@ -4609,14 +4633,14 @@ function areaQcPanel(uid){
   const lines = [];
   for(const v of list){
     const nm = esc(v.region + (v.side ? " " + v.side : ""));
-    if(v.flag) lines.push(`<div class="aq-${v.flag}">&#9888; ${nm}: ${esc(v.reason)}`
+    if(v.flag) lines.push(`<div class="aq-${v.flag}"><span class="ic" data-ic="warning" aria-hidden="true"></span> ${nm}: ${esc(v.reason)}`
       + (v.low_confidence ? " (plate interpolated)" : "") + "</div>");
   }
   const seen = new Set();
   for(const v of list){
     if(!v.lr_flag || seen.has(v.region)) continue;
     seen.add(v.region);
-    lines.push(`<div class="aq-check">&#9888; ${esc(v.region)}: left and right differ `
+    lines.push(`<div class="aq-check"><span class="ic" data-ic="warning" aria-hidden="true"></span> ${esc(v.region)}: left and right differ `
       + `${aqPlain(v.lr_ratio)}x</div>`);
   }
   box.innerHTML = lines.length
@@ -5670,7 +5694,8 @@ function status(){
   const s=st(active), T=transform(s);
   const nRoi = roiPairs(s).length, nBg = bgPairs(s).length;
   el("npair").textContent = nRoi;
-  el("bgBtn").textContent = bgMode ? "Background ✓" : "Background";
+  el("bgBtn").textContent = "Background";
+  pressed("bgBtn", bgMode);
   el("bgBtn").classList.toggle("bg-on", bgMode);
   el("bgBtn").title = "mark tissue with no real signal - this measures the"
                     + " false-positive rate of the detector on this section";
@@ -5683,7 +5708,8 @@ function status(){
   const nRois = roiList.length, nDone = roiList.filter(h => usedRois(s).has(h.roi)).length;
   const nPoly = polysOf(s).length;
 
-  el("guideBtn").textContent = guided ? "Guided ✓" : "Guided";
+  el("guideBtn").textContent = "Guided";
+  pressed("guideBtn", guided);
   el("guideBtn").classList.toggle("guide-on", guided);
   el("guideBtn").disabled = !nRois;
   el("guideBtn").title = nRois ? ""
@@ -5751,7 +5777,8 @@ function status(){
     el("lmHint").innerHTML = outlineHint();
   }
   if(el("outlineBtn")){
-    el("outlineBtn").textContent = outlineMode ? "Outline ✓" : "Outline";
+    el("outlineBtn").textContent = "Outline";
+    pressed("outlineBtn", outlineMode);
     el("outlineBtn").classList.toggle("reg-on", outlineMode);
   }
   // Zoomed in, the title says so, and how to get back: a section that looks
@@ -5759,7 +5786,8 @@ function status(){
   el("secTitle").textContent += secZoomLabel();
   // The guided hint says the one thing the picture cannot: WHICH ROI is being
   // asked for, and how far through the plate you are.
-  el("hullBtn").textContent = hullsOn ? "Hulls ✓" : "Hulls";
+  el("hullBtn").textContent = "Hulls";
+  pressed("hullBtn", hullsOn);
   el("hullBtn").classList.toggle("reg-on", hullsOn);
   el("hullBtn").title = "show each ROI on the plate as one shape rather than"
                       + " loose seeds (h)";
@@ -5816,7 +5844,8 @@ function status(){
   el("lmlist").innerHTML = html;
   areaQcPanel(active);
   const sa = st(active);
-  el("noroiBtn").textContent = sa.noroi ? "No ROI here ✓" : "No ROI here";
+  el("noroiBtn").textContent = "No ROI here";
+  pressed("noroiBtn", !!sa.noroi);
   el("noroiBtn").classList.toggle("mode-on", !!sa.noroi);
   // Its own card now rather than a line under the ROIs, because a disc is not
   // an ROI and the advice (2-3 per section) is about the section.
@@ -5831,15 +5860,19 @@ function status(){
     : sa.assigned
     ? "Plate assigned. Press again (a), or double-click the section in the strip, to take it back"
     : "Assign this plate to the section (a)";
+  pressed("assignBtn", !!sa.assigned || interpOn);
   el("assignBtn").textContent = interpOn ? "Plate assigned (interpolated)"
-    : sa.assigned ? "Plate assigned ✓" : "Assign plate";
+    : sa.assigned ? "Plate assigned" : "Assign plate";
   el("assignBtn").classList.toggle("mode-on", !!sa.assigned || interpOn);
   plGuess();
-  el("favBtn").textContent = sa.fav ? "Favourite ★" : "Favourite";
+  el("favBtn").textContent = "Favourite";
+  pressed("favBtn", !!sa.fav);
   el("favBtn").classList.toggle("fav-on", !!sa.fav);
-  el("hardBtn").textContent = sa.hard ? "Hard to attribute ⚑" : "Hard to attribute";
+  el("hardBtn").textContent = "Hard to attribute";
+  pressed("hardBtn", !!sa.hard);
   el("hardBtn").classList.toggle("hard-on", !!sa.hard);
-  el("exclBtn").textContent = sa.excl ? "Excluded ✕" : "Exclude";
+  el("exclBtn").textContent = sa.excl ? "Excluded" : "Exclude";
+  pressed("exclBtn", !!sa.excl);
   el("exclBtn").classList.toggle("kill-on", !!sa.excl);
   // Two facts now, not three: is the tool open, and what is drawn. There is no
   // uncommitted state left to report, because the drag commits itself.
@@ -5853,7 +5886,9 @@ function status(){
   markBtnState();
   coach();
   el("zoomLvl").textContent = Math.round(secView.z * 100) + "%";
-  el("rotBtn").textContent = rotMode ? "Rotate ✓" : "Rotate";
+  el("rotBtn").textContent = "Rotate";
+  pressed("rotBtn", rotMode);
+  pressed("moveBtn", moveMode);
   el("rotBtn").classList.toggle("mode-on", rotMode);
   el("moveBtn").classList.toggle("mode-on", moveMode);
   el("rotReset").disabled = !(saved || draftRot);
@@ -6230,7 +6265,7 @@ function cellTag(uid){
   if(isReinstated(uid) && !n) return "reinstated";
   // An anchor off its fish's trend carries a mark, whatever else it shows.
   const odd = oddAnchor(uid) !== undefined
-    ? `<span class="odd" title="Off this fish's trend: check this plate">&#9888;</span> ` : "";
+    ? `<span class="odd ic" data-ic="warning" title="Off this fish's trend: check this plate"></span> ` : "";
   return odd + (isNoRoi(uid) ? "no ROI" : n ? n+" pts"
        : isPlateOnly(uid) ? (s.interp ? "&#8776;" : "") + plateLabel(plateAt(s).id)
        : isInterp(uid) ? "&#8776;" + plateLabel((PLATES[interpPlate(uid)] || BLANK_PLATE).id)
@@ -8406,7 +8441,8 @@ function revDetail(){
   if(fsr){
     const on = r && r.act === "restore";
     fsr.disabled = p.status !== "excluded";
-    fsr.textContent = on ? "Reinstated ✓" : "Reinstate";
+    fsr.textContent = on ? "Reinstated" : "Reinstate";
+    pressed(fsr, on);
     fsr.classList.toggle("mode-on", !!on);
     fsr.onclick = () => revAct(on ? "" : "restore");
   }
@@ -8476,6 +8512,7 @@ function revImg(){
 
   const on = (id, v, dis) => {
     el(id).classList.toggle("mode-on", !!v);
+    pressed(id, v);
     el(id).disabled = !!dis;
   };
   const pen = el("revPenChk");
@@ -8495,8 +8532,8 @@ function revImg(){
   // Both buttons name their channel from the data the page was built with -
   // the marker's from MARKERS, the counterstain's from FILTERS - so a study
   // that calls either of them something else renames the buttons too.
-  el("revDapiBtn").textContent = FILTERS.nuclearLabel + (REV.dapi ? " ✓" : "");
-  el("revMarkBtn").textContent = M.label + (REV.mark ? " ✓" : "");
+  el("revDapiBtn").textContent = FILTERS.nuclearLabel;
+  el("revMarkBtn").textContent = M.label;
   el("revCenBtn").title = hasCen ? "" :
     "no censor mask for this section - run 04j_censor_clipped.py";
 
@@ -8597,7 +8634,10 @@ function revFull(on){
   } catch(e){ /* class-only is a complete answer */ }
   revRedrawOverlays();
   const b = el("revFullBtn");
-  if(b) b.textContent = want ? "✖ Exit" : "⛶ Full";
+  if(b){
+    b.textContent = want ? "Exit" : "Full";
+    if(b.dataset) b.dataset.ic = want ? "fullscreen_exit" : "fullscreen";
+  }
 }
 
 // REDRAW WHEN THE BOX ACTUALLY CHANGES SIZE, not a guessed number of frames

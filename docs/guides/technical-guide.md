@@ -3044,6 +3044,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04x_wullimann_polygons.py` | `--review` | off | write the review page (polygon_review.html) into the plate set |
 | `04x_wullimann_polygons.py` | `--legends` |  | legends.csv for the review page (default: <repo>/atlas/wullimann1996/legends.csv) |
 | `04x_wullimann_polygons.py` | `--import-review` |  | merge an exported polygons_review.csv into polygons.csv |
+| `04x_wullimann_polygons.py` | `--force` | off | rebuild even a set whose outlines were edited by hand (backs it up first) |
 | `04y_split_scenes.py` | `--apply` | off | make every cut and join the ROI curator asked for |
 | `04y_split_scenes.py` | `--list` | off | list the cut scenes |
 | `05a_roi_geometry.py` | `regions` |  | roi_regions.csv from the curator |
@@ -4255,6 +4256,22 @@ One row per enclosed area of a plate drawing: its outline and the region it name
 | `label_conf` | float |  | OCR confidence for the label, 0 to 1. |
 | `vertices` | text |  | The outline as `x y` pairs joined with `;`, as fractions of the plate. |
 | `poly_id` | int |  | The outline's stable id, unique on its plate and never reused; the curator matches drawn ROIs to outlines by it. Empty in copies made before it existed. |
+
+#### `<out_root>/atlas/<set>/changes.csv`
+
+The change list of a plate set whose outlines a person edited. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).
+
+- **Written by:** 04x_wullimann_polygons.py (`--import-review`), later the Atlas curator
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `time` | text |  | When the change was made (local time, ISO). |
+| `plate_id` | text |  | The plate. |
+| `poly_id` | int |  | The outline's stable id, empty for a whole-plate change. |
+| `kind` | text |  | What changed: `import-review` (a whole plate replaced), and the Atlas curator's own kinds. |
+| `old_name` | text |  | The region name before, for a rename. |
+| `new_name` | text |  | The region name after, for a rename. |
 
 #### `atlas/plates_teleocichla/plates.csv`
 

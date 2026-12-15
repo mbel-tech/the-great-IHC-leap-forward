@@ -2712,6 +2712,53 @@
    ]
   },
   {
+   "path": "<out_root>/atlas/<set>/changes.csv",
+   "names": [
+    "changes.csv"
+   ],
+   "writer": "04x_wullimann_polygons.py (`--import-review`), later the Atlas curator",
+   "what": "The change list of a plate set whose outlines a person edited. While it exists, 04x refuses to rebuild the set from OCR (unless `--force`, which backs up first).",
+   "columns_from": "04x_wullimann_polygons.py:CHANGE_KEYS",
+   "columns": [
+    {
+     "name": "time",
+     "type": "text",
+     "units": "",
+     "meaning": "When the change was made (local time, ISO)."
+    },
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate."
+    },
+    {
+     "name": "poly_id",
+     "type": "int",
+     "units": "",
+     "meaning": "The outline's stable id, empty for a whole-plate change."
+    },
+    {
+     "name": "kind",
+     "type": "text",
+     "units": "",
+     "meaning": "What changed: `import-review` (a whole plate replaced), and the Atlas curator's own kinds."
+    },
+    {
+     "name": "old_name",
+     "type": "text",
+     "units": "",
+     "meaning": "The region name before, for a rename."
+    },
+    {
+     "name": "new_name",
+     "type": "text",
+     "units": "",
+     "meaning": "The region name after, for a rename."
+    }
+   ]
+  },
+  {
    "path": "atlas/plates_teleocichla/plates.csv",
    "names": [],
    "writer": "04v2_teleocichla_plates.py",

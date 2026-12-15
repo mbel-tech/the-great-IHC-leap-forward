@@ -381,16 +381,83 @@ def build_review(plate_dir, legends_path, out):
     return len(data)
 
 
+# A set whose outlines a person has edited - in the Atlas curator, or by
+# merging a review here - keeps a change list beside polygons.csv. A rebuild
+# from OCR would throw those edits away, so it is refused while that list
+# exists (see `guard_rebuild`).
+CHANGES = "changes.csv"
+CHANGE_KEYS = ["time", "plate_id", "poly_id", "kind", "old_name", "new_name"]
+
+
+def edited_set(plate_dir):
+    """True when a person has edited this set's outlines (it has a change list)."""
+    return os.path.exists(os.path.join(plate_dir, CHANGES))
+
+
+def log_changes(plate_dir, rows):
+    """Append rows ({CHANGE_KEYS}) to the set's change list, header on first write."""
+    path = os.path.join(plate_dir, CHANGES)
+    new = not os.path.exists(path)
+    with open(path, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CHANGE_KEYS)
+        if new:
+            w.writeheader()
+        w.writerows(rows)
+
+
+def backup_polygons(plate_dir):
+    """Copy polygons.csv (and the change list) to <atlas>/_backups/<set>_<stamp>/."""
+    import shutil
+    import time
+    plate_dir = os.path.normpath(plate_dir)
+    dest = os.path.join(os.path.dirname(plate_dir), "_backups",
+                        "%s_%s" % (os.path.basename(plate_dir), time.strftime("%Y-%m-%d_%H%M%S")))
+    os.makedirs(dest, exist_ok=True)
+    for name in ("polygons.csv", CHANGES):
+        src = os.path.join(plate_dir, name)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(dest, name))
+    return dest
+
+
+def guard_rebuild(plate_dir, force):
+    """None when a rebuild may go ahead (after a backup, if forced over edits);
+    otherwise the exit code to stop with, the reason already printed."""
+    if not edited_set(plate_dir):
+        return None
+    if not force:
+        print("refused: the outlines in %s were edited by hand (%s is there). Rebuilding "
+              "them from the book would throw those edits away. Correct them in the "
+              "Atlas curator instead, or pass --force to rebuild anyway (a backup is "
+              "made first)." % (plate_dir, CHANGES))
+        return 2
+    print("backup of the edited outlines -> %s" % backup_polygons(plate_dir))
+    return None
+
+
 def import_review(plate_dir, review_csv):
     """Merge an exported review into polygons.csv: the plates in it are replaced
-    wholesale, the others are left alone, and every plate is renumbered."""
+    wholesale, the others are left alone, and every plate is renumbered.
+
+    The replaced plates' outlines get new ids (an exported review carries none),
+    and the merge is written to the change list, so the set now counts as
+    edited and a later rebuild from OCR is refused (`guard_rebuild`)."""
+    import time
     incoming = AP.read_polygons(review_csv)
     path = os.path.join(plate_dir, "polygons.csv")
     cur = AP.read_polygons(path)
     for pid, polys in incoming.items():
         AP.renumber(polys)
+        # New outlines, new ids: above every id the plate had, so an id a drawn
+        # ROI already carries is never handed to a different outline.
+        top = max([q.get("poly_id") or 0 for q in cur.get(pid, [])] or [0])
+        for k, q in enumerate(polys, 1):
+            q["poly_id"] = top + k
         cur[pid] = polys
     AP.write_polygons(path, cur)
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
+    log_changes(plate_dir, [{"time": stamp, "plate_id": pid, "poly_id": "", "kind": "import-review",
+                             "old_name": "", "new_name": ""} for pid in sorted(incoming)])
     reviewed = sum(1 for v in cur.values() for q in v if q["status"] == "reviewed")
     return len(incoming), reviewed
 
@@ -409,6 +476,8 @@ def main():
                     "(default: <repo>/atlas/wullimann1996/legends.csv)")
     ap.add_argument("--import-review", metavar="CSV",
                     help="merge an exported polygons_review.csv into polygons.csv")
+    ap.add_argument("--force", action="store_true",
+                    help="rebuild even a set whose outlines were edited by hand (backs it up first)")
     args = ap.parse_args()
     plate_dir = args.plate_dir
     if not plate_dir:
@@ -423,6 +492,9 @@ def main():
         n, reviewed = import_review(plate_dir, args.import_review)
         print("%d plates replaced; %d polygons reviewed in total" % (n, reviewed))
         return
+    stop = guard_rebuild(plate_dir, args.force)
+    if stop is not None:
+        sys.exit(stop)
     if not HAVE_OCR and not args.no_ocr:
         print("tesseract not available: cells will be left unassigned for hand naming")
     out_csv = os.path.join(plate_dir, "polygons.csv")

@@ -37,6 +37,41 @@ STATUSES = ("auto", "reviewed", "unassigned")
 # as a salmon plate: down each column, columns left to right.
 COL_BAND, COL_SPAN = 0.08, 0.12
 
+# REGION NAMES THE SHIPPED WULLIMANN OUTLINES CARRIED WRONG. The book's labels
+# went through OCR, which read the book's D as O and a lower-case l as a capital
+# I. 04v fixed the O/D swap in the plates.csv legends only; polygons.csv, which
+# is what the curator draws, kept "Om" for Dm and so on, so a study picking Dm
+# saw plate 71's Dm stay grey. The bundled file is corrected, but every started
+# study holds its OWN copy of the set (ls_atlas.seed_from_bundle never replaces
+# one), and curation already drawn on "Om" says "Om". So the correction is also
+# applied wherever a region name is read: here for polygons.csv, in 04l's page
+# for stored and selected regions, in 04q for imports and in 05a for what is
+# measured. One map, keyed by the plate set's folder name, so a custom atlas
+# (which may not use a built-in folder, see atlas_registry.RESERVED_DIRS) is
+# never renamed. Matching stays case-sensitive: Dp/DP and Vl/VL are different
+# regions. Keep entries here for good: old copies and old exports never go away.
+REGION_ALIASES = {
+    "plates_wullimann": {
+        "Om": "Dm",   # medial zone of the dorsal telencephalic area
+        "Od": "Dd",   # dorsal zone of D
+        "Op": "Dp",   # posterior zone of D
+        "DI": "Dl",   # lateral zone of D (capital i for lower-case l)
+        "VI": "Vl",   # lateral nucleus of the ventral telencephalic area
+    },
+}
+
+
+def region_aliases(set_name):
+    """{misread name: correct name} for plate set `set_name` ({} for none)."""
+    return dict(REGION_ALIASES.get(os.path.basename(os.path.normpath(str(set_name or ""))), {}))
+
+
+def canonical_region(set_name, name):
+    """`name` as the atlas means it: a known misread of set `set_name` is
+    corrected, anything else comes back unchanged."""
+    return REGION_ALIASES.get(os.path.basename(os.path.normpath(str(set_name or ""))),
+                              {}).get(name, name)
+
 
 def encode_vertices(v):
     return ";".join("%.5f %.5f" % (x, y) for x, y in v)
@@ -53,15 +88,20 @@ def decode_vertices(text):
 
 
 def read_polygons(path):
-    """{plate_id: [polygon dicts]}, or {} when the file does not exist."""
+    """{plate_id: [polygon dicts]}, or {} when the file does not exist.
+
+    Region names come back corrected (`canonical_region`) for the set the file
+    sits in, so a study's own older copy of a built-in set reads the same as
+    the shipped one."""
     if not os.path.exists(path):
         return {}
+    aliases = region_aliases(os.path.dirname(os.path.abspath(path)))
     out = {}
     with open(path, newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             out.setdefault(r["plate_id"], []).append({
                 "roi_number": int(r["roi_number"] or 0),
-                "region": r["region"],
+                "region": aliases.get(r["region"], r["region"]),
                 "status": r.get("status") or "auto",
                 "label_conf": float(r["label_conf"]) if r.get("label_conf") else 0.0,
                 "v": decode_vertices(r["vertices"]),

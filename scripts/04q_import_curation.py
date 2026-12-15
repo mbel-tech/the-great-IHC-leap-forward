@@ -100,6 +100,7 @@ import ls_paths as LP  # noqa: E402
 # them was fixed alone the other put every ROI at a third of its true
 # position for weeks.
 import ls_atlas as AT  # noqa: E402
+import atlas_polygons as AP  # noqa: E402
 # The file mirrors the page's localStorage key, which is filed per study (one
 # origin is shared by every study's page). Same rule as 04l and the app's import.
 import ls_curation as CU  # noqa: E402
@@ -313,7 +314,9 @@ def build(plates, landmarks, regions, k_of):
                 continue
             pt, rn = cell(r, "part"), cell(r, "roi_n")
             poly = {
-                "v": v, "region": cell(r, "region"),
+                # Corrected for the set it was drawn on: an export made before
+                # the Wullimann misreads were fixed says "Om" where it means Dm.
+                "v": v, "region": AP.canonical_region(cell(r, "plate_set"), cell(r, "region")),
                 "part": int(num(pt)) if pt else 1,
                 # Which numbered ROI on the plate this area answers. Without it
                 # the guided cursor cannot tell a re-imported section is already

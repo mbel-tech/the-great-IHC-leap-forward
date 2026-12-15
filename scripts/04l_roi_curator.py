@@ -1528,7 +1528,27 @@ def main():
             print("  !! regions_to_add this atlas already has (move to existing_regions): "
                   + ", ".join(found_a[:12]))
 
+    # The ROIs chosen to draw are region NAMES, kept study-wide across atlas
+    # changes. A study that switched atlas (salmon to Wullimann, say) keeps the
+    # names picked on the first one, and every outline not among them is grey
+    # and cannot be aimed at. Said here; the page says it too, beside the list.
+    aliases = AP.region_aliases(PLATE_SET)
+    try:
+        chosen = json.loads(roisel) if isinstance(roisel, str) else roisel
+    except ValueError:
+        chosen = None
+    if isinstance(chosen, list) and chosen:
+        have = {h["region"] for p in pl for h in (p.get("hulls") or [])}
+        absent = [n for n in chosen if isinstance(n, str)
+                  and aliases.get(n, n) not in have]
+        if absent:
+            print(f"  !! {len(absent)} of the {len(chosen)} regions chosen to draw are not "
+                  f"in this atlas ({', '.join(absent[:12])}"
+                  f"{' ...' if len(absent) > 12 else ''}) - chosen with another atlas? "
+                  "Press ROIs... in the curator to choose again.")
+
     page = IO.fill(PAGE, {
+        "__REGIONALIAS__": aliases,
         "__ATLASSCOPE__": scope,
         "__SEED__": seed, "__ROISEL__": roisel, "__CUSTOM__": custom, "__ORDER__": order, "__PROV__": load_provenance(), "__DATA__": data,
         "__SPLITS__": splits,

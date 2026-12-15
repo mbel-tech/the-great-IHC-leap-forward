@@ -701,6 +701,7 @@ body.rail-off #railShow{display:block}
   <main id="centre">
     <div id="notices"><span class="row" id="seedOffer" style="display:none"></span><span
       class="row" id="plateWarn" style="display:none;color:#9a5b00"></span><span
+      class="row" id="selWarn" style="display:none;color:#9a5b00"></span><span
       class="row" id="studyNote" style="display:none;color:#9a5b00"></span><span
       class="row" id="saveWarn" style="display:none;color:#cf222e;font-weight:600"></span><span
       class="row" id="syncNote" style="display:none;color:#9a5b00"></span><span
@@ -890,6 +891,14 @@ const PLATES = __PLATES__;  // [{id, img, w, h, labelled, seeds:[{region,xf,yf,h
 // DIFFERENT image in each, so every export carries this and a landmark file can
 // never be silently matched against the wrong plates.
 const PLATE_SET = __PLATESET__;
+// Region names this plate set's outlines once carried wrong (OCR read the book's
+// D as O and l as I: "Om" for Dm, "DI" for Dl), mapped to the right ones. From
+// atlas_polygons.REGION_ALIASES, {} for any other set. The outlines arrive
+// corrected; this corrects what was stored before they were: polygons already
+// drawn (initState) and the ROIs chosen to draw (parseSel). Case-sensitive on
+// purpose: Dp and DP are different regions.
+const REGION_ALIAS = __REGIONALIAS__ || {};
+const canonRegion = n => Object.prototype.hasOwnProperty.call(REGION_ALIAS, n) ? REGION_ALIAS[n] : n;
 // ls_atlas.ASPECT_TOLERANCE, substituted rather than repeated. See verifyPlate.
 const ASPECT_TOL = __ASPECTTOL__;
 // The unblinding key, and the ONLY thing in this page that reads one. Empty
@@ -2139,6 +2148,12 @@ function initState(raw, seed){
     Object.entries(v).map(([uid, rec]) => {
       const out = resolvePlate(rec, PLATES);
       if(!hasPlateWork(out)) delete out.verified;
+      // A region drawn on a misread outline name answers the corrected outline
+      // (hullOf matches by name) and exports under the right name. Only on a
+      // plate of THIS set: the misreads are this set's, not another atlas's.
+      if(Array.isArray(out.polys) && Object.keys(REGION_ALIAS).length
+         && (!out.plate_id || PLATES.some(P => P.id === out.plate_id)))
+        out.polys.forEach(pg => { if(pg && typeof pg.region === "string") pg.region = canonRegion(pg.region); });
       return [uid, out];
     }));
 }
@@ -3894,7 +3909,10 @@ function parseSel(raw){
     const a = typeof raw === "string" ? JSON.parse(raw) : raw;
     if(!Array.isArray(a)) return null;
     const out = [];
-    for(const n of a) if(typeof n === "string" && n && !out.includes(n)) out.push(n);
+    for(const m of a){
+      const n = typeof m === "string" ? canonRegion(m) : m;
+      if(typeof n === "string" && n && !out.includes(n)) out.push(n);
+    }
     return out.length ? out : null;      // [] is "asked, chose all"
   } catch(e){ return null; }
 }
@@ -3991,8 +4009,13 @@ function selRender(){
                + `no regions match</span></div>`;
   // What the study asked for that the atlas cannot give, shown rather than lost.
   const have = new Set(selRegions().map(r => r.name));
-  const lost = SCOPE.existing.filter(n => !have.has(n)).map(n => [n,
-      "listed as existing but no plate carries it - a typo, or the wrong atlas"])
+  // What was chosen before but no plate of this atlas carries: almost always a
+  // choice made with ANOTHER atlas, kept when the study switched. Listed, so a
+  // switch does not quietly turn the plates grey.
+  const stale = selStale();
+  const lost = stale.map(n => [n, "chosen before, not in this atlas - chosen with another atlas?"])
+    .concat(SCOPE.existing.filter(n => !have.has(n) && !stale.includes(n)).map(n => [n,
+      "listed as existing but no plate carries it - a typo, or the wrong atlas"]))
     .concat(SCOPE.toAdd.filter(n => !have.has(n)).map(n => [n, "wanted, not in this atlas"]))
     .filter(([n]) => !f || n.toLowerCase().includes(f));
   if(lost.length){
@@ -4024,10 +4047,31 @@ function selAll(){
 function selNone(){ if(selIsOpen()){ selDraft = []; selRender(); } }
 function selClose(){ selDraft = null; el("selDlg").style.display = "none"; }
 function selStore(v){ try { saveStudy(SEL_KEY, v); } catch(e){} }
+// The chosen names no plate of this atlas carries. [] with nothing chosen.
+function selStale(){
+  if(!SEL) return [];
+  const have = new Set(selRegions().map(r => r.name));
+  return have.size ? SEL.filter(n => !have.has(n)) : [];
+}
+// Said at load, in the notices row: the plates are grey for a reason the
+// operator cannot otherwise see. Returns the count so it is assertable.
+function selStaleNotice(){
+  const out = selStale(), box = el("selWarn");
+  if(box){
+    box.style.display = out.length ? "" : "none";
+    box.textContent = out.length
+      ? `${out.length} of the ${SEL.length} regions chosen to draw are not in this atlas `
+        + `(${out.slice(0, 8).join(", ")}${out.length > 8 ? " ..." : ""}) - chosen with `
+        + `another atlas? Outlines not chosen stay grey. Press ROIs... (o) to choose again.`
+      : "";
+  }
+  return out.length;
+}
 function selConfirm(){
   if(!selIsOpen() || !selDraft.length) return;
   SEL = selDraft.slice();
   selStore(SEL);
+  selStaleNotice();
   selClose();
   draft = null; gSync(); drawPl(); drawSec(); status();
 }
@@ -8821,4 +8865,5 @@ expShow();
 sidesShow();
 expRestoreDir();
 selAsk();
+selStaleNotice();
 </script>

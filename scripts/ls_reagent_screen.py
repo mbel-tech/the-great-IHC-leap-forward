@@ -166,12 +166,21 @@ def f1_nuclear_enrichment(marker, dapi, mask=None):
     None with no spots, a flat marker (MAD 0), too little tissue, or a nuclear
     mask that is empty or covers all the tissue.
     """
+    mask = np.ones(np.shape(marker), bool) if mask is None else np.asarray(mask, bool)
+    if int(mask.sum()) < MIN_F1_PIXELS:
+        return None
+    return f1_with_nuclei(marker, nuclear_mask(dapi, mask), mask)
+
+
+def f1_with_nuclei(marker, nuc, mask=None):
+    """f1_nuclear_enrichment with the tile's nuclear mask already made
+    (`nuclear_mask` of its DAPI over the same `mask`, or None), so a tile
+    screened for several markers runs the DAPI Otsu once. The same number."""
     marker = np.asarray(marker, dtype=np.float64)
     mask = np.ones(marker.shape, bool) if mask is None else np.asarray(mask, bool)
     n_t = int(mask.sum())
     if n_t < MIN_F1_PIXELS:
         return None
-    nuc = nuclear_mask(dapi, mask)
     if nuc is None:
         return None
     frac = float(nuc.sum()) / n_t
@@ -192,14 +201,27 @@ def f1_nuclear_enrichment(marker, dapi, mask=None):
 def f2_channel_similarity(a, b, mask):
     """Spearman correlation of two marker channels over the masked pixels, or
     None with fewer than 3 pixels or a constant channel."""
+    return spearman_centred(centred_ranks(a, mask), centred_ranks(b, mask))
+
+
+def centred_ranks(a, mask):
+    """The masked pixels' average ranks minus their mean, or None with fewer
+    than 3 pixels: one channel's half of f2_channel_similarity, made once per
+    tile however many markers it is compared with."""
     mask = np.asarray(mask, bool)
     x = np.asarray(a, dtype=np.float64)[mask]
-    y = np.asarray(b, dtype=np.float64)[mask]
     if x.size < 3:
         return None
-    rx, ry = _ranks(x), _ranks(y)
+    rx = _ranks(x)
     rx -= rx.mean()
-    ry -= ry.mean()
+    return rx
+
+
+def spearman_centred(rx, ry):
+    """Spearman from two centred_ranks over the same pixels, or None (a
+    channel with too few pixels, or constant). Symmetric to the last bit."""
+    if rx is None or ry is None:
+        return None
     den = float(np.sqrt((rx * rx).sum() * (ry * ry).sum()))
     if den <= 0:
         return None

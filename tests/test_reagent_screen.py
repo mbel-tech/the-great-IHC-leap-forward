@@ -399,6 +399,9 @@ class _PyCzi:
 sys.modules["pylibCZIrw"] = type(sys)("pylibCZIrw")
 sys.modules["pylibCZIrw"].czi = _PyCzi
 M = load_stage("01m_reagent_screen.py")
+# The checks below pin a one-file-at-a-time run (which file a stop or a drop
+# lands in). Several files at once is checked against it at the end.
+M.DEFAULT_WORKERS = 1
 MARKER = M.MARKERS[0]
 
 FILES = [f"AN{a:02d}_1a.czi" for a in range(3, 13)]
@@ -796,6 +799,61 @@ DROP["at"] = None
 chk("the stop file stops 01m", _stopped)
 m_clear()
 m_run()                             # put the outputs back for what follows
+
+print("--- several CZIs at once: the same bytes as one at a time ---")
+m_clear()
+del READS[:]
+chk("--workers 3 exits 0", m_run("--workers", "3"), 0)
+chk("...says so", "screening up to 3 CZIs at once" in LAST[0])
+got_m = m_snapshot()
+chk("...writes the same files", sorted(got_m), sorted(base_m))
+chk("...byte for byte", [k for k in base_m if got_m.get(k) != base_m[k]], [])
+chk("...every section read once", len(sections_read()), len(scenes))
+chk("plan_workers: never more than the files", M.plan_workers(4, 2, ram=10 ** 12), 2)
+chk("...nor than free RAM holds with each file's cache", M.plan_workers(4, 10, ram=10 ** 9), 1)
+chk("...and never none", M.plan_workers(4, 10, ram=1), 1)
+chk("...RAM unknown: as asked", M.plan_workers(3, 10, ram=0), 3)
+
+print("--- Stop now part way through a file keeps what it screened ---")
+_stop = os.path.join(os.path.dirname(OUT), "STOP")
+os.environ["LS_STOP_FILE"] = _stop
+_real_thumb = M.save_thumb
+
+
+def _stop_after_third(uid, marker, a):
+    _real_thumb(uid, marker, a)
+    if uid == "AN04_s01a_sc00":            # the 3rd section: AN04's first of two
+        open(_stop, "wb").close()
+
+
+for _w in ("1", "3"):
+    m_clear()
+    M.save_thumb = _stop_after_third
+    _stopped = None
+    try:
+        m_run("--workers", _w)
+    except DR.Stopped as exc:
+        _stopped = str(exc)
+    M.save_thumb = _real_thumb
+    os.remove(_stop)
+    chk(f"--workers {_w}: Stop now stops 01m, as asked", bool(_stopped and DR.STOP_ASKED in _stopped))
+    done = checkpointed()
+    # One at a time, AN03 was finished before AN04 began; at once, AN03 may
+    # itself have been stopped between its two sections, as Stop now asks.
+    chk(f"--workers {_w}: ...the sections screened before it are checkpointed",
+        ({"AN03_s01a_sc00", "AN03_s01a_sc01", "AN04_s01a_sc00"} if _w == "1"
+         else {"AN04_s01a_sc00"}) <= done)
+    chk(f"--workers {_w}: ...and the files after it not started",
+        {u for u in done if u[:4] in ("AN07", "AN08", "AN09", "AN10", "AN11", "AN12")}, set())
+    chk(f"--workers {_w}: ...the stopped file's other section is not", "AN04_s01a_sc01" in done, False)
+    del READS[:]
+    chk(f"--workers {_w}: the next run exits 0", m_run("--workers", _w), 0)
+    chk(f"--workers {_w}: ...reads only what was not screened",
+        {uid_of(n, s_) for n, s_ in sections_read()} & done, set())
+    got_m = m_snapshot()
+    chk(f"--workers {_w}: ...and ends with the same bytes",
+        [k for k in base_m if got_m.get(k) != base_m[k]], [])
+os.environ.pop("LS_STOP_FILE")
 os.environ.pop("LS_WATCH")
 os.environ.pop("LS_PROGRESS")
 

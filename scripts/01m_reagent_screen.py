@@ -50,7 +50,9 @@ import importlib.util
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -133,6 +135,17 @@ THUMB_PX = 256
 THUMB_STORE = 2
 
 MARKERS = list(CH.marker_names(CONFIG))
+
+#: CZIs screened at once (--workers): half the cores, at most 4, as 01l. Each
+#: file is still its own unit (a dropped drive redoes it alone), and results are
+#: taken in file order, so the outputs are the same bytes as one at a time.
+DEFAULT_WORKERS = max(1, min(4, (os.cpu_count() or 2) // 2))
+#: Decoded scanner tiles each open CZI keeps (czi_read.open_czi): a sample tile
+#: often falls in a scanner tile an earlier one, or the redraw after a clipped
+#: one, already decoded. 24 x 2040 x 2040 x 2 bytes is about 200 MB per file open.
+CACHE_SUBBLOCKS = 24
+#: RAM a worker is allowed for besides its cache: tiles, masks, the overview.
+WORKER_EXTRA_BYTES = 300 * 10 ** 6
 
 
 class _Rect:
@@ -229,6 +242,28 @@ def read_tile(doc, rect, x0, y0, planes, scene):
     return CR.read_planes(doc, r, planes, scene=scene)
 
 
+def read_tile_unclipped(doc, rect, x0, y0, planes, scene, ceiling):
+    """read_tile, or None as soon as one plane touches the clip ceiling.
+
+    The planes are read in `planes`' order (the nuclear plane first) and the
+    rest are not read once one is clipped: the same tiles are kept and thrown
+    away as reading them all and then checking, for a fraction of the reads
+    on a section with saturated nuclei. A plane shared by two names is read
+    once.
+    """
+    r = _Rect(rect.x + x0, rect.y + y0, RS.TILE_PX, RS.TILE_PX)
+    got, by_index = {}, {}
+    for name, c in planes.items():
+        c = int(c)
+        if c not in by_index:
+            a = CR.read_plane(doc, r, c, scene=scene)
+            if (a >= ceiling).any():
+                return None
+            by_index[c] = a
+        got[name] = by_index[c]
+    return got
+
+
 def shrink(a, f=THUMB_STORE):
     """Block mean by f, as uint16: the stored thumbnail."""
     a = np.asarray(a, dtype=np.float64)
@@ -256,8 +291,8 @@ def screen_section(doc, rect, scene, uid, markers, nuc_c, plan, zoom, ceiling):
     for x0, y0 in tile_positions(mask, zoom, rect, rng):
         if used >= RS.TILES:
             break
-        t = read_tile(doc, rect, x0, y0, planes, scene)
-        if any((a >= ceiling).any() for a in t.values()):
+        t = read_tile_unclipped(doc, rect, x0, y0, planes, scene, ceiling)
+        if t is None:
             continue                                   # touches a clipped pixel
         tm = tile_mask(mask, zoom, x0, y0) & np.logical_or.reduce(
             [a > 0 for a in t.values()])
@@ -268,14 +303,24 @@ def screen_section(doc, rect, scene, uid, markers, nuc_c, plan, zoom, ceiling):
             first = (x0, y0)
             thumbs = {m: shrink(t[m]) for m in markers}
         nuc = t["__nuc"].astype(np.float64)
+        # The tile's own nuclei and each marker's ranks are made once, not
+        # once per marker or per pair: the same numbers, a fraction of the work.
+        nuclei = (RS.nuclear_mask(nuc, tm)
+                  if int(tm.sum()) >= RS.MIN_F1_PIXELS and any(plan[m][1] is None for m in markers)
+                  else None)
+        arr = {m: t[m].astype(np.float64) for m in markers}
+        ranks = {m: RS.centred_ranks(arr[m], tm) for m in markers} if len(markers) > 1 else {}
+        sim = {}
+        for i, m in enumerate(markers):
+            for o in markers[i + 1:]:
+                sim[(m, o)] = sim[(o, m)] = RS.spearman_centred(ranks[m], ranks[o])
         for m in markers:
-            a = t[m].astype(np.float64)
+            a = arr[m]
             if plan[m][1] is None:
-                v = RS.f1_nuclear_enrichment(a, nuc, tm)
+                v = RS.f1_with_nuclei(a, nuclei, tm)
                 if v is not None:
                     f1[m].append(v)
-            others = [RS.f2_channel_similarity(a, t[o].astype(np.float64), tm)
-                      for o in markers if o != m]
+            others = [sim[(m, o)] for o in markers if o != m]
             others = [v for v in others if v is not None]
             if others:
                 f2[m].append(max(others))
@@ -309,9 +354,14 @@ def load_checkpoint():
 
 
 def write_checkpoint(ck, uids):
-    """Atomic; only sections still in the manifest are kept."""
+    """Atomic; only sections still in the manifest are kept, in its order (so a
+    run stopped and resumed, one file at a time or several at once, writes the
+    same file as one that was not)."""
     os.makedirs(QC_DIR, exist_ok=True)
-    rows = [{k: r.get(k, "") for k in FEATURE_KEYS} for (u, _m), r in ck.items() if u in uids]
+    order = {u: i for i, u in enumerate(uids)}
+    keep = [((u, m), r) for (u, m), r in ck.items() if u in order]
+    keep.sort(key=lambda kv: order[kv[0][0]])          # stable: markers keep their order
+    rows = [{k: r.get(k, "") for k in FEATURE_KEYS} for _key, r in keep]
     IO.atomic_write_csv(FEATURES_CSV, rows, FEATURE_KEYS)
 
 
@@ -464,6 +514,38 @@ def write_strip(scored, where, plan, by_uid, say=print):
 
 # ---------------------------------------------------------------- main
 
+def available_ram():
+    """Bytes of RAM free now (page file not counted), or None when unknown."""
+    try:
+        import psutil
+        return int(psutil.virtual_memory().available)
+    except Exception:  # noqa: BLE001 - psutil is optional
+        return None
+
+
+def plan_workers(asked, n_files, ram=None):
+    """How many CZIs to screen at once: what was asked, no more than there are
+    files, and no more than free RAM holds with each file's tile cache (never
+    fewer than one)."""
+    n = max(1, min(int(asked or 1), max(1, n_files)))
+    ram = available_ram() if ram is None else ram
+    if ram:
+        per = CACHE_SUBBLOCKS * CR.TILE_BYTES + WORKER_EXTRA_BYTES
+        n = max(1, min(n, int(ram * 0.6) // per))
+    return n
+
+
+def _duration(seconds):
+    """'40 s', '12 min', '3 h 05 min'."""
+    s = int(round(seconds))
+    if s < 90:
+        return f"{s} s"
+    m = s // 60
+    if m < 90:
+        return f"{m} min"
+    return f"{m // 60} h {m % 60:02d} min"
+
+
 def _base(p):
     return os.path.basename(str(p).replace("\\", "/"))
 
@@ -501,6 +583,9 @@ def main():
                          "resumable, and a run while one is pending continues it")
     ap.add_argument("--limit", type=int, default=0,
                     help="read at most N sections this run (0: all); a later run resumes")
+    ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS, metavar="N",
+                    help=f"screen up to N CZIs at once (default: half the cores, at most 4: "
+                         f"{DEFAULT_WORKERS} here); the results are the same with any N")
     args = ap.parse_args()
     say = _Out()
 
@@ -566,31 +651,67 @@ def main():
         f"{RS.TILE_PX} px each" + (f", at most {args.limit} this run" if args.limit else "")
         + (" (reread: every section read again)" if reread else ""))
 
-    read = 0
-    stopped = False
-    for fname, frows in todo.items():
-        if args.limit and read >= args.limit:
-            stopped = True
-            break
+    # --limit: the sections this run may read, taken in file order, so the
+    # same ones are read whether the files then go one at a time or several
+    # at once.
+    if args.limit:
+        left_n, work = args.limit, {}
+        for fname, frows in todo.items():
+            if left_n <= 0:
+                break
+            work[fname] = frows[:left_n]
+            left_n -= len(work[fname])
+    else:
+        work = todo
+    n_work = sum(len(v) for v in work.values())
+    workers = plan_workers(args.workers, len(work))
+    if workers > 1:
+        say(f"screening up to {workers} CZIs at once")
+
+    lock = threading.Lock()
+    clock = {"t0": time.time(), "done": 0}
+
+    def tick():
+        """One section finished (or given up): the progress line, with a time left."""
+        with lock:
+            clock["done"] += 1
+            n = clock["done"]
+            spent = time.time() - clock["t0"]
+            eta = ""
+            if 0 < n < n_work and spent > 0:
+                eta = f", about {_duration(spent / n * (n_work - n))} left"
+            say.progress(f"  read {n}/{n_todo}" + (f" ({spent / n:.1f} s per section{eta})"
+                                                      if n < n_work else ""))
+
+    def tell(text):
+        with lock:
+            say(text)
+
+    def screen_file(fname, frows):
+        """(results of the file's last attempt, its error or None). Stopped
+        and Ctrl+C pass through, as they did one file at a time."""
         path = os.path.join(SOURCE_DIR, fname)
         # One file is the unit a dropped drive redoes (see 01_overviews'
         # export): each attempt starts `acc` afresh, and nothing reaches the
         # checkpoint, the problems or the count until the attempt is over, so
         # a redo cannot add a row twice and an ordinary failure part way still
         # keeps the sections screened before it. Each section's tiles are
-        # drawn from its own seed (seed_for), so a redo picks the same tiles;
-        # thumbnails are written atomically and simply overwritten.
+        # drawn from its own seed (seed_for), so a redo picks the same tiles,
+        # and so does a run with any number of workers; thumbnails are written
+        # atomically and simply overwritten.
         acc = {}
 
-        def unit(path=path, frows=frows, fname=fname):
+        def unit():
             acc.clear()
-            acc.update(ck={}, problems={}, read=0, stopped=False, since=mark())
+            acc.update(ck={}, problems={}, read=0, asked_stop=False, since=mark())
             from pylibCZIrw import czi as pyczi
-            with CR.open_czi(path, None, pyczi=pyczi) as doc:
+            with CR.open_czi(path, None, pyczi=pyczi, subblocks=CACHE_SUBBLOCKS) as doc:
                 rects = doc.scenes_bounding_rectangle
                 for r in frows:
-                    if args.limit and read + acc["read"] >= args.limit:
-                        acc["stopped"] = True
+                    if acc["read"] and OV.DR is not None and OV.DR.stop_asked():
+                        # Stop now: keep what this file has screened, say so
+                        # after the checkpoint is written.
+                        acc["asked_stop"] = True
                         break
                     uid, s = r["scene_uid"], int(r["scene_index"])
                     markers = section_markers(r, multiplex, plan)
@@ -625,9 +746,9 @@ def main():
                             except Exception as exc:  # noqa: BLE001 - the strip re-reads it
                                 if OV.is_stop(exc) or disturbed_since(acc["since"]):
                                     raise
-                                say(f"  !! {uid}: thumbnail not saved ({type(exc).__name__}: "
-                                    f"{exc}); the strip will read the tile again")
-                    say.progress(f"  read {read + acc['read']}/{n_todo}")
+                                tell(f"  !! {uid}: thumbnail not saved ({type(exc).__name__}: "
+                                     f"{exc}); the strip will read the tile again")
+                    tick()
 
         error = None
         try:
@@ -636,24 +757,74 @@ def main():
             if OV.is_stop(exc):
                 raise
             error = exc
-        # The attempt's results, in the order they were screened - all of
-        # them on success, the sections before the failure otherwise.
+        return dict(acc), error
+
+    def take(fname, frows, acc, error):
+        """A file's results into the checkpoint, in file order, as a
+        one-at-a-time run takes them."""
         ck.update(acc.get("ck", {}))
         problems.update(acc.get("problems", {}))
-        read += acc.get("read", 0)
-        stopped = stopped or acc.get("stopped", False)
         if error is not None:
             exc = error
-            say(f"  !! {fname}: {type(exc).__name__}: {exc}")
+            tell(f"  !! {fname}: {type(exc).__name__}: {exc}")
             for r in frows:
                 if not is_current(ck, r["scene_uid"], section_markers(r, multiplex, plan),
                                   fps.get(r["scene_uid"]), reread):
                     problems.setdefault(r["scene_uid"],
                                         f"not screened: {type(exc).__name__}: {exc}")
-        # Checkpoint per file, so a stopped run resumes from here.
-        write_checkpoint(ck, set(uids))
-        if stopped:
-            break
+
+    asked_stop = False
+    if workers <= 1:
+        for fname, frows in work.items():
+            acc, error = screen_file(fname, frows)
+            take(fname, frows, acc, error)
+            # Checkpoint per file, so a stopped run resumes from here.
+            write_checkpoint(ck, uids)
+            if acc.get("asked_stop"):
+                asked_stop = True
+                break
+    else:
+        ex = ThreadPoolExecutor(workers)
+        futures = {f: ex.submit(screen_file, f, rows) for f, rows in work.items()}
+        try:
+            # Collected in file order, not as they finish: the checkpoint, the
+            # problems and the messages come out as a one-at-a-time run's.
+            for fname, frows in work.items():
+                acc, error = futures[fname].result()
+                take(fname, frows, acc, error)
+                write_checkpoint(ck, uids)
+                if acc.get("asked_stop"):
+                    asked_stop = True
+                    break
+        except BaseException:
+            # A stop (or Ctrl+C) in one file: the files not started are not
+            # started, and whatever the others finished is kept before it is
+            # passed on, so the next run resumes from there.
+            ex.shutdown(wait=True, cancel_futures=True)
+            for fname, frows in work.items():
+                fu = futures[fname]
+                if fu.cancelled() or not fu.done() or fu.exception() is not None:
+                    continue
+                acc, error = fu.result()
+                if error is None:
+                    take(fname, frows, acc, None)
+            write_checkpoint(ck, uids)
+            raise
+        if asked_stop:
+            ex.shutdown(wait=True, cancel_futures=True)
+            for fname, frows in work.items():
+                fu = futures[fname]
+                if fu.done() and not fu.cancelled() and fu.exception() is None:
+                    acc, error = fu.result()
+                    if error is None:
+                        take(fname, frows, acc, None)
+            write_checkpoint(ck, uids)
+        else:
+            ex.shutdown(wait=True)
+    if asked_stop:
+        say()
+        raise OV.DR.Stopped(f"{OV.DR.STOP_ASKED}; the sections screened so far are kept "
+                            f"and the next run resumes from them")
     say()
 
     left = [r["scene_uid"] for rs in todo.values() for r in rs

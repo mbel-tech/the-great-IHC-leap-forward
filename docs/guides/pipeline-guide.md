@@ -1013,8 +1013,11 @@ decision changes.
 Every decision so far was made on the PCNA pass. This step carries them onto the pERK pass, and the
 two kinds of decision travel very differently.
 
-**Exclusions transfer directly.** A section excluded in one pass is the same physical tissue in the
-other, and 02 already established which pERK scene is which PCNA scene, so this is a lookup.
+**Exclusions you made transfer directly.** A section you excluded in one pass is the same physical
+tissue in the other, and 02 already established which pERK scene is which PCNA scene, so this is a
+lookup. **Exclusions 04f proposed are checked again.** 04f judges one scan's picture (its focus, what
+its scan box caught), and the other scan has its own, so the pERK scan gets the same check and is
+excluded only if it fails it too. Its reason then starts "own check:".
 
 **Rotations have to be re-derived.** The scan regions were drawn separately for each pass, so a pERK
 section sits in a differently shaped box from its PCNA partner, and the reformat squeezes each into

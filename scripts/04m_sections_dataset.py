@@ -265,13 +265,19 @@ def main():
 
         if uid in pexc:
             status = "excluded"
-            # This pass's reason is always "partner excluded by the operator";
-            # the real one is on the partner's side, so follow the pairing.
-            src = cexc.get(lk[src_col], {}).get("reason", "") if lk else ""
-            reason = src or pexc[uid]["reason"]
-            klass, value = classify(src) if src else ("", None)
+            # A TRANSFERRED exclusion's reason is "partner excluded by the
+            # operator"; the real one is on the partner's side, so follow the
+            # pairing. One 04i judged on this scan itself ("own check: ...")
+            # carries its own reason and is not followed.
+            own = pexc[uid]["reason"]
+            src = (cexc.get(lk[src_col], {}).get("reason", "")
+                   if lk and "partner excluded" in own else "")
+            reason = src or own
+            judged = src or (own[len("own check: "):]
+                             if own.startswith("own check: ") else "")
+            klass, value = classify(judged) if judged else ("", None)
             if klass == "unparsed":
-                unparsed.append(src)
+                unparsed.append(judged)
         else:
             status, reason = fate(a)
             klass, value = "", None

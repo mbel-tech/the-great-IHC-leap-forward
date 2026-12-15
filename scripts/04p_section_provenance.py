@@ -459,7 +459,9 @@ def main():
         src = ""
         if e:
             src = e.get("reason", "")
-            if mk == MEASURED:
+            # Only a transferred reason is followed; one 04i judged on this
+            # scan itself ("own check: ...") is its own.
+            if mk == MEASURED and "partner excluded" in src:
                 lk = link.get(uid)
                 partner = excl.get(lk[src_col]) if lk else None
                 src = (partner or {}).get("reason", "") or src

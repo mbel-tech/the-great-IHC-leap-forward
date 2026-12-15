@@ -8,9 +8,17 @@ transfer by copying.
 
 The three kinds of decision transfer differently, and lumping them would be wrong:
 
-**Exclusions transfer directly.** A section excluded because its tissue is torn is
-torn in both scans - it is one physical section imaged twice. Straight lookup
-through `pairs.csv`.
+**Exclusions the operator made transfer directly.** A section excluded because
+its tissue is torn is torn in both scans - it is one physical section imaged
+twice. Straight lookup through `pairs.csv`.
+
+**Exclusions 04f proposed are judged again on this scan** (`own_check`). 04f
+looks at one scan's picture - its focus, what its scan box caught - and the
+partner scan has its own. Copying those through dropped sections whose own scan
+was fine (on the first study, 93 of 95 such pERK scans had resolvable nuclear
+detail of their own). So this scan gets 04f's same measure and thresholds and is
+excluded only if it fails them itself; one whose overview cannot be read keeps
+the partner's call.
 
 **Rotations must be re-derived, not copied.** `extra_rotation` is a correction on
 top of `04a`'s automatic angle, and that automatic angle differs between the two
@@ -410,6 +418,38 @@ def _norm(v):
         return s
 
 
+# 04f's check, loaded by path like 04a: the same measure and the same two
+# thresholds, so a scan judged here is judged exactly as its partner was.
+_SPEC_F = importlib.util.spec_from_file_location(
+    "exclusion_mod", os.path.join(_HERE, "04f_exclusion_candidates.py"))
+_EF = importlib.util.module_from_spec(_SPEC_F)
+_SPEC_F.loader.exec_module(_EF)
+
+#: The start of the reason on a row this scan's own check excluded. 04m and
+#: 04p follow a row's reason to its partner's only for the transferred kind.
+OWN_REASON = "own check: "
+
+
+def own_check(dapi_png, um_px, focus):
+    """04f's verdict on one scan: "" passes, a reason fails, None unreadable.
+
+    For a section whose PARTNER 04f proposed excluding. The two scans have their
+    own focus and their own scan box, so the partner failing says nothing
+    certain about this one (user's call, 2026-12-15).
+    """
+    m = _EF.measure(dapi_png, um_px or _RF.overview_um_px(None))
+    if m is None:
+        return None
+    why = []
+    if m["largest_mm2"] < _EF.LARGEST_MIN_MM2:
+        why.append(f"no tissue piece larger than {m['largest_mm2']:.2f} mm2 "
+                   f"(threshold {_EF.LARGEST_MIN_MM2:.1f})")
+    if focus is not None and np.isfinite(focus) and focus < _EF.FOCUS_MIN:
+        why.append(f"no resolvable nuclear detail (focus {focus:.3f}, "
+                   f"threshold {_EF.FOCUS_MIN:.3f})")
+    return "; ".join(why)
+
+
 def decision_of(row):
     """The part of a row 04a acts on (plus the pairing), as one string."""
     # The uid is text and compared as text; only the numbers are normalised,
@@ -626,24 +666,57 @@ def main():
     kept = {r["id"]: r for r in csv.DictReader(open(
         os.path.join(REFORMAT_DIR, "reformat_index.csv"), encoding="utf-8"))
         if r["kind"] == "section"}
-    excluded = {r["scene_uid"] for r in csv.DictReader(open(
-        os.path.join(REFORMAT_DIR, "excluded_sections.csv"), encoding="utf-8"))}
+    # The decision as well as the uid: "auto" (04f's proposal, applied by 04a)
+    # is judged again on this scan instead of being copied - see own_check.
+    excl_decision = {r["scene_uid"]: (r.get("decision") or "").strip().lower()
+                     for r in csv.DictReader(open(
+                         os.path.join(REFORMAT_DIR, "excluded_sections.csv"),
+                         encoding="utf-8"))}
+    excluded = set(excl_decision)
 
-    chan, um_px = {}, {}
+    chan, um_px, focus_of = {}, {}, {}
     with open(os.path.join(OUT_ROOT, "qc", "focus.csv"), newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             chan[r["scene_uid"]] = (r["animal"], r["marker_channel"])
+            try:
+                focus_of[r["scene_uid"]] = float(r["focus_score"])
+            except (KeyError, TypeError, ValueError):
+                pass
             if _RF.own_um_px(r) is not None:
                 um_px[r["scene_uid"]] = _RF.own_um_px(r)
 
     rows, n_excl, n_nopair, failed = [], 0, 0, 0
+    n_own_kept, n_own_excl, n_own_unread = 0, 0, 0
     todo = list(kept.items())
     if args.limit:
         todo = todo[: args.limit]
 
-    # 1. Exclusions, straight through the pairing.
-    for uid in excluded:
+    # 1. Exclusions. One the OPERATOR made goes straight through the pairing.
+    # One 04f proposed ("auto") is about the partner scan's own picture - its
+    # focus, its scan box - so this scan is put through the same check instead,
+    # and stays in unless it fails it too.
+    for uid in sorted(excluded):
         u_target = target_of.get(uid)
+        if u_target and excl_decision.get(uid) == "auto":
+            animal_t, chan_t = chan.get(u_target, (NM.subject_of(u_target), TARGET_MARKER))
+            verdict = own_check(
+                os.path.join(OVERVIEW_DIR, animal_t, chan_t, u_target + "_DAPI.png"),
+                um_px.get(u_target), focus_of.get(u_target))
+            if verdict is not None:
+                if verdict:
+                    rows.append({"perk_scene_uid": u_target, "pcna_scene_uid": uid,
+                                 "animal": NM.subject_of(uid), "extra_rotation": 0,
+                                 "flip": 0, "excluded": 1, "align_iou": "",
+                                 "final_iou_256": "", "flip_margin": "",
+                                 "confidence": "", "reason": OWN_REASON + verdict})
+                    rows[-1].update(source="derived", derived_as=decision_of(rows[-1]))
+                    n_own_excl += 1
+                else:
+                    n_own_kept += 1
+                continue
+            # This scan's own overview could not be read: nothing to judge it
+            # on, so the partner's call stands, as it always did.
+            n_own_unread += 1
         if u_target:
             rows.append({"perk_scene_uid": u_target, "pcna_scene_uid": uid,
                          "animal": NM.subject_of(uid), "extra_rotation": 0, "flip": 0,
@@ -780,6 +853,10 @@ def main():
             print(f"  partner exclusion applied on top of {merged['n_excl_on_hand']} "
                   f"hand row(s) (rotation and flip kept, excluded = 1)")
     print(f"  exclusions transferred : {n_excl}")
+    print(f"  partner excluded by 04f, this scan checked on its own : "
+          f"{n_own_kept + n_own_excl} ({n_own_kept} kept, {n_own_excl} excluded"
+          + (f", {n_own_unread} unreadable so the partner's call stands"
+             if n_own_unread else "") + ")")
     print(f"  rotations derived      : {len(live)}")
     # From the rows WRITTEN, not from the derivations: a derived flip that a
     # kept hand row replaced never reaches 04a.

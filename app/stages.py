@@ -631,9 +631,11 @@ STAGES = [
           layouts=LY.layouts_for("04i_propagate_to_perk.py"),
           outputs=[Art("overrides", 0)],
           needs=["pair", "reformat_pcna_final"],
-          blurb="Exclusions transfer directly through pairs.csv; rotations are "
-                "re-derived by aligning the pERK silhouette onto the curated "
-                "PCNA one, because the scan boxes differ."),
+          blurb="Exclusions you made transfer directly through pairs.csv; ones "
+                "04f proposed are checked again on the pERK scan itself, which "
+                "stays in unless it fails too. Rotations are re-derived by "
+                "aligning the pERK silhouette onto the curated PCNA one, "
+                "because the scan boxes differ."),
 
     Stage("censor_perk", "04j  Censor clipped pixels - pERK", "Normalisation and curation",
           script="04j_censor_clipped.py",

@@ -2765,6 +2765,35 @@
    ]
   },
   {
+   "path": "<out_root>/atlas/<set>/plate_checks.csv",
+   "names": [
+    "plate_checks.csv"
+   ],
+   "writer": "ls_atlas_edit.py (the Atlas curator's Mark checked)",
+   "what": "Which plates of the study's atlas copy a person marked as checked in the Atlas curator, and the names they confirmed as right although they look odd (so Next problem skips them). Display only; nothing measured reads it.",
+   "columns_from": "ls_atlas_edit.py:CHECK_KEYS",
+   "columns": [
+    {
+     "name": "plate_id",
+     "type": "text",
+     "units": "",
+     "meaning": "The plate."
+    },
+    {
+     "name": "checked",
+     "type": "0/1",
+     "units": "",
+     "meaning": "1 when the plate was marked checked."
+    },
+    {
+     "name": "ok_names",
+     "type": "text",
+     "units": "",
+     "meaning": "Outline ids (or dot names) confirmed as right, separated by `|`."
+    }
+   ]
+  },
+  {
    "path": "atlas/plates_teleocichla/plates.csv",
    "names": [],
    "writer": "04v2_teleocichla_plates.py",
@@ -8789,6 +8818,7 @@
   }
  ],
  "not_files": {
-  "shotgun_manifest.csv": "the curator's Shotgun deck export, a picture list (never bundled: it carries the group key)"
+  "shotgun_manifest.csv": "the curator's Shotgun deck export, a picture list (never bundled: it carries the group key)",
+  "abbreviations.csv": "a source table of the Teleocichla atlas (atlas/teleocichla2025), read by the Atlas curator for name suggestions; never written by a run"
  }
 }

@@ -31,6 +31,7 @@ ACCENT = "#0969da"          # primary button, current step, links
 ACCENT_STRONG = "#0550ae"   # "Your part" label, pressed primary
 ACCENT_BG = "#ddf4ff"       # current step, "Your part", selected tab
 ACCENT_LINE = "#54aeff"
+ON_ACCENT = "#ffffff"       # text and icons on an accent or danger fill
 OK = "#1a7f37"              # done
 OK_BG = "#dafbe1"
 WARN = "#9a6700"            # waiting, amber notices

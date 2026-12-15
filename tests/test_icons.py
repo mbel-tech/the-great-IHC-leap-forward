@@ -48,14 +48,17 @@ def test_manifest_and_fonts():
         [n for n, c in icons.items() if not re.fullmatch(r"[0-9a-f]{4}", c)], [])
     chk("names are sorted", list(icons), sorted(icons))
     want = sorted(int(c, 16) for c in icons.values())
+    app_only = set(man.get("app_only", ()))
+    chk("app-only names are in the set", sorted(app_only - set(icons)), [])
+    want_page = sorted(int(c, 16) for n, c in icons.items() if n not in app_only)
     try:
         import brotli  # noqa: F401  (fontTools needs it to read woff2)
     except ImportError:
         print("SKIP woff2: brotli is a build-time tool and is not installed")
     else:
         w = TTFont(os.path.join(ICONS, "ls-symbols.woff2"))
-        chk("the woff2 holds exactly the manifest's codepoints",
-            sorted(c for c in w.getBestCmap() if c >= 0xE000), want)
+        chk("the woff2 holds the manifest's codepoints but the app-only ones",
+            sorted(c for c in w.getBestCmap() if c >= 0xE000), want_page)
         chk("the woff2 keeps only the FILL axis",
             [a.axisTag for a in w["fvar"].axes], ["FILL"])
     for f in ("ls-symbols.ttf", "ls-symbols-filled.ttf"):

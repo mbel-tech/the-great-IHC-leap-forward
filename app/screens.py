@@ -23,6 +23,7 @@ import theme as T
 import workflow as W
 from widgets import (COLOUR, QUIET, WORD, InfoButton, PartHeader, ScreenHeader, StageRow,
                      esc, show_applied)
+import icons as IC  # noqa: E402
 
 #: Space around a screen's content.
 PAGE_MARGINS = (24, 18, 24, 10)
@@ -338,6 +339,7 @@ class StageListScreen(QWidget):
         bar = QHBoxLayout()
         bar.setSpacing(10)
         self.run_all = QPushButton("Run all remaining")
+        IC.decorate(self.run_all, "play_arrow")
         self.run_all.setObjectName(f"runAll_{screen.sid}")
         self.run_all.setMinimumHeight(34)
         T.mark(self.run_all, kind="primary")
@@ -701,11 +703,13 @@ class CurateScreen(QWidget):
         self.help = InfoButton("How to use this curator", "")
         actions.addWidget(self.help)
         self.continue_btn = QPushButton("Continue Prepare")
+        IC.decorate(self.continue_btn, "play_arrow")
         self.continue_btn.setToolTip("Run what is left of Prepare now that your decisions "
                                      "are exported")
         self.continue_btn.clicked.connect(lambda: self.goto.emit("prepare:run"))
         actions.addWidget(self.continue_btn)
         self.import_btn = QPushButton("Bring in browser exports")
+        IC.decorate(self.import_btn, "move_to_inbox")
         self.import_btn.setToolTip(W.plain(S.BY_ID["import_curation"]))
         self.import_btn.clicked.connect(lambda: self.run_requested.emit(["import_curation"]))
         actions.addWidget(self.import_btn)
@@ -988,6 +992,7 @@ class HomeScreen(QWidget):
             count.setMinimumWidth(120)
             grid.addWidget(count, r, 3)
             btn = QPushButton("Open")
+            IC.decorate(btn, "open_in_new")
             T.mark(btn, kind="small")
             btn.clicked.connect(lambda _=False, s=sid: self.goto.emit(s))
             grid.addWidget(btn, r, 4)
@@ -1003,6 +1008,7 @@ class HomeScreen(QWidget):
 
         buttons = QHBoxLayout()
         self.tutorial_btn = QPushButton("Start the tutorial")
+        IC.decorate(self.tutorial_btn, "menu_book")
         self.tutorial_btn.setObjectName("tutorialStart")
         self.tutorial_btn.setToolTip("Learn the app on a small demo study, step by step. "
                                      "Your own studies are not touched.")
@@ -1214,6 +1220,7 @@ class SetupScreen(QWidget):
         sl.addLayout(top)
         read = QHBoxLayout()
         self.detect_btn = QPushButton("Read settings from the slides")
+        IC.decorate(self.detect_btn, "auto_fix_high")
         self.detect_btn.setObjectName("readSettings")
         self.detect_btn.setToolTip("Read pixel size, file names and channels from the slide "
                                    "files' headers and fill in the settings not yet set")
@@ -1226,6 +1233,7 @@ class SetupScreen(QWidget):
         # The confirm list New study opens: which slides or sections are
         # reagent controls (stained without the primary, isotype, unstained).
         self.reagent_btn = QPushButton("Negative reagent controls…")
+        IC.decorate(self.reagent_btn, "science")
         import reagent_dialog as RDLG
         self.reagent_btn.setToolTip(
             "Confirm which slides or sections are negative reagent controls. "
@@ -1250,6 +1258,7 @@ class SetupScreen(QWidget):
         self.workbook_field.valueChanged.connect(self._workbook_chosen)
         book.addWidget(self.workbook_field, 1)
         self.paste_sheet_btn = QPushButton("Paste from clipboard")
+        IC.decorate(self.paste_sheet_btn, "content_paste")
         self.paste_sheet_btn.setToolTip(
             "Copy the sheet's cells in Excel (header row included) and press this: the "
             "table is saved as '%s' in the study folder and chosen here" % "sampling sheet "
@@ -1263,12 +1272,14 @@ class SetupScreen(QWidget):
         self.match_sheet_btn.clicked.connect(self.match_sheet)
         book.addWidget(self.match_sheet_btn)
         self.check_workbook_btn = QPushButton("Check workbook")
+        IC.decorate(self.check_workbook_btn, "fact_check")
         self.check_workbook_btn.setToolTip(
             "Match the study's animals to the workbook the way Unblind will, without "
             "writing anything: how many get a group, which have no row, which are blank")
         self.check_workbook_btn.clicked.connect(self.check_workbook)
         book.addWidget(self.check_workbook_btn)
         self.manifest_btn = QPushButton("Slide manifest…")
+        IC.decorate(self.manifest_btn, "list_alt")
         self.manifest_btn.setToolTip(
             "Every animal in the slides folder with its slide count and treatment, checked "
             "against the workbook: animals with no slides, slides with no workbook row, "
@@ -1291,12 +1302,14 @@ class SetupScreen(QWidget):
         # fish each has.
         groups = QHBoxLayout()
         self.groups_btn = QPushButton("Shotgun groups…")
+        IC.decorate(self.groups_btn, "slide_library")
         self.groups_btn.setToolTip(
             "Check the workbook, then choose which treatment groups the ROI curator's "
             "Shotgun deck puts side by side - or say the study is not using Shotgun")
         self.groups_btn.clicked.connect(self.load_groups)
         groups.addWidget(self.groups_btn)
         self.clear_groups_btn = QPushButton("Remove the groups")
+        IC.decorate(self.clear_groups_btn, "delete")
         self.clear_groups_btn.setToolTip("Take the treatment groups out of the study again; "
                                          "the Shotgun deck turns off")
         self.clear_groups_btn.clicked.connect(self.clear_groups)
@@ -2109,6 +2122,7 @@ class SetupScreen(QWidget):
             "<p>The step-by-step guide is <code>docs/adding-your-own-atlas.md</code> in "
             "the pipeline folder; the dialog links to it.</p>"))
         self.fiji_btn = QPushButton("Add atlas from Fiji…")
+        IC.decorate(self.fiji_btn, "add")
         self.fiji_btn.setEnabled(not project.read_only)
         self.fiji_btn.clicked.connect(self.add_fiji_atlas)
         row.addWidget(self.fiji_btn)

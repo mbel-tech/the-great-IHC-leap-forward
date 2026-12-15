@@ -33,6 +33,7 @@ from channel_editor import ChannelEditor
 import theme as T
 from widgets import InfoButton
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 #: The salmon-only switch that pools the tuberal nuclei as TN (ls_regions).
 TUBERAL_KEY = "atlas_region_groups.tuberal"
@@ -119,6 +120,7 @@ class _PathRow(QWidget):
         self.kind = kind
         self.edit = QLineEdit("" if value is None else str(value))
         btn = QPushButton("Browse…")
+        IC.decorate(btn, "folder_open")
         btn.clicked.connect(self._browse)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -517,7 +519,8 @@ class SettingsForm(QWidget):
             line.setContentsMargins(0, 0, 0, 0)
             line.addWidget(widget, 1)
             reset = QToolButton()
-            reset.setText("↺")
+            IC.decorate(reset, "reset_settings")
+            reset.setAccessibleName(f"Reset {key.label}")
             reset.setToolTip("Back to the default" if key.default is not None
                              else "Clear (this setting has no default)")
             reset.clicked.connect(lambda _=False, w=widget, k=key: _set_widget(w, k.default))
@@ -668,7 +671,8 @@ class SettingsForm(QWidget):
         line.setContentsMargins(0, 0, 0, 0)
         line.addWidget(self.seg_row, 1)
         reset = QToolButton()
-        reset.setText("↺")
+        IC.decorate(reset, "reset_settings")
+        reset.setAccessibleName("Reset where nuclei are found")
         reset.setToolTip("Back to the default: every marker on the counterstain")
         reset.clicked.connect(self.seg_row.reset)
         line.addWidget(reset)

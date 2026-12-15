@@ -27,6 +27,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QListWidget,
     QListWidgetItem, QPushButton, QVBoxLayout)
+import icons as IC  # noqa: E402
 
 #: More groups than this do not fit: a panel would be narrower than one section.
 MAX_GROUPS = 6
@@ -132,7 +133,9 @@ class ShotgunDialog(QDialog):
         row.addWidget(self.groups, 1)
         side = QVBoxLayout()
         self.up_btn = QPushButton("Move left")
+        IC.decorate(self.up_btn, "chevron_left")
         self.down_btn = QPushButton("Move right")
+        IC.decorate(self.down_btn, "chevron_right")
         self.up_btn.setToolTip("Earlier in the list is further left on the slide")
         self.up_btn.clicked.connect(self._move_left)
         self.down_btn.clicked.connect(self._move_right)

@@ -36,6 +36,7 @@ import colour_pick as CP
 import theme as T
 from widgets import InfoButton
 import window_fit  # noqa: E402
+import icons as IC  # noqa: E402
 
 DEFAULT_TEXT = "(default)"
 CUSTOM_TEXT = "Custom..."
@@ -134,9 +135,11 @@ class ChannelEditor(QDialog):
             bar.addWidget(b)
         if not self.paired:
             nb = QPushButton("Add counterstain")
+            IC.decorate(nb, "add")
             nb.clicked.connect(lambda: self._add(CH.NUCLEAR))
             bar.insertWidget(1, nb)
             fb = QPushButton("Detect from a CZI file...")
+            IC.decorate(fb, "auto_fix_high")
             fb.setToolTip("read each channel's dye and wavelengths from a scan, and fill in "
                           "its file name, plane, role and colour")
             fb.clicked.connect(self._detect_from_czi)

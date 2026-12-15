@@ -1900,9 +1900,9 @@ polygons.
 - **Failure and re-run:** without Tesseract (`--no-ocr`) every cell is left for hand naming.
   `--keep-reviewed` keeps names a person has already confirmed.
 
-### `04y_atlas_curator.py`
+### `atlas_curator.py`
 
-Tool (no stage row). Builds the Atlas curator page, `<out_root>/atlas/atlas_curator.html`, for the
+Tool (not a stage). Builds the Atlas curator page, `<out_root>/atlas/atlas_curator.html`, for the
 study's own copy of its atlas (`ls_atlas.plate_dir`); the app opens it from Set up > Atlas > Correct
 atlas… and hosts it like the ROI curator (loopback server, QWebChannel object `atlasbridge`). On it a
 person renames outlines, draws and names new ones, reshapes or deletes them, or on a dot atlas renames,
@@ -3087,9 +3087,6 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `04x_wullimann_polygons.py` | `--legends` |  | legends.csv for the review page (default: <repo>/atlas/wullimann1996/legends.csv) |
 | `04x_wullimann_polygons.py` | `--import-review` |  | merge an exported polygons_review.csv into polygons.csv |
 | `04x_wullimann_polygons.py` | `--force` | off | rebuild even a set whose outlines were edited by hand (backs it up first) |
-| `04y_atlas_curator.py` | `--plate-dir` |  | plate set (default: the study's own copy of its atlas) |
-| `04y_atlas_curator.py` | `--out` |  | where to write the page (default <out_root>/atlas/atlas_curator.html) |
-| `04y_atlas_curator.py` | `--apply` |  | write edits the page showed as text (Save outside the app) |
 | `04y_split_scenes.py` | `--apply` | off | make every cut and join the ROI curator asked for |
 | `04y_split_scenes.py` | `--list` | off | list the cut scenes |
 | `05a_roi_geometry.py` | `regions` |  | roi_regions.csv from the curator |
@@ -3148,6 +3145,9 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `06l_nucleus_features.py` | `--force` | off | read sections again even when their features are current. A section's old rows are dropped before it is read: one that then fails is left with none (absent, not stale) |
 | `06m_count_check_report.py` | `--by-group` | off | add a per-group bias table from 06b's animal_metadata.csv (unblinded; off by default) |
 | `06n_count_check_rerun.py` | (none) |  |  |
+| `atlas_curator.py` | `--plate-dir` |  | plate set (default: the study's own copy of its atlas) |
+| `atlas_curator.py` | `--out` |  | where to write the page (default <out_root>/atlas/atlas_curator.html) |
+| `atlas_curator.py` | `--apply` |  | write edits the page showed as text (Save outside the app) |
 | `atlas_pdf.py` | (none) |  |  |
 | `atlas_polygons.py` | (none) |  |  |
 | `atlas_registry.py` | (none) |  |  |
@@ -4099,7 +4099,7 @@ Optional: which scan of a re-scanned slide to use.
 The salmon atlas plates as the PDF stores them (one row per stored image). The bundled copy ships in the repository's `atlas/plates/`; a study gets it copied in on first use.
 
 - **Written by:** 04a_atlas_extract.py
-- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, 04y_atlas_curator.py, atlas_versions.py, ls_atlas.py, ls_atlas_edit.py, ls_atlas_imagej.py, ls_atlas_import.py
+- **Read by:** 04a2_atlas_remerge.py, 04a3b_enforce_sections.py, 04a4_plate_rebuild.py, 04a_reformat.py, 04b_atlas_match.py, 04c_atlas_match.py, 04e_register_elastix.py, 04k_level_curator.py, 04l_roi_curator.py, 04v2_teleocichla_plates.py, 04w_wullimann_plates.py, 04x_wullimann_polygons.py, atlas_curator.py, atlas_versions.py, ls_atlas.py, ls_atlas_edit.py, ls_atlas_imagej.py, ls_atlas_import.py
 
 | Column | Type | Units | Meaning |
 |------------|------|------|---------------------------|

@@ -63,12 +63,12 @@ dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:
 <script>
 const DATA = __DATA__;
 {
-// The Atlas curator. DATA is ls_atlas_edit.page_data(), filled in by 04y.
+// The Atlas curator. DATA is ls_atlas_edit.page_data(), filled in by atlas_curator.py.
 // Two kinds of set: outlines (polygons.csv) and dots (seeds.csv, the salmon
 // atlas). Edits stay here until Save, which hands the touched plates to the
 // app (QWebChannel object `atlasbridge`), and the app writes them after a
 // backup (ls_atlas_edit.apply_edits). Opened as a plain file, Save shows the
-// edits as text for `04y --apply` instead.
+// edits as text for `atlas_curator.py --apply` instead.
 const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOTS = DATA.kind === 'seeds';
@@ -346,7 +346,7 @@ function save(){
   if(DOTS && unnamed()){ toast('Every dot needs a region name before saving (Next problem finds them).'); return; }
   const body = JSON.stringify(payload());
   if(!bridge){
-    const d = $('dlg'); d.innerHTML = '<h3>Save from the app</h3><p>This page was opened outside the app, so it cannot write the atlas. Open it from Set up &gt; Atlas &gt; Correct atlas…, or save this text to a file and run <code>python scripts/04y_atlas_curator.py --apply FILE</code>.</p><textarea style="width:100%;height:160px" readonly></textarea><p><button class="solid" id="x1">Close</button></p>';
+    const d = $('dlg'); d.innerHTML = '<h3>Save from the app</h3><p>This page was opened outside the app, so it cannot write the atlas. Open it from Set up &gt; Atlas &gt; Correct atlas…, or save this text to a file and run <code>python scripts/atlas_curator.py --apply FILE</code>.</p><textarea style="width:100%;height:160px" readonly></textarea><p><button class="solid" id="x1">Close</button></p>';
     d.querySelector('textarea').value = body; d.showModal(); $('x1').onclick = () => d.close(); return; }
   bridge.save(body, res => {
     let r = {}; try { r = JSON.parse(res); } catch(e){ r = {error: String(res)}; }

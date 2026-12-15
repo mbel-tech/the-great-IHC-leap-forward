@@ -1,4 +1,4 @@
-"""Stage 4y - the Atlas curator: correct a study's atlas plates.
+"""The Atlas curator: correct a study's atlas plates (a tool, not a stage).
 
 Builds `<out_root>/atlas/atlas_curator.html`, the page the app opens from
 Set up > Atlas > Correct atlas…, for the study's own copy of its atlas
@@ -9,8 +9,8 @@ places, moves or deletes dots. The app writes the edits through
 changes.csv): drawn ROIs follow a rename from the next Measure, and those on a
 changed outline are marked for a look in the ROI curator.
 
-    python scripts/04y_atlas_curator.py                 # build the page
-    python scripts/04y_atlas_curator.py --apply E.json  # write edits saved as text
+    python scripts/atlas_curator.py                 # build the page
+    python scripts/atlas_curator.py --apply E.json  # write edits saved as text
 
 Never writes plate images.
 """

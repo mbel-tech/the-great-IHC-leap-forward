@@ -2,7 +2,7 @@
 
 The engine behind two things a person sees:
 
-  - the Atlas curator (`04y_atlas_curator.py` builds the page, the app hosts
+  - the Atlas curator (`atlas_curator.py` builds the page, the app hosts
     it): rename outlines, draw new ones, reshape or delete them - or, on a dot
     atlas such as the salmon one, rename, place, move or delete dots. The page
     sends its edited plates back as one payload; `apply_edits` backs the set

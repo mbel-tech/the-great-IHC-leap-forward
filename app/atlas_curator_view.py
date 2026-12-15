@@ -2,7 +2,7 @@
 
 Both work on the study's own copy of its atlas, `<out_root>/atlas/<set>`
 (ls_atlas.plate_dir). All the work is in `scripts/ls_atlas_edit.py`; this file
-is the frame around it, so the command line (`04y_atlas_curator.py --apply`,
+is the frame around it, so the command line (`atlas_curator.py --apply`,
 `ls_atlas_edit.py status`) and the app cannot disagree.
 
 The Atlas curator page is served over the app's loopback server like the ROI
@@ -26,6 +26,7 @@ import ls_atlas as AT
 import ls_atlas_edit as E
 from curator_view import CuratorPage, LocalServer
 from widgets import QUIET
+import window_fit  # noqa: E402
 
 #: What to tell a person after a save; the ROI curator page carries the atlas inside it.
 AFTER_SAVE = ("Atlas saved. Press Rebuild page on the ROI curator to see the new names "
@@ -103,7 +104,7 @@ class AtlasCuratorDialog(QDialog):
         lay.addWidget(self.view)
         rel = os.path.relpath(page_path, out_root)
         self.view.setUrl(self.server.url_for(rel))
-        self.resize(1366, 800)
+        window_fit.fit(self, 1366, 800)
 
     def _insert_qwebchannel(self):
         from PySide6.QtCore import QFile, QIODevice

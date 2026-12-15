@@ -1,4 +1,4 @@
-"""Stage 04y: the Atlas curator page and its --apply route.
+"""The Atlas curator page (scripts/atlas_curator.py) and its --apply route.
 
 Pinned: the page is built for the study's own copy of its atlas (outline or
 dot atlas), carries ids, legend, mirror and side, points at the set's images
@@ -26,7 +26,7 @@ import ls_atlas as AT  # noqa: E402
 from ls_config import CONFIG  # noqa: E402
 import _plainrun  # noqa: E402
 
-Y = load_stage("04y_atlas_curator.py", "y04")
+Y = load_stage("atlas_curator.py", "atlascur")
 
 # The suites turn bundle seeding off (LS_ATLAS_BUNDLE); give the study its copy.
 import shutil  # noqa: E402

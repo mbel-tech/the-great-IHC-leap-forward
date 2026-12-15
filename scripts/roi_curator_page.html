@@ -653,7 +653,7 @@ body.rail-off #railShow{display:block}
         <button id="dapiBtn" class="btn-plate" data-ic="grain" onclick="toggleDapi()">__NUCLEAR__</button>
         <button id="markBtn" class="btn-fav" data-ic="flare" onclick="toggleMarker()">Marker</button></div>
       <button id="hullBtn" class="btn-region" data-ic="pentagon" data-k="h" onclick="toggleHulls()">Hulls</button>
-      <button id="rotBtn" class="btn-rot ic-only" data-ic="rotate_right" onclick="toggleRotMode()">Rotate</button>
+      <button id="rotBtn" class="btn-rot ic-only" data-ic="rotate_right" title="Rotate the section" onclick="toggleRotMode()">Rotate</button>
       <button id="rotReset" class="btn-rot" data-ic="restart_alt" data-k="r" onclick="restoreTilt()">Restore tilt</button></div>
     <div class="grp"><h3>Draw ROIs</h3>
       <button id="guideBtn" class="btn-guide" data-ic="route" data-k="g" onclick="toggleGuided()">Guided</button>
@@ -781,7 +781,7 @@ body.rail-off #railShow{display:block}
 <div id="keysDlg" class="seldlg" onclick="if(event.target===this) keysClose()">
   <div class="keyscard" role="dialog" aria-modal="true" aria-labelledby="keysH">
     <div style="display:flex;align-items:center"><h2 id="keysH">Keyboard shortcuts</h2>
-      <button id="keysClose" class="ic-only" data-ic="close" onclick="keysClose()">Close</button></div>
+      <button id="keysClose" class="ic-only" data-ic="close" title="Close" onclick="keysClose()">Close</button></div>
     <div class="keyscols">
       <div><kbd>g</kbd> guided: the plate's ROIs one at a time<br>
         <kbd>s</kbd> skip an ROI that is not on this section<br>

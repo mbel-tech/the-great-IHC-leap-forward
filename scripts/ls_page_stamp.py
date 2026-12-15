@@ -53,9 +53,18 @@ def template_stamp(sid):
         return None
     try:
         with open(os.path.join(HERE, name), encoding="utf-8") as fh:
-            return stamp(fh.read())
+            text = fh.read()
     except OSError:
         return None
+    # 04l stamps the template as it fills it, icons already in (ls_icons), so
+    # hash the same text: a changed icon set then also marks old pages.
+    if "/*__ICONS__*/" in text:
+        try:
+            import ls_icons
+            text = ls_icons.inject(text)
+        except (OSError, ValueError):
+            return None
+    return stamp(text)
 
 
 def built_stamp(path):

@@ -102,11 +102,29 @@ def test_template_names_known():
     chk("the curator uses icons", len(used) > 30, True)
     chk("every icon the curator names is in the set", sorted(used - set(cps)), [])
     chk("the template carries the icon marker", page.count("/*__ICONS__*/"), 1)
+    bare = [m.group(0)[:80] for m in re.finditer(r"<button\b[^>]*>", page, re.S)
+            if "ic-only" in m.group(0) and "title=" not in m.group(0)]
+    chk("every icon-only button has a tooltip", bare, [])
+
+
+def test_built_page_is_current():
+    """04l stamps the page with the template as it builds it (icons in), so the
+    app's 'Page made by an older version' check must hash the same text."""
+    import ls_page_stamp as P
+    import ls_icons as I
+    with open(os.path.join(REPO, "scripts", "roi_curator_page.html"), encoding="utf-8") as fh:
+        raw = fh.read()
+    chk("template stamp = stamp of the page 04l fills", P.template_stamp("roi_curator"),
+        P.stamp(I.inject(raw)))
+    built = os.path.join(HERE, "build", "curator.html")
+    if os.path.exists(built):
+        chk("a freshly built curator page is not reported behind",
+            P.page_behind("roi_curator", built), False)
 
 
 if __name__ == "__main__":
     for t in (test_manifest_and_fonts, test_page_css_rules, test_inject_once,
-              test_template_names_known):
+              test_template_names_known, test_built_page_is_current):
         print(f"--- {t.__name__}")
         try:
             t()

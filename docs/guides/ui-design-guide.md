@@ -340,8 +340,8 @@ Status: Built
 | `bar_chart` | `e26b` | not used on the page yet |
 | `biotech` | `ea3a` | not used on the page yet |
 | `block` | `f08c` | `#exclBtn` |
-| `bottom_panel_close` | `f72a` | not used on the page yet |
-| `bottom_panel_open` | `f729` | not used on the page yet |
+| `bottom_panel_close` | `f72a` | `#stripHide` |
+| `bottom_panel_open` | `f729` | `#stripShow` |
 | `call_merge` | `e0b3` | `#cutJoin` |
 | `category` | `e72c` | `#shotRegBtn` |
 | `check` | `e668` | `#selOk` |
@@ -350,19 +350,19 @@ Status: Built
 | `chevron_left` | `e5cb` | `revStep(-1)`, `#secPrev`, `#plPrev` |
 | `chevron_right` | `e5cc` | `revStep(1)`, `#secNext`, `#plNext` |
 | `circle` | `ef4a` | `#bgBtn` |
-| `close` | `e5cd` | `#keysClose` |
-| `content_cut` | `e14e` | `#cutBtn`, `cutApply()`, `#cutApply` |
+| `close` | `e5cd` | `extraToggle(false)`, `#keysClose` |
+| `content_cut` | `e14e` | `#cutBtn`, `#cutApply`, `cutApply()` |
 | `content_paste` | `e14f` | not used on the page yet |
 | `conveyor_belt` | `f867` | not used on the page yet |
 | `delete` | `e92e` | not used on the page yet |
 | `delete_sweep` | `e16c` | `clearPts()` |
 | `deselect` | `ebb6` | `selNone()` |
-| `download` | `f090` | `exportCsv()`, `exportReview()` |
+| `download` | `f090` | `#expBtn`, `exportCsv()`, `exportReview()` |
 | `draw` | `e746` | not used on the page yet |
 | `expand_less` | `e5ce` | not used on the page yet |
 | `expand_more` | `e5cf` | not used on the page yet |
 | `fact_check` | `f0c5` | `#revBtn` |
-| `filter_list` | `e152` | `(unnamed)` |
+| `filter_list` | `e152` | `#filtBtn`, `(unnamed)` |
 | `flag` | `f0c6` | `#hardBtn` |
 | `flare` | `e3e4` | `#revMarkBtn`, `#markBtn` |
 | `folder_open` | `e2c8` | `#expDirBtn` |
@@ -372,13 +372,13 @@ Status: Built
 | `fullscreen_exit` | `e5d1` | not used on the page yet |
 | `grain` | `e3ea` | `#revDapiBtn`, `#dapiBtn` |
 | `healing` | `e3f3` | `#revArtBtn` |
-| `help` | `e8fd` | `#keysBtn` |
+| `help` | `e8fd` | not used on the page yet |
 | `hide_image` | `f022` | `#revCenBtn` |
 | `home` | `e9b2` | not used on the page yet |
 | `info` | `e88e` | `#interpInfoBtn` |
 | `ink_eraser` | `e6d0` | `#undoPolyBtn` |
 | `keyboard_alt` | `f028` | `#keysBtn` |
-| `keyboard_arrow_down` | `e313` | not used on the page yet |
+| `keyboard_arrow_down` | `e313` | `plBarToggle(false)` |
 | `keyboard_arrow_up` | `e316` | not used on the page yet |
 | `layers_clear` | `e53c` | `#revUnmask` |
 | `left_panel_close` | `f717` | `#railHide` |
@@ -387,25 +387,25 @@ Status: Built
 | `lock_open` | `e898` | not used on the page yet |
 | `masked_transitions` | `e72e` | `#revApplyBtn` |
 | `menu_book` | `ea19` | not used on the page yet |
-| `more_horiz` | `e5d3` | not used on the page yet |
+| `more_horiz` | `e5d3` | `#extraBtn` |
 | `move_down` | `eb61` | `#ordLater` |
 | `move_to_inbox` | `e168` | not used on the page yet |
 | `move_up` | `eb64` | `#ordEarlier` |
-| `my_location` | `e55c` | not used on the page yet |
+| `my_location` | `e55c` | `#lmBtn` |
 | `open_in_new` | `e89e` | not used on the page yet |
 | `pan_tool` | `e925` | `#moveBtn` |
 | `pentagon` | `eb50` | `#hullBtn` |
 | `photo_library` | `e413` | not used on the page yet |
 | `play_arrow` | `e037` | not used on the page yet |
-| `polyline` | `ebbb` | not used on the page yet |
+| `polyline` | `ebbb` | `#reshapeBtn` |
 | `receipt_long` | `ef6e` | not used on the page yet |
 | `refresh` | `e5d5` | not used on the page yet |
 | `remove_circle` | `f08f` | `#revDrop` |
 | `remove_selection` | `e9d5` | `#noroiBtn` |
 | `reset_settings` | `f47f` | not used on the page yet |
 | `restart_alt` | `f053` | `#rotReset`, `#outlineResetBtn` |
-| `right_panel_close` | `f705` | not used on the page yet |
-| `right_panel_open` | `f704` | not used on the page yet |
+| `right_panel_close` | `f705` | `#sideHide` |
+| `right_panel_open` | `f704` | `#sideShow` |
 | `rotate_right` | `e41a` | `#rotBtn` |
 | `route` | `eacd` | `#guideBtn` |
 | `science` | `ea4b` | not used on the page yet |
@@ -414,16 +414,16 @@ Status: Built
 | `settings_backup_restore` | `e8ba` | `#revFsRestore`, `#revRestore` |
 | `share` | `e80d` | not used on the page yet |
 | `slide_library` | `f822` | `#shotBtn` |
-| `star` | `f09a` | `favourite`, `#favBtn` |
+| `star` | `f09a` | `(unnamed)`, `#favBtn` |
 | `step_over` | `f6ff` | `#skipBtn` |
 | `stop_circle` | `ef71` | not used on the page yet |
 | `straighten` | `e41c` | not used on the page yet |
 | `system_update_alt` | `e8d7` | not used on the page yet |
 | `task_alt` | `e2e6` | not used on the page yet |
-| `tune` | `e429` | not used on the page yet |
-| `undo` | `e166` | `#undoBtn`, `#cutUndoBtn` |
+| `tune` | `e429` | `#plBarShow` |
+| `undo` | `e166` | `#cutUndoBtn`, `#undoBtn` |
 | `upload_file` | `e9fc` | not used on the page yet |
-| `visibility` | `e8f4` | not used on the page yet |
+| `visibility` | `e8f4` | `(unnamed)` |
 | `warning` | `f083` | `${nm}: ${esc(v.reason)}` `, `${esc(v.region)}: left and rig`, `` : ""; return odd + (isNoRo` |
 | `zoom_in` | `e8ff` | `secZoom(1.5)` |
 | `zoom_out` | `e900` | `secZoom(1/1.5)` |
@@ -611,28 +611,38 @@ full screen, `u` only my changes.
 <!-- ui:curator-keys -->
 | Key | What it does |
 |---|---|
-| `g` | guided: the plate's ROIs one at a time |
-| `s` | skip an ROI that is not on this section |
-| `z` | drop a corner |
-| `u` | undo the last thing, whatever it was |
-| `h` | hide the shapes on the plate |
-| `o` | choose which ROIs you will draw |
-| `m` | move / reshape what is placed; shift+arrows nudge |
-| `[` `]` | background disc size |
-| `+` `-` `0` | zoom in / out / fit |
-| `a` | assign plate; again to take it back (or double-click the section in the strip) |
-| `i` | interpolate plates between anchors on / off |
-| `p` | hide / show the tool panel |
-| `f` | favourite |
-| `q` | flag as hard to attribute |
-| `x` | exclude this section |
-| `d` | background disc mode |
-| `←` `→` | previous / next plate |
 | `↑` `↓` | previous / next section |
-| `,` `.` | move the section earlier / later in the strip |
-| `r` | restore the original tilt |
-| `t` | tissue outline mode |
-| `c` | scissors: two sections in one picture |
+| `←` `→` | previous / next plate |
+| `+` `-` `0` | zoom in / out / fit |
+| `Esc` | leave the current mode, or drop a region half drawn |
+| `?` | this list |
+| `r` | Reset tilt |
+| `,` `.` | Earlier / Later in the strip |
+| `c` | Scissors; Enter cuts |
+| `Backspace` | take a cut point back (in Scissors) |
+| `a` | Assign plate; again to take it back |
+| `i` | Interpolate on / off |
+| `s` | Skip ROI |
+| `h` | Atlas fill on / off |
+| `g` | Guided |
+| `Enter` | close the region |
+| `m` | Move; shift + arrows nudge |
+| `e` | Reshape |
+| `Delete` | remove the corner under the cursor |
+| `d` | Background |
+| `[` `]` | background disc size |
+| `o` | ROIs...: choose which you draw |
+| `n` | Add ROI |
+| `t` | Outline; Enter says it is right |
+| `w` | new outline piece (in Outline) |
+| `Tab` | swap the side a redrawn stretch replaces (in Outline) |
+| `f` | Favourite |
+| `q` | Hard: hard to attribute |
+| `x` | Exclude |
+| `u` | Undo last |
+| `z` | Undo point |
+| `p` | hide / show the tool panel |
+| `l` | hide / show the section panel |
 <!-- /ui:curator-keys -->
 
 ### 10.3 One KEYS table

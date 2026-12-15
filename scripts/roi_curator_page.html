@@ -825,6 +825,8 @@ body.side-off #sideShow{display:block}
         <input type="range" id="roiSize" min="2" max="60" step="1"
                title="Default radius for a background disc - the only thing still placed as a circle. Dragging as you place one still overrides it."
                oninput="onRoiSize(this.value)" onchange="this.blur()"></label>
+        <button id="propBtn" class="btn-region tile" data-ic="select_all" data-k="j" onclick="proposalsToggle(); this.blur()"
+                title="Atlas proposals: where the plate's regions would sit on this section, drawn dashed. y accepts the one under the pointer, Y all of them; nothing is kept until you accept (j)">Proposals</button>
       </div></section>
     <section class="cd" id="cdUndo"><div class="cdh"><h3>Undo action</h3></div>
       <div class="tg undo4">
@@ -3649,6 +3651,7 @@ function drawSec(){
   // Cased, like the shapes on the plate: Dl is pure yellow and the tissue under
   // it is pale.
   drawOutline(x, g, u);
+  drawProposals(x, g, u);
   const Ppl = plateAt(s);
   let aqHere = [];
   try { aqHere = areaQcFor(active); } catch(e){ aqHere = []; }
@@ -5675,11 +5678,7 @@ function commitPoly(){
   // That is the whole order stamp: if it still carries that many, nothing has
   // been placed since and this region is the newer of the two. See undoZ.
   // `pl` is the plate the ROI number belongs to (see usedRois).
-  const rec = {v: draft.slice(), roi: h.roi, region: h.region, part: h.part,
-               n: s.pairs.length, pl: plateAt(s).id};
-  if(h.pid) rec.pid = h.pid;       // the outline's stable id, see hullFor
-  // Drawn on the outline as it is now: an earlier change to it is no news.
-  { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
+  const rec = polyRecord(s, h, draft.slice());
   polysOf(s).push(rec);
   ownPlate(s);                   // a drawn region is plate work - see ownPlate
   draft = null;
@@ -6102,6 +6101,149 @@ function moveHover(ix, iy){
 // syncFrame lifts it like the ROI polygons.
 const OUTLINE_DIR = __OUTLINEDIR__;
 const PROPOSALS_DEFAULT = __PROPOSALS__;   // roi_proposals.enabled, see "Atlas proposals"
+
+// ---- atlas proposals --------------------------------------------------------
+// Where the shown plate's regions would land on this section, drawn dashed for
+// the operator to accept (y, or Y for all) or ignore. Placed by the landmark
+// fit when the section has one, otherwise by fitting the plate's brain
+// silhouette (04l, ls_silhouette) to the section's tissue outline (fitSil).
+//
+// A PROPOSAL IS NEVER A RESULT. Warping the seeds onto every section was tried
+// once and taken out, because nobody could tell the untouched ones from
+// measurements (see drawSec). So proposals live in PROPOSALS, a cache this
+// page keeps and never saves, and only acceptProposal turns one into an
+// ordinary polygon - which then carries where it came from (src, src_score,
+// src_v) so the export can say how much it was changed.
+const PROPOSALS = {};           // uid -> {key, fit, list}; a cache, never stored
+const PROPS_KEY = "ls_roi_curator_v1_props";
+let proposalsOn = PROPOSALS_DEFAULT;
+try { const v = localStorage.getItem(PROPS_KEY); if(v === "1" || v === "0") proposalsOn = v === "1"; } catch(e){}
+let propWhy = "";               // why the shown section has none, for the hint
+function proposalsToggle(on){
+  proposalsOn = on === undefined ? !proposalsOn : !!on;
+  try { localStorage.setItem(PROPS_KEY, proposalsOn ? "1" : "0"); } catch(e){}
+  drawSec(); status();
+}
+/** The proposals for `uid` on the plate it shows, outlines it answers left out. */
+function proposalsFor(uid){
+  propWhy = "";
+  if(!proposalsOn || !uid || !S[uid]) return [];
+  const s = S[uid], P = plateAt(s);
+  if(s.verified && s.verified !== "ok") return [];
+  if(!P || !P.id || !(P.sil && P.sil.length >= 3) || !(P.hulls || []).length) return [];
+  const T = transform(s);
+  const lm = !!T && s.pairs.filter(q => q[6] !== "bg").length >= 3;
+  const o = outlineOf(uid);
+  const w = (uid === active && secImg.naturalWidth) || (o && o.frame) || frameOf(uid);
+  const k = o && o.frame ? w / o.frame : 1;
+  const rings = o ? (o.rings || []).filter(r => r && r.length >= 6) : [];
+  if(!lm && !rings.length){ propWhy = "nooutline"; return []; }
+  const key = [P.id, P.sil.length, w, lm ? JSON.stringify(s.pairs) : "",
+               rings.length, rings.map(r => r.length + ":" + r[0] + ":" + r[1]).join("|"), s.rot || 0].join(";");
+  let c = PROPOSALS[uid];
+  if(!c || c.key !== key){
+    c = PROPOSALS[uid] = {key, list: []};
+    let map = null, score = null, low = false, src = "landmarks";
+    if(lm) map = (x, y) => apply(T, x, y);
+    else {
+      const F = fitSil(P.sil, P, rings.map(r => r.map(v => v * k)), {rot: (s.rot || 0) * Math.PI / 180});
+      if(F){ map = (x, y) => applyFit(F, x, y); score = F.score; low = F.low; src = "atlas_fit"; }
+    }
+    if(map) for(const h of P.hulls){
+      if(h.custom || !(h.v && h.v.length >= 3)) continue;
+      let v = [];
+      for(const [fx, fy] of h.v) v.push(...map(fx * P.w, fy * P.h));
+      if(!v.every(Number.isFinite)) continue;
+      v = densify(v, 15 * imgK(), 60);
+      c.list.push({region: h.region, part: h.part, roi: h.roi, pid: h.pid,
+                   side: sideOf(P, h), v, src, score, low, h});
+    }
+  }
+  // Read at every call, not cached: the selection and the drawn outlines move.
+  const used = usedRois(Object.assign({}, s, {polys: s.polys || []}));
+  return c.list.filter(p => isSel(p.h) && !used.has(p.roi));
+}
+/** The proposal `y` takes: the one under the pointer (smallest first), else Guided's. */
+function propPick(uid){
+  const L = proposalsFor(uid);
+  if(!L.length) return -1;
+  if(lastSec){
+    let best = -1, ba = Infinity;
+    L.forEach((p, i) => { if(inPoly(lastSec[0], lastSec[1], p.v)){
+      const a = Math.abs(polyArea(p.v)); if(a < ba){ ba = a; best = i; } } });
+    if(best >= 0) return best;
+  }
+  const g = gRoi();
+  return g ? L.findIndex(p => p.h === g || p.roi === g.roi) : -1;
+}
+function polyRecord(s, h, v){
+  const rec = {v, roi: h.roi, region: h.region, part: h.part,
+               n: s.pairs.length, pl: plateAt(s).id};
+  if(h.pid) rec.pid = h.pid;       // the outline's stable id, see hullFor
+  // Drawn on the outline as it is now: an earlier change to it is no news.
+  { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
+  return rec;
+}
+function propTake(uid, p){
+  const s = st(uid);
+  const rec = polyRecord(s, p.h, p.v.slice());
+  rec.src = p.src; rec.src_score = p.score; rec.src_v = p.v.slice();
+  polysOf(s).push(rec);
+}
+function propDone(uid){
+  ownPlate(st(uid));            // accepted is drawn: plate work, see ownPlate
+  if(uid === active && guided) gSync();
+  save(); drawSec(); drawPl(); status(); paintCell(uid);
+}
+function acceptProposal(uid, i){
+  const p = proposalsFor(uid)[i];
+  if(!p) return false;
+  undoMark(uid, "accept proposal");
+  stampFrame(st(uid), uid);
+  propTake(uid, p);
+  propDone(uid);
+  return true;
+}
+function acceptAllProposals(uid){
+  const L = proposalsFor(uid);
+  if(!L.length) return 0;
+  undoMark(uid, "accept all proposals");
+  stampFrame(st(uid), uid);
+  for(const p of L) propTake(uid, p);
+  propDone(uid);
+  return L.length;
+}
+function drawProposals(x, g, u){
+  let L = [];
+  try { L = proposalsFor(active); } catch(e){ L = []; }
+  if(!L.length) return;
+  const pick = propPick(active);
+  L.forEach((p, i) => {
+    x.save();
+    x.setLineDash([7 * u, 5 * u]);
+    x.globalAlpha = p.low ? 0.4 : 0.9;
+    x.beginPath();
+    for(let j = 0; j < p.v.length; j += 2){
+      const [X, Y] = img2can(p.v[j], p.v[j + 1], g);
+      j ? x.lineTo(X, Y) : x.moveTo(X, Y);
+    }
+    x.closePath();
+    x.lineWidth = (i === pick ? 3.5 : 2) * u;
+    x.strokeStyle = selColour(p.h);
+    x.stroke();
+    x.restore();
+  });
+}
+function propHint(){
+  if(!proposalsOn || !active) return "";
+  const n = proposalsFor(active).length;
+  if(propWhy === "nooutline")
+    return `<div style="color:var(--dim);margin-top:4px">No atlas proposals: this section has no`
+         + ` tissue outline. Run Tissue outlines (Prepare), or draw one with Outline.</div>`;
+  return n ? `<div style="color:var(--dim);margin-top:4px">${n} atlas proposal${n > 1 ? "s" : ""}`
+           + ` (dashed): <kbd>y</kbd> accepts the one under the pointer, <kbd>Y</kbd> all,`
+           + ` <kbd>j</kbd> hides them</div>` : "";
+}
 const OUTLINE_COL = "#00e5ff";
 const AUTO_OUTLINE = {};        // uid -> {rings, frame} as 04r wrote it, or null
 let outlineMode = false;
@@ -6871,11 +7013,13 @@ function status(){
   el("hullBtn").title = "show each ROI on the plate as one shape rather than"
                       + " loose seeds (h)";
   el("undoPolyBtn").disabled = !nPoly;
+  { const b = el("propBtn"); if(b){ pressed("propBtn", proposalsOn); b.classList.toggle("reg-on", proposalsOn); } }
   if(ptDrag){
     el("lmHint").innerHTML =
       `radius <b>${(ptDrag.r/imgK()).toFixed(1)} px</b> `
       + `<span style="color:var(--dim)">drag out to size &middot; release to place</span>`;
   }
+  if(proposalsOn && !draft && !outlineMode && !bgMode) el("lmHint").innerHTML += propHint();
   // Residual per landmark: a mis-clicked pair shows as a large error instead of
   // quietly dragging the whole fit.
   let html="";
@@ -7752,6 +7896,10 @@ addEventListener("keydown", e=>{
     e.preventDefault();
   }
   else if(e.key==="h" || e.key==="H"){ toggleHulls(); }
+  // Atlas proposals: y takes the one under the pointer (or Guided's), Y all.
+  else if(e.key==="j" || e.key==="J"){ proposalsToggle(); e.preventDefault(); }
+  else if(e.key==="y" && !draft){ const i = propPick(active); if(i >= 0) acceptProposal(active, i); e.preventDefault(); }
+  else if(e.key==="Y" && !draft){ acceptAllProposals(active); e.preventDefault(); }
   // , and . (< and > on the same keys) move the section one place in the strip.
   else if(e.key==="," || e.key==="<"){ moveSection(-1); e.preventDefault(); }
   else if(e.key==="." || e.key===">"){ moveSection(1); e.preventDefault(); }
@@ -7841,6 +7989,9 @@ const KEYS = [
   {screen:"curate", group:"Curate", keys:["Delete"], words:"remove the corner under the cursor"},
   {screen:"curate", group:"Curate", keys:["Tab"], words:"right after a redraw in Reshape: replace the other part instead", isNew:true},
   {screen:"curate", group:"Curate", keys:["d"], words:"Background"},
+  {screen:"curate", group:"Curate", keys:["j"], words:"Atlas proposals on / off", isNew:true},
+  {screen:"curate", group:"Curate", keys:["y"], words:"accept the atlas proposal under the pointer (or Guided's)", isNew:true},
+  {screen:"curate", group:"Curate", keys:["Y"], words:"accept every atlas proposal on the section", isNew:true},
   {screen:"curate", group:"Curate", keys:["[","]"], words:"background disc size"},
   {screen:"curate", group:"Extra commands", keys:["o"], words:"ROIs...: choose which you draw"},
   {screen:"curate", group:"Extra commands", keys:["n"], words:"Add ROI"},

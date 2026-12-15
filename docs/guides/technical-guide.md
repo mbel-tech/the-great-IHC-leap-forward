@@ -2694,6 +2694,14 @@ Tissue outlines as polygons. `mask_to_rings` traces each piece of a mask (holes 
 `ring_area`, `ring_crosses`; `outline_from_counterstain` applies a caller-supplied tissue rule at the
 picture's scale. Reads no config, so it imports anywhere.
 
+### `ls_silhouette.py`
+
+One brain silhouette per atlas plate, for the ROI curator's atlas proposals: `picture_silhouette(path)`
+(the plate picture's non-white foreground, largest piece, holes filled), `polygon_silhouette(rings, size,
+midline)` (the union of a polygon plate's outlines, mirrored about the midline when one is given) and
+`silhouettes(set_dir, plates, polygons, midlines)`, cached in the set's `silhouettes.json` by plate
+fingerprint. Rings are fractions of the plate, at most 200 points. 04l calls it at Build page.
+
 ### `ls_training.py`
 
 Training examples waiting to be shared: `settings(cfg)`, `why_not(cfg)` (the reason sharing cannot happen,
@@ -3252,6 +3260,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_scalebar.py` | (none) |  |  |
 | `ls_segment.py` | (none) |  |  |
 | `ls_settings_io.py` | (none) |  |  |
+| `ls_silhouette.py` | (none) |  |  |
 | `ls_sources.py` | (none) |  |  |
 | `ls_split.py` | (none) |  |  |
 | `ls_steps.py` | (none) |  |  |

@@ -1061,8 +1061,9 @@ SETTING_SECTIONS = [
      "only what you choose, to a dataset nobody can delete from but its owner.",
      ["training.save_examples", "training.share_url", "training.contributor_code"]),
     ("curation", "Curation",
-     "What the Curate screen counts your curation against.",
-     ["curation_coverage.sections_per_level"]),
+     "What the Curate screen counts your curation against, and whether the ROI "
+     "curator proposes ROIs from the atlas.",
+     ["curation_coverage.sections_per_level", "roi_proposals.enabled"]),
     ("detection", "Nucleus detection",
      "How nuclei are found and counted inside your regions.",
      ["detection.nucleus_diameter_um", "detection.abercrombie.enabled",

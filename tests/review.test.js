@@ -209,10 +209,11 @@ chk("every filter the page can ask for was installed",
 const maskedMk = X.MARKERS.find(m => m.id === masked.marker);
 shown(true, true);
 chk("the button names the channel",
-    env.els.revMarkBtn.textContent, maskedMk.label + " ✓");
-shown(true, false);
-chk("...and drops the tick when it is off",
     env.els.revMarkBtn.textContent, maskedMk.label);
+chk("...and is pressed while shown", env.els.revMarkBtn.getAttribute("aria-pressed"), "true");
+shown(true, false);
+chk("...and keeps its name, unpressed, when it is off",
+    [env.els.revMarkBtn.textContent, env.els.revMarkBtn.getAttribute("aria-pressed")], [maskedMk.label, "false"]);
 
 // And the counterstain button beside it, for the same reason and from the same
 // kind of source: FILTERS.nuclearLabel is what the study's channel table calls
@@ -228,10 +229,10 @@ chk("...and drops the tick when it is off",
 // names its counterstain. This is here so the page cannot drift back.
 shown(true, true);
 chk("the counterstain button names what the study counterstains with",
-    env.els.revDapiBtn.textContent, X.FILTERS.nuclearLabel + " ✓");
-X.REV.dapi = false; X.revImg();
-chk("...and drops the tick when it is off",
     env.els.revDapiBtn.textContent, X.FILTERS.nuclearLabel);
+X.REV.dapi = false; X.revImg();
+chk("...and keeps its name, unpressed, when it is off",
+    [env.els.revDapiBtn.textContent, env.els.revDapiBtn.getAttribute("aria-pressed")], [X.FILTERS.nuclearLabel, "false"]);
 X.REV.dapi = true; X.REV.mark = true; X.revImg();
 
 X.REV.art = false;

@@ -483,3 +483,11 @@ annotated set is the same principle taken from DeepSlice for the atlas-plate var
 | **AirLab** | Sandkühler et al. (2020). PyTorch registration library with GPU support, used by AnNoBrainer. |
 | **Neural Best-Buddies** | Aberman et al. (2018) *ACM ToG* 37(4). Sparse cross-domain correspondence — finds semantically matching points **across imaging modalities**, which is precisely the DAPI-to-Nissl problem here. |
 | **Allen Mouse Brain Atlas** | Lein et al. (2007) *Nature* 445:168–176. |
+
+---
+
+## Third-party assets shipped with the app
+
+| | |
+|---|---|
+| **Material Symbols (Rounded)** | Google, https://github.com/google/material-design-icons, Apache License 2.0. The button icons in the app and the generated pages. Subset and instanced by `tools/build_icons.py`; the licence, the upstream commit and the modifications are in `scripts/icons/NOTICE.txt`. |

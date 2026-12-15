@@ -2595,6 +2595,10 @@ and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>`
 
 Shared module, standard library only: which version of its template a built curator page was made from. 04l writes `<meta name="ls-page-template" content="…">` (a 12-character SHA-1 of `roi_curator_page.html`, read with default newline handling so CRLF does not change it) after the page's charset line. `page_behind(sid, path)` is true when a study's built page carries another stamp or none; the app's ROI curator row then shows *Out of date* with "press Build page". Display only: `workflow.outdated`, run plans and everything made from the curator's export do not read it. Reads no study file other than the page.
 
+### `ls_icons.py`
+
+Shared module, standard library only: the button icons. `manifest()` reads `scripts/icons/icons.json` (the Material Symbols Rounded names and codepoints the subset carries, and the pinned upstream commit); `page_css()` returns the CSS a page needs: an `@font-face` with `scripts/icons/ls-symbols.woff2` as a data URI, one `[data-ic="name"]::before` rule per icon (and `[data-ic2]::after` for a corner badge), filled glyphs on buttons that are on (`aria-pressed="true"` or the page's on classes) and `.ic-only` for a button that shows its icon alone while keeping its label for screen readers and tests. `inject(page)` puts that CSS at the template's `/*__ICONS__*/` marker inside `<style>`, never in a `<script>`. 04l calls it on the curator template. The font is rebuilt with `tools/build_icons.py` (fontTools); `NOTICE.txt` carries the Apache 2.0 licence. Reads no study file.
+
 ### `ls_split.py`
 
 Scenes cut in two: the geometry (`extend_to_edges`, `half_polygons`, `half_mask` - both halves from one
@@ -3147,6 +3151,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `ls_curation.py` | (none) |  |  |
 | `ls_drive.py` | (none) |  |  |
 | `ls_exitcode.py` | (none) |  |  |
+| `ls_icons.py` | (none) |  |  |
 | `ls_imagej_roi.py` | (none) |  |  |
 | `ls_io.py` | (none) |  |  |
 | `ls_jsonio.py` | (none) |  |  |

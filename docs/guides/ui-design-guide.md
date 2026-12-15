@@ -229,6 +229,29 @@ A stage's state has one colour everywhere (`theme.STATUS`):
 
 The word goes with the dot (2.5).
 
+### 3.7 Colours the user picks
+
+Status: Built
+
+Where a user picks a colour for a picture (detection renderings, ROI
+pictures, region colours, a marker's channel colour), open it with
+`app/colour_pick.py` (`get_colour`), never `QColorDialog.getColor` directly.
+It opens Qt's own colour window (not the platform's: the macOS panel ignores
+Qt's custom colours) with the Okabe-Ito colours in its Custom colors row and
+a one-line tip above. The palette is colour-blind safe (Okabe & Ito 2008,
+Color Universal Design, <https://jfly.uni-koeln.de/color/>; Wong 2011,
+doi:10.1038/nmeth.1618) and is `ls_roi_pictures.PALETTE[:8]`: Okabe-Ito with
+white for black, which does not show on a dark micrograph.
+
+- **Suggest, never overwrite.** The window opens on the setting's current
+  colour, and no default or saved colour of a study changes.
+- **Channels are different.** Marker colours mix additively on black, so the
+  tip there says magenta with green (and a blue or cyan counterstain), not red
+  with green, rather than Okabe-Ito (`get_colour(..., channel=True)`).
+- **Blue `#0072b2` is faint on dark pictures**; the tip says so.
+- Colour settings cite Wong 2011 in their (i) (`scripts/ls_citations.json`,
+  `wong_2011_colour_blindness`).
+
 ## 4. Type, spacing and sizes
 
 ### 4.1 App

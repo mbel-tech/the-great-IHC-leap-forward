@@ -332,10 +332,13 @@ Status: Built
 | Icon | Codepoint | Shown on (curator page) |
 |---|---|---|
 | `activity_zone` | `e1e6` | `#outlineBtn` |
+| `add` | `e145` | not used on the page yet |
 | `add_circle` | `e990` | `#addRoiBtn` |
 | `anchor` | `f1cd` | `#assignBtn` |
 | `auto_fix_high` | `e663` | `#interpBtn` |
 | `backspace` | `e14a` | `undoPt()` |
+| `bar_chart` | `e26b` | not used on the page yet |
+| `biotech` | `ea3a` | not used on the page yet |
 | `block` | `f08c` | `#exclBtn` |
 | `bottom_panel_close` | `f72a` | not used on the page yet |
 | `bottom_panel_open` | `f729` | not used on the page yet |
@@ -349,9 +352,13 @@ Status: Built
 | `circle` | `ef4a` | `#bgBtn` |
 | `close` | `e5cd` | `#keysClose` |
 | `content_cut` | `e14e` | `#cutBtn`, `cutApply()`, `#cutApply` |
+| `content_paste` | `e14f` | not used on the page yet |
+| `conveyor_belt` | `f867` | not used on the page yet |
+| `delete` | `e92e` | not used on the page yet |
 | `delete_sweep` | `e16c` | `clearPts()` |
 | `deselect` | `ebb6` | `selNone()` |
 | `download` | `f090` | `exportCsv()`, `exportReview()` |
+| `draw` | `e746` | not used on the page yet |
 | `expand_less` | `e5ce` | not used on the page yet |
 | `expand_more` | `e5cf` | not used on the page yet |
 | `fact_check` | `f0c5` | `#revBtn` |
@@ -367,6 +374,7 @@ Status: Built
 | `healing` | `e3f3` | `#revArtBtn` |
 | `help` | `e8fd` | `#keysBtn` |
 | `hide_image` | `f022` | `#revCenBtn` |
+| `home` | `e9b2` | not used on the page yet |
 | `info` | `e88e` | `#interpInfoBtn` |
 | `ink_eraser` | `e6d0` | `#undoPolyBtn` |
 | `keyboard_alt` | `f028` | `#keysBtn` |
@@ -375,28 +383,46 @@ Status: Built
 | `layers_clear` | `e53c` | `#revUnmask` |
 | `left_panel_close` | `f717` | `#railHide` |
 | `left_panel_open` | `f716` | `#railShow` |
+| `list_alt` | `e0ee` | not used on the page yet |
+| `lock_open` | `e898` | not used on the page yet |
 | `masked_transitions` | `e72e` | `#revApplyBtn` |
+| `menu_book` | `ea19` | not used on the page yet |
 | `more_horiz` | `e5d3` | not used on the page yet |
 | `move_down` | `eb61` | `#ordLater` |
+| `move_to_inbox` | `e168` | not used on the page yet |
 | `move_up` | `eb64` | `#ordEarlier` |
 | `my_location` | `e55c` | not used on the page yet |
+| `open_in_new` | `e89e` | not used on the page yet |
 | `pan_tool` | `e925` | `#moveBtn` |
 | `pentagon` | `eb50` | `#hullBtn` |
+| `photo_library` | `e413` | not used on the page yet |
+| `play_arrow` | `e037` | not used on the page yet |
 | `polyline` | `ebbb` | not used on the page yet |
+| `receipt_long` | `ef6e` | not used on the page yet |
+| `refresh` | `e5d5` | not used on the page yet |
 | `remove_circle` | `f08f` | `#revDrop` |
 | `remove_selection` | `e9d5` | `#noroiBtn` |
+| `reset_settings` | `f47f` | not used on the page yet |
 | `restart_alt` | `f053` | `#rotReset`, `#outlineResetBtn` |
 | `right_panel_close` | `f705` | not used on the page yet |
 | `right_panel_open` | `f704` | not used on the page yet |
 | `rotate_right` | `e41a` | `#rotBtn` |
 | `route` | `eacd` | `#guideBtn` |
+| `science` | `ea4b` | not used on the page yet |
 | `select_all` | `e162` | `selAll()` |
+| `send` | `e163` | not used on the page yet |
 | `settings_backup_restore` | `e8ba` | `#revFsRestore`, `#revRestore` |
+| `share` | `e80d` | not used on the page yet |
 | `slide_library` | `f822` | `#shotBtn` |
 | `star` | `f09a` | `favourite`, `#favBtn` |
 | `step_over` | `f6ff` | `#skipBtn` |
+| `stop_circle` | `ef71` | not used on the page yet |
+| `straighten` | `e41c` | not used on the page yet |
+| `system_update_alt` | `e8d7` | not used on the page yet |
+| `task_alt` | `e2e6` | not used on the page yet |
 | `tune` | `e429` | not used on the page yet |
 | `undo` | `e166` | `#undoBtn`, `#cutUndoBtn` |
+| `upload_file` | `e9fc` | not used on the page yet |
 | `visibility` | `e8f4` | not used on the page yet |
 | `warning` | `f083` | `${nm}: ${esc(v.reason)}` `, `${esc(v.region)}: left and rig`, `` : ""; return odd + (isNoRo` |
 | `zoom_in` | `e8ff` | `secZoom(1.5)` |

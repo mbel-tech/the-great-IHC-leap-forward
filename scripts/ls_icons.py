@@ -64,7 +64,7 @@ def page_css(family=FAMILY):
         "{font-variation-settings:'FILL' 1}",
         ".ic-only{font-size:0 !important;gap:0}",
         ".ic-only[data-ic]::before{font-size:20px;margin:0}",
-        ".ic-only::after{display:none !important}",
+        ".ic-only:not([data-ic2])::after{display:none !important}",
         "[data-ic2]{position:relative}",
         "[data-ic2]::after{position:absolute;font-size:12px;right:3px;top:2px;"
         "background:inherit;border-radius:50%}",

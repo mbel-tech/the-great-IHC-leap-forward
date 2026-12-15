@@ -88,7 +88,8 @@ chk("...and the export has the old shape", headAnch, head0);
 
 note("\npressing Interpolate plate assignment\n");
 X.interpToggle();
-chk("the button says on", els["interpBtn"].textContent, "Interpolate plates ✓");
+chk("the button says on", els["interpBtn"].textContent, "Interpolate plates");
+chk("...and is pressed", els["interpBtn"].getAttribute("aria-pressed"), "true");
 chk("the anchors are decisions", X.hasPlateWork(X.S[U[0]]) && X.hasPlateWork(X.S[U[9]]), true);
 chk("every section between them is suggested", U.slice(1, 9).every(X.isInterp), true);
 chk("...one plate per step", U.slice(1, 9).map(X.interpPlate).join(" "), "21 22 23 24 25 26 27 28");

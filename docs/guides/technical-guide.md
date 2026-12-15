@@ -223,8 +223,9 @@ sections that can be measured, and a colour picture of each for the curator.
   artifact. A censored pixel is left out of every brightness statistic (it would drag them), but a nucleus
   on clipped pixels still counts, and counts as positive, because a pixel at the ceiling is unambiguously
   bright. Dropping it would undercount positives in exactly the brightest animals.
-- **04i Carry the curation onto the second scan** (paired studies). Exclusions transfer directly, because
-  it is one physical section imaged twice. Rotations are re-derived by turning the second scan's tissue
+- **04i Carry the curation onto the second scan** (paired studies). Exclusions made by hand transfer directly,
+  because it is one physical section imaged twice; ones 04f proposed are re-checked on the second scan
+  with 04f's own measure and thresholds (`own_check`), because focus and scan box belong to each scan. Rotations are re-derived by turning the second scan's tissue
   mask until it best overlaps the first's, over the full 360°. Artifacts are not carried, because they
   belong to each scan's own field; 04g runs on each scan.
 - **04m, 04p** keep one row per section with what happened to it (measured, set aside for clipping,

@@ -28,40 +28,15 @@ import ls_atlas as AT  # noqa: E402
 import ls_atlas_edit as E  # noqa: E402
 import ls_io as IO  # noqa: E402
 
-PAGE = os.path.join(HERE, "atlas_curator_page.html")
-PAGE_NAME = "atlas_curator.html"
+PAGE_NAME = E.PAGE_NAME
 
 
 def page_payload(plate_dir, cfg=None):
-    """page_data plus what only the study's atlas entry says (mirror, sides, title)."""
-    data = E.page_data(plate_dir)
-    ent = None
-    try:
-        ent = AT.entry(cfg if cfg is not None else CONFIG)
-    except Exception:  # noqa: BLE001 - a page without the mirror is still a page
-        ent = None
-    same = ent is not None and os.path.basename(os.path.normpath(getattr(ent, "set_dir", "") or "")) == data["set"]
-    data["mirror"] = bool(same and getattr(ent, "micrograph_half", False))
-    data["drawing_side"] = "right" if same and getattr(ent, "micrograph_side", "right") == "left" else "left"
-    data["title"] = (getattr(ent, "label", "") if ent is not None else "") or data["set"]
-    data["img_dir"] = data["set"] + "/"
-    return data
+    return E.page_payload(plate_dir, CONFIG if cfg is None else cfg)
 
 
 def build(plate_dir, out=None, cfg=None):
-    """Write the page; returns its path. Images are referenced, never copied."""
-    out = out or os.path.join(os.path.dirname(os.path.normpath(plate_dir)), PAGE_NAME)
-    data = page_payload(plate_dir, cfg)
-    if out and os.path.dirname(os.path.abspath(out)) != os.path.dirname(os.path.normpath(os.path.abspath(plate_dir))):
-        # A page written elsewhere (a test build) points at the set by absolute path.
-        data["img_dir"] = os.path.abspath(plate_dir).replace("\\", "/") + "/"
-    with open(PAGE, encoding="utf-8") as fh:
-        page = IO.fill(fh.read(), {"__DATA__": data})
-    tmp = out + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(page)
-    os.replace(tmp, out)
-    return out
+    return E.build_page(plate_dir, CONFIG if cfg is None else cfg, out)
 
 
 def main(argv=None):

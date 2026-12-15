@@ -440,9 +440,48 @@ def set_status(study_dir, repo_atlas=REPO_ATLAS):
     if mine == digest(ship):
         return "current"
     v = shipped_version(set_name, repo_atlas) or {}
-    if mine in (v.get("history") or []) and not AP.read_changes(study_dir):
+    if mine in (v.get("history") or []) and not own_edits(study_dir):
         return "older"
     return "edited"
+
+
+def own_edits(study_dir):
+    """The plates this study changed itself (the change list, less what an
+    Update atlas logged), in plate order."""
+    return sorted({r["plate_id"] for r in AP.read_changes(study_dir)
+                   if r.get("plate_id") and r.get("detail") != "update"})
+
+
+def update_overview(study_dir, repo_atlas=REPO_ATLAS):
+    """(status, text for the Update atlas window (HTML), plates the study edited)."""
+    import html
+    status = set_status(study_dir, repo_atlas)
+    mine = own_edits(study_dir)
+    set_name = os.path.basename(os.path.normpath(study_dir))
+    if status == "none":
+        return status, ("The app ships no atlas called <b>%s</b>, so there is nothing to "
+                        "update it from." % html.escape(set_name)), mine
+    if status == "current":
+        return status, "This study's copy of the atlas is up to date.", mine
+    ver = (shipped_version(set_name, repo_atlas) or {}).get("version", "")
+    diff = diff_sets(study_dir, os.path.join(repo_atlas, set_name))
+    lines = []
+    for pid, d in diff.items():
+        bits = ["%s &rarr; %s" % (html.escape(o), html.escape(n)) for o, n in d["renamed"]]
+        bits += ["new %s" % html.escape(n) for n in d["added"]]
+        bits += ["%s removed" % html.escape(n) for n in d["removed"]]
+        bits += ["%s reshaped" % html.escape(n) for n in d["reshaped"]]
+        own = " <i>(you changed this plate)</i>" if pid in mine else ""
+        lines.append("<li><b>%s</b>: %s%s</li>" % (html.escape(pid), ", ".join(bits), own))
+    head = ("The app has a newer version of this atlas%s." % (" (%s)" % html.escape(ver) if ver else "")
+            if status == "older" else
+            "This study's copy differs from the atlas the app ships%s, and it has corrections "
+            "of its own." % (" (%s)" % html.escape(ver) if ver else ""))
+    tail = ("<p>Drawn ROIs on a renamed region count under the new name from the next "
+            "Measure; ROIs on a removed or reshaped outline are marked for a look in the "
+            "ROI curator. Nothing already measured changes.</p>")
+    return status, "<p>%s</p><ul>%s</ul>%s" % (head, "".join(lines[:40]) + (
+        "<li>… and %d more plates</li>" % (len(lines) - 40) if len(lines) > 40 else ""), tail), mine
 
 
 def _plate_regions(plate_dir):
@@ -593,7 +632,7 @@ def update_set(study_dir, keep_mine=(), repo_atlas=REPO_ATLAS):
         log += [{"time": stamp, "plate_id": pid, "kind": "delete", "old_name": n, "detail": "update"}
                 for n in d["removed"]]
         log += [{"time": stamp, "plate_id": pid, "kind": "reshape", "old_name": n, "new_name": n,
-                 "detail": "1.000"} for n in d["reshaped"]]
+                 "detail": "update"} for n in d["reshaped"]]
         log += [{"time": stamp, "plate_id": pid, "kind": "add", "new_name": n, "detail": "update"}
                 for n in d["added"]]
     log.append({"time": stamp, "plate_id": "", "kind": "update",
@@ -619,6 +658,49 @@ def write_version_file(set_dir, version, history):
         json.dump({"version": version, "digest": d, "history": hist}, fh, indent=1)
         fh.write("\n")
     return d
+
+
+
+# ---- the Atlas curator page --------------------------------------------------
+
+PAGE = os.path.join(HERE, "atlas_curator_page.html")
+PAGE_NAME = "atlas_curator.html"
+
+
+def page_payload(plate_dir, cfg):
+    """page_data plus what only the study's atlas entry says (mirror, sides, title)."""
+    import ls_atlas as AT
+    data = page_data(plate_dir)
+    try:
+        ent = AT.entry(cfg)
+    except Exception:  # noqa: BLE001 - a page without the mirror is still a page
+        ent = None
+    same = ent is not None and os.path.basename(
+        os.path.normpath(getattr(ent, "set_dir", "") or "")) == data["set"]
+    data["mirror"] = bool(same and getattr(ent, "micrograph_half", False))
+    data["drawing_side"] = ("right" if same and getattr(ent, "micrograph_side", "right") == "left"
+                            else "left")
+    data["title"] = (getattr(ent, "label", "") if ent is not None else "") or data["set"]
+    data["img_dir"] = data["set"] + "/"
+    return data
+
+
+def build_page(plate_dir, cfg, out=None):
+    """Write the Atlas curator page (default `<set>/../atlas_curator.html`); returns its path.
+    Images are referenced, never copied."""
+    import ls_io as IO
+    out = out or os.path.join(os.path.dirname(os.path.normpath(plate_dir)), PAGE_NAME)
+    data = page_payload(plate_dir, cfg)
+    if os.path.dirname(os.path.abspath(out)) != os.path.dirname(os.path.normpath(os.path.abspath(plate_dir))):
+        # A page written elsewhere (a test build) points at the set by absolute path.
+        data["img_dir"] = os.path.abspath(plate_dir).replace("\\", "/") + "/"
+    with open(PAGE, encoding="utf-8") as fh:
+        page = IO.fill(fh.read(), {"__DATA__": data})
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(page)
+    os.replace(tmp, out)
+    return out
 
 
 def main(argv=None):

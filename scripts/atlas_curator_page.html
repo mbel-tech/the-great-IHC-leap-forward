@@ -398,7 +398,8 @@ if(window.qt && window.qt.webChannelTransport && window.QWebChannel)
   new QWebChannel(qt.webChannelTransport, ch => { bridge = ch.objects.atlasbridge || null; });
 else { $('note').style.display = ''; $('note').textContent = 'Opened outside the app: you can look and edit, but Save shows the edits as text instead of writing them.'; }
 fit(); render();
-window.__atlas = {DATA, payload, issues, suggestions, reflect, onMicro, get touched(){ return touched; }};
+window.__atlas = {DATA, payload, issues, suggestions, reflect, onMicro, get touched(){ return touched; },
+  get bridge(){ return bridge; }, save, touch(id){ touched.add(id); dirty = true; }};
 }
 
 </script>

@@ -212,6 +212,32 @@ def test_update_never_overwrites_a_different_image(tmp_path):
     assert open(os.path.join(study, "p1.png"), "rb").read() == b"study's own picture"
 
 
+def test_update_overview_and_own_edits(tmp_path):
+    ship_root = str(tmp_path / "repo_atlas")
+    ship = _set(tmp_path / "ship")
+    shutil.move(ship, os.path.join(ship_root, "plates_x"))
+    ship = os.path.join(ship_root, "plates_x")
+    study = _set(tmp_path / "study")
+    status, text, mine = E.update_overview(study, ship_root)
+    assert status == "current" and mine == [] and "up to date" in text
+    old = E.digest(ship)
+    polys = AP.read_polygons(os.path.join(ship, "polygons.csv"))
+    polys["p1"][0]["region"] = "Dd"
+    AP.write_polygons(os.path.join(ship, "polygons.csv"), polys)
+    E.write_version_file(ship, "2", [old])
+    status, text, mine = E.update_overview(study, ship_root)
+    assert status == "older" and mine == [] and "Dm" in text and "Dd" in text
+    # The study corrects plate 2 itself: an edited copy, plate 2 is its own.
+    outs = _outlines(study, "p2")
+    outs[0]["name"] = "Vd"
+    E.apply_edits(study, {"plates": {"p2": {"outlines": outs}}})
+    status, text, mine = E.update_overview(study, ship_root)
+    assert status == "edited" and mine == ["p2"]
+    # An update's own log lines are not the study's edits.
+    E.update_set(study, keep_mine=mine, repo_atlas=ship_root)
+    assert E.own_edits(study) == ["p2"]
+
+
 def test_shipped_sets_have_version_files():
     for name in ("plates_wullimann", "plates_teleocichla", "plates_final", "plates"):
         v = E.shipped_version(name)

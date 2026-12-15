@@ -1238,6 +1238,9 @@ if MW:
     w.setup.build()
     chk("with it, the Atlas card offers Add atlas from Fiji",
         w.setup.fiji_btn.text(), "Add atlas from Fiji…")
+    chk("the Atlas card offers Correct atlas… and Update atlas…",
+        (w.setup.atlas_fix_btn.text(), w.setup.atlas_update_btn.text()),
+        ("Correct atlas…", "Update atlas…"))
     chk("the command line it runs",
         AD.argv_for("/f", "zf", "Zebrafish", True, "/c.json"),
         ["/f", "--name", "zf", "--label", "Zebrafish", "--mirror", "--config", "/c.json"])

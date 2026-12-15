@@ -32,9 +32,9 @@ request, and regenerate the tables.
 repeat it):
 
 - Button icons: `docs/superpowers/specs/2026-12-15-button-icons-design.md`
-  (PR #198).
+  (part 1, the curator page, merged in PR #198).
 - ROI curator redesign: `docs/superpowers/specs/2026-12-15-curator-redesign-design.md`
-  (PR #199).
+  (design merged in PR #199; the build is still to come).
 
 **The compatibility rule.** Studies already started must keep working. In the
 curator that means: never rename or recreate an element id, a handler, a key,
@@ -49,7 +49,7 @@ use names or numbers from a real study.
 
 ### 2.1 Neutral until on
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 A button at rest is neutral: dark text, grey border, white fill. It takes
 colour only when it is on (a mode, a toggle, a mark). Today the curator's
@@ -87,9 +87,8 @@ Open study. A dangerous confirming action uses `kind="danger"` instead.
 Status: Built
 
 A state shown in colour is also shown in words or shape: a status dot has its
-word beside it, an on toggle reads differently (and, with icons, fills its
-icon and sets `aria-pressed`), and an excluded section is faded as well as
-outlined in red.
+word beside it, an on toggle fills its icon and sets `aria-pressed`, and an
+excluded section is faded as well as outlined in red.
 
 ## 3. Colour
 
@@ -196,7 +195,7 @@ on-class (`mode-on`, `fav-on`, `hard-on`, `kill-on`, `bg-on`, `reg-on`,
 
 ### 3.5 Curator colours after the redesign
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 - Tiles are neutral at rest. Every on state uses the one selected look (2.2).
   Red stays only for Clear.
@@ -252,7 +251,7 @@ Status: Built
 
 ### 4.2 Curator tiles
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 The left panel is a 4-column grid of 44 px tiles, with the icon above the
 label:
@@ -266,32 +265,129 @@ label:
 
 ## 5. Icons
 
-Status: Decided, not built (spec: PR #198)
+The icons spec (`docs/superpowers/specs/2026-12-15-button-icons-design.md`)
+is the reference. This section is the short form.
 
-The icons spec is the reference. In short:
+### 5.1 Rules
 
-- **Set:** Google Material Symbols, Rounded, weight 400, grade 0 (Apache
-  2.0; credited in the third-party notice and in each built page).
+Status: Built
+
+- **Set:** Google Material Symbols, Rounded, weight 400, grade 0. It is
+  Apache 2.0; the notice is `scripts/icons/NOTICE.txt`, and each built page
+  carries a one-line credit.
 - **Size:** 18 px beside a label, 20 px alone.
-- **On state:** the icon fills (FILL 1) while its button is on: `:checked` in
-  Qt; `aria-pressed="true"` or an on-class in the page.
-- **Colour:** an icon draws in the button's own text colour (`currentColor`
-  in the page, the palette colour in Qt). It has no colour of its own, so it
-  follows the selected look automatically.
+- **On state:** the icon fills (FILL 1) while its button is on: through
+  `aria-pressed="true"`, set by the curator's `pressed(el, on)` helper, or
+  through an on-class. In Qt, through `:checked`.
+- **Colour:** an icon draws in its button's own text colour (`currentColor`).
+  It has no colour of its own, so it follows the selected look (2.2)
+  automatically.
 - **Icon plus label** almost everywhere. Icon only where the owner chose it
   (Rotate, Move, Undo last, Cut in two, Undo cut, Delete, Hide panel, Close)
   or where the meaning is universal (zoom, arrows, (i), shortcuts). An
-  icon-only button always has a tooltip and an accessible name.
+  icon-only button has the class `ic-only`, a tooltip and an `aria-label`.
 - **No icons** on standard dialog buttons (OK, Cancel, Save, Close, Apply,
   Open) or on menu entries.
-- **How to add one:**
-  - the name goes in `app/assets/icons.json`;
-  - run `tools/build_icons.py`;
-  - in the page, set `data-ic="<name>"` (drawn by CSS `::before`, so
-    `status()` rewriting a label cannot remove it);
-  - in Qt, use the `icon(name)` helper.
-- The icon table is generated here from `icons.json` once that file is on
-  `main`.
+
+### 5.2 Icons on the curator page
+
+Status: Built
+
+- **Adding an icon:**
+  1. Add its name and codepoint to `scripts/icons/icons.json`.
+  2. Run `python tools/build_icons.py`. It checks every name against the
+     upstream font, then subsets the font into `scripts/icons/`.
+  3. Commit the outputs.
+- **Using an icon:** give the element `data-ic="<name>"` (`data-ic2` adds a
+  small badge, as on the shortcuts button). CSS `::before` draws the icon, so
+  `status()` rewriting a label cannot remove it.
+- **Rebuild the guide:** run `python docs/make_ui_tables.py` to refresh the
+  table below.
+
+<!-- ui:icons -->
+| Icon | Codepoint | Shown on (curator page) |
+|---|---|---|
+| `activity_zone` | `e1e6` | `#outlineBtn` |
+| `add_circle` | `e990` | `#addRoiBtn` |
+| `anchor` | `f1cd` | `#assignBtn` |
+| `auto_fix_high` | `e663` | `#interpBtn` |
+| `backspace` | `e14a` | `undoPt()` |
+| `block` | `f08c` | `#exclBtn` |
+| `bottom_panel_close` | `f72a` | not used on the page yet |
+| `bottom_panel_open` | `f729` | not used on the page yet |
+| `call_merge` | `e0b3` | `#cutJoin` |
+| `category` | `e72c` | `#shotRegBtn` |
+| `check` | `e668` | `#selOk` |
+| `check_circle` | `f0be` | `#outlineOkBtn` |
+| `checklist` | `e6b1` | `#selBtn` |
+| `chevron_left` | `e5cb` | `revStep(-1)`, `#secPrev`, `#plPrev` |
+| `chevron_right` | `e5cc` | `revStep(1)`, `#secNext`, `#plNext` |
+| `circle` | `ef4a` | `#bgBtn` |
+| `close` | `e5cd` | `#keysClose` |
+| `content_cut` | `e14e` | `#cutBtn`, `cutApply()`, `#cutApply` |
+| `delete_sweep` | `e16c` | `clearPts()` |
+| `deselect` | `ebb6` | `selNone()` |
+| `download` | `f090` | `exportCsv()`, `exportReview()` |
+| `expand_less` | `e5ce` | not used on the page yet |
+| `expand_more` | `e5cf` | not used on the page yet |
+| `fact_check` | `f0c5` | `#revBtn` |
+| `filter_list` | `e152` | `(unnamed)` |
+| `flag` | `f0c6` | `#hardBtn` |
+| `flare` | `e3e4` | `#revMarkBtn`, `#markBtn` |
+| `folder_open` | `e2c8` | `#expDirBtn` |
+| `format_list_numbered` | `e242` | `#ordReset` |
+| `format_shapes` | `e25e` | not used on the page yet |
+| `fullscreen` | `e5d0` | `#revFullBtn` |
+| `fullscreen_exit` | `e5d1` | not used on the page yet |
+| `grain` | `e3ea` | `#revDapiBtn`, `#dapiBtn` |
+| `healing` | `e3f3` | `#revArtBtn` |
+| `help` | `e8fd` | `#keysBtn` |
+| `hide_image` | `f022` | `#revCenBtn` |
+| `info` | `e88e` | `#interpInfoBtn` |
+| `ink_eraser` | `e6d0` | `#undoPolyBtn` |
+| `keyboard_alt` | `f028` | `#keysBtn` |
+| `keyboard_arrow_down` | `e313` | not used on the page yet |
+| `keyboard_arrow_up` | `e316` | not used on the page yet |
+| `layers_clear` | `e53c` | `#revUnmask` |
+| `left_panel_close` | `f717` | `#railHide` |
+| `left_panel_open` | `f716` | `#railShow` |
+| `masked_transitions` | `e72e` | `#revApplyBtn` |
+| `more_horiz` | `e5d3` | not used on the page yet |
+| `move_down` | `eb61` | `#ordLater` |
+| `move_up` | `eb64` | `#ordEarlier` |
+| `my_location` | `e55c` | not used on the page yet |
+| `pan_tool` | `e925` | `#moveBtn` |
+| `pentagon` | `eb50` | `#hullBtn` |
+| `polyline` | `ebbb` | not used on the page yet |
+| `remove_circle` | `f08f` | `#revDrop` |
+| `remove_selection` | `e9d5` | `#noroiBtn` |
+| `restart_alt` | `f053` | `#rotReset`, `#outlineResetBtn` |
+| `right_panel_close` | `f705` | not used on the page yet |
+| `right_panel_open` | `f704` | not used on the page yet |
+| `rotate_right` | `e41a` | `#rotBtn` |
+| `route` | `eacd` | `#guideBtn` |
+| `select_all` | `e162` | `selAll()` |
+| `settings_backup_restore` | `e8ba` | `#revFsRestore`, `#revRestore` |
+| `slide_library` | `f822` | `#shotBtn` |
+| `star` | `f09a` | `favourite`, `#favBtn` |
+| `step_over` | `f6ff` | `#skipBtn` |
+| `tune` | `e429` | not used on the page yet |
+| `undo` | `e166` | `#undoBtn`, `#cutUndoBtn` |
+| `visibility` | `e8f4` | not used on the page yet |
+| `warning` | `f083` | `${nm}: ${esc(v.reason)}` `, `${esc(v.region)}: left and rig`, `` : ""; return odd + (isNoRo` |
+| `zoom_in` | `e8ff` | `secZoom(1.5)` |
+| `zoom_out` | `e900` | `secZoom(1/1.5)` |
+<!-- /ui:icons -->
+
+### 5.3 Icons in the desktop app
+
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-button-icons-design.md)
+
+Part 2 of the icons work loads the same font in Qt
+(`QFontDatabase.addApplicationFontFromData`). An `icon(name)` helper with a
+`QIconEngine` paints each glyph in the widget's palette colour, so disabled,
+primary, danger and checked buttons all work. Part 3 covers the other
+generated pages (section 8).
 
 ## 6. App layout
 
@@ -349,7 +445,7 @@ on white.
 
 ### 7.2 After the redesign
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 - **Header:** one row. Filters go in a popover. All export actions sit behind
   one **Export** menu. Review and the shortcuts button stay.
@@ -423,7 +519,7 @@ Status: Built
 
 ### 9.2 Decided labels
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 | Was | Now |
 |---|---|
@@ -432,8 +528,7 @@ Status: Decided, not built (spec: PR #199)
 | Restore tilt | Reset tilt |
 | Scanner order | Reset order (tooltip: Restore order) |
 | Reset (outline) | Reset outline |
-| Hide DAPI / Show DAPI | DAPI (icons spec, PR #198) |
-| Instrument characterisation | Instrument (icons spec, PR #198) |
+| Instrument characterisation | Instrument (icons spec, part 2) |
 
 ## 10. Shortcuts
 
@@ -492,7 +587,7 @@ full screen, `u` only my changes.
 
 ### 10.3 One KEYS table
 
-Status: Decided, not built (spec: PR #199)
+Status: Decided, not built (spec: docs/superpowers/specs/2026-12-15-curator-redesign-design.md)
 
 - The redesign moves every shortcut into one `KEYS` table in the page. Each
   row holds the key, a screen (`curate` or `review`), a group and the words.
@@ -517,8 +612,8 @@ Status: Built
   - every control is reachable by Tab and shows a 2 px `ACCENT` focus ring;
   - no action exists only on hover.
 - **Names:**
-  - toggles carry `aria-pressed`. This arrives with the icons work (PR #198),
-    through the curator's `pressed(el, on)` helper;
+  - toggles carry `aria-pressed`, set by the curator's `pressed(el, on)`
+    helper;
   - an icon-only button has an accessible name (`aria-label`, or
     `setAccessibleName` in Qt) as well as a tooltip.
 - **Disabled controls:** a disabled control that people look for keeps its
@@ -542,8 +637,8 @@ Status: Built
 3. Add a tooltip, and an accessible name if it shows only an icon.
 4. A toggle: `setCheckable(True)`. The selected look comes from the
    stylesheet.
-5. Once icons have landed, add the icon name to `app/assets/icons.json` and
-   use `icon(name)`.
+5. Once icons reach the app (5.3), add the icon to `scripts/icons/icons.json`
+   and use `icon(name)`.
 6. If it runs a stage or changes settings, check that a started study still
    opens and runs.
 7. Run `pytest tests/test_ui_guide.py`. Write no hex colours.
@@ -554,9 +649,9 @@ Status: Built
    existing one (1, compatibility rule).
 2. Put it in the card where the step happens (7.2): Slide, Plate, Curate,
    the Extra commands card, or the right panel for marks on this section.
-3. If it toggles: reuse an on-class, set `aria-pressed` (through
-   `pressed(el, on)` once PR #198 is in), and let the shared on-rule colour
-   it. Add no new colour class.
+3. If it toggles: reuse an on-class, call `pressed(el, on)` (which sets
+   `aria-pressed` and fills the icon), and let the shared on-rule colour it.
+   Give it an icon with `data-ic` (5.2). Add no new colour class.
 4. Label and tooltip as in 9.1. The tooltip names the shortcut.
 5. If it gets a key: pick one by 10.1, add it to the shortcuts pop-up today
    (to `KEYS` after the redesign), then run `python docs/make_ui_tables.py`.
@@ -572,7 +667,7 @@ line when it is fixed.
 
 | Where | What | Plan |
 |---|---|---|
-| `scripts/roi_curator_page.html` button classes (3.4) | Function colours at rest; on text per class | Retired by the redesign (PR #199) |
+| `scripts/roi_curator_page.html` button classes (3.4) | Function colours at rest; on text per class | Retired by the curator redesign build |
 | `scripts/roi_curator_page.html` `:root` | No `--danger`; a few raw hex values in the page rules | Add `--danger` when the redesign touches it |
 | `app/tutorial_bubble.py:14` | Orange `#e8590c`, not a token | Add a token or use `WARN` |
 | `app/tutorial.py:434` | `#b3261e`, not `DANGER` | Use `DANGER` |

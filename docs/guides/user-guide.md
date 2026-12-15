@@ -869,6 +869,7 @@ interrupts a run. **Help > Problem reports…** lists them.
 - `docs/setting-up-a-study.md`: settings, channels and the segmentation choices in detail.
 - `docs/adding-your-own-atlas.md`: drawing an atlas's regions in Fiji and adding it.
 - `LOGS.md`: the running record of what went wrong and how it was fixed.
+- `docs/guides/ui-design-guide.md`: for people changing the software, how buttons, colours, names and shortcuts are chosen.
 
 ## 11. Glossary
 

@@ -141,7 +141,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #cSec.movemode{cursor:grab;outline:3px solid #0969da;outline-offset:-3px}
 #cSec.movemode.moving{cursor:grabbing}
 
-/* ---- Button colours by function (6.3) ------------------------------------
+/* ---- Button colours by function (docs/guides/ui-design-guide.md) --------
    Resting: the hue's text and border on white. On: tinted fill, darker text,
    stronger border. One set of variables per class and ONE rule for every "on"
    class, so a hue cannot mean one thing resting and another switched on - the
@@ -149,7 +149,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
    resolve through it, which is why the script that toggles them is unchanged.
    Export stays .primary: solid fill is its own category, the one confirming
    action. */
-.btn-plate {--c:#0969da;--b:#54aeff;--onbg:#ddf4ff;--ont:#0550ae}
+.btn-plate {--c:#0969da;--b:#54aeff;--onbg:#ddf4ff;--ont:#0969da}
 .btn-rot   {--c:#8250df;--b:#c297ff;--onbg:#fbefff;--ont:#6639ba}
 .btn-fav   {--c:#9a6700;--b:#d4a72c;--onbg:#fff8c5;--ont:#9a6700}
 .btn-excl  {--c:#bc4c00;--b:#e8873a;--onbg:#fff1e5;--ont:#bc4c00}
@@ -164,7 +164,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 .btn-plate:hover,.btn-rot:hover,.btn-fav:hover,.btn-hard:hover,.btn-excl:hover,.btn-kill:hover,.btn-bg:hover,
 .btn-region:hover,.btn-guide:hover,.btn-edit:hover,.btn-shot:hover{border-color:var(--c)}
 .mode-on,.fav-on,.hard-on,.kill-on,.bg-on,.reg-on,.guide-on{background:var(--onbg,#ddf4ff) !important;
-       color:var(--ont,#0550ae) !important;border-color:var(--c,#0969da) !important}
+       color:var(--ont,#0969da) !important;border-color:var(--c,#0969da) !important}
 /* Disabled, but never FAINT. Shotgun spends most of its life disabled - a page
    opened from disk cannot build a deck at all, which is the normal way this
    file gets opened - and under the global button[disabled]{opacity:.4} it read

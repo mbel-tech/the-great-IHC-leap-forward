@@ -1,0 +1,14 @@
+{
+ "app/channel_editor.py": 1,
+ "app/citations.py": 2,
+ "app/collect_state.py": 8,
+ "app/config_dialog.py": 7,
+ "app/curator_view.py": 1,
+ "app/naming_guide.py": 4,
+ "app/shotgun_dialog.py": 1,
+ "app/state.py": 7,
+ "app/tutorial.py": 1,
+ "app/tutorial_bubble.py": 1,
+ "app/widgets.py": 2,
+ "app/workflow.py": 20
+}

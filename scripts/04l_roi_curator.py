@@ -263,6 +263,7 @@ import ls_citations as CIT  # noqa: E402
 import ls_area_qc as AQ  # noqa: E402
 import ls_page_stamp as STAMP  # noqa: E402
 import ls_icons as ICONS  # noqa: E402
+import ls_overview_gain as OG  # noqa: E402
 
 # The markers this study measures, in declared order. ls_channels is the
 # single source of that list; naming a fluorophore here would pin the stage
@@ -835,6 +836,10 @@ PROV_FIELDS = [
     "has_overview", "has_section", "has_section_rgb", "has_section_thumb",
     "has_mask", "has_censor", "has_tissue",
     "n_rois", "n_nuclei",
+    # How much the pane brightens this section's marker (ls_overview_gain):
+    # the overview is drawn through one frozen study-wide range, which can
+    # leave ordinary staining near black. Display only. Empty = as recorded.
+    "mark_gain",
 ]
 
 # Columns whose values repeat across thousands of rows. "manually excluded:
@@ -882,6 +887,12 @@ def load_provenance():
         # channels have censor masks now, so a marker test is already wrong.
         r["has_censor"] = 1 if r.get("censor_img") else 0
         r["has_tissue"] = 1 if r.get("tissue_img") else 0
+
+    gain = OG.gains([r for r in rows if r.get("overview_img")], OUT_ROOT,
+                    os.path.join(OUT_ROOT, "qc", "review_mark_gain.csv"))
+    for r in rows:
+        g = gain.get(r.get("scene_uid", ""))
+        r["mark_gain"] = g if g and g > 1 else ""
 
     pool, index = {}, {}
     for k in PROV_POOLED:

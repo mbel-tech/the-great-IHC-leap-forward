@@ -103,6 +103,8 @@ X.expToggle(false);
 // the card; ROIs... and Add ROI left it open.
 X.extraToggle(true); X.selOpen();
 chk("ROIs... closes the Extra commands card", els.extraCard.hidden, true);
+globalThis.prompt = () => null;   // Add ROI asks for a name when the section has a plate
+globalThis.alert = () => {};
 X.extraToggle(true); X.addRoi();
 chk("Add ROI closes the Extra commands card", els.extraCard.hidden, true);
 

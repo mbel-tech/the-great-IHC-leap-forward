@@ -23,8 +23,14 @@ import ls_roi_pictures as RP
 import theme as T
 
 #: The icon beside the tip: Material Symbols "visibility" (an eye), from the
-#: app's own icon font (scripts/icons, tools/build_icons.py).
+#: app's own icon font (scripts/icons, tools/build_icons.py), with the left
+#: half of its pupil filled like Material's "contrast" symbol: an eye that
+#: sees contrast, painted at run time so the font needs no new glyph.
 TIP_ICON = "visibility"
+#: The filled half-pupil's radius, as a fraction of the icon size: it fills
+#: the hole inside the eye's ring and just meets the ring.
+PUPIL_R = 0.11
+ICON_PX = 22
 _FAMILY = []                                # the loaded icon font's family, once
 
 #: The Okabe-Ito colours, in Okabe & Ito's order, white for black.
@@ -64,9 +70,33 @@ def seed_custom_colours():
         QColorDialog.setCustomColor(_slot(k), QColor(hexs))
 
 
+def _icon_pixmap(family, cp, px, colour, ratio=2.0):
+    """The eye glyph with the left half of its pupil filled, as a pixmap."""
+    from PySide6.QtCore import QPointF, QRectF, Qt
+    from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
+    pm = QPixmap(int(px * ratio), int(px * ratio))
+    pm.setDevicePixelRatio(ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    font = QFont(family)
+    font.setPixelSize(px)
+    p.setFont(font)
+    p.setPen(QColor(colour))
+    p.drawText(QRectF(0, 0, px, px), Qt.AlignCenter, chr(cp))
+    c, r = QPointF(px / 2, px / 2), PUPIL_R * px
+    half = QPainterPath()
+    half.moveTo(c)
+    half.arcTo(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), 90, 180)
+    half.closeSubpath()
+    p.fillPath(half, QColor(colour))
+    p.end()
+    return pm
+
+
 def _icon_label():
-    """An eye from the icon font, or None when the font cannot be loaded."""
-    from PySide6.QtGui import QFont, QFontDatabase
+    """The eye-with-contrast icon, or None when the font cannot be loaded."""
+    from PySide6.QtGui import QFontDatabase
     from PySide6.QtWidgets import QLabel
     try:
         if not _FAMILY:
@@ -78,12 +108,11 @@ def _icon_label():
         return None
     if not _FAMILY[0]:
         return None
-    icon = QLabel(chr(cp))
+    icon = QLabel()
     icon.setObjectName("okabe_ito_icon")
-    font = QFont(_FAMILY[0])
-    font.setPixelSize(22)
-    icon.setFont(font)
-    icon.setStyleSheet(f"color:{T.ACCENT};background:transparent;border:none")
+    icon.setPixmap(_icon_pixmap(_FAMILY[0], cp, ICON_PX, T.ACCENT))
+    icon.setFixedSize(ICON_PX, ICON_PX)
+    icon.setStyleSheet("background:transparent;border:none")
     icon.setAccessibleName("Colour-blind safe")
     return icon
 

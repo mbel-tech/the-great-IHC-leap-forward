@@ -67,7 +67,13 @@ check("a tip is shown", tip is not None)
 check("the tip names Okabe-Ito and Wong", tip is not None
       and "Okabe" in tip.text() and "Wong 2011" in tip.text())
 icon = dlg.findChild(QLabel, "okabe_ito_icon")
-check("an eye icon sits beside the tip", icon is not None and icon.text() == chr(0xE8F4))
+check("an eye icon sits beside the tip", icon is not None and not icon.pixmap().isNull())
+img = icon.pixmap().toImage() if icon is not None else None
+if img is not None:
+    w, h = img.width(), img.height()
+    left = img.pixelColor(int(w * 0.46), h // 2).alpha()
+    right = img.pixelColor(int(w * 0.54), h // 2).alpha()
+    check("its pupil is half filled: left solid, right open", (left > 200, right < 60), (True, True))
 check("the picture tip warns blue is faint", tip is not None and "faint" in tip.text())
 ch_dlg = CP.make_dialog("#00ff00", None, "Marker colour", channel=True)
 ch = ch_dlg.findChild(QLabel, "okabe_ito_tip")

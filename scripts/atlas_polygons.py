@@ -29,7 +29,10 @@ import csv
 import hashlib
 import os
 
-KEYS = ["plate_id", "roi_number", "region", "status", "label_conf", "vertices"]
+# `poly_id` is the outline's stable identity (see `ensure_poly_ids`); last, so a
+# reader that predates it sees the columns it always saw, and optional, so a
+# study's older copy of a set without it reads exactly as before.
+KEYS = ["plate_id", "roi_number", "region", "status", "label_conf", "vertices", "poly_id"]
 STATUSES = ("auto", "reviewed", "unassigned")
 
 # The same two widths 04l uses to run a plate's seeds down vertical strips
@@ -105,8 +108,36 @@ def read_polygons(path):
                 "status": r.get("status") or "auto",
                 "label_conf": float(r["label_conf"]) if r.get("label_conf") else 0.0,
                 "v": decode_vertices(r["vertices"]),
+                "poly_id": _int_or_none(r.get("poly_id")),
             })
     return out
+
+
+def _int_or_none(text):
+    try:
+        return int(str(text).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def ensure_poly_ids(by_plate):
+    """Give every outline that has none a `poly_id`; returns how many it gave.
+
+    `roi_number` is reading order and moves whenever an outline is added,
+    deleted or reshaped; `poly_id` never does, so the curator can tell which
+    outline a drawn ROI belongs to after a plate changes (see the page's
+    `hullFor`). Ids are per plate, never reused: a missing one gets the plate's
+    highest id + 1, in list order. An existing id is never changed.
+    """
+    given = 0
+    for polys in by_plate.values():
+        top = max([q.get("poly_id") or 0 for q in polys] or [0])
+        for q in polys:
+            if q.get("poly_id") is None:
+                top += 1
+                q["poly_id"] = top
+                given += 1
+    return given
 
 
 def write_polygons(path, by_plate):
@@ -117,7 +148,8 @@ def write_polygons(path, by_plate):
             rows.append({"plate_id": pid, "roi_number": p["roi_number"],
                          "region": p["region"], "status": p["status"],
                          "label_conf": "%.3f" % p.get("label_conf", 0.0),
-                         "vertices": encode_vertices(p["v"])})
+                         "vertices": encode_vertices(p["v"]),
+                         "poly_id": "" if p.get("poly_id") is None else p["poly_id"]})
     tmp = path + ".tmp"
     with open(tmp, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=KEYS)
@@ -311,9 +343,12 @@ def plate_view(polys, midline=None, statuses=("reviewed",), size=None):
         p = use[i]
         hexc = region_colour(p["region"])
         seen[p["region"]] = seen.get(p["region"], 0) + 1
-        seeds.append({"region": p["region"], "amb": "", "unk": 0,
+        # The outline's stable id for the page ("" when the set has none);
+        # its mirror is a different outline on screen, so it gets its own.
+        pid = "" if p.get("poly_id") is None else str(p["poly_id"]) + ("m" if p.get("mirrored") else "")
+        seeds.append({"region": p["region"], "amb": "", "unk": 0, "pid": pid,
                       "xf": pts[i][0], "yf": pts[i][1], "hex": hexc, "n": n, "roi": n})
-        hulls.append({"region": p["region"], "amb": "", "unk": 0, "hex": hexc,
+        hulls.append({"region": p["region"], "amb": "", "unk": 0, "hex": hexc, "pid": pid,
                       "part": seen[p["region"]], "n_parts": counts[p["region"]],
                       "seeds": [n], "v": [[round(x, 6), round(y, 6)] for x, y in p["v"]],
                       "roi": n})

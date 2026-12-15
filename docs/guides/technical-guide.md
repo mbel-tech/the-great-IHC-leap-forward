@@ -1345,6 +1345,19 @@ the operator to confirm or reject in Set up. It never assigns one.
   `reagent_screen.csv` as it was until every section has features. A thumbnail that cannot be saved is
   reported, and the strip reads that tile again. A file that will not open, or a scene missing from it, is
   listed with empty features and a note, and is tried again next run.
+  **Whole slides** (`reagent_controls.whole_slides`, on by default, Set up "Negative reagent controls
+  are whole slides"): a first pass reads `SAMPLE_PER_SLIDE` = 3 sections per slide file (first, middle,
+  last in manifest order; all of a file with 3 or fewer), scores them with every section already in
+  the checkpoint, and a second pass reads every other section only of files with a row that has a
+  status or a rank of `ESCALATE_Z` = 2.0 or more, or with fewer than `MIN_SAMPLE_EVIDENCE` = 2 sampled
+  sections giving any feature (a slide whose samples could not be read is read, not passed over).
+  Confirmed and rejected rows do not count. Every z is measured against the sampled sections only
+  (`ls_reagent_screen.score`, rows with `reference` False): a control slide read in full would
+  otherwise move the median and MAD and hide itself. The sections passed over are listed with no
+  features and the note "not read: whole-slide screen". Fewer than `FEW_SLIDES` = 5 slide files and
+  it says the samples are few. Safe only when a control is always a slide of its own; off,
+  `--every-section` or a `--reread` reads every section. `--limit` counts across both passes. The setting is a 01m input, but on (the default)
+  hashes as unset, so a study that never set it is not put out of date by Set up writing it out.
   `--workers N` screens up to N CZIs at once (default half the cores, at most 4, fewer when free RAM
   will not hold each file's 24-tile decode cache); each file is still its own unit, results are taken
   in file order and the checkpoint is written in manifest order, so the outputs are the same bytes
@@ -2993,6 +3006,7 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 | `01m_reagent_screen.py` | `--force` | off | screen even when the study does not ask for it (still resumes) |
 | `01m_reagent_screen.py` | `--reread` | off | read every section again rather than reuse the checkpoint; resumable, and a run while one is pending continues it |
 | `01m_reagent_screen.py` | `--limit` | `0` | read at most N sections this run (0: all); a later run resumes |
+| `01m_reagent_screen.py` | `--every-section` | off | read every section even when the study says its negative reagent controls are whole slides (reagent_controls.whole_slides) |
 | `01m_reagent_screen.py` | `--workers` | `DEFAULT_WORKERS` | screen up to N CZIs at once (default: half the cores, at most 4: <DEFAULT_WORKERS> here); the results are the same with any N |
 | `02_pair_passes.py` | (none) |  |  |
 | `04a2_atlas_remerge.py` | `--dpi` | `300` |  |

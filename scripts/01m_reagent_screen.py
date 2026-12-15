@@ -512,6 +512,74 @@ def write_strip(scored, where, plan, by_uid, say=print):
         img.save(tmp, format="PNG")
 
 
+# ---------------------------------------------------------------- whole slides
+
+#: Sections read per slide file in the whole-slide screen's first pass.
+SAMPLE_PER_SLIDE = 3
+#: A slide is read in full when any sampled section reaches this robust z on
+#: every available feature (looser than Z_CANDIDATE, so a borderline slide is
+#: read rather than passed over), or has any status.
+ESCALATE_Z = 2.0
+#: A slide fewer of whose samples than this gave a feature is read in full.
+MIN_SAMPLE_EVIDENCE = 2
+#: Fewer slide files than this and the screen says its samples are few.
+FEW_SLIDES = 5
+SKIPPED_NOTE = ("not read: whole-slide screen, this slide's sampled sections look stained "
+                "(Set up: 'Negative reagent controls are whole slides')")
+
+
+def whole_slides(cfg):
+    """reagent_controls.whole_slides; on when the study does not say."""
+    v = ((cfg or {}).get("reagent_controls") or {}).get("whole_slides")
+    return True if v is None else bool(v)
+
+
+def sampled_uids(scenes, k=SAMPLE_PER_SLIDE):
+    """The sections the first pass reads: per slide file, `k` spread evenly
+    over its sections in manifest order (first and last included), or all of
+    them when it has no more than `k`. The same ones every run."""
+    by_file = {}
+    for r in scenes:
+        by_file.setdefault(r["file"], []).append(r["scene_uid"])
+    out = set()
+    for us in by_file.values():
+        us = list(dict.fromkeys(us))
+        if len(us) <= k:
+            out.update(us)
+        else:
+            out.update(us[round(i * (len(us) - 1) / (k - 1))] for i in range(k))
+    return out
+
+
+def control_like_files(scored, sample=None):
+    """Files to read in full: a row that looks control-like (a status, or a
+    rank of ESCALATE_Z or more), or - with `sample` - fewer than
+    MIN_SAMPLE_EVIDENCE of its sampled sections (or all of them, if it has
+    fewer) giving any feature, so a slide whose samples could not be read is
+    read rather than passed over as stained. A confirmed or rejected row does
+    not count (it is answered already)."""
+    out, seen, told = set(), {}, {}
+    for r in scored:
+        if _flag01(r.get("confirmed")) or _flag01(r.get("rejected")):
+            continue
+        f = r["file"]
+        rank = r.get("rank")
+        if r.get("status") or (rank is not None and rank >= ESCALATE_Z):
+            out.add(f)
+        if sample is not None and r.get("scene_uid") in sample:
+            seen.setdefault(f, set()).add(r["scene_uid"])
+            if r.get("n_features"):
+                told.setdefault(f, set()).add(r["scene_uid"])
+    for f, us in seen.items():
+        if len(told.get(f, ())) < min(MIN_SAMPLE_EVIDENCE, len(us)):
+            out.add(f)
+    return out
+
+
+def _flag01(v):
+    return v is True or str(v).strip().lower() in ("1", "true", "yes")
+
+
 # ---------------------------------------------------------------- main
 
 def available_ram():
@@ -583,6 +651,9 @@ def main():
                          "resumable, and a run while one is pending continues it")
     ap.add_argument("--limit", type=int, default=0,
                     help="read at most N sections this run (0: all); a later run resumes")
+    ap.add_argument("--every-section", action="store_true",
+                    help="read every section even when the study says its negative reagent "
+                         "controls are whole slides (reagent_controls.whole_slides)")
     ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS, metavar="N",
                     help=f"screen up to N CZIs at once (default: half the cores, at most 4: "
                          f"{DEFAULT_WORKERS} here); the results are the same with any N")
@@ -647,237 +718,313 @@ def main():
         say(f"  !! {fname}: not in {SOURCE_DIR}; its sections are listed unscreened")
     n_todo = sum(len(v) for v in todo.values())
     say(f"{len(uids)} section(s); {len(uids) - n_todo - len(problems)} already screened "
-        f"(qc/reagent_screen_features.csv), {n_todo} to read, {RS.TILES} tiles of "
+        f"(qc/reagent_screen_features.csv), {n_todo} not yet read, {RS.TILES} tiles of "
         f"{RS.TILE_PX} px each" + (f", at most {args.limit} this run" if args.limit else "")
         + (" (reread: every section read again)" if reread else ""))
 
-    # --limit: the sections this run may read, taken in file order, so the
-    # same ones are read whether the files then go one at a time or several
-    # at once.
-    if args.limit:
-        left_n, work = args.limit, {}
-        for fname, frows in todo.items():
-            if left_n <= 0:
-                break
-            work[fname] = frows[:left_n]
-            left_n -= len(work[fname])
-    else:
-        work = todo
-    n_work = sum(len(v) for v in work.values())
-    workers = plan_workers(args.workers, len(work))
-    if workers > 1:
-        say(f"screening up to {workers} CZIs at once")
+    def read_pass(todo, limit, n_todo):
+        """Read the sections in `todo` ({file: [manifest rows]}), at most
+        `limit` (0: all), into the checkpoint. Stop now and a stop pass through."""
+        # --limit: the sections this run may read, taken in file order, so the
+        # same ones are read whether the files then go one at a time or several
+        # at once.
+        if limit:
+            left_n, work = limit, {}
+            for fname, frows in todo.items():
+                if left_n <= 0:
+                    break
+                work[fname] = frows[:left_n]
+                left_n -= len(work[fname])
+        else:
+            work = todo
+        n_work = sum(len(v) for v in work.values())
+        workers = plan_workers(args.workers, len(work))
+        if workers > 1:
+            say(f"screening up to {workers} CZIs at once")
 
-    lock = threading.Lock()
-    clock = {"t0": time.time(), "done": 0}
+        lock = threading.Lock()
+        clock = {"t0": time.time(), "done": 0}
 
-    def tick():
-        """One section finished (or given up): the progress line, with a time left."""
-        with lock:
-            clock["done"] += 1
-            n = clock["done"]
-            spent = time.time() - clock["t0"]
-            eta = ""
-            if 0 < n < n_work and spent > 0:
-                eta = f", about {_duration(spent / n * (n_work - n))} left"
-            say.progress(f"  read {n}/{n_todo}" + (f" ({spent / n:.1f} s per section{eta})"
-                                                      if n < n_work else ""))
+        def tick():
+            """One section finished (or given up): the progress line, with a time left."""
+            with lock:
+                clock["done"] += 1
+                n = clock["done"]
+                spent = time.time() - clock["t0"]
+                eta = ""
+                if 0 < n < n_work and spent > 0:
+                    eta = f", about {_duration(spent / n * (n_work - n))} left"
+                say.progress(f"  read {n}/{n_todo}" + (f" ({spent / n:.1f} s per section{eta})"
+                                                          if n < n_work else ""))
 
-    def tell(text):
-        with lock:
-            say(text)
+        def tell(text):
+            with lock:
+                say(text)
 
-    def screen_file(fname, frows):
-        """(results of the file's last attempt, its error or None). Stopped
-        and Ctrl+C pass through, as they did one file at a time."""
-        path = os.path.join(SOURCE_DIR, fname)
-        # One file is the unit a dropped drive redoes (see 01_overviews'
-        # export): each attempt starts `acc` afresh, and nothing reaches the
-        # checkpoint, the problems or the count until the attempt is over, so
-        # a redo cannot add a row twice and an ordinary failure part way still
-        # keeps the sections screened before it. Each section's tiles are
-        # drawn from its own seed (seed_for), so a redo picks the same tiles,
-        # and so does a run with any number of workers; thumbnails are written
-        # atomically and simply overwritten.
-        acc = {}
+        def screen_file(fname, frows):
+            """(results of the file's last attempt, its error or None). Stopped
+            and Ctrl+C pass through, as they did one file at a time."""
+            path = os.path.join(SOURCE_DIR, fname)
+            # One file is the unit a dropped drive redoes (see 01_overviews'
+            # export): each attempt starts `acc` afresh, and nothing reaches the
+            # checkpoint, the problems or the count until the attempt is over, so
+            # a redo cannot add a row twice and an ordinary failure part way still
+            # keeps the sections screened before it. Each section's tiles are
+            # drawn from its own seed (seed_for), so a redo picks the same tiles,
+            # and so does a run with any number of workers; thumbnails are written
+            # atomically and simply overwritten.
+            acc = {}
 
-        def unit():
-            acc.clear()
-            acc.update(ck={}, problems={}, read=0, asked_stop=False, since=mark())
-            from pylibCZIrw import czi as pyczi
-            with CR.open_czi(path, None, pyczi=pyczi, subblocks=CACHE_SUBBLOCKS) as doc:
-                rects = doc.scenes_bounding_rectangle
+            def unit():
+                acc.clear()
+                acc.update(ck={}, problems={}, read=0, asked_stop=False, since=mark())
+                from pylibCZIrw import czi as pyczi
+                with CR.open_czi(path, None, pyczi=pyczi, subblocks=CACHE_SUBBLOCKS) as doc:
+                    rects = doc.scenes_bounding_rectangle
+                    for r in frows:
+                        if acc["read"] and OV.DR is not None and OV.DR.stop_asked():
+                            # Stop now: keep what this file has screened, say so
+                            # after the checkpoint is written.
+                            acc["asked_stop"] = True
+                            break
+                        uid, s = r["scene_uid"], int(r["scene_index"])
+                        markers = section_markers(r, multiplex, plan)
+                        if s not in rects:
+                            acc["problems"][uid] = f"not screened: scene {s} not in the CZI"
+                            continue
+                        try:
+                            feats, used, first, thumbs = screen_section(
+                                doc, rects[s], s, uid, markers, nuc_c, plan, zoom,
+                                OV.ceiling_for(ceilings, fname))
+                        except Exception as exc:  # noqa: BLE001 - one bad section must not stop it
+                            # Not the section's fault if the drive went: the whole
+                            # file is redone once it is back.
+                            if OV.is_stop(exc) or disturbed_since(acc["since"]):
+                                raise
+                            acc["problems"][uid] = f"not screened: {type(exc).__name__}: {exc}"
+                            continue
+                        finally:
+                            acc["read"] += 1
+                        for m in markers:
+                            f = feats.get(m) or {}
+                            acc["ck"][(uid, m)] = {
+                                "scene_uid": uid, "file": fname, "marker": m,
+                                "f1": _fmt(f.get("f1"), 6), "f2": _fmt(f.get("f2"), 6),
+                                "f3": _fmt(f.get("f3"), 6), "tiles": used,
+                                "tile_x": "" if first is None else first[0],
+                                "tile_y": "" if first is None else first[1],
+                                "fingerprint": fps[uid], "reread": reread or ""}
+                            if m in thumbs:
+                                try:
+                                    save_thumb(uid, m, thumbs[m])
+                                except Exception as exc:  # noqa: BLE001 - the strip re-reads it
+                                    if OV.is_stop(exc) or disturbed_since(acc["since"]):
+                                        raise
+                                    tell(f"  !! {uid}: thumbnail not saved ({type(exc).__name__}: "
+                                         f"{exc}); the strip will read the tile again")
+                        tick()
+
+            error = None
+            try:
+                per_slide(unit, label=fname)
+            except Exception as exc:  # noqa: BLE001 - one bad file must not stop the screen
+                if OV.is_stop(exc):
+                    raise
+                error = exc
+            return dict(acc), error
+
+        def take(fname, frows, acc, error):
+            """A file's results into the checkpoint, in file order, as a
+            one-at-a-time run takes them."""
+            ck.update(acc.get("ck", {}))
+            problems.update(acc.get("problems", {}))
+            if error is not None:
+                exc = error
+                tell(f"  !! {fname}: {type(exc).__name__}: {exc}")
                 for r in frows:
-                    if acc["read"] and OV.DR is not None and OV.DR.stop_asked():
-                        # Stop now: keep what this file has screened, say so
-                        # after the checkpoint is written.
-                        acc["asked_stop"] = True
-                        break
-                    uid, s = r["scene_uid"], int(r["scene_index"])
-                    markers = section_markers(r, multiplex, plan)
-                    if s not in rects:
-                        acc["problems"][uid] = f"not screened: scene {s} not in the CZI"
-                        continue
-                    try:
-                        feats, used, first, thumbs = screen_section(
-                            doc, rects[s], s, uid, markers, nuc_c, plan, zoom,
-                            OV.ceiling_for(ceilings, fname))
-                    except Exception as exc:  # noqa: BLE001 - one bad section must not stop it
-                        # Not the section's fault if the drive went: the whole
-                        # file is redone once it is back.
-                        if OV.is_stop(exc) or disturbed_since(acc["since"]):
-                            raise
-                        acc["problems"][uid] = f"not screened: {type(exc).__name__}: {exc}"
-                        continue
-                    finally:
-                        acc["read"] += 1
-                    for m in markers:
-                        f = feats.get(m) or {}
-                        acc["ck"][(uid, m)] = {
-                            "scene_uid": uid, "file": fname, "marker": m,
-                            "f1": _fmt(f.get("f1"), 6), "f2": _fmt(f.get("f2"), 6),
-                            "f3": _fmt(f.get("f3"), 6), "tiles": used,
-                            "tile_x": "" if first is None else first[0],
-                            "tile_y": "" if first is None else first[1],
-                            "fingerprint": fps[uid], "reread": reread or ""}
-                        if m in thumbs:
-                            try:
-                                save_thumb(uid, m, thumbs[m])
-                            except Exception as exc:  # noqa: BLE001 - the strip re-reads it
-                                if OV.is_stop(exc) or disturbed_since(acc["since"]):
-                                    raise
-                                tell(f"  !! {uid}: thumbnail not saved ({type(exc).__name__}: "
-                                     f"{exc}); the strip will read the tile again")
-                    tick()
+                    if not is_current(ck, r["scene_uid"], section_markers(r, multiplex, plan),
+                                      fps.get(r["scene_uid"]), reread):
+                        problems.setdefault(r["scene_uid"],
+                                            f"not screened: {type(exc).__name__}: {exc}")
 
-        error = None
-        try:
-            per_slide(unit, label=fname)
-        except Exception as exc:  # noqa: BLE001 - one bad file must not stop the screen
-            if OV.is_stop(exc):
-                raise
-            error = exc
-        return dict(acc), error
-
-    def take(fname, frows, acc, error):
-        """A file's results into the checkpoint, in file order, as a
-        one-at-a-time run takes them."""
-        ck.update(acc.get("ck", {}))
-        problems.update(acc.get("problems", {}))
-        if error is not None:
-            exc = error
-            tell(f"  !! {fname}: {type(exc).__name__}: {exc}")
-            for r in frows:
-                if not is_current(ck, r["scene_uid"], section_markers(r, multiplex, plan),
-                                  fps.get(r["scene_uid"]), reread):
-                    problems.setdefault(r["scene_uid"],
-                                        f"not screened: {type(exc).__name__}: {exc}")
-
-    asked_stop = False
-    if workers <= 1:
-        for fname, frows in work.items():
-            acc, error = screen_file(fname, frows)
-            take(fname, frows, acc, error)
-            # Checkpoint per file, so a stopped run resumes from here.
-            write_checkpoint(ck, uids)
-            if acc.get("asked_stop"):
-                asked_stop = True
-                break
-    else:
-        ex = ThreadPoolExecutor(workers)
-        futures = {f: ex.submit(screen_file, f, rows) for f, rows in work.items()}
-        try:
-            # Collected in file order, not as they finish: the checkpoint, the
-            # problems and the messages come out as a one-at-a-time run's.
+        asked_stop = False
+        if workers <= 1:
             for fname, frows in work.items():
-                acc, error = futures[fname].result()
+                acc, error = screen_file(fname, frows)
                 take(fname, frows, acc, error)
+                # Checkpoint per file, so a stopped run resumes from here.
                 write_checkpoint(ck, uids)
                 if acc.get("asked_stop"):
                     asked_stop = True
                     break
-        except BaseException:
-            # A stop (or Ctrl+C) in one file: the files not started are not
-            # started, and whatever the others finished is kept before it is
-            # passed on, so the next run resumes from there.
-            ex.shutdown(wait=True, cancel_futures=True)
-            for fname, frows in work.items():
-                fu = futures[fname]
-                if fu.cancelled() or not fu.done() or fu.exception() is not None:
-                    continue
-                acc, error = fu.result()
-                if error is None:
-                    take(fname, frows, acc, None)
-            write_checkpoint(ck, uids)
-            raise
-        if asked_stop:
-            ex.shutdown(wait=True, cancel_futures=True)
-            for fname, frows in work.items():
-                fu = futures[fname]
-                if fu.done() and not fu.cancelled() and fu.exception() is None:
+        else:
+            ex = ThreadPoolExecutor(workers)
+            futures = {f: ex.submit(screen_file, f, rows) for f, rows in work.items()}
+            try:
+                # Collected in file order, not as they finish: the checkpoint, the
+                # problems and the messages come out as a one-at-a-time run's.
+                for fname, frows in work.items():
+                    acc, error = futures[fname].result()
+                    take(fname, frows, acc, error)
+                    write_checkpoint(ck, uids)
+                    if acc.get("asked_stop"):
+                        asked_stop = True
+                        break
+            except BaseException:
+                # A stop (or Ctrl+C) in one file: the files not started are not
+                # started, and whatever the others finished is kept before it is
+                # passed on, so the next run resumes from there.
+                ex.shutdown(wait=True, cancel_futures=True)
+                for fname, frows in work.items():
+                    fu = futures[fname]
+                    if fu.cancelled() or not fu.done() or fu.exception() is not None:
+                        continue
                     acc, error = fu.result()
                     if error is None:
                         take(fname, frows, acc, None)
-            write_checkpoint(ck, uids)
-        else:
-            ex.shutdown(wait=True)
-    if asked_stop:
+                write_checkpoint(ck, uids)
+                raise
+            if asked_stop:
+                ex.shutdown(wait=True, cancel_futures=True)
+                for fname, frows in work.items():
+                    fu = futures[fname]
+                    if fu.done() and not fu.cancelled() and fu.exception() is None:
+                        acc, error = fu.result()
+                        if error is None:
+                            take(fname, frows, acc, None)
+                write_checkpoint(ck, uids)
+            else:
+                ex.shutdown(wait=True)
+        if asked_stop:
+            say()
+            raise OV.DR.Stopped(f"{OV.DR.STOP_ASKED}; the sections screened so far are kept "
+                                f"and the next run resumes from them")
         say()
-        raise OV.DR.Stopped(f"{OV.DR.STOP_ASKED}; the sections screened so far are kept "
-                            f"and the next run resumes from them")
-    say()
+        return n_work
 
-    left = [r["scene_uid"] for rs in todo.values() for r in rs
-            if not is_current(ck, r["scene_uid"], section_markers(r, multiplex, plan),
-                              fps.get(r["scene_uid"]), reread) and r["scene_uid"] not in problems]
-    if left:
+    def build_rows(skipped=frozenset(), reference=None):
+        """The screen's rows before scoring: one per section x marker, from the
+        checkpoint. A section in `skipped` (not read by the whole-slide screen)
+        gets no features and says why. With `reference` (the sampled sections),
+        only those set the yardstick each z is measured against."""
+        rows, where, by_uid = [], {}, {}
+        for r in scenes:
+            uid, fname = r["scene_uid"], r["file"]
+            by_uid[uid] = r
+            markers = section_markers(r, multiplex, plan)
+            current = is_current(ck, uid, markers, fps.get(uid))
+            problem = "" if current else problems.get(uid, "not screened")
+            if not current and uid in skipped:
+                is_rej = uid in rejected or fname in rejected or _base(fname) in rejected
+                for m in markers:
+                    rows.append({"scene_uid": uid, "file": fname, "marker": m,
+                                 "f1": None, "f2": None, "f3": None,
+                                 "guard_dapi_ok": "", "guard_exposure_ok": "",
+                                 "confirmed": RC.is_control(lookup, uid, m), "rejected": is_rej,
+                                 "reference": False, "note": SKIPPED_NOTE})
+                continue
+            for m in markers:
+                c = (ck.get((uid, m)) or {}) if current else {}
+                used = int(c.get("tiles") or 0)
+                if c.get("tile_x", "") != "" and uid not in where:
+                    where[uid] = (int(c["tile_x"]), int(c["tile_y"]))
+                notes = [problem] if problem else []
+                if not problem and used < RS.TILES:
+                    notes.append(f"{used} of {RS.TILES} tiles (tissue or clipping)")
+                if plan[m][1]:
+                    notes.append(plan[m][1])
+                if len(markers) < 2:
+                    notes.append("F2 empty: one marker per scan")
+                ex = expo.get(m, {}).get(fname)
+                if ex is None:
+                    notes.append("exposure not recorded for this marker; not checked")
+                elif ex is False:
+                    notes.append("exposure differs from this marker's usual one")
+                ok_d = bool(dapi_ok.get(uid)) and used > 0
+                if not ok_d:
+                    notes.append("DAPI tissue fraction outside the study's range"
+                                 if used else "no tissue tile could be read")
+                confirmed = RC.is_control(lookup, uid, m)
+                if confirmed:
+                    notes.append("confirmed negative reagent control: not scored")
+                is_rej = uid in rejected or fname in rejected or _base(fname) in rejected
+                if is_rej:
+                    notes.append("rejected in Set up: not proposed again")
+                rows.append({"scene_uid": uid, "file": fname, "marker": m,
+                             "f1": c.get("f1"), "f2": c.get("f2"), "f3": c.get("f3"),
+                             "guard_dapi_ok": ok_d, "guard_exposure_ok": ex is not False,
+                             "confirmed": confirmed, "rejected": is_rej,
+                             "reference": reference is None or uid in reference,
+                             "note": "; ".join(notes)})
+
+        return rows, where, by_uid
+
+
+    def still_to_read(todo):
+        return [r["scene_uid"] for rs in todo.values() for r in rs
+                if not is_current(ck, r["scene_uid"], section_markers(r, multiplex, plan),
+                                  fps.get(r["scene_uid"]), reread)
+                and r["scene_uid"] not in problems]
+
+    def limited(left):
         say(f"--limit {args.limit}: {len(left)} section(s) still to read. Run again to "
             f"resume{' the reread' if reread else ''}; "
             f"{os.path.basename(SCREEN_CSV)} is scored once every section is read.")
         return 0
+
+    skipped, reference = set(), None
+    if whole_slides(CONFIG) and not args.every_section and reread:
+        say("a reread reads every section: the whole-slide screen is not used for it")
+    if whole_slides(CONFIG) and not args.every_section and not reread:
+        # Pass 1: a few sections spread over each slide file. A control is a
+        # whole slide, so a slide whose samples look stained is stained.
+        sample = sampled_uids(scenes)
+        first = {f: [r for r in rs if r["scene_uid"] in sample] for f, rs in todo.items()}
+        first = {f: rs for f, rs in first.items() if rs}
+        n1 = sum(len(v) for v in first.values())
+        say(f"whole-slide screen: {len(sample)} section(s) sampled from "
+            f"{len(dict.fromkeys(r['file'] for r in scenes))} slide file(s), {n1} of them to read; "
+            f"every section of a slide whose samples look control-like is read next "
+            f"(Set up: 'Negative reagent controls are whole slides'; --every-section reads all)")
+        n_read = read_pass(first, args.limit, n1)
+        left = still_to_read(first)
+        if left:
+            return limited(left)
+        reference = sample
+        pre, _w, _b = build_rows(skipped=frozenset(
+            u for rs in todo.values() for r in rs for u in [r["scene_uid"]]
+            if u not in sample), reference=sample)
+        flagged = control_like_files(RS.score(pre), sample)
+        n_files = len({r["file"] for r in scenes if r["scene_uid"] not in problems})
+        if n_files < FEW_SLIDES:
+            say(f"  only {n_files} slide file(s): a robust z over so few samples is weak, and a "
+                f"control slide may not stand out. --every-section reads every section.")
+        second = {f: [r for r in rs if r["scene_uid"] not in sample]
+                  for f, rs in todo.items() if f in flagged}
+        second = {f: rs for f, rs in second.items() if rs}
+        n2 = sum(len(v) for v in second.values())
+        say(f"{len(flagged)} slide file(s) look control-like in their samples; "
+            f"{n2} more section(s) of them to read")
+        if args.limit and n_read >= args.limit and n2:
+            return limited(still_to_read(second))
+        read_pass(second, max(0, args.limit - n_read) if args.limit else 0, n2)
+        left = still_to_read(second)
+        if left:
+            return limited(left)
+        skipped = {r["scene_uid"] for f, rs in todo.items() if f not in flagged for r in rs
+                   if r["scene_uid"] not in sample}
+        if skipped:
+            say(f"{len(skipped)} section(s) not read: their slide's sampled sections look stained")
+    else:
+        read_pass(todo, args.limit, n_todo)
+        left = still_to_read(todo)
+        if left:
+            return limited(left)
     if reread:
         os.remove(REREAD_JSON)
         say(f"reread {reread} finished")
 
-    rows, where, by_uid = [], {}, {}
-    for r in scenes:
-        uid, fname = r["scene_uid"], r["file"]
-        by_uid[uid] = r
-        markers = section_markers(r, multiplex, plan)
-        current = is_current(ck, uid, markers, fps.get(uid))
-        problem = "" if current else problems.get(uid, "not screened")
-        for m in markers:
-            c = (ck.get((uid, m)) or {}) if current else {}
-            used = int(c.get("tiles") or 0)
-            if c.get("tile_x", "") != "" and uid not in where:
-                where[uid] = (int(c["tile_x"]), int(c["tile_y"]))
-            notes = [problem] if problem else []
-            if not problem and used < RS.TILES:
-                notes.append(f"{used} of {RS.TILES} tiles (tissue or clipping)")
-            if plan[m][1]:
-                notes.append(plan[m][1])
-            if len(markers) < 2:
-                notes.append("F2 empty: one marker per scan")
-            ex = expo.get(m, {}).get(fname)
-            if ex is None:
-                notes.append("exposure not recorded for this marker; not checked")
-            elif ex is False:
-                notes.append("exposure differs from this marker's usual one")
-            ok_d = bool(dapi_ok.get(uid)) and used > 0
-            if not ok_d:
-                notes.append("DAPI tissue fraction outside the study's range"
-                             if used else "no tissue tile could be read")
-            confirmed = RC.is_control(lookup, uid, m)
-            if confirmed:
-                notes.append("confirmed negative reagent control: not scored")
-            is_rej = uid in rejected or fname in rejected or _base(fname) in rejected
-            if is_rej:
-                notes.append("rejected in Set up: not proposed again")
-            rows.append({"scene_uid": uid, "file": fname, "marker": m,
-                         "f1": c.get("f1"), "f2": c.get("f2"), "f3": c.get("f3"),
-                         "guard_dapi_ok": ok_d, "guard_exposure_ok": ex is not False,
-                         "confirmed": confirmed, "rejected": is_rej,
-                         "note": "; ".join(notes)})
+    rows, where, by_uid = build_rows(skipped, reference)
 
     scored = RS.score(rows)
     for r in scored:                       # back to numbers for the CSV's own format

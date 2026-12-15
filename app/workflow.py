@@ -338,7 +338,9 @@ PLAIN = {
                       "Set up. It never decides for you. It can be stopped and picks up where it was; answering in Set up only re-scores, without reading the slides again. It runs only when the study says it "
                       "is not sure, or says yes but none is confirmed yet. It cannot see isotype "
                       "or pre-adsorbed controls, and cannot tell a missing primary from a failed "
-                      "stain or an animal that does not express the marker.",
+                      "stain or an animal that does not express the marker. When the study "
+                      "says its controls are whole slides (the default), it reads 3 sections "
+                      "of each slide and the rest only of slides that look like controls.",
     "contactsheets": "Puts each animal's sections side by side in brain order, so you can "
                      "browse the whole dataset quickly.",
     "scene_renders": "A picture of every scene on every slide, drawn from the scan files for "
@@ -719,6 +721,11 @@ OPTIONS = {
             "Throw away what earlier runs measured and read every section from the slides "
             "again. This can be stopped too: the next run continues the rereading where it "
             "stopped rather than starting it over."),
+        Opt("--every-section", "bool", "Read every section, not 3 per slide",
+            "With 'Negative reagent controls are whole slides' on in Set up (the default), the "
+            "screen reads 3 sections of each slide and reads the rest only of slides that look "
+            "like controls. Turn this on to read every section of every slide for this run, "
+            "for example when a control may be a single section among stained ones."),
         Opt("--limit", "int", "Read at most N sections",
             "Stop after reading this many sections; the next run resumes where it stopped. "
             "The list of candidates is written once every section has been read. 0 means "
@@ -984,7 +991,7 @@ SETTING_SECTIONS = [
     ("folders", "Study and folders",
      "The study's name, where the slide files are, and where every output is written.",
      ["study.name", "source_dir", "out_root", "export_dir", "curator_backup_dir",
-      "reagent_controls.declared"]),
+      "reagent_controls.declared", "reagent_controls.whole_slides"]),
     ("naming", "Slide file names",
      "How a file name says which animal and slide it is. A file whose name does not "
      "fit is invisible to every stage, so the pattern is checked against the real "
@@ -2549,6 +2556,10 @@ def _setting(cfg, key):
             not isinstance(node, bool) and float(node) == SETTING_DEFAULTS[key]:
         # The same for the reagent k check's target and minimum count: the
         # default written out is what every study had, and changes no file.
+        return None
+    if key == "reagent_controls.whole_slides" and node is True:
+        # On is the default, what a study without the key gets: Set up writing
+        # it out must not put 01m out of date for a screen it ran the same way.
         return None
     if key.startswith("atlas_region_groups.") and node is False:
         # Off is what every study had before the switch: Set up writing it out

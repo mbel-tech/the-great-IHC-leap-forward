@@ -337,7 +337,7 @@ def vanish_for(seconds):
 class _Doc:
     """Every scene a 4096 x 3072 frame, tissue in its middle; tiles seeded by position."""
 
-    scenes_bounding_rectangle = {s: _Rect(10000 * s, 0, 4096, 3072) for s in range(4)}
+    scenes_bounding_rectangle = {s: _Rect(10000 * s, 0, 4096, 3072) for s in range(8)}
 
     def __init__(self, path):
         self.name = os.path.basename(path)
@@ -907,6 +907,97 @@ chk("multiplex: each marker on its own declared plane",
     {m: p for m, (p, _w) in plan.items()}, {"pERK": 2, "PCNA": 1})
 chk("multiplex: F1 skipped for a marker segmented on its own channel",
     (plan["pERK"][1], bool(plan["PCNA"][1])), (None, True))
+
+print("--- whole slides: 3 sections per slide, then every section of a control-like slide ---")
+chk("sampled_uids: first, middle and last of each file, all of a short one",
+    M.sampled_uids([{"file": "a", "scene_uid": f"a{i}"} for i in range(7)]
+                   + [{"file": "b", "scene_uid": "b0"}, {"file": "b", "scene_uid": "b1"}]),
+    {"a0", "a3", "a6", "b0", "b1"})
+chk("whole_slides: on when the study does not say", (M.whole_slides({}), M.whole_slides(
+    {"reagent_controls": {"whole_slides": False}})), (True, False))
+WS_FILES = [f for f in FILES if f != "AN12_1a.czi"]
+ws_scenes, ws_focus = [], []
+for f in WS_FILES:
+    for s_ in range(8):
+        uid = uid_of(f, s_)
+        ws_scenes.append({"scene_uid": uid, "file": f, "animal": f[:4], "slide": "1",
+                          "variant": "a", "marker_channel": MARKER, "scene_index": str(s_),
+                          "section_order": str(s_)})
+        ws_focus.append({"scene_uid": uid, "file": f, "tissue_fraction": "0.40"})
+_write(os.path.join(OUT, "manifest", "manifest_scenes.csv"), ws_scenes)
+_write(os.path.join(OUT, "qc", "focus.csv"), ws_focus)
+NC_UIDS = {uid_of("AN09_1a.czi", s_) for s_ in range(8)}      # a whole no-primary slide
+m_clear()
+del READS[:]
+chk("exits 0", run(), 0)
+got = {r["scene_uid"]: r for r in read_screen()}
+read_now = {uid_of(n, s_) for n, s_ in sections_read()}
+# 8 sections a slide: 0, 4 and 7 are sampled. Read in full, the control slide
+# is 8 of the 32 sections read: it must not move the yardstick (the samples).
+unsampled = {uid_of(f, s_) for f in WS_FILES for s_ in (1, 2, 3, 5, 6)}
+chk("reads the 3 samples of every slide and every section of the control slide",
+    read_now, {u["scene_uid"] for u in ws_scenes} - unsampled | NC_UIDS)
+chk("...every section of the control slide is a candidate",
+    sorted(u for u, r in got.items() if r["status"] == "candidate"), sorted(NC_UIDS))
+chk("...the stained slides' unsampled sections are listed, not read",
+    {u for u, r in got.items() if r["note"] == M.SKIPPED_NOTE}, unsampled - NC_UIDS)
+chk("...with no features and no status",
+    {(r["f1"], r["f3"], r["status"]) for r in got.values() if r["note"] == M.SKIPPED_NOTE},
+    {("", "", "")})
+chk("...and says so", "not read: their slide's sampled sections look stained" in LAST[0])
+del READS[:]
+chk("a re-run reads nothing", (run(), READS), (0, []))
+del READS[:]
+chk("--every-section exits 0", run("--every-section"), 0)
+chk("...reads only the sections the whole-slide screen passed over",
+    {uid_of(n, s_) for n, s_ in sections_read()}, unsampled - NC_UIDS)
+chk("...and the control slide stays the only candidate",
+    sorted(r["scene_uid"] for r in read_screen() if r["status"] == "candidate"), sorted(NC_UIDS))
+m_clear()
+M.CONFIG["reagent_controls"] = {"declared": "unsure", "whole_slides": False}
+del READS[:]
+run()
+chk("switched off: every section is read", len(sections_read()), len(ws_scenes))
+chk("...and the control slide is still found",
+    sorted(r["scene_uid"] for r in read_screen() if r["status"] == "candidate"), sorted(NC_UIDS))
+m_clear()
+M.CONFIG["reagent_controls"] = {"declared": "unsure"}
+del READS[:]
+chk("--limit 10 in the first pass exits 0", run("--limit", "10"), 0)
+chk("...reads 10 sections, all of them samples", (len(sections_read()),
+    {uid_of(n, s_) for n, s_ in sections_read()} & unsampled), (10, set()))
+chk("...and says how many samples are left", "17 section(s) still to read" in LAST[0])
+first10 = {uid_of(n, s_) for n, s_ in sections_read()}
+del READS[:]
+run()
+rest = {uid_of(n, s_) for n, s_ in sections_read()}
+chk("the next run reads the other samples and the control slide's last section, once each",
+    (first10 | rest, first10 & rest), (read_now, set()))
+chk("...and ends with the same screen", {u: r["status"] for u, r in
+    ((r["scene_uid"], r) for r in read_screen())}, {u: r["status"] for u, r in got.items()})
+del READS[:]
+chk("--reread reads every section, whole slides or not", (run("--reread"), len(sections_read())),
+    (0, len(ws_scenes)))
+M.CONFIG["reagent_controls"] = {"declared": "unsure"}
+
+print("--- whole slides: which slides are read in full ---")
+_row = lambda f, u, **kw: dict({"file": f, "scene_uid": u, "status": "", "rank": 0.0,
+                                "n_features": 3}, **kw)
+chk("a slide whose samples gave no feature is read in full, not passed over",
+    M.control_like_files([_row("a", "a0"), _row("a", "a1"), _row("b", "b0", n_features=0,
+                          rank=None), _row("b", "b1", n_features=0, rank=None),
+                          _row("b", "b2")], {"a0", "a1", "b0", "b1", "b2"}), {"b"})
+chk("...one sample at ESCALATE_Z is enough", M.control_like_files(
+    [_row("a", "a0", rank=M.ESCALATE_Z), _row("a", "a1")], {"a0", "a1"}), {"a"})
+chk("...an answered row is not", M.control_like_files(
+    [_row("a", "a0", status="candidate", rejected=True), _row("a", "a1")], {"a0", "a1"}), set())
+chk("score: rows outside the reference are z-scored against it, not counted in it",
+    [r["z3"] for r in RS.score([{"marker": "M", "f3": v, "reference": i < 5}
+                                for i, v in enumerate([1, 2, 3, 4, 5, -5, -5, -5, -5, -5])])][5]
+    > 2.5)
+chk("...and without the flag, as before",
+    [r["z3"] for r in RS.score([{"marker": "M", "f3": v}
+                                for v in [1, 2, 3, 4, 5, -5, -5, -5, -5, -5]])][5] < 2.5)
 
 print("--- the gate ---")
 M.CONFIG["reagent_controls"] = {"declared": "no"}

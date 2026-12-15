@@ -211,7 +211,7 @@ chk("...and nothing outside reagent_controls changed (the decision log aside)",
     ["reagent_controls"])
 rc_keys = {k for k in (project.get("reagent_controls") or {}) if not k.startswith("_")}
 chk("...the block holds only declared and what the dialog writes",
-    rc_keys <= {"declared", "files", "scenes", "rejected", "paired_with"}, True)
+    rc_keys <= {"declared", "whole_slides", "files", "scenes", "rejected", "paired_with"}, True)
 decided = [r for r in project.block.get("decisions", []) if r["key"].startswith("reagent_controls.")
            and r["by"] == "negative reagent controls"]
 chk("...recorded as by negative reagent controls", len(decided) >= 2, True)

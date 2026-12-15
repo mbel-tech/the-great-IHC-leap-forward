@@ -254,6 +254,19 @@ def robust_z(values):
     return {k: float((x - med) / (_MAD_SD * mad)) for k, x in zip(keys, v)}
 
 
+def robust_z_against(values, reference):
+    """robust_z of every value in `values`, with the median and MAD taken from
+    `reference` only (a subset, e.g. the whole-slide screen's sampled sections,
+    so the slides it then reads in full cannot move the yardstick). Every z is
+    0 when the reference is empty or its MAD is 0."""
+    if not reference:
+        return {k: 0.0 for k in values}
+    med, mad = _median_mad(np.array([float(v) for v in reference.values()]))
+    if mad <= 0:
+        return {k: 0.0 for k in values}
+    return {k: float((float(x) - med) / (_MAD_SD * mad)) for k, x in values.items()}
+
+
 def _num(v):
     if v is None or (isinstance(v, str) and not v.strip()):
         return None
@@ -291,6 +304,10 @@ def score(rows):
     population and not scored. Rows with `rejected=True` (the operator said not
     a control) stay in the population and are never proposed again.
 
+    A row with `reference=False` is z-scored but left out of the median and
+    MAD (the whole-slide screen's sections read only because their slide's
+    samples looked control-like); rows without the key are all reference.
+
     status: `candidate` when every available z >= Z_CANDIDATE, at least two
     features are available and both guards hold; `review` for the same with
     only one feature; `unusual` when it looks like a control but a guard
@@ -305,7 +322,12 @@ def score(rows):
         mine = [i for i, r in enumerate(out) if r.get("marker") == marker]
         for feat, zcol, sign in _FEATURES:
             pop = {i: _num(out[i].get(feat)) for i in mine if not out[i]["confirmed"]}
-            z = robust_z({i: v for i, v in pop.items() if v is not None})
+            pop = {i: v for i, v in pop.items() if v is not None}
+            ref = {i: v for i, v in pop.items() if out[i].get("reference", True) is not False}
+            if len(ref) == len(pop):
+                z = robust_z(pop)
+            else:
+                z = robust_z_against(pop, ref)
             for i in mine:
                 out[i][zcol] = sign * z[i] if i in z else None
     for r in out:

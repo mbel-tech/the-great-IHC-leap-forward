@@ -3218,6 +3218,9 @@ Two stages build a page where a person decides: `04l_roi_curator.py` (the ROI cu
 `04k_level_curator.py` (the level curator). `04a3_plate_reframe.py`, `04b_atlas_match.py`,
 `01j_build_curator.py` and `04x_wullimann_polygons.py --review` build smaller pages on the same pattern.
 
+How these pages should look (button colours, labels, shortcuts, the rules for adding a button) is in
+the [UI design guide](ui-design-guide.md).
+
 ### 7.1 How a page is built
 
 Each page is one self-contained HTML file. The Python stage collects everything the page needs (the
@@ -3347,6 +3350,8 @@ run against that. A page suite that asserts a fact only the real study has is li
 ran and how many did not.
 
 ## 8. The app
+
+The app's look (colour tokens, button roles, layout, naming) is in the [UI design guide](ui-design-guide.md).
 
 ### 8.1 Start-up and the window
 

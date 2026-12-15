@@ -18,7 +18,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPalette, QPixmap
 # installer and the Mac .app use their own copies (packaging/).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
-# ---- colour tokens (section 3.1) -------------------------------------------
+# ---- colour tokens (docs/guides/ui-design-guide.md, Colour) -----------------
 
 BG = "#f6f8fa"              # window background
 SURFACE = "#ffffff"         # cards, rows, panels, step list
@@ -42,6 +42,10 @@ PURPLE = "#8250df"          # run outside the app
 PURPLE_TEXT = "#6639ba"     # purple as text on a light background
 RUNNING = ACCENT            # running and queued
 NOTUSED = "#8c959f"         # a stage this study does not use
+# One selected look for every on / checked / current button, app and curator alike.
+SELECTED_LINE = ACCENT      # border of a selected button
+SELECTED_TEXT = ACCENT      # text and icon of a selected button
+SELECTED_BG = ACCENT_BG     # fill of a selected button
 
 #: Stage status colours, shared by every screen so one state is one colour everywhere.
 STATUS = {"done": OK, "todo": TEXT_MUTED, "manual": PURPLE_TEXT,
@@ -53,7 +57,7 @@ QUIET = f"color:{TEXT_MUTED}"
 #: A small hint under a field.
 HINT = f"color:{TEXT_MUTED};font-size:12px"
 
-# ---- type (section 3.2) -----------------------------------------------------
+# ---- type (docs/guides/ui-design-guide.md, Type and spacing) ---------------
 
 UI_FONTS = ["Segoe UI", "system-ui", "Ubuntu", "Cantarell", "DejaVu Sans", "Arial"]
 MONO_FONTS = ["Consolas", "DejaVu Sans Mono", "Menlo", "monospace"]
@@ -104,7 +108,7 @@ QPushButton {{
 }}
 QPushButton:hover {{ background:{SURFACE_HOVER}; }}
 QPushButton:pressed {{ background:{LINE_SOFT}; }}
-QPushButton:checked {{ background:{ACCENT_BG}; border-color:{ACCENT_LINE}; color:{ACCENT_STRONG}; }}
+QPushButton:checked {{ background:{SELECTED_BG}; border-color:{SELECTED_LINE}; color:{SELECTED_TEXT}; }}
 QPushButton:disabled {{ background:{BG}; color:{NOTUSED}; border-color:{LINE_SOFT}; }}
 QPushButton:focus {{ border:2px solid {ACCENT}; padding:5px 11px; }}
 QPushButton[kind="primary"] {{
@@ -125,14 +129,14 @@ QPushButton#advButton {{
     text-align:left; border:1px solid transparent; background:transparent; padding:6px 10px;
 }}
 QPushButton#advButton:hover {{ background:{SURFACE_HOVER}; }}
-QPushButton#advButton:checked {{ background:{ACCENT_BG}; border-color:{ACCENT_LINE}; color:{ACCENT_STRONG}; }}
+QPushButton#advButton:checked {{ background:{SELECTED_BG}; border-color:{SELECTED_LINE}; color:{SELECTED_TEXT}; }}
 QPushButton#advButton:focus {{ border:2px solid {ACCENT}; padding:5px 9px; }}
 
 QToolButton {{
     background:{SURFACE}; color:{TEXT}; border:1px solid {LINE}; border-radius:6px; padding:4px 8px;
 }}
 QToolButton:hover {{ background:{SURFACE_HOVER}; }}
-QToolButton:checked {{ background:{ACCENT_BG}; border-color:{ACCENT_LINE}; }}
+QToolButton:checked {{ background:{SELECTED_BG}; border-color:{SELECTED_LINE}; color:{SELECTED_TEXT}; }}
 QToolButton:focus {{ border:2px solid {ACCENT}; }}
 QToolButton#infoButton {{
     border:1px solid {LINE}; border-radius:10px; color:{ACCENT}; padding:0; background:{SURFACE};

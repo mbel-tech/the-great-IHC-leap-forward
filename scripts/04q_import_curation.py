@@ -260,6 +260,10 @@ def build(plates, landmarks, regions, k_of):
             # read (a derived state, see app/import_exports.py, its mirror).
             excl=cell(r, "excluded") == "1",
         )
+        # An interpolated plate drawn on keeps its flag (ls_atlas.kept_suggestion).
+        kept = AT.kept_suggestion(r)
+        if kept is not None:
+            state[uid]["interp"] = kept
 
     def scaled(uid, r, key):
         # Round to the export's own 2dp: K is a small integer and the value it

@@ -116,5 +116,35 @@ with temp_study() as _st, tempfile.TemporaryDirectory() as d:
     state, _ = Q.build(Q.load(p), [], [], lambda uid, m: 1.0)
     chk("04q: likewise", "AN14_s01a_sc02" in state, False)
 
+# ---- an interpolated plate the operator drew on ("<how>+kept") -----------------
+# It counts as assigned in the curator; drawing on it keeps the plate AND the
+# flag. An importer restores both: the plate as a plate, the flag as `interp`.
+KEPT = ("AN14_s01a_sc03,AN14,AF568,all,4,plates_final,plate_012,11,cccccccccccc,"
+        "1400x1100,ok,1,0,0,,plate_only,0,0.0,0,0,0")
+kr = dict(zip(HEAD.split(",") + ["plate_interpolated", "interp_spacing"],
+              KEPT.split(",") + ["1", "learned+kept"]))
+chk("kept_suggestion: the spacing it was made with", AT.kept_suggestion(kr), "learned")
+chk("kept_suggestion: a plain suggestion is not kept",
+    AT.kept_suggestion(dict(kr, interp_spacing="learned")), None)
+chk("kept_suggestion: an extrapolated one keeps its suffix",
+    AT.kept_suggestion(dict(kr, interp_spacing="even+extrapolated+kept")), "even+extrapolated")
+chk("a kept row is not suggestion-only", AT.suggestion_only(kr), False)
+chk("...and keeps its plate", AT.without_suggestion(kr)["plate_id"], "plate_012")
+with temp_study() as _st, tempfile.TemporaryDirectory() as d:
+    import import_exports as IE
+    p = write(d, HEAD + ",plate_interpolated,interp_spacing\n" + ANCHOR + ",0,\n"
+              + KEPT + ",1,learned+kept\n")
+    S, _, _ = IE.rebuild(p, k=1.0)
+    k = S["AN14_s01a_sc03"]
+    chk("Bring in: a kept plate is restored", (k["assigned"], k["plate_id"]), (True, "plate_012"))
+    chk("Bring in: ...with its flag", k.get("interp"), "learned")
+    chk("Bring in: the anchor has no flag", "interp" in S["AN14_s01a_sc00"], False)
+    Q = load_04q()
+    state, _ = Q.build(Q.load(p), [], [], lambda uid, m: 1.0)
+    k = state["AN14_s01a_sc03"]
+    chk("04q: a kept plate is restored", (k["assigned"], k["plate_id"]), (True, "plate_012"))
+    chk("04q: ...with its flag", k.get("interp"), "learned")
+    chk("04q: the anchor has no flag", "interp" in state["AN14_s01a_sc00"], False)
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

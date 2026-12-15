@@ -546,6 +546,25 @@ STATE_FIELDS = ("plate", "plate_id", "plate_fp", "plate_px", "verified")
 PLATE_COLUMNS = ("plate_id", "plate_index", "plate_fp", "plate_px", "plate_verified")
 
 
+def kept_suggestion(row):
+    """The spacing of an interpolated plate the operator drew on, else None.
+
+    An interpolated plate counts as assigned in the curator, so the operator can
+    draw on it straight away. Drawing makes it the section's own plate (it stops
+    following its anchors) but it is still the interpolation's plate, so the
+    export keeps `plate_interpolated` = 1 and writes `interp_spacing` as
+    "<how>+kept". Such a row is NOT a suggestion: its plate is restored, and the
+    importers put the flag back on the record (`interp`) so the next export says
+    the same.
+    """
+    if (row.get("plate_interpolated") or "").strip() != "1":
+        return None
+    how = (row.get("interp_spacing") or "").strip()
+    if not how.endswith("+kept"):
+        return None
+    return how[: -len("+kept")]
+
+
 def without_suggestion(row):
     """The row as an importer should read it: an interpolated plate removed.
 
@@ -559,7 +578,7 @@ def without_suggestion(row):
     exclusion, rotation - is the operator's and is kept. A row without the
     column (every export before suggestions existed) is returned unchanged.
     """
-    if (row.get("plate_interpolated") or "").strip() != "1":
+    if (row.get("plate_interpolated") or "").strip() != "1" or kept_suggestion(row) is not None:
         return row
     out = dict(row)
     for k in PLATE_COLUMNS:
@@ -577,7 +596,7 @@ def suggestion_only(row):
     store already holds for that section (landmarks, regions, an outline) -
     work done in another browser after this export's suggestion was made.
     """
-    if (row.get("plate_interpolated") or "").strip() != "1":
+    if (row.get("plate_interpolated") or "").strip() != "1" or kept_suggestion(row) is not None:
         return False
     def on(k):
         v = (row.get(k) or "").strip()

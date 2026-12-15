@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas curator</title>
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fa,#0e1014);--sf:light-dark(#fff,#161b22);--ln:light-dark(#d0d7de,#30363d);--tx:light-dark(#1f2328,#e6edf3);--mu:light-dark(#59636e,#9198a1);--ac:#0969da;--acbg:light-dark(#ddf4ff,#0c2d4e);--ok:#1a7f37;--okbg:light-dark(#dafbe1,#0f2e1a);--wa:#9a6700;--wabg:light-dark(#fff8c5,#3a2e05);--dg:#cf222e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 "Atkinson Hyperlegible",Verdana,"DejaVu Sans",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;background:var(--sf);border-bottom:1px solid var(--ln)}
+header h1{font-size:16px;margin:0}header .sp{flex:1}
+.note{font-size:12px;color:var(--mu);padding:3px 10px;background:var(--wabg)}
+button{font:inherit;min-height:32px;padding:3px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--sf);color:var(--tx);cursor:pointer}
+button:hover{border-color:var(--ac)}button.on{border-color:var(--ac);color:var(--ac);background:var(--acbg)}
+button.solid{background:var(--ac);color:#fff;border-color:var(--ac)}button.red{color:var(--dg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--ln);border-radius:3px;padding:0 3px;color:var(--mu)}
+.mid{display:flex;gap:8px;align-items:center}.mid b{font-size:15px}
+.badge{font-size:12px;border-radius:9px;padding:1px 8px;white-space:nowrap}.b-ok{background:var(--okbg);color:var(--ok)}.b-wa{background:var(--wabg);color:var(--wa)}
+main{flex:1;display:grid;grid-template-columns:104px minmax(0,1fr) 150px;gap:6px;padding:6px;min-height:0}
+.tiles{display:flex;flex-direction:column;gap:6px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;font-size:12px;padding:2px}
+.tile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.tile kbd{position:absolute;top:2px;right:3px;font-size:10px}
+.coach{font-size:12px;color:var(--mu);border-top:1px solid var(--ln);padding-top:6px}
+#stage{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+#stage svg{width:100%;height:100%;display:block;touch-action:none}
+aside{background:var(--sf);border:1px solid var(--ln);border-radius:8px;overflow:auto;font-size:13px}
+.pl{display:flex;justify-content:space-between;gap:4px;padding:7px 8px;border-bottom:1px solid var(--ln);cursor:pointer}.pl.cur{background:var(--acbg)}
+.namebox{position:absolute;z-index:5;width:260px;background:var(--sf);border:1px solid var(--ac);border-radius:8px;box-shadow:0 6px 20px #0003;padding:8px}
+.namebox #nbi{font-family:Verdana,"DejaVu Sans Mono",monospace;font-size:16px;width:100%;padding:5px 7px;border:1px solid var(--ln);border-radius:6px;background:var(--sf);color:var(--tx)}
+.namebox .why{font-size:12px;color:var(--wa);margin:4px 0 0}
+.sugs{max-height:170px;overflow:auto;margin-top:4px}
+.sug{display:flex;gap:8px;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:13px}.sug b{min-width:46px;font-family:Verdana,"DejaVu Sans Mono",monospace}.sug span{color:var(--mu)}
+.sug.hi{background:var(--acbg)}.sug .src{margin-left:auto;font-size:11px}
+.nbrow{display:flex;gap:6px;justify-content:space-between;margin-top:6px}
+.banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--okbg);color:var(--ok);border:1px solid var(--ok);border-radius:8px;padding:6px 10px;display:flex;gap:10px;align-items:center;z-index:4}
+.drawer{position:absolute;right:0;top:0;bottom:0;width:300px;background:var(--sf);border-left:1px solid var(--ln);overflow:auto;padding:8px 10px;z-index:3;font-size:13px}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;z-index:7;box-shadow:0 6px 20px #0003}
+.drawer div{padding:3px 0;border-bottom:1px solid var(--ln)}.drawer b{display:inline-block;width:52px;font-family:Verdana,"DejaVu Sans Mono",monospace}
+.menu{position:absolute;right:120px;top:40px;background:var(--sf);border:1px solid var(--ln);border-radius:8px;box-shadow:0 6px 20px #0003;z-index:6;display:flex;flex-direction:column;padding:4px}
+.menu button{border:0;text-align:left}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--tx);max-width:560px;width:94vw}
+.hint{font-size:12px;color:var(--mu)}
+</style></head><body>
+<header><h1>Atlas curator</h1><span class="hint" id="setname"></span><span class="sp"></span>
+<span class="mid"><button id="prev" aria-label="Previous plate">‹</button><b id="ptitle"></b><button id="next" aria-label="Next plate">›</button><span id="pcount"></span></span><span class="sp"></span>
+<button class="solid" id="np">Next problem <kbd style="color:#fff;border-color:#fff8">n</kbd></button><button id="undo">Undo <kbd>u</kbd></button><button id="more">More ▾</button><button id="done">Save</button></header>
+<div class="note" id="note" style="display:none"></div>
+<main>
+<div class="tiles">
+ <button class="tile on" data-t="select"><svg viewBox="0 0 24 24"><path d="M5 3l12 9-5 1 3 6-2 1-3-6-4 4z"/></svg>Rename<kbd>Esc</kbd></button>
+ <button class="tile" data-t="draw"><svg viewBox="0 0 24 24"><path d="M4 18l5-12 6 4 5-4-2 12z"/></svg><span id="newlbl">New outline</span><kbd>w</kbd></button>
+ <button class="tile" data-t="corners"><svg viewBox="0 0 24 24"><path d="M4 18L9 6l11 4"/><circle cx="9" cy="6" r="2"/></svg>Reshape<kbd>e</kbd></button>
+ <button class="tile" id="hide"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 20L20 4"/></svg>Hide (hold)<kbd>h</kbd></button>
+ <button class="tile" id="zoomfit"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>Fit<kbd>0</kbd></button>
+ <div class="coach" id="coach"></div>
+</div>
+<div id="stage"></div>
+<aside id="plist"></aside>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+const DATA = __DATA__;
+{
+// The Atlas curator. DATA is ls_atlas_edit.page_data(), filled in by 04y.
+// Two kinds of set: outlines (polygons.csv) and dots (seeds.csv, the salmon
+// atlas). Edits stay here until Save, which hands the touched plates to the
+// app (QWebChannel object `atlasbridge`), and the app writes them after a
+// backup (ls_atlas_edit.apply_edits). Opened as a plain file, Save shows the
+// edits as text for `04y --apply` instead.
+const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOTS = DATA.kind === 'seeds';
+// A face that tells I from l (Vl and VI were confused by OCR, and must not be
+// by eye): Verdana on Windows and macOS, a monospace face otherwise.
+const LABEL_FONT = 'Verdana, "DejaVu Sans Mono", Menlo, Consolas, monospace';
+const ALIAS = DATA.aliases || {};
+let cur = 0, tool = 'select', sel = null, draft = [], drag = null, hist = [], hidden = false, view = null,
+    nb = null, legendOpen = false, pan = null, bridge = null, dirty = false;
+const touched = new Set();
+let nextTmp = -1;
+const P = () => DATA.plates[cur];
+const items = p => DOTS ? p.dots : p.outlines;
+const isOk = (p, q) => (p.ok || []).includes(String(q.id));
+
+// ---- geometry -------------------------------------------------------------------
+const midAt = (p, y) => p.mid == null ? null : Array.isArray(p.mid) ? p.mid[0] + (p.mid[1] - p.mid[0]) * y : p.mid;
+function reflect(p, x, y){           // fractions in, fractions out; about the plate's midline
+  if(!Array.isArray(p.mid)) return [2 * p.mid - x, y];
+  const w = p.w, h = p.h, ax = p.mid[0] * w, dx0 = (p.mid[1] - p.mid[0]) * w, n = Math.hypot(dx0, h);
+  const dx = dx0 / n, dy = h / n, px = x * w - ax, py = y * h, t = px * dx + py * dy;
+  return [(2 * t * dx - px + ax) / w, (2 * t * dy - py) / h];
+}
+const onMicro = (p, x, y) => { const m = midAt(p, y); if(m == null || !DATA.mirror) return false;
+  return DATA.drawing_side === 'right' ? x < m : x > m; };
+const cen = v => { let x = 0, y = 0; for(const a of v){ x += a[0]; y += a[1]; } return [x / v.length, y / v.length]; };
+function hull(pts){                  // convex hull of [[x,y]]: how a dot region is drawn
+  const a = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  if(a.length < 3) return a;
+  const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+  const lo = [], up = [];
+  for(const p of a){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for(const p of a.slice().reverse()){ while(up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function lobes(ps){                 // split dots at gaps wider than 0.12 of the plate
+  const a = ps.slice().sort((p, q) => p[0] - q[0]), out = [[a[0]]];
+  for(let i = 1; i < a.length; i++){ if(a[i][0] - a[i - 1][0] > 0.12) out.push([]); out[out.length - 1].push(a[i]); }
+  return out;
+}
+const segD = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay,
+  t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
+
+// ---- what needs a look ------------------------------------------------------------
+function issues(p){
+  const out = [], n = {}, leg = p.legend || {}, hasLeg = Object.keys(leg).length > 0;
+  if(!DOTS) for(const q of items(p)) if(q.name) n[q.name] = (n[q.name] || 0) + 1;
+  for(const q of items(p)){
+    if(isOk(p, q)) continue;
+    if(!q.name) out.push([q, 'This ' + (DOTS ? 'dot' : 'outline') + ' has no name yet.']);
+    else if(ALIAS[q.name]) out.push([q, '"' + q.name + '" looks like a misread of ' + ALIAS[q.name] + '.']);
+    else if(!DOTS && n[q.name] > 1) out.push([q, 'Two outlines on this plate are called ' + q.name + '. If one is another region, rename it.']);
+    else if(hasLeg && !leg[q.name]) out.push([q, '"' + q.name + '" is not in this plate\'s legend.']);
+  }
+  return out;
+}
+const allNames = () => { const m = {}; for(const p of DATA.plates) for(const q of items(p)) if(q.name) (m[q.name] = m[q.name] || new Set()).add(p.level || p.id); return m; };
+
+// ---- editing record ----------------------------------------------------------------
+const snap = () => { hist.push(JSON.stringify(DATA.plates.map(p => [items(p), p.checked, p.ok]))); if(hist.length > 80) hist.shift(); };
+const touch = () => { touched.add(P().id); dirty = true; };
+function undo(){
+  const h = hist.pop(); if(!h) return;
+  JSON.parse(h).forEach((x, i) => { const p = DATA.plates[i]; if(DOTS) p.dots = x[0]; else p.outlines = x[0]; p.checked = x[1]; p.ok = x[2]; });
+  touched.add(P().id); sel = null; nb = null; render();
+}
+
+// ---- drawing ---------------------------------------------------------------------------
+const el = (t, a) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); return e; };
+const pts = (p, v) => v.map(a => (a[0] * p.w).toFixed(1) + ',' + (a[1] * p.h).toFixed(1)).join(' ');
+function svgPt(s, e){ const m = s.getScreenCTM().inverse(), pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(m); }
+function scr(s, x, y){ const m = s.getScreenCTM(), pt = s.createSVGPoint(); pt.x = x; pt.y = y;
+  const r = pt.matrixTransform(m), b = $('stage').getBoundingClientRect(); return [r.x - b.left, r.y - b.top]; }
+const fit = () => { const p = P(); view = {x: 0, y: 0, w: p.w, h: p.h}; };
+function coach(){
+  $('coach').textContent = ({
+    select: DOTS ? 'Click a dot or its name to rename the region. Drag empty space to move, wheel to zoom.'
+                 : 'Click an outline or its name to rename it. Drag empty space to move, wheel to zoom.',
+    draw: DOTS ? 'Click where the new region is: a dot is placed and you name it. Add more dots by giving the same name.'
+               : 'Click corners on either half. Enter, double-click or the first corner finishes. Backspace drops a corner.',
+    corners: DOTS ? 'Drag a dot to move it. Delete removes the dot you selected.'
+                  : 'Drag a corner. Click an edge to add one; double-click a corner to remove it.'})[tool];
+}
+function render(){ renderList(); renderPlate(); coach(); }
+function renderList(){
+  const done = DATA.plates.filter(p => p.checked).length;
+  $('plist').innerHTML = `<div class="pl" style="cursor:default"><span><b>Plates</b><br><span class="hint">${done} of ${DATA.plates.length} checked</span></span></div>`
+    + DATA.plates.map((p, i) => { const n = issues(p).length;
+      return `<div class="pl${i === cur ? ' cur' : ''}" data-i="${i}"><span>${esc(label(p))}${touched.has(p.id) ? ' •' : ''}</span>${p.checked ? '<span class="badge b-ok">✓</span>' : n ? `<span class="badge b-wa">${n}</span>` : ''}</div>`; }).join('')
+    + `<div style="padding:8px"><button id="leg">${legendOpen ? 'Hide legend' : 'Legend'}</button></div>`;
+  document.querySelectorAll('.pl[data-i]').forEach(e => e.onclick = () => goPlate(+e.dataset.i));
+  $('leg').onclick = () => { legendOpen = !legendOpen; render(); };
+  const p = P(), n = issues(p).length;
+  $('ptitle').textContent = label(p);
+  $('pcount').innerHTML = p.checked ? '<span class="badge b-ok">checked</span>'
+    : n ? `<span class="badge b-wa">${n} to look at</span>` : '<span class="badge b-ok">no problems</span>';
+  $('done').classList.toggle('on', dirty);
+  $('done').textContent = dirty ? 'Save changes' : 'Saved';
+}
+const label = p => p.level ? 'Plate ' + p.level : p.id;
+function goPlate(i){ cur = (i + DATA.plates.length) % DATA.plates.length; sel = null; draft = []; nb = null; fit(); render(); }
+function regionsOf(p){                // dot atlases: {name: [[x,y]...]}
+  const m = {}; for(const d of p.dots) (m[d.name] = m[d.name] || []).push([d.x, d.y]); return m;
+}
+function renderPlate(){
+  const p = P(), st = $('stage'); st.innerHTML = '';
+  const s = el('svg', {viewBox: `${view.x} ${view.y} ${view.w} ${view.h}`, preserveAspectRatio: 'xMidYMid meet'}); st.appendChild(s);
+  s.appendChild(el('image', {href: DATA.img_dir + p.img, width: p.w, height: p.h}));
+  const k = view.w / Math.max(300, st.clientWidth);
+  if(p.mid != null && DATA.mirror){
+    const m0 = midAt(p, 0), m1 = midAt(p, 1);
+    s.appendChild(el('line', {x1: m0 * p.w, x2: m1 * p.w, y1: 0, y2: p.h, stroke: '#8250df', 'stroke-dasharray': `${4 * k} ${6 * k}`, 'stroke-width': k}));
+  }
+  const bad = new Map(issues(p).map(o => [o[0], o[1]]));
+  const hit = (node, q) => { node.style.cursor = tool === 'draw' ? 'crosshair' : 'pointer';
+    node.addEventListener('pointerdown', e => { if(tool === 'draw') return; e.stopPropagation(); pick(q, e, s); }); };
+  if(!hidden && !DOTS){
+    if(DATA.mirror && p.mid != null) for(const q of p.outlines)
+      s.appendChild(el('polygon', {points: pts(p, q.v.map(a => reflect(p, a[0], a[1]))), fill: 'none', stroke: bad.has(q) ? '#bf8700' : '#0969da',
+        'stroke-width': 1.5 * k, 'stroke-dasharray': `${6 * k} ${5 * k}`, opacity: .7}));
+    for(const q of p.outlines){ const on = q === sel, b = bad.has(q);
+      const g = el('polygon', {points: pts(p, q.v), fill: on ? '#0969da' : b ? '#d4a72c' : '#0969da', 'fill-opacity': on ? .25 : b ? .18 : .06,
+        stroke: on ? '#0969da' : b ? '#bf8700' : '#0969da', 'stroke-width': (on ? 3.5 : 2) * k});
+      if(b && !on) g.setAttribute('stroke-dasharray', `${7 * k} ${4 * k}`);
+      hit(g, q); s.appendChild(g); }
+    for(const q of p.outlines){ const c = cen(q.v), b = bad.has(q);
+      const t = el('text', {x: c[0] * p.w, y: c[1] * p.h, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 15 * k, 'font-weight': 700, 'font-family': LABEL_FONT,
+        fill: b ? '#7d4e00' : '#0a3069', stroke: '#fff', 'stroke-width': 4 * k, 'paint-order': 'stroke'});
+      t.textContent = (q.name || '?') + (b ? ' ⚠' : ''); hit(t, q); s.appendChild(t); }
+    if(tool === 'corners' && sel) sel.v.forEach((a, i) => {
+      const c = el('circle', {cx: a[0] * p.w, cy: a[1] * p.h, r: 6 * k, fill: '#fff', stroke: '#0969da', 'stroke-width': 2.5 * k}); c.style.cursor = 'move';
+      c.addEventListener('pointerdown', e => { e.stopPropagation();
+        if(e.detail === 2){ if(sel.v.length > 3){ snap(); sel.v.splice(i, 1); touch(); renderPlate(); } return; }
+        snap(); drag = i; s.setPointerCapture(e.pointerId); });
+      s.appendChild(c); });
+  }
+  if(!hidden && DOTS){
+    const R = regionsOf(p);
+    // One shape per lobe: a region's dots on the two hemispheres are two areas
+    // (04l splits them the same way), so they are grouped at x gaps first.
+    for(const [name, all] of Object.entries(R)) for(const ps of lobes(all)){ const hp = hull(ps);
+      if(hp.length > 2) s.appendChild(el('polygon', {points: pts(p, hp), fill: '#0969da', 'fill-opacity': .06, stroke: '#0969da', 'stroke-width': 1.2 * k, opacity: .8})); }
+    for(const d of p.dots){ const on = d === sel || (sel && nb && sel.name === d.name && nb.all), b = bad.has(d);
+      const c = el('circle', {cx: d.x * p.w, cy: d.y * p.h, r: (on ? 7 : 5) * k, fill: b ? '#d4a72c' : on ? '#0969da' : '#fff', stroke: b ? '#7d4e00' : '#0969da', 'stroke-width': 2 * k});
+      if(tool === 'corners') c.addEventListener('pointerdown', e => { e.stopPropagation(); sel = d; snap(); drag = d; s.setPointerCapture(e.pointerId); renderPlate(); });
+      else hit(c, d);
+      s.appendChild(c);
+      const t = el('text', {x: d.x * p.w + 8 * k, y: d.y * p.h, 'dominant-baseline': 'middle', 'font-size': 13 * k, 'font-weight': 700, 'font-family': LABEL_FONT,
+        fill: b ? '#7d4e00' : '#0a3069', stroke: '#fff', 'stroke-width': 3.5 * k, 'paint-order': 'stroke'});
+      t.textContent = (d.name || '?') + (b ? ' ⚠' : ''); hit(t, d); s.appendChild(t); }
+  }
+  if(draft.length){ s.appendChild(el('polyline', {points: pts(p, draft), fill: 'none', stroke: '#0969da', 'stroke-width': 2.5 * k}));
+    s.appendChild(el('circle', {cx: draft[0][0] * p.w, cy: draft[0][1] * p.h, r: 9 * k, fill: '#0969da', 'fill-opacity': .5})); }
+  s.addEventListener('wheel', e => { e.preventDefault(); const r = svgPt(s, e); zoomAt(r.x, r.y, e.deltaY > 0 ? 1.2 : 1 / 1.2); }, {passive: false});
+  s.addEventListener('pointerdown', e => {
+    const r = svgPt(s, e), f = [Math.max(0, Math.min(1, r.x / p.w)), Math.max(0, Math.min(1, r.y / p.h))];
+    if(tool === 'draw'){
+      if(DOTS){ snap(); const d = {id: null, tmp: nextTmp--, name: '', x: f[0], y: f[1]}; p.dots.push(d); touch(); sel = d; nb = {q: d, all: false}; setTool('select'); render(); return; }
+      if(onMicro(p, f[0], f[1])){ const g = reflect(p, f[0], f[1]); f[0] = g[0]; f[1] = g[1]; }   // fold onto the drawing
+      if(draft.length > 2 && (Math.hypot((f[0] - draft[0][0]) * p.w, (f[1] - draft[0][1]) * p.h) < 14 * k || e.detail === 2)){ finishDraw(); return; }
+      draft.push(f); renderPlate(); return; }
+    if(tool === 'corners' && sel && !DOTS){
+      let best = -1, bd = 1e9;
+      for(let i = 0; i < sel.v.length; i++){ const a = sel.v[i], b = sel.v[(i + 1) % sel.v.length];
+        const dd = segD(r.x, r.y, a[0] * p.w, a[1] * p.h, b[0] * p.w, b[1] * p.h); if(dd < bd){ bd = dd; best = i; } }
+      if(bd < 8 * k){ snap(); sel.v.splice(best + 1, 0, f); drag = best + 1; touch(); s.setPointerCapture(e.pointerId); renderPlate(); return; } }
+    sel = null; nb = null; pan = {x: e.clientX, y: e.clientY, v: {...view}}; s.setPointerCapture(e.pointerId); renderPlate(); });
+  s.addEventListener('pointermove', e => {
+    if(drag !== null && sel){ const r = svgPt(s, e), x = Math.max(0, Math.min(1, r.x / p.w)), y = Math.max(0, Math.min(1, r.y / p.h));
+      if(DOTS){ sel.x = x; sel.y = y; } else sel.v[drag] = [x, y]; touch(); renderPlate(); }
+    else if(pan){ const sc = view.w / st.clientWidth; view.x = pan.v.x - (e.clientX - pan.x) * sc; view.y = pan.v.y - (e.clientY - pan.y) * sc;
+      s.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); } });
+  s.addEventListener('pointerup', () => { if(drag !== null){ drag = null; renderList(); } pan = null; });
+  if(nb) nameBox(s);
+  if(!issues(p).length && !p.checked && !nb){ const b = document.createElement('div'); b.className = 'banner';
+    b.innerHTML = 'No problems left on this plate. <button class="solid" id="mk">Mark checked, next plate</button>'; st.appendChild(b);
+    $('mk').onclick = () => { snap(); p.checked = true; touch(); goPlate(cur + 1); }; }
+  if(legendOpen){ const d = document.createElement('div'); d.className = 'drawer';
+    const L = Object.entries(p.legend || {}); 
+    d.innerHTML = '<b style="width:auto">Legend, ' + esc(label(p)) + '</b>' + (L.length ? L.sort().map(([a, b]) => `<div><b>${esc(a)}</b>${esc(b)}</div>`).join('')
+      : '<div class="hint">No legend ships with this atlas. Names used on its plates:</div>' + Object.keys(allNames()).sort().map(a => `<div><b>${esc(a)}</b></div>`).join(''));
+    st.appendChild(d); }
+}
+function zoomAt(x, y, f){ const p = P(); const w = Math.min(p.w * 1.2, Math.max(p.w / 10, view.w * f)), r = w / view.w;
+  view = {x: x - (x - view.x) * r, y: y - (y - view.y) * r, w, h: view.h * r}; renderPlate(); }
+function pick(q){ sel = q; nb = tool === 'corners' ? null : {q, all: DOTS}; renderPlate(); }
+function finishDraw(){ snap(); const q = {id: null, tmp: nextTmp--, name: '', v: draft}; P().outlines.push(q); draft = []; touch(); setTool('select'); sel = q; nb = {q, all: false}; render(); }
+function suggestions(p, q, txt){
+  const t = txt.trim().toLowerCase(), seen = new Set(), out = [], leg = p.legend || {};
+  const add = (ab, def, src) => { if(!ab || seen.has(ab)) return;
+    if(t && !ab.toLowerCase().startsWith(t) && !(def || '').toLowerCase().includes(t)) return; seen.add(ab); out.push({ab, def, src}); };
+  if(ALIAS[q.name]) add(ALIAS[q.name], leg[ALIAS[q.name]] || '', 'suggested');
+  Object.keys(leg).sort().forEach(a => add(a, leg[a], 'this plate'));
+  const an = allNames(); Object.keys(an).sort().forEach(a => add(a, '', 'on ' + [...an[a]].slice(0, 4).join(', ')));
+  if(t && !seen.has(txt.trim())) out.push({ab: txt.trim(), def: 'use as typed', src: 'new name'});
+  return out;
+}
+function nameBox(s){
+  const p = P(), q = nb.q, st = $('stage');
+  const c = DOTS ? [q.x, q.y] : cen(q.v); let [x, y] = scr(s, c[0] * p.w, c[1] * p.h);
+  const box = document.createElement('div'); box.className = 'namebox';
+  x = Math.max(6, Math.min(st.clientWidth - 266, x - 130)); y = Math.max(6, Math.min(st.clientHeight - 300, y + 16));
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+  const why = issues(p).find(o => o[0] === q);
+  const same = DOTS && q.name ? p.dots.filter(d => d.name === q.name).length : 0;
+  box.innerHTML = `<input id="nbi" value="${esc(q.name)}" placeholder="Name this ${DOTS ? 'region' : 'outline'}" autocomplete="off" spellcheck="false">`
+    + (why ? `<div class="why">${esc(why[1])}</div>` : '')
+    + (same > 1 ? `<label class="hint" style="display:block;margin-top:4px"><input type="checkbox" id="nball" ${nb.all ? 'checked' : ''}> rename all ${same} dots of ${esc(q.name)} on this plate</label>` : '')
+    + `<div class="sugs" id="sugs"></div><div class="nbrow"><button class="red" id="nbdel">Delete ${DOTS ? 'dot' : 'outline'}</button>`
+    + (why && q.name ? '<button id="nbok">Name is right</button>' : '')
+    + `</div><div class="hint" style="margin-top:4px">Enter saves the name and goes to the next problem · Esc closes</div>`;
+  st.appendChild(box);
+  const inp = $('nbi'); let hi = 0, list = [], moved = false;
+  if($('nball')) $('nball').onchange = e => { nb.all = e.target.checked; };
+  const draw = () => { list = suggestions(p, q, inp.value === q.name ? '' : inp.value); hi = Math.max(0, Math.min(hi, list.length - 1));
+    $('sugs').innerHTML = list.map((o, i) => `<div class="sug${i === hi ? ' hi' : ''}" data-i="${i}"><b>${esc(o.ab)}</b><span>${esc(o.def)}</span><span class="src">${esc(o.src)}</span></div>`).join('');
+    $('sugs').querySelectorAll('.sug').forEach(e => e.onmousedown = ev => { ev.preventDefault(); commit(list[+e.dataset.i].ab); }); };
+  const commit = v => { v = v.trim(); if(!v) return;
+    if(v !== q.name){ snap(); const old = q.name;
+      if(DOTS && nb.all && old) p.dots.forEach(d => { if(d.name === old) d.name = v; }); else q.name = v; touch(); }
+    nb = null; sel = null; nextProblem(); };
+  inp.oninput = () => { hi = 0; draw(); };
+  inp.onkeydown = e => {
+    if(e.key === 'ArrowDown'){ hi = Math.min(list.length - 1, hi + 1); moved = true; draw(); e.preventDefault(); }
+    else if(e.key === 'ArrowUp'){ hi = Math.max(0, hi - 1); moved = true; draw(); e.preventDefault(); }
+    else if(e.key === 'Enter'){
+      // Typed: the highlighted match (or the text itself). Not typed: the known
+      // fix, or a suggestion picked with the arrows; otherwise nothing changes.
+      if(inp.value !== q.name) commit(list[hi] ? list[hi].ab : inp.value);
+      else if(list[hi] && (moved || list[hi].src === 'suggested')) commit(list[hi].ab);
+    }
+    else if(e.key === 'Escape'){ nb = null; sel = null; renderPlate(); } };
+  $('nbdel').onclick = () => delItem(q);
+  if($('nbok')) $('nbok').onclick = () => { snap(); p.ok = (p.ok || []).concat(String(q.id)); touch(); nb = null; sel = null; nextProblem(); };
+  draw(); setTimeout(() => { inp.focus(); inp.select(); }, 0);
+}
+function delItem(q){
+  const p = P();
+  if(q.id != null && !confirmBar('Delete ' + (q.name || 'this ' + (DOTS ? 'dot' : 'outline')) + '? ROIs a study already drew on it keep counting and are marked for a look.', () => doDel(p, q))) return;
+  if(q.id == null) doDel(p, q);
+}
+function doDel(p, q){ snap(); if(DOTS) p.dots = p.dots.filter(o => o !== q); else p.outlines = p.outlines.filter(o => o !== q); touch(); nb = null; sel = null; render(); }
+function confirmBar(text, yes){
+  const d = $('dlg'); d.innerHTML = `<p>${esc(text)}</p><p><button id="cno">Cancel</button> <button class="red" id="cyes">Delete</button></p>`;
+  d.showModal(); $('cno').onclick = () => d.close(); $('cyes').onclick = () => { d.close(); yes(); }; return true;
+}
+function nextProblem(){
+  for(let j = 0; j < DATA.plates.length; j++){
+    const i = (cur + j) % DATA.plates.length, is = issues(DATA.plates[i]);
+    if(is.length){ if(i !== cur){ cur = i; } const q = is[0][0], p = P();
+      const xs = DOTS ? [q.x * p.w] : q.v.map(a => a[0] * p.w), ys = DOTS ? [q.y * p.h] : q.v.map(a => a[1] * p.h);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const w = Math.min(p.w, Math.max(p.w / 1.8, (x1 - x0) * 3)), h = w * p.h / p.w;
+      view = {x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h};
+      setTool('select'); sel = q; nb = {q, all: DOTS}; render(); return; } }
+  sel = null; nb = null; fit(); render(); toast('No problems left on any plate.');
+}
+function setTool(t){ tool = t; draft = []; if(t !== 'select') nb = null; document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+function toast(t){ const o = document.querySelector('.toast'); if(o) o.remove(); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t;
+  $('stage').appendChild(d); setTimeout(() => d.remove(), 6000); }
+
+// ---- saving -------------------------------------------------------------------------------
+function payload(){
+  const plates = {};
+  for(const p of DATA.plates) if(touched.has(p.id))
+    plates[p.id] = DOTS ? {dots: p.dots.map(d => ({id: d.id, name: d.name, x: d.x, y: d.y}))}
+                        : {outlines: p.outlines.map(q => ({id: q.id, name: q.name, v: q.v}))};
+  const checks = {}; for(const p of DATA.plates) checks[p.id] = {checked: !!p.checked, ok: p.ok || []};
+  return {plates, checks};
+}
+function unnamed(){ return DATA.plates.some(p => touched.has(p.id) && items(p).some(q => !q.name)); }
+function save(){
+  if(!dirty){ toast('Nothing to save.'); return; }
+  if(DOTS && unnamed()){ toast('Every dot needs a region name before saving (Next problem finds them).'); return; }
+  const body = JSON.stringify(payload());
+  if(!bridge){
+    const d = $('dlg'); d.innerHTML = '<h3>Save from the app</h3><p>This page was opened outside the app, so it cannot write the atlas. Open it from Set up &gt; Atlas &gt; Correct atlas…, or save this text to a file and run <code>python scripts/04y_atlas_curator.py --apply FILE</code>.</p><textarea style="width:100%;height:160px" readonly></textarea><p><button class="solid" id="x1">Close</button></p>';
+    d.querySelector('textarea').value = body; d.showModal(); $('x1').onclick = () => d.close(); return; }
+  bridge.save(body, res => {
+    let r = {}; try { r = JSON.parse(res); } catch(e){ r = {error: String(res)}; }
+    if(r.error){ toast('Not saved: ' + r.error); return; }
+    if(r.data){ const keep = P().id; DATA.plates = r.data.plates; cur = Math.max(0, DATA.plates.findIndex(p => p.id === keep)); }
+    touched.clear(); dirty = false; hist = []; sel = null; nb = null; render();
+    toast(`Saved: ${r.changes} change${r.changes === 1 ? '' : 's'}` + (r.renamed && r.renamed.length ? `; ${r.renamed.length} renamed (ROIs already drawn count under the new name from the next Measure)` : '')
+      + '. Press Rebuild page on the ROI curator to see them there.');
+  });
+}
+window.atlasDirty = () => dirty;     // the app asks before closing
+
+// ---- wiring --------------------------------------------------------------------------------
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { setTool(b.dataset.t); render(); });
+const hold = v => { hidden = v; $('hide').classList.toggle('on', v); renderPlate(); };
+$('hide').onpointerdown = () => hold(true); $('hide').onpointerup = $('hide').onpointerleave = () => hidden && hold(false);
+$('zoomfit').onclick = () => { fit(); renderPlate(); };
+$('prev').onclick = () => goPlate(cur - 1); $('next').onclick = () => goPlate(cur + 1); $('np').onclick = nextProblem;
+$('undo').onclick = undo; $('done').onclick = save;
+document.addEventListener('keydown', e => {
+  if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if(e.key === 'h' && !e.repeat){ hold(true); return; }
+  if(e.key === 'Enter' && tool === 'draw' && draft.length > 2){ finishDraw(); return; }
+  if((e.key === 'Backspace' || e.key === 'z') && tool === 'draw' && draft.length){ draft.pop(); renderPlate(); e.preventDefault(); return; }
+  if(e.key === 'Escape'){ if(draft.length) draft = []; else { setTool('select'); sel = null; nb = null; } render(); return; }
+  if(e.key === 'Delete' && sel){ delItem(sel); return; }
+  if((e.ctrlKey || e.metaKey) && e.key === 's'){ e.preventDefault(); save(); return; }
+  const k = {w: 'draw', e: 'corners'}[e.key]; if(k){ setTool(k); render(); return; }
+  if(e.key === 'n') nextProblem();
+  if(e.key === 'u' || ((e.ctrlKey || e.metaKey) && e.key === 'z')) undo();
+  if(e.key === '0'){ fit(); renderPlate(); }
+  if(e.key === '+' || e.key === '='){ zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1 / 1.3); }
+  if(e.key === '-'){ zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1.3); } });
+document.addEventListener('keyup', e => { if(e.key === 'h') hold(false); });
+$('more').onclick = () => { const old = document.querySelector('.menu'); if(old){ old.remove(); return; }
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = '<button id="m1">Export corrections…</button><button id="m2">Shortcuts</button>'; document.body.appendChild(m);
+  $('m1').onclick = () => { m.remove();
+    if(dirty){ toast('Save first, then export.'); return; }
+    if(!bridge){ toast('Export corrections works when the page is opened from the app.'); return; }
+    bridge.exportCorrections(res => toast(res)); };
+  $('m2').onclick = () => { m.remove(); const d = $('dlg');
+    d.innerHTML = '<h3>Shortcuts</h3><p>n next problem · Esc rename/select · w new ' + (DOTS ? 'region (dot)' : 'outline') + ' · e reshape · hold h hide outlines · Enter finish outline / save name · Backspace drop last corner · Delete delete · + − 0 zoom · u undo · Ctrl+S save</p><p><button class="solid" id="x1">OK</button></p>';
+    d.showModal(); $('x1').onclick = () => d.close(); }; };
+window.addEventListener('resize', () => renderPlate());
+$('setname').textContent = DATA.title + " · this study's copy";
+if(DOTS) $('newlbl').textContent = 'New region';
+if(window.qt && window.qt.webChannelTransport && window.QWebChannel)
+  new QWebChannel(qt.webChannelTransport, ch => { bridge = ch.objects.atlasbridge || null; });
+else { $('note').style.display = ''; $('note').textContent = 'Opened outside the app: you can look and edit, but Save shows the edits as text instead of writing them.'; }
+fit(); render();
+window.__atlas = {DATA, payload, issues, suggestions, reflect, onMicro, get touched(){ return touched; }};
+}
+
+</script>
+</body></html>

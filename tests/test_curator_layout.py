@@ -93,6 +93,25 @@ class RedesignLayout(unittest.TestCase):
         for i in ("dapiBtn", "markBtn", "hullBtn"):
             self.assertIn('id="%s"' % i, seg)
 
+    def test_filters_live_in_the_filter_popover(self):
+        pop = section(page(), r'<div id="filtPop"', "</div>")
+        for i in ("favOnly", "hardOnly", "hideExcl"):
+            self.assertIn('id="%s"' % i, pop)
+
+    def test_export_controls_live_in_the_export_menu(self):
+        menu = section(page(), r'<div id="expMenu"', "<!-- /expMenu -->")
+        for i in ("expDirBtn", "expDirLbl", "sidesChk", "shotBtn", "shotRegBtn", "shotWhy", "expStat", "shotStat"):
+            self.assertIn('id="%s"' % i, menu)
+        self.assertIn('onclick="exportCsv()"', menu)
+
+    def test_saved_time_in_the_header(self):
+        self.assertIn('id="savedAt"', section(page(), r"<header>", "</header>"))
+
+    def test_plate_slider_over_the_plate_pane(self):
+        bar = section(page(), r'<div id="plBar"', "<!-- /plBar -->")
+        for i in ("slider", "plName", "plGuess"):
+            self.assertIn('id="%s"' % i, bar)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@ const { env, load, chk, done } = require("./harness");
 const { els, store, fire } = env;
 
 store.ls_roi_curator_v1_side = "on";
-const X = load(`{rows, select, status, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
+const X = load(`{rows, select, status, filtToggle, expToggle, plBarToggle, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
   toggleGuided, toggleMoveMode, toggleOutlineMode, railToggle,
   get guided(){return guided}, get moveMode(){return moveMode}, get reshapeOnly(){return reshapeOnly},
   get outlineMode(){return outlineMode}, get extraOpen(){return extraOpen},
@@ -60,5 +60,19 @@ chk("...and p brings it back", document.body.classList.contains("rail-off"), fal
 
 X.status();
 chk("No ROI reads No ROI", els.noroiBtn.textContent, "No ROI");
+
+X.expToggle(true);
+chk("the Export menu opens", els.expMenu.hidden, false);
+X.filtToggle(true);
+chk("opening Filter closes Export", els.expMenu.hidden, true);
+chk("...and Filter is open", els.filtPop.hidden, false);
+key("Escape");
+chk("Esc closes an open menu", els.filtPop.hidden, true);
+
+X.plBarToggle(false);
+chk("the plate slider bar hides", document.body.classList.contains("plbar-off"), true);
+chk("...and remembers it", store.ls_roi_curator_v1_plbar, "off");
+X.plBarToggle();
+chk("and comes back", document.body.classList.contains("plbar-off"), false);
 
 done();

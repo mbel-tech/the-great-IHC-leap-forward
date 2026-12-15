@@ -116,7 +116,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 #panes{display:flex;flex-wrap:wrap;gap:12px;min-height:360px}
 /* Each pane holds its own height, so the canvas has room at any window size;
    two side by side when the centre is wide, stacked when it is not. */
-.pane{flex:1 1 340px;height:clamp(360px,56vh,540px);position:relative;background:var(--ink);
+.pane{flex:1 1 340px;height:clamp(360px,calc(100vh - var(--strip-h,120px) - 150px),900px);position:relative;background:var(--ink);
       border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0}
 
 /* Step buttons on each pane. Absolute over the canvas so they cost no layout,
@@ -283,15 +283,42 @@ body.rail-off #rail{display:none}
   #rail{padding-right:2px}
 }
 body.rail-off #railShow{display:block}
+/* ---- The one-row header's pop-overs and the plate slider bar ---- */
+header{flex-wrap:nowrap;gap:8px;padding:6px 12px;min-height:48px}
+header .counts{flex-wrap:nowrap;gap:8px;font-size:12px;overflow:hidden;min-width:0;flex:0 1 auto}
+header select{min-height:30px;padding:3px 6px;max-width:120px}
+header button{min-height:32px;padding:4px 10px;white-space:nowrap;display:inline-flex;align-items:center;flex:none}
+header h1,header #scope,header label.chk{white-space:nowrap;flex:none}
+header #scope{font-size:12px}
+@media (max-width:1300px){ header{flex-wrap:wrap} header .counts{flex-wrap:wrap} }
+#savedAt{font-size:12px;white-space:nowrap}
+.pop{position:relative;display:inline-flex}
+.popover{position:absolute;top:calc(100% + 6px);left:0;z-index:9000;background:var(--surface);
+  border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(31,35,40,.18);
+  padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;white-space:nowrap}
+.popover.right{left:auto;right:0;width:340px;white-space:normal}
+.popover[hidden]{display:none}
+#expMenu .expdir{max-width:none}
+#expMenu > button{justify-content:center}
+#keysBtn kbd.cap{margin-left:6px;padding:0 4px}
+.pane{position:relative}
+#plBar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:7px;padding:3px 6px 3px 10px;z-index:3}
+#plBar input{flex:1 1 auto;min-width:60px}
+#plBar #plName{white-space:nowrap;font-size:12.5px}
+#plBar #plGuess{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+#plBarShow{display:none;position:absolute;right:8px;bottom:8px;z-index:3;min-height:28px;padding:2px 8px;font-size:12px}
+body.plbar-off #plBar{display:none}
+body.plbar-off #plBarShow{display:inline-flex}
 /* ---- The redesigned panels (docs/superpowers/specs/2026-12-15-curator-redesign-design.md) ----
    Cards in work order, each a grid of tiles. A tile is neutral when off and
    takes ONE look when on, whatever it does: the Assign plate blue. Red is for
    Clear only. Its key cap is drawn from data-k in the top-right corner and its
    icon from data-ic, both by CSS, because status() rewrites the label. */
-#rail{flex:0 0 316px;max-width:316px;gap:8px}
+#rail{flex:0 0 316px;max-width:316px;gap:6px}
 #rail .cd,#side .card{background:var(--surface);border:1px solid var(--line);border-radius:9px;
-     padding:7px;display:flex;flex-direction:column;gap:5px}
-.cdh{display:flex;align-items:center;gap:6px;min-height:22px}
+     padding:6px;display:flex;flex-direction:column;gap:4px}
+.cdh{display:flex;align-items:center;gap:6px;min-height:20px}
 .cdh h3{margin:0;font-size:12px;font-weight:600;color:var(--fg);letter-spacing:0;text-transform:none}
 .cdh .cds{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cdh .ib + .cds{margin-left:auto}
@@ -308,12 +335,12 @@ button.ib[data-k]::after{display:none}
 .tg.undo4{grid-template-columns:repeat(3,minmax(0,1fr)) 6px minmax(0,1fr)}
 .span2{grid-column:span 2}.span3{grid-column:1/-1}
 button.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
-     gap:3px;min-height:46px;width:auto;padding:4px 3px;font-size:11.5px;line-height:1.15;text-align:center;
+     gap:2px;min-height:40px;width:auto;padding:3px 3px;font-size:11.5px;line-height:1.15;text-align:center;
      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:7px;
      color:var(--fg);border-color:var(--line);background:var(--surface);
      --c:#0969da;--b:var(--line);--onbg:#ddf4ff;--ont:#0969da}
 button.tile[data-ic]::before{margin:0;font-size:20px;color:var(--dim)}
-button.tile.hz{flex-direction:row;gap:6px;min-height:34px}
+button.tile.hz{flex-direction:row;gap:6px;min-height:30px}
 button.tile.hz[data-ic]::before{font-size:18px}
 button.tile[data-k]::after{position:absolute;top:3px;right:3px;margin:0;padding:0 3px;min-width:8px;
      font:600 10px/13px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:3px;
@@ -330,7 +357,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
    stand-in so the rows do not jump. */
 .slot{display:grid}
 .slot:has(> #cutJoin[style*="none"])::before{content:attr(data-ghost);display:flex;align-items:center;
-     justify-content:center;min-height:34px;border:1px solid var(--line);border-radius:7px;
+     justify-content:center;min-height:30px;border:1px solid var(--line);border-radius:7px;
      font-size:11.5px;color:var(--dim);opacity:.45}
 #cutBar:has(> button:not([style*="none"])){display:flex;gap:4px}
 #cutBar button{margin:0}
@@ -338,13 +365,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .seg{display:flex;align-items:stretch}
 .seg > .ic{align-self:center;width:24px;color:var(--dim)}
 .seg > .ic[data-ic]::before{font-size:18px}
-.seg button.seg-b{flex:1 1 0;min-height:30px;flex-direction:row;gap:4px;border-radius:0;margin-left:-1px;padding:0 4px}
+.seg button.seg-b{flex:1 1 0;min-height:28px;flex-direction:row;gap:4px;border-radius:0;margin-left:-1px;padding:0 4px}
 .seg button.seg-b[data-ic]::before{font-size:16px}
 .seg button.seg-b:nth-child(2){border-radius:7px 0 0 7px;margin-left:0}
 .seg button.seg-b:last-child{border-radius:0 7px 7px 0}
 .seg button.seg-b[data-k]::after{display:none}
+/* Each layer keeps its own colour in its icon only: the counterstain blue, the
+   marker's ink (markBtnState sets --c), the atlas green. */
+#rail .seg #dapiBtn[data-ic]::before{color:#0969da}
+#rail .seg #markBtn[data-ic]::before{color:var(--c,#bf3989)}
+#rail .seg #hullBtn[data-ic]::before{color:#1a7f37}
+#rail .seg button:disabled[data-ic]::before{color:var(--dim)}
 #rail label.disc{display:flex;flex-direction:column;justify-content:center;gap:1px;border:1px solid var(--line);
-     border-radius:7px;padding:0 7px;min-height:46px;font-size:11px;background:var(--surface)}
+     border-radius:7px;padding:0 7px;min-height:40px;font-size:11px;background:var(--surface)}
 #rail label.disc input{margin:0;height:16px}
 #rail label.disc .dl{display:flex;align-items:center;gap:3px;color:var(--fg)}
 #rail label.disc kbd{padding:0 3px;font-size:10px}
@@ -519,41 +552,55 @@ body.side-off #sideShow{display:block}
 /*__ICONS__*/
 </style>
 <header>
+  <!-- ONE ROW at 1366 px: the filters wait behind Filter and everything that
+       writes files behind Export. Every id and handler is the one the page had
+       before (tests/test_curator_layout.py). -->
   <h1>ROI curator</h1>
   <span class="row" id="scope" style="color:var(--done)"></span>
   <label class="chk">Animal
     <select id="animal" onchange="render(); this.blur()"></select></label>
   <label class="chk">Marker
     <select id="marker" onchange="onMarker(); this.blur()"></select></label>
-  <label class="chk"><input type="checkbox" id="favOnly" onchange="render(); this.blur()">favourites only</label>
-  <label class="chk"><input type="checkbox" id="hardOnly" onchange="render(); this.blur()">difficult only</label>
-  <label class="chk"><input type="checkbox" id="hideExcl" onchange="render(); this.blur()">hide excluded</label>
-  <span class="grow"></span>
+  <span class="pop">
+    <button id="filtBtn" class="btn-edit" data-ic="filter_list" onclick="filtToggle(); this.blur()"
+            aria-expanded="false" title="Show only some sections">Filter</button>
+    <div id="filtPop" class="popover" hidden>
+      <label class="chk"><input type="checkbox" id="favOnly" onchange="render(); this.blur()">favourites only</label>
+      <label class="chk"><input type="checkbox" id="hardOnly" onchange="render(); this.blur()">difficult only</label>
+      <label class="chk"><input type="checkbox" id="hideExcl" onchange="render(); this.blur()">hide excluded</label>
+    </div></span>
   <span class="counts">
-    <span class="row"><b id="nsec"></b> shown</span>
-    <span class="row" style="color:#6639ba"><b id="ndone" style="color:inherit"></b> registered</span>
-    <span class="row" style="color:#0969da"><b id="nassign" style="color:inherit"></b> plate only</span>
-    <span class="row" style="color:#0969da" title="plates filled in between two sections you gave a plate - dashed in the strip, follow the anchors until you touch them"><b id="ninterp" style="color:inherit"></b> &#8776; interpolated</span>
-    <span class="row"><b id="nnoroi"></b> no ROI</span>
-    <span class="row" style="color:#9a6700"><b id="nfav" style="color:inherit"></b> <span class="ic filled" data-ic="star" aria-hidden="true"></span> favourite</span>
-    <span class="row" style="color:#bc4c00"><b id="nhard" style="color:inherit"></b> difficult</span>
-    <span class="row" style="color:#cf222e"><b id="nexcl" style="color:inherit"></b> excluded</span>
+    <span class="row" title="sections shown"><b id="nsec"></b> shown</span>
+    <span class="row" style="color:#6639ba" title="sections registered to their plate"><b id="ndone" style="color:inherit"></b> registered</span>
+    <span class="row" style="color:#0969da" title="sections with a plate only"><b id="nassign" style="color:inherit"></b> plate</span>
+    <span class="row" style="color:#0969da" title="plates filled in between two sections you gave a plate - dashed in the strip, follow the anchors until you touch them"><b id="ninterp" style="color:inherit"></b> &#8776;</span>
+    <span class="row" title="sections marked No ROI"><b id="nnoroi"></b> no ROI</span>
+    <span class="row" style="color:#9a6700" title="favourites"><b id="nfav" style="color:inherit"></b> <span class="ic filled" data-ic="star" aria-hidden="true"></span></span>
+    <span class="row" style="color:#bc4c00" title="hard to attribute"><b id="nhard" style="color:inherit"></b> hard</span>
+    <span class="row" style="color:#cf222e" title="excluded"><b id="nexcl" style="color:inherit"></b> excl.</span>
   </span>
+  <span class="grow"></span>
+  <span id="savedAt"></span>
   <span class="deliver">
     <button id="revBtn" class="btn-guide" data-ic="fact_check" onclick="toggleReview()">Review</button>
-    <button id="keysBtn" class="ic-only" data-ic="keyboard_alt" data-ic2="help" onclick="keysOpen()" aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts and what the colours mean (?)">Shortcuts</button>
-  </span>
-  <span class="deliver">
+    <span class="pop">
+      <button id="expBtn" class="primary" data-ic="download" onclick="expToggle(); this.blur()"
+              aria-expanded="false" title="Export folder, CSVs and the Shotgun deck">Export</button>
+      <div id="expMenu" class="popover right" hidden>
     <button id="expDirBtn" class="btn-edit" data-ic="folder_open" onclick="chooseExportDir()"
             title="pick the folder exports are written into">Folder...</button>
     <span id="expDirLbl" class="expdir"></span>
     <label id="sidesLbl" class="row" title="Bilateral regions (one outline on each side of the atlas plate) are exported as two regions, e.g. Dl_left and Dl_right, so the results have a column for each side. Left and right are as seen on the atlas plate in this window. Unticked, the two sides are pooled into one region, as before.">
       <input type="checkbox" id="sidesChk" onchange="sidesSet(this.checked)"> Keep left and right separate</label>
-    <button class="primary" data-ic="download" onclick="exportCsv()">Export</button>
+    <button class="primary" data-ic="download" onclick="exportCsv()">Export CSVs</button>
     <button id="shotBtn" class="btn-shot" data-ic="slide_library" onclick="shotgun()">Shotgun</button>
     <button id="shotRegBtn" class="btn-shot" data-ic="category" onclick="shotgun('region')">By region</button>
     <span id="shotWhy" class="shotwhy" style="display:none"></span>
+        <span id="expStat"></span><span id="shotStat" style="color:#9a5b00"></span>
+      </div><!-- /expMenu -->
+    </span>
+    <button id="keysBtn" data-ic="keyboard_alt" onclick="keysOpen()" aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts and what the colours mean (?)">Shortcuts<kbd class="cap">?</kbd></button>
   </span>
 </header>
 <!-- The Review pane's colour filters are NOT written out here. They are built
@@ -790,9 +837,6 @@ body.side-off #sideShow{display:block}
                 title="the outline is right as it stands (Enter in Outline mode)">Outline OK</button>
       </section>
     </div>
-    <!-- Saved state and what the deliverable buttons can do. -->
-    <div class="railfoot"><span id="savedAt"></span><span id="expStat"></span>
-      <span id="shotStat" style="color:#9a5b00"></span></div>
   </nav>
 
   <main id="centre">
@@ -828,6 +872,18 @@ body.side-off #sideShow{display:block}
                 aria-label="Next section" onclick="stepSection(1)">Next section</button></div>
       <div class="pane"><h2 id="plTitle">ATLAS PLATE - click the matching point</h2>
         <canvas id="cPl" tabindex="0" aria-label="Atlas plate" onclick="clickPl(event)"></canvas>
+        <!-- The plate slider, over the bottom of the plate (it was a card in the
+             right panel). It folds to a small "Plate N" button; the arrow keys
+             step the plate either way. -->
+        <div id="plBar">
+          <input type="range" id="slider" min="0" max="0" value="0" aria-label="Atlas plate"
+                 oninput="onSlideUser(this.value)" onchange="this.blur()">
+          <b id="plName">-</b><span id="plGuess"></span>
+          <button class="ib" data-ic="keyboard_arrow_down" onclick="plBarToggle(false); this.blur()"
+                  aria-label="Hide the plate slider" title="Hide the plate slider">Hide</button>
+        </div><!-- /plBar -->
+        <button id="plBarShow" class="btn-edit" data-ic="tune" onclick="plBarToggle(true); this.blur()"
+                title="Show the plate slider">Plate</button>
         <button class="nav l ic-only" id="plPrev" data-ic="chevron_left" tabindex="-1" title="Previous plate (left arrow)"
                 aria-label="Previous plate" onclick="stepPlate(-1)">Previous plate</button>
         <button class="nav r ic-only" id="plNext" data-ic="chevron_right" tabindex="-1" title="Next plate (right arrow)"
@@ -853,13 +909,6 @@ body.side-off #sideShow{display:block}
       <div class="kv" id="rotInfo"></div>
       <div class="kv" id="cutInfo"></div>
 </div>
-    <div class="card"><h3>PLATE</h3>
-      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Atlas plate"
-             oninput="onSlideUser(this.value)" onchange="this.blur()">
-      <div class="kv"><b id="plName">-</b></div>
-      <div id="plGuess"></div>
-      <div id="plLab"></div>
-    </div>
     <div class="card"><h3>LANDMARKS</h3>
       <div class="kv"><b id="npair"></b> on this section</div>
       <div class="kv" id="lmHint">click section, then plate</div>
@@ -869,6 +918,7 @@ body.side-off #sideShow{display:block}
       <div class="kv" id="fit"></div>
       <div class="kv" id="regInfo">needs 3 pairs</div>
       <div id="regKey"></div>
+      <div id="plLab"></div>
       <!-- ROI area check, warn only (areaQcPanel) -->
       <div class="kv" id="areaQc"></div></div>
     <div class="card"><h3>BACKGROUND DISCS</h3>
@@ -2032,6 +2082,37 @@ function sideToggle(on){
   try { dispatchEvent(new Event("resize")); } catch(e) {}
 }
 try { if(localStorage.getItem(SIDE_KEY) === "off") document.body.classList.add("side-off"); } catch(e) {}
+// The header's two pop-overs: Filter and Export. One open at a time; Esc or a
+// click elsewhere closes them.
+function popSet(id, btn, open){
+  el(id).hidden = !open;
+  el(btn).setAttribute("aria-expanded", String(open));
+}
+function filtToggle(open){
+  open = open === undefined ? el("filtPop").hidden !== false : !!open;
+  popSet("expMenu", "expBtn", false); popSet("filtPop", "filtBtn", open);
+}
+function expToggle(open){
+  open = open === undefined ? el("expMenu").hidden !== false : !!open;
+  popSet("filtPop", "filtBtn", false); popSet("expMenu", "expBtn", open);
+}
+function popsOpen(){ return el("filtPop").hidden === false || el("expMenu").hidden === false; }
+function popsClose(){ filtToggle(false); expToggle(false); }
+addEventListener("mousedown", e => {
+  const t = e && e.target;
+  if(!popsOpen() || !t || !t.closest || t.closest(".pop")) return;
+  popsClose();
+});
+// The plate slider bar folds away, per browser.
+const PLBAR_KEY = "ls_roi_curator_v1_plbar";
+function plBarToggle(on){
+  const off = on === undefined ? !document.body.classList.contains("plbar-off") : !on;
+  document.body.classList.toggle("plbar-off", off);
+  try { localStorage.setItem(PLBAR_KEY, off ? "off" : "on"); } catch(e) {}
+  const b = el("plBarShow");
+  if(b) b.textContent = el("plName").textContent || "Plate";
+}
+try { if(localStorage.getItem(PLBAR_KEY) === "off") document.body.classList.add("plbar-off"); } catch(e) {}
 // Extra commands: the rarely used tools, in a card that opens BELOW its button
 // inside the panel. The panel scrolls down to show it; picking a mode there
 // closes it again.
@@ -6240,6 +6321,7 @@ function showPlate(v){
   gSync();                     // a different plate is a different seed list
   const P = PLATES[+v] || BLANK_PLATE;
   el("plName").textContent = plateLabel(P.id);
+  el("plBarShow").textContent = plateLabel(P.id);
   el("plName").title = P.id;
   el("plLab").innerHTML = P.labelled
     ? `<span class="lab">${P.seeds.length} region seeds: ${[...new Set(P.seeds.map(x=>x.region))].map(esc).join(", ")}</span>`
@@ -6617,6 +6699,8 @@ addEventListener("keydown", e=>{
     if(e.key === "Escape" || e.key === "?"){ keysClose(); e.preventDefault(); }
     return;
   }
+  // An open Filter or Export menu: Escape closes it and does nothing else.
+  if(e.key === "Escape" && popsOpen()){ popsClose(); e.preventDefault(); return; }
   // A focused control eats its own keys - but only the ones it actually uses.
   //
   // This used to bail on ANY input, which killed the arrows for good: tick

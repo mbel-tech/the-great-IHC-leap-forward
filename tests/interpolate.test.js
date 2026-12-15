@@ -80,7 +80,7 @@ note("\ntwo anchors, before the button is pressed\n");
 X.select(U[0], true); X.active = U[0]; X.onSlideUser(PA);
 X.select(U[9], true); X.active = U[9]; X.onSlideUser(PB);
 chk("off until pressed: no suggestion", X.isInterp(U[4]), false);
-chk("...and the button says off", els["interpBtn"].textContent, "Interpolate plates");
+chk("...and the button says off", els["interpBtn"].textContent, "Interpolate");
 blobs.length = 0;
 X.exportCsv();
 const headAnch = blobs[0].split("\n")[0];
@@ -88,7 +88,7 @@ chk("...and the export has the old shape", headAnch, head0);
 
 note("\npressing Interpolate plate assignment\n");
 X.interpToggle();
-chk("the button says on", els["interpBtn"].textContent, "Interpolate plates");
+chk("the button says on", els["interpBtn"].textContent, "Interpolate");
 chk("...and is pressed", els["interpBtn"].getAttribute("aria-pressed"), "true");
 chk("the anchors are decisions", X.hasPlateWork(X.S[U[0]]) && X.hasPlateWork(X.S[U[9]]), true);
 chk("every section between them is suggested", U.slice(1, 9).every(X.isInterp), true);

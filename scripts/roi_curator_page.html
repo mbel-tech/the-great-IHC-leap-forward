@@ -267,7 +267,6 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair;
 #rail .irow .info.ic-only{border-color:transparent;background:none;flex-basis:24px;width:24px;height:24px}
 /* The tool rail can be put away (button at its top, or the p key) so the two
    canvases get its width; a slim tab at the left brings it back. Per browser. */
-#railHide{align-self:flex-end;padding:1px 8px;font-size:12px}
 #railShow{display:none;flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;
           padding:10px 3px;font-size:12px}
 body.rail-off #rail{display:none}
@@ -284,6 +283,83 @@ body.rail-off #rail{display:none}
   #rail{padding-right:2px}
 }
 body.rail-off #railShow{display:block}
+/* ---- The redesigned panels (docs/superpowers/specs/2026-12-15-curator-redesign-design.md) ----
+   Cards in work order, each a grid of tiles. A tile is neutral when off and
+   takes ONE look when on, whatever it does: the Assign plate blue. Red is for
+   Clear only. Its key cap is drawn from data-k in the top-right corner and its
+   icon from data-ic, both by CSS, because status() rewrites the label. */
+#rail{flex:0 0 316px;max-width:316px;gap:8px}
+#rail .cd,#side .card{background:var(--surface);border:1px solid var(--line);border-radius:9px;
+     padding:7px;display:flex;flex-direction:column;gap:5px}
+.cdh{display:flex;align-items:center;gap:6px;min-height:22px}
+.cdh h3{margin:0;font-size:12px;font-weight:600;color:var(--fg);letter-spacing:0;text-transform:none}
+.cdh .cds{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdh .ib + .cds{margin-left:auto}
+.cdh > .ib:last-child{margin-left:auto}
+.cdh .cds + .ib{margin-left:4px}
+button.ib{border:0;background:none;min-height:0;min-width:24px;height:24px;padding:0 3px;color:var(--dim);
+          font-size:0;display:inline-flex;align-items:center;justify-content:center;border-radius:5px}
+button.ib:hover{background:var(--surface-hover)}
+button.ib[data-ic]::before{font-size:18px;margin:0}
+button.ib[data-k]::after{display:none}
+.tg{display:grid;gap:4px}
+.tg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tg.undo4{grid-template-columns:repeat(3,minmax(0,1fr)) 6px minmax(0,1fr)}
+.span2{grid-column:span 2}.span3{grid-column:1/-1}
+button.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+     gap:3px;min-height:46px;width:auto;padding:4px 3px;font-size:11.5px;line-height:1.15;text-align:center;
+     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:7px;
+     color:var(--fg);border-color:var(--line);background:var(--surface);
+     --c:#0969da;--b:var(--line);--onbg:#ddf4ff;--ont:#0969da}
+button.tile[data-ic]::before{margin:0;font-size:20px;color:var(--dim)}
+button.tile.hz{flex-direction:row;gap:6px;min-height:34px}
+button.tile.hz[data-ic]::before{font-size:18px}
+button.tile[data-k]::after{position:absolute;top:3px;right:3px;margin:0;padding:0 3px;min-width:8px;
+     font:600 10px/13px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:3px;
+     color:var(--dim);background:#f6f8fa;opacity:1}
+button.tile:hover{border-color:#0969da}
+button.tile:is(.mode-on,.fav-on,.hard-on,.kill-on,.bg-on,.reg-on,.guide-on,[aria-pressed="true"]){
+     background:#ddf4ff !important;color:#0969da !important;border-color:#0969da !important}
+button.tile:is(.mode-on,.fav-on,.hard-on,.kill-on,.bg-on,.reg-on,.guide-on,[aria-pressed="true"])[data-ic]::before{color:inherit}
+button.tile:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+button.tile.danger,button.tile.danger[data-ic]::before{color:#cf222e}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #0969da;outline-offset:1px}
+/* Join back keeps its place in the grid while the section is not cut: the
+   button itself is shown and hidden by cutState(), and the slot draws a faint
+   stand-in so the rows do not jump. */
+.slot{display:grid}
+.slot:has(> #cutJoin[style*="none"])::before{content:attr(data-ghost);display:flex;align-items:center;
+     justify-content:center;min-height:34px;border:1px solid var(--line);border-radius:7px;
+     font-size:11.5px;color:var(--dim);opacity:.45}
+#cutBar:has(> button:not([style*="none"])){display:flex;gap:4px}
+#cutBar button{margin:0}
+/* The Show row: the layers you see, three independent switches side by side. */
+.seg{display:flex;align-items:stretch}
+.seg > .ic{align-self:center;width:24px;color:var(--dim)}
+.seg > .ic[data-ic]::before{font-size:18px}
+.seg button.seg-b{flex:1 1 0;min-height:30px;flex-direction:row;gap:4px;border-radius:0;margin-left:-1px;padding:0 4px}
+.seg button.seg-b[data-ic]::before{font-size:16px}
+.seg button.seg-b:nth-child(2){border-radius:7px 0 0 7px;margin-left:0}
+.seg button.seg-b:last-child{border-radius:0 7px 7px 0}
+.seg button.seg-b[data-k]::after{display:none}
+#rail label.disc{display:flex;flex-direction:column;justify-content:center;gap:1px;border:1px solid var(--line);
+     border-radius:7px;padding:0 7px;min-height:46px;font-size:11px;background:var(--surface)}
+#rail label.disc input{margin:0;height:16px}
+#rail label.disc .dl{display:flex;align-items:center;gap:3px;color:var(--fg)}
+#rail label.disc kbd{padding:0 3px;font-size:10px}
+#extraWrap{display:flex;flex-direction:column;gap:6px}
+button.extra{width:100%;justify-content:center;font-size:12px;color:var(--dim);min-height:30px;padding:4px 8px}
+button.extra.mode-on{background:#ddf4ff !important;color:#0969da !important;border-color:#0969da !important}
+#side{flex:0 0 220px;max-width:220px;display:flex;flex-direction:column}
+#side .marks button.tile{min-height:44px}
+#sideShow{display:none;flex:0 0 auto;align-self:stretch;writing-mode:vertical-rl;padding:10px 3px;font-size:12px}
+body.side-off #side{display:none}
+body.side-off #sideShow{display:block}
+@media (max-width:999px){
+  #rail{flex:1 1 100%;max-width:none}
+  #side{flex:1 1 100%;max-width:none}
+}
 #rail .spacing{font-size:11px;color:var(--dim);margin-top:2px}
 #rail .spacing:empty{display:none}
 #rail .note{font-size:11.5px;line-height:1.45;padding:7px 8px;margin-top:4px;
@@ -582,27 +658,41 @@ body.rail-off #railShow{display:block}
   <button id="railShow" class="btn-edit" data-ic="left_panel_open" onclick="railToggle(true); this.blur()"
           title="Show the tool panel (p)">Tools</button>
   <nav id="rail" aria-label="Tools">
-    <button id="railHide" class="btn-edit ic-only" data-ic="left_panel_close" onclick="railToggle(false); this.blur()"
-            title="Hide the tool panel so the pictures get its width; p brings it back">Hide panel</button>
-    <div class="grp"><h3>This section</h3>
-      <button id="favBtn" class="btn-fav" data-ic="star" data-k="f" onclick="toggleFav()">Favourite</button>
-      <button id="hardBtn" class="btn-hard" data-ic="flag" data-k="q" onclick="toggleHard()"
-              title="Flag this section as hard to attribute (q)">Hard to attribute</button>
-      <button id="noroiBtn" class="btn-excl" data-ic="remove_selection" onclick="toggleNoRoi()">No ROI here</button>
-      <button id="exclBtn" class="btn-kill" data-ic="block" data-k="x" onclick="toggleExcl()">Exclude</button>
-      <button id="cutBtn" class="btn-edit" data-ic="content_cut" data-k="c" onclick="toggleCutMode()"
-              title="this picture holds two sections: draw a line between them, edge to edge (c)">Scissors</button></div>
-    <div class="grp"><h3>Atlas plate</h3>
-      <button id="assignBtn" class="btn-plate" data-ic="anchor" data-k="a" onclick="markAssigned()">Assign plate</button>
-      <!-- Interpolation: on/off for this browser, and an (i) that opens the
-           explanation underneath rather than a pop-up, so it never takes the
-           keyboard away from the curation. -->
-      <div class="irow">
-        <button id="interpBtn" class="btn-plate" data-ic="auto_fix_high" data-k="i" onclick="interpToggle(); this.blur()"
-                title="Interpolate plate assignment (i): suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate plates</button>
-        <button id="interpInfoBtn" class="btn-edit info ic-only" data-ic="info" onclick="interpInfo(); this.blur()"
+    <!-- THE TOOL PANEL, in the order the work is done: for every section
+         first rotate, reorder and cut (Slide), then assign plates (Plate),
+         then draw the ROIs (Curate) - which is where the counterstain or the
+         marker gets hidden, so the Show row lives there. Undo action is always
+         last, and the rarely used commands wait behind Extra commands. Every
+         id and handler is the one the page had before the redesign: the
+         suites, the app and the Shotgun deck reach these by name
+         (tests/test_curator_layout.py holds the list). -->
+    <section class="cd" id="cdSlide"><div class="cdh"><h3>Slide</h3>
+      <button id="railHide" class="ib" data-ic="left_panel_close" onclick="railToggle(false); this.blur()"
+            title="Hide the tool panel so the pictures get its width; p brings it back">Hide panel</button></div>
+      <div class="tg c2" id="ordBar">
+        <button id="rotBtn" class="btn-rot tile hz" data-ic="rotate_right" title="Rotate the section" onclick="toggleRotMode()">Rotate</button>
+        <button id="rotReset" class="btn-rot tile hz" data-ic="restart_alt" data-k="r" onclick="restoreTilt()"
+                title="Reset tilt: put the section back as it was scanned (r)">Reset tilt</button>
+        <button id="cutBtn" class="btn-edit tile hz" data-ic="content_cut" data-k="c" onclick="toggleCutMode()"
+              title="this picture holds two sections: draw a line between them, edge to edge (c)">Scissors</button>
+        <span class="slot" id="cutJoinSlot" data-ghost="Join back"><button id="cutJoin" class="btn-edit tile hz" data-ic="call_merge" style="display:none" onclick="cutJoin()"
+                title="put the two halves back together as one section">Join back</button></span>
+        <button class="tile hz" id="ordEarlier" data-ic="move_up" onclick="moveSection(-1)" title="Move this section one place earlier in the strip (,)">Earlier</button>
+        <button class="tile hz" id="ordLater" data-ic="move_down" onclick="moveSection(1)" title="Move this section one place later in the strip (.)">Later</button>
+        <button class="tile hz span2" id="ordReset" data-ic="format_list_numbered" onclick="resetOrder()" title="Reset order: put this animal's sections back in the order they were scanned">Reset order</button>
+      </div>
+      <div id="cutBar"><button id="cutApply" class="btn-kill ic-only" data-ic="content_cut" style="display:none" onclick="cutApply()"
+                title="cut this section in two along the line (Enter)">Cut in two</button><button id="cutUndoBtn" class="btn-edit ic-only" data-ic="undo" style="display:none" onclick="undoCut()"
+                title="forget the cut and bring this section's curation back">Undo cut</button></div></section>
+    <section class="cd" id="cdPlate"><div class="cdh"><h3>Plate</h3>
+      <button id="interpInfoBtn" class="ib" data-ic="info" onclick="interpInfo(); this.blur()"
                 aria-label="What interpolate plate assignment does" aria-expanded="false"
-                title="What this does">i</button></div>
+                title="What this does">i</button><span class="cds" id="plateStat"></span></div>
+      <div class="tg c2">
+        <button id="assignBtn" class="btn-plate tile hz" data-ic="anchor" data-k="a" onclick="markAssigned()">Assign plate</button>
+        <button id="interpBtn" class="btn-plate tile hz" data-ic="auto_fix_high" data-k="i" onclick="interpToggle(); this.blur()"
+                title="Interpolate (i): suggest a plate for every section between two sections you gave a plate; press again to clear the suggestions">Interpolate</button>
+      </div>
       <div id="interpSpacing" class="spacing"></div>
       <div id="interpCheck" class="spacing"></div>
       <div id="interpNote" class="note" hidden>
@@ -652,48 +742,55 @@ body.rail-off #railShow{display:block}
         changed. On Export a suggestion you left as it is counts as a normal
         plate assignment, flagged in a <code>plate_interpolated</code> column,
         and a favourite goes into the Shotgun deck on its suggested plate.
-        <div id="interpEvidence" class="evidence" hidden></div></div></div>
-    <div class="grp"><h3>Look</h3>
-      <div class="two">
-        <button id="dapiBtn" class="btn-plate" data-ic="grain" onclick="toggleDapi()">__NUCLEAR__</button>
-        <button id="markBtn" class="btn-fav" data-ic="flare" onclick="toggleMarker()">Marker</button></div>
-      <button id="hullBtn" class="btn-region" data-ic="pentagon" data-k="h" onclick="toggleHulls()">Hulls</button>
-      <button id="rotBtn" class="btn-rot ic-only" data-ic="rotate_right" title="Rotate the section" onclick="toggleRotMode()">Rotate</button>
-      <button id="rotReset" class="btn-rot" data-ic="restart_alt" data-k="r" onclick="restoreTilt()">Restore tilt</button></div>
-    <div class="grp"><h3>Draw ROIs</h3>
-      <button id="guideBtn" class="btn-guide" data-ic="route" data-k="g" onclick="toggleGuided()">Guided</button>
-      <button id="selBtn" class="btn-region" data-ic="checklist" data-k="o" onclick="selOpen()"
-              title="choose which regions you will draw (o)">ROIs...</button>
-      <button id="skipBtn" class="btn-guide" data-ic="step_over" data-k="s" onclick="skipRoi()">Skip ROI</button>
-      <button id="addRoiBtn" class="btn-region" data-ic="add_circle" data-k="n" onclick="addRoi()"
-              title="a region the plate has no outline for: name it, then draw it on the section (n)">ADD ROI</button>
-      <button id="moveBtn" class="btn-region ic-only" data-ic="pan_tool" data-k="m" onclick="toggleMoveMode()"
-              title="move a region or a background disc you have placed, or reshape a region: drag its corners, click an edge to add one (m)">Move / reshape</button></div>
-    <div class="grp"><h3>Tissue outline</h3>
-      <button id="outlineBtn" class="btn-region" data-ic="activity_zone" data-k="t" onclick="toggleOutlineMode()"
-              title="check and correct the outline of the tissue (t)">Outline</button>
-      <div class="two">
-        <button id="outlineOkBtn" class="btn-guide" data-ic="check_circle" onclick="outlineAccept()"
-                title="the outline is right as it stands (Enter in Outline mode)">Outline OK</button>
-        <button id="outlineResetBtn" class="btn-edit" data-ic="restart_alt" onclick="outlineReset()"
-                title="throw away your changes and go back to the automatic outline">Reset</button></div></div>
-    <div class="grp"><h3>Background discs</h3>
-      <button id="bgBtn" class="btn-bg" data-ic="circle" data-k="d" onclick="toggleBgMode()">Background</button>
-      <label class="disc">disc size <kbd>[</kbd> <kbd>]</kbd> &middot; <b id="roiSizeVal"></b> px
+        <div id="interpEvidence" class="evidence" hidden></div></div></section>
+    <section class="cd" id="cdCurate"><div class="cdh"><h3>Curate</h3><span class="cds" id="curateStat"></span></div>
+      <div class="tg c3">
+        <button id="skipBtn" class="btn-guide tile hz span3" data-ic="step_over" data-k="s" onclick="skipRoi()">Skip ROI</button>
+        <div class="seg span3" role="group" aria-label="Show layers" title="Show layers"><span class="ic" data-ic="visibility" aria-hidden="true"></span><button id="dapiBtn" class="btn-plate tile seg-b" data-ic="grain" onclick="toggleDapi()">__NUCLEAR__</button><button id="markBtn" class="btn-fav tile seg-b" data-ic="flare" onclick="toggleMarker()">Marker</button><button id="hullBtn" class="btn-region tile seg-b" data-ic="pentagon" data-k="h" onclick="toggleHulls()"
+                title="Atlas fill: show or hide the coloured atlas regions on the plate; your section and drawn ROIs are not affected (h)">Atlas fill</button></div>
+        <button id="guideBtn" class="btn-guide tile" data-ic="route" data-k="g" onclick="toggleGuided()">Guided</button>
+        <button id="moveBtn" class="btn-region tile" data-ic="pan_tool" data-k="m" onclick="toggleMoveMode()"
+              title="move a region or a background disc you have placed, or reshape a region: drag its corners, click an edge to add one (m)">Move</button>
+        <button id="reshapeBtn" class="btn-region tile" data-ic="polyline" data-k="e" onclick="toggleReshapeMode()"
+                title="Reshape a region you have placed: drag a corner, click an edge to add one, Delete removes one (e)">Reshape</button>
+        <button id="bgBtn" class="btn-bg tile" data-ic="circle" data-k="d" onclick="toggleBgMode()">Background</button>
+        <label class="disc span2"><span class="dl">Disc size <kbd>[</kbd><kbd>]</kbd><span class="grow"></span><b id="roiSizeVal"></b>&nbsp;px</span>
         <input type="range" id="roiSize" min="2" max="60" step="1"
                title="Default radius for a background disc - the only thing still placed as a circle. Dragging as you place one still overrides it."
-               oninput="onRoiSize(this.value)" onchange="this.blur()"></label></div>
-    <div class="grp"><h3>Undo</h3>
-      <div class="two">
-        <button class="btn-edit" data-ic="backspace" data-k="z" onclick="undoPt()" title="drop the last corner or point (z)">Point</button>
-        <button id="undoPolyBtn" class="btn-edit" data-ic="ink_eraser" onclick="undoPoly()" title="undo the last region drawn">Region</button></div>
-      <button id="undoBtn" class="btn-rot ic-only" data-ic="undo" data-k="u" onclick="undoLast()" disabled
-              title="Nothing to undo (u)">Undo last</button>
-      <button class="btn-edit" data-ic="delete_sweep" onclick="clearPts()"
-              title="take back everything placed on this section - landmarks, an unfinished outline and the regions. u puts it back">Clear section</button></div>
-    <!-- Saved state and what the deliverable buttons can do, under the tools
-         rather than across the top of the panes: Shotgun's "off" reason is a
-         paragraph, and on a file:// page it is there all the time. -->
+               oninput="onRoiSize(this.value)" onchange="this.blur()"></label>
+      </div></section>
+    <section class="cd" id="cdUndo"><div class="cdh"><h3>Undo action</h3></div>
+      <div class="tg undo4">
+        <button id="undoBtn" class="btn-rot tile" data-ic="undo" data-k="u" onclick="undoLast()" disabled
+              title="Nothing to undo (u)">Last</button>
+        <button class="btn-edit tile" data-ic="backspace" data-k="z" onclick="undoPt()" title="drop the last corner or point (z)">Point</button>
+        <button id="undoPolyBtn" class="btn-edit tile" data-ic="ink_eraser" onclick="undoPoly()" title="undo the last region drawn">Region</button>
+        <span></span>
+        <button class="btn-edit tile danger" data-ic="delete_sweep" onclick="clearPts()"
+              title="take back everything placed on this section - landmarks, an unfinished outline and the regions. u puts it back">Clear</button>
+      </div></section>
+    <div id="extraWrap">
+      <button id="extraBtn" class="extra" data-ic="more_horiz" onclick="extraToggle(); this.blur()" aria-expanded="false"
+              title="ROIs..., Add ROI, Outline and Landmarks">Extra commands</button>
+      <section class="cd" id="extraCard" hidden><div class="cdh"><h3>Extra commands</h3>
+        <button class="ib" data-ic="close" onclick="extraToggle(false)" aria-label="Close" title="Close">Close</button></div>
+        <div class="tg c2">
+          <button id="selBtn" class="btn-region tile" data-ic="checklist" data-k="o" onclick="selOpen()"
+              title="choose which regions you will draw (o)">ROIs...</button>
+          <button id="addRoiBtn" class="btn-region tile" data-ic="add_circle" data-k="n" onclick="addRoi()"
+              title="a region the plate has no outline for: name it, then draw it on the section (n)">Add ROI</button>
+          <button id="outlineBtn" class="btn-region tile" data-ic="activity_zone" data-k="t" onclick="toggleOutlineMode()"
+              title="check and correct the outline of the tissue (t)">Outline</button>
+          <button id="outlineResetBtn" class="btn-edit tile" data-ic="restart_alt" onclick="outlineReset()"
+                title="Reset outline: throw away your changes and go back to the automatic outline">Reset outline</button>
+          <button id="lmBtn" class="btn-guide tile hz span2" data-ic="my_location" onclick="landmarksMode()"
+                  title="Landmarks: click the section, then the matching point on the plate; three pairs fit the plate">Landmarks</button>
+        </div>
+        <button hidden id="outlineOkBtn" class="btn-guide" data-ic="check_circle" onclick="outlineAccept()"
+                title="the outline is right as it stands (Enter in Outline mode)">Outline OK</button>
+      </section>
+    </div>
+    <!-- Saved state and what the deliverable buttons can do. -->
     <div class="railfoot"><span id="savedAt"></span><span id="expStat"></span>
       <span id="shotStat" style="color:#9a5b00"></span></div>
   </nav>
@@ -738,24 +835,24 @@ body.rail-off #railShow{display:block}
     </div>
   </main>
 
+  <button id="sideShow" class="btn-edit" data-ic="right_panel_open" onclick="sideToggle(true); this.blur()"
+          title="Show the section panel (l)">This section</button>
   <aside id="side" aria-label="About this section">
-    <div class="card"><h3>SECTION</h3><div class="kv" id="secInfo">-</div>
+    <div class="card"><div class="cdh"><h3>This section</h3>
+      <button id="sideHide" class="ib" data-ic="right_panel_close" onclick="sideToggle(false); this.blur()"
+              aria-label="Hide the section panel (l)" title="Hide the section panel (l)">Hide</button></div>
+      <div class="kv" id="secInfo">-</div>
+      <div class="tg c2 marks">
+        <button id="favBtn" class="btn-fav tile" data-ic="star" data-k="f" onclick="toggleFav()">Favourite</button>
+        <button id="hardBtn" class="btn-hard tile" data-ic="flag" data-k="q" onclick="toggleHard()"
+              title="Hard: flag this section as hard to attribute (q)">Hard</button>
+        <button id="noroiBtn" class="btn-excl tile" data-ic="remove_selection" onclick="toggleNoRoi()"
+                title="No ROI: nothing to draw on this section">No ROI</button>
+        <button id="exclBtn" class="btn-kill tile" data-ic="block" data-k="x" onclick="toggleExcl()">Exclude</button>
+      </div>
       <div class="kv" id="rotInfo"></div>
       <div class="kv" id="cutInfo"></div>
-      <div id="cutBar">
-        <button id="cutApply" class="btn-kill ic-only" data-ic="content_cut" style="display:none" onclick="cutApply()"
-                title="cut this section in two along the line (Enter)">Cut in two</button>
-        <button id="cutUndoBtn" class="btn-edit ic-only" data-ic="undo" style="display:none" onclick="undoCut()"
-                title="forget the cut and bring this section's curation back">Undo cut</button>
-        <button id="cutJoin" class="btn-edit" data-ic="call_merge" style="display:none" onclick="cutJoin()"
-                title="put the two halves back together as one section">Join back</button></div>
-      <!-- Moving a section in the strip, for a slide whose scan regions were
-           drawn out of turn. See "Section order, by hand" in the script. -->
-      <div class="ordbar" id="ordBar">
-        <button id="ordEarlier" data-ic="move_up" onclick="moveSection(-1)" title="Move this section one place earlier in the strip (,)">Earlier</button>
-        <button id="ordLater" data-ic="move_down" onclick="moveSection(1)" title="Move this section one place later in the strip (.)">Later</button>
-        <button id="ordReset" data-ic="format_list_numbered" onclick="resetOrder()" title="Put this animal's sections back in the order they were scanned">Scanner order</button>
-      </div></div>
+</div>
     <div class="card"><h3>PLATE</h3>
       <input type="range" id="slider" min="0" max="0" value="0" aria-label="Atlas plate"
              oninput="onSlideUser(this.value)" onchange="this.blur()">
@@ -1905,7 +2002,7 @@ try { INTERP_ON = localStorage.getItem(INTERP_KEY) === "1"; } catch(e) {}
 function interpBtnState(){
   const b = document.getElementById("interpBtn");
   if(!b) return;
-  b.textContent = "Interpolate plates";
+  b.textContent = "Interpolate";
   pressed(b, INTERP_ON);
   b.classList.toggle("mode-on", INTERP_ON);
 }
@@ -1926,6 +2023,29 @@ function railToggle(on){
   try { dispatchEvent(new Event("resize")); } catch(e) {}
 }
 try { if(localStorage.getItem(RAIL_KEY) === "off") document.body.classList.add("rail-off"); } catch(e) {}
+// The section panel on the right folds away the same way (l, or its icon).
+const SIDE_KEY = "ls_roi_curator_v1_side";
+function sideToggle(on){
+  const off = on === undefined ? !document.body.classList.contains("side-off") : !on;
+  document.body.classList.toggle("side-off", off);
+  try { localStorage.setItem(SIDE_KEY, off ? "off" : "on"); } catch(e) {}
+  try { dispatchEvent(new Event("resize")); } catch(e) {}
+}
+try { if(localStorage.getItem(SIDE_KEY) === "off") document.body.classList.add("side-off"); } catch(e) {}
+// Extra commands: the rarely used tools, in a card that opens BELOW its button
+// inside the panel. The panel scrolls down to show it; picking a mode there
+// closes it again.
+let extraOpen = false;
+function extraToggle(open){
+  extraOpen = open === undefined ? !extraOpen : !!open;
+  el("extraCard").hidden = !extraOpen;
+  el("extraBtn").setAttribute("aria-expanded", String(extraOpen));
+  if(extraOpen){
+    const r = el("rail");
+    try { r.scrollTop = r.scrollHeight; } catch(e) {}
+    try { el("extraCard").scrollIntoView({block: "nearest"}); } catch(e) {}
+  }
+}
 // The side columns stop at the section strip, whose height depends on the
 // thumbnails: measured, not guessed, and again whenever it changes.
 function fitSideColumns(){
@@ -4768,17 +4888,23 @@ function dropCorner(ix, iy){
 // The selection is transient, never saved, and tied to its section by uid, so
 // a section change or an undo cannot leave it pointing at another region.
 let moveMode = false;
+// Reshape (e) is Move with the whole-region drag turned off: corners drag, a
+// click on an edge adds one, Delete removes one, and a press inside a region
+// only picks it - so reshaping cannot shift the region by accident.
+let reshapeOnly = false;
 let mvSel = null;          // {uid, pi}: the selected region
 let mvDrag = null;         // the press in progress, see moveDown
 
 function moveQuit(){
   if(!moveMode) return;
-  moveMode = false; mvSel = null; mvDrag = null;
+  moveMode = false; reshapeOnly = false; mvSel = null; mvDrag = null;
   el("cSec").classList.remove("movemode", "moving");
   el("cSec").style.cursor = "";
 }
 function toggleMoveMode(){
   if(!active) return;
+  // From Reshape, m is plain Move rather than "off".
+  if(moveMode && reshapeOnly){ reshapeOnly = false; drawSec(); status(); return; }
   const on = !moveMode;
   moveQuit();
   if(on){
@@ -4790,6 +4916,23 @@ function toggleMoveMode(){
     el("cSec").classList.toggle("bgmode", false);
   }
   drawSec(); status();
+}
+function toggleReshapeMode(){
+  if(!active) return;
+  if(moveMode && reshapeOnly){ moveQuit(); drawSec(); status(); return; }
+  if(!moveMode) toggleMoveMode();
+  reshapeOnly = moveMode;
+  drawSec(); status();
+}
+// Landmarks: what the page does with Guided off and no other mode on - a click
+// on the section, then the matching point on the plate, makes a pair.
+function landmarksMode(){
+  if(!active) return;
+  moveQuit(); outlineQuit(); cutOff();
+  rotMode = false; bgMode = false; guided = false; pending = null; draft = null;
+  el("cSec").classList.remove("rotmode", "bgmode", "outlinemode");
+  extraToggle(false);
+  drawSec(); drawPl(); status();
 }
 /** The selected region's index on the section on screen, or -1. */
 function mvSelPi(){
@@ -4858,6 +5001,8 @@ function moveDown(ix, iy, e){
   const s = st(active);
   const wasSel = mvSelPi();
   if(h.kind !== "disc") mvSel = {uid: active, pi: h.pi};
+  // Reshape picks a region from inside but never drags it whole, nor a disc.
+  if(reshapeOnly && (h.kind === "body" || h.kind === "disc")){ mvDrag = null; drawSec(); status(); return; }
   mvDrag = Object.assign({uid: active, x0: ix, y0: iy, cx: e.clientX, cy: e.clientY,
                           live: false, wasSel}, h);
   if(h.kind === "disc") mvDrag.was = [s.pairs[h.k][0], s.pairs[h.k][1]];
@@ -5039,6 +5184,7 @@ function toggleOutlineMode(){
   if(!active) return;
   outlineMode = !outlineMode;
   oDrag = oStretch = oNew = null; oSwap = false;
+  if(outlineMode) extraToggle(false);
   if(outlineMode){ rotMode = false; bgMode = false; draft = null; cutOff(); moveQuit(); }
   el("cSec").classList.toggle("outlinemode", outlineMode);
   el("cSec").classList.toggle("rotmode", rotMode);
@@ -5735,7 +5881,7 @@ function status(){
   el("secTitle").textContent += secZoomLabel();
   // The guided hint says the one thing the picture cannot: WHICH ROI is being
   // asked for, and how far through the plate you are.
-  el("hullBtn").textContent = "Hulls";
+  el("hullBtn").textContent = "Atlas fill";
   pressed("hullBtn", hullsOn);
   el("hullBtn").classList.toggle("reg-on", hullsOn);
   el("hullBtn").title = "show each ROI on the plate as one shape rather than"
@@ -5793,7 +5939,7 @@ function status(){
   el("lmlist").innerHTML = html;
   areaQcPanel(active);
   const sa = st(active);
-  el("noroiBtn").textContent = "No ROI here";
+  el("noroiBtn").textContent = "No ROI";
   pressed("noroiBtn", !!sa.noroi);
   el("noroiBtn").classList.toggle("mode-on", !!sa.noroi);
   // Its own card now rather than a line under the ROIs, because a disc is not
@@ -5812,7 +5958,7 @@ function status(){
   el("favBtn").textContent = "Favourite";
   pressed("favBtn", !!sa.fav);
   el("favBtn").classList.toggle("fav-on", !!sa.fav);
-  el("hardBtn").textContent = "Hard to attribute";
+  el("hardBtn").textContent = "Hard";
   pressed("hardBtn", !!sa.hard);
   el("hardBtn").classList.toggle("hard-on", !!sa.hard);
   el("exclBtn").textContent = sa.excl ? "Excluded" : "Exclude";
@@ -5832,9 +5978,20 @@ function status(){
   el("zoomLvl").textContent = Math.round(secView.z * 100) + "%";
   el("rotBtn").textContent = "Rotate";
   pressed("rotBtn", rotMode);
-  pressed("moveBtn", moveMode);
+  pressed("moveBtn", moveMode && !reshapeOnly);
+  pressed("reshapeBtn", moveMode && reshapeOnly);
+  el("reshapeBtn").classList.toggle("mode-on", moveMode && reshapeOnly);
+  // Landmarks is the page with Guided off and no other mode on. While it or
+  // Outline is on, the closed Extra commands button says so.
+  const lmOn = !guided && !moveMode && !rotMode && !bgMode && !cutMode && !outlineMode;
+  pressed("lmBtn", lmOn);
+  el("lmBtn").classList.toggle("mode-on", lmOn);
+  const exMode = outlineMode ? ["Outline", "activity_zone"] : lmOn ? ["Landmarks", "my_location"] : null;
+  el("extraBtn").textContent = exMode ? "Extra commands \u00b7 " + exMode[0] + " on" : "Extra commands";
+  el("extraBtn").dataset.ic = exMode ? exMode[1] : "more_horiz";
+  el("extraBtn").classList.toggle("mode-on", !!exMode);
   el("rotBtn").classList.toggle("mode-on", rotMode);
-  el("moveBtn").classList.toggle("mode-on", moveMode);
+  el("moveBtn").classList.toggle("mode-on", moveMode && !reshapeOnly);
   el("rotReset").disabled = !(saved || draftRot);
   const dim = t => `<span style="color:var(--dim)">${t}</span>`;
   el("rotInfo").innerHTML =

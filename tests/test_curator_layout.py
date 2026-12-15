@@ -58,5 +58,41 @@ class LayoutContract(unittest.TestCase):
         self.assertEqual(missing, [], "inline handlers the redesign lost")
 
 
+def section(html, start_pat, end_tag):
+    a = re.search(start_pat, html)
+    assert a, start_pat
+    return html[a.start():html.index(end_tag, a.start())]
+
+
+class RedesignLayout(unittest.TestCase):
+    """docs/superpowers/specs/2026-12-15-curator-redesign-design.md"""
+
+    def test_rail_cards_in_work_order(self):
+        rail = section(page(), r'<nav id="rail"', "</nav>")
+        titles = re.findall(r'<section class="cd"[^>]*><div class="cdh"><h3>([^<]+)</h3>', rail)
+        self.assertEqual(titles[:4], ["Slide", "Plate", "Curate", "Undo action"])
+
+    def test_extra_card_holds_the_rare_commands(self):
+        card = section(page(), r'<section class="cd" id="extraCard"', "</section>")
+        for i in ("selBtn", "addRoiBtn", "outlineBtn", "outlineResetBtn", "lmBtn", "outlineOkBtn"):
+            self.assertIn('id="%s"' % i, card)
+        self.assertRegex(card, r'<button hidden id="outlineOkBtn"')
+
+    def test_section_marks_in_the_right_panel(self):
+        side = section(page(), r'<aside id="side"', "</aside>")
+        for i in ("favBtn", "hardBtn", "noroiBtn", "exclBtn"):
+            self.assertIn('id="%s"' % i, side)
+
+    def test_slide_card_holds_rotate_cut_and_order(self):
+        card = section(page(), r'<section class="cd" id="cdSlide"', "</section>")
+        for i in ("rotBtn", "rotReset", "cutBtn", "cutJoin", "ordEarlier", "ordLater", "ordReset", "railHide"):
+            self.assertIn('id="%s"' % i, card)
+
+    def test_show_row_holds_the_layer_toggles(self):
+        seg = section(page(), r'<div class="seg', "</div>")
+        for i in ("dapiBtn", "markBtn", "hullBtn"):
+            self.assertIn('id="%s"' % i, seg)
+
+
 if __name__ == "__main__":
     unittest.main()

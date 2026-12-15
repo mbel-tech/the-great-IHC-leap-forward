@@ -21,7 +21,7 @@ chk("the flag is set", !!X.st(a).hard, true);
 chk("...and sets no other flag", [X.st(a).fav, X.st(a).assigned, X.st(a).excl].some(Boolean), false);
 chk("...and counts as work, so it survives a reload", X.hasRoiWork(X.st(a)), true);
 chk("the strip cell is marked", X.cellClass(a).split(" ").includes("hard"), true);
-chk("the button says so", els["hardBtn"].textContent, "Hard to attribute");
+chk("the button says so", els["hardBtn"].textContent, "Hard");
 chk("...and is pressed", els["hardBtn"].getAttribute("aria-pressed"), "true");
 X.counts();
 chk("the counter shows it", String(els["nhard"].textContent), "1");

@@ -1,0 +1,64 @@
+// The redesigned tool panel's behaviour: Extra commands, Landmarks, Reshape,
+// and the panels that hide (docs/superpowers/specs/2026-12-15-curator-redesign-design.md).
+
+const { env, load, chk, done } = require("./harness");
+const { els, store, fire } = env;
+
+store.ls_roi_curator_v1_side = "on";
+const X = load(`{rows, select, status, extraToggle, landmarksMode, toggleReshapeMode, sideToggle,
+  toggleGuided, toggleMoveMode, toggleOutlineMode, railToggle,
+  get guided(){return guided}, get moveMode(){return moveMode}, get reshapeOnly(){return reshapeOnly},
+  get outlineMode(){return outlineMode}, get extraOpen(){return extraOpen},
+  set active(v){active=v}, get active(){return active}}`);
+const uid = X.rows()[0].uid; X.select(uid, true); X.active = uid;
+const key = k => fire("keydown", {key: k, target: {tagName: "BODY"}, preventDefault() {}});
+
+X.extraToggle(true);
+chk("Extra commands opens its card", els.extraCard.hidden, false);
+chk("...and says so", els.extraBtn.getAttribute("aria-expanded"), "true");
+X.extraToggle();
+chk("pressed again it closes", els.extraCard.hidden, true);
+
+X.extraToggle(true);
+X.toggleOutlineMode();
+chk("picking Outline from the card closes it", X.extraOpen, false);
+chk("...and Outline is on", X.outlineMode, true);
+chk("the Extra button shows Outline is on", els.extraBtn.classList.contains("mode-on"), true);
+key("Escape");
+chk("Esc does what it did before in Outline (nothing to cancel: stays)", X.outlineMode, true);
+X.toggleOutlineMode();
+chk("...the card stays closed", X.extraOpen, false);
+
+if (!X.guided) X.toggleGuided();
+X.toggleMoveMode();
+X.landmarksMode();
+chk("Landmarks turns Guided off", X.guided, false);
+chk("...and Move off", X.moveMode, false);
+chk("the Landmarks button is pressed", els.lmBtn.getAttribute("aria-pressed"), "true");
+
+X.toggleReshapeMode();
+chk("Reshape is Move with whole-region drag off", X.moveMode && X.reshapeOnly, true);
+chk("Reshape is pressed, Move is not", [els.reshapeBtn.getAttribute("aria-pressed"),
+    els.moveBtn.getAttribute("aria-pressed")].join(), "true,false");
+X.toggleMoveMode();
+chk("Move from Reshape switches to plain Move", X.moveMode && !X.reshapeOnly, true);
+X.toggleMoveMode();
+chk("Move again leaves", X.moveMode, false);
+X.toggleReshapeMode(); X.toggleReshapeMode();
+chk("Reshape again leaves", X.moveMode || X.reshapeOnly, false);
+
+X.sideToggle(false);
+chk("the section panel hides", document.body.classList.contains("side-off"), true);
+chk("...and remembers it", store.ls_roi_curator_v1_side, "off");
+X.sideToggle();
+chk("and comes back", document.body.classList.contains("side-off"), false);
+
+X.railToggle(false);
+chk("an old hidden rail still hides", document.body.classList.contains("rail-off"), true);
+X.railToggle();
+chk("...and p brings it back", document.body.classList.contains("rail-off"), false);
+
+X.status();
+chk("No ROI reads No ROI", els.noroiBtn.textContent, "No ROI");
+
+done();

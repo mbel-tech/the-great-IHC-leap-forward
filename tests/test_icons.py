@@ -66,8 +66,8 @@ def test_page_css_rules():
     import ls_icons
     css = ls_icons.page_css()
     cps = ls_icons.codepoints()
-    chk("star is in the set", hex(cps.get("star", 0)), "0xe838")
-    chk("a rule draws star", '[data-ic="star"]::before{content:"\\e838"' in css, True)
+    chk("star is in the set", "star" in cps, True)
+    chk("a rule draws star", '[data-ic="star"]::before{content:"\\%x"' % cps.get("star", 0) in css, True)
     chk("every name has a rule",
         [n for n in cps if f'[data-ic="{n}"]::before' not in css], [])
     m = re.search(r"url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)", css)

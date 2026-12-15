@@ -943,12 +943,13 @@ body.side-off #sideShow{display:block}
       edge to add one, <kbd>Delete</kbd> removes the one under the cursor - any
       time you are not part-way through drawing another. With guided off, click
       the section then the plate to add a landmark pair.</p>
-    <p><b>Move / reshape</b> (<kbd>m</kbd>, the hand): drag inside a region to move all of
+    <p><b>Move</b> (<kbd>m</kbd>, the hand): drag inside a region to move all of
       it, drag a corner to move that point, click anywhere on an edge for a new corner,
       <kbd>Delete</kbd> removes the corner under the cursor. Background discs drag too.
       Where regions overlap the smallest is picked; click again for the one beneath.
       <kbd>shift</kbd>+arrows nudge the picked region. A region keeps the left/right
-      side it was drawn as. <kbd>Escape</kbd> or <kbd>m</kbd> leaves.</p>
+      side it was drawn as. <kbd>Escape</kbd> or <kbd>m</kbd> leaves. <b>Reshape</b>
+      (<kbd>e</kbd>) is the same without the whole-region drag, so reshaping never shifts it.</p>
     <p><b>Rotate</b>, then drag the section left or right (<kbd>shift</kbd> for
       fine steps); it is kept on release. <b>Background</b> discs mark tissue with
       NO signal, 2-3 per section: they are measured by the same detector, so they
@@ -961,7 +962,7 @@ body.side-off #sideShow{display:block}
       is right. <kbd>drag</kbd> a corner to move it, or click an edge's midpoint for a
       new one. To <b>redraw a stretch</b>, click on the outline, click the new edge, and
       click on the outline again: the part between the two ends is replaced
-      (<kbd>Tab</kbd> for the other side, <kbd>Escape</kbd> cancels). <kbd>p</kbd> draws
+      (<kbd>Tab</kbd> for the other side, <kbd>Escape</kbd> cancels). <kbd>w</kbd> draws
       a new piece, <kbd>shift</kbd>+<kbd>Delete</kbd> removes one.
       <span style="color:#00a5b8">Teal dot</span> on a cell: outline checked.</p>
     <p><b>Review</b> shows every scanned section and what each stage decided. There
@@ -6776,12 +6777,18 @@ addEventListener("keydown", e=>{
                    else outlineDropCorner(lastSec[0], lastSec[1]); }
       e.preventDefault(); return;
     }
+    // w draws a new piece. p did, and still does inside Outline for one more
+    // release, so a learned habit does not hide the panel by surprise.
+    if(e.key==="w" || e.key==="W"){ outlineNewPiece(); e.preventDefault(); return; }
+    // p alias for w: remove after v2.14
     if(e.key==="p" || e.key==="P"){ outlineNewPiece(); e.preventDefault(); return; }
     if(e.key==="z" || e.key==="Z"){ if(!outlineDropLast()) undoLast(); e.preventDefault(); return; }
   }
   // m is Move, on and off. Inside it Escape lets go of the picked region and
   // then leaves; shift + arrows nudge the picked region (plain arrows still step).
   if(e.key==="m" || e.key==="M"){ toggleMoveMode(); e.preventDefault(); return; }
+  // e is Reshape: Move with the whole-region drag off.
+  if(e.key==="e" || e.key==="E"){ toggleReshapeMode(); e.preventDefault(); return; }
   if(moveMode){
     if(e.key==="Escape"){
       if(mvSelPi() >= 0) mvSel = null; else moveQuit();
@@ -6805,6 +6812,8 @@ addEventListener("keydown", e=>{
   else if(e.key==="a" || e.key==="A"){ markAssigned(); }
   else if(e.key==="i" || e.key==="I"){ interpToggle(); }
   else if(e.key==="p" || e.key==="P"){ railToggle(); e.preventDefault(); }
+  // l folds the section panel on the right, as p does the tool panel.
+  else if(e.key==="l" || e.key==="L"){ sideToggle(); e.preventDefault(); }
   else if(e.key==="f" || e.key==="F"){ toggleFav(); }
   else if(e.key==="q" || e.key==="Q"){ toggleHard(); }
   else if(e.key==="x" || e.key==="X"){ toggleExcl(); }

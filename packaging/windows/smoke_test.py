@@ -3,7 +3,8 @@
     <bundle>/runtime/python.exe packaging/windows/smoke_test.py <bundle>
 
 Imports every third-party library a stage uses, loads StarDist's model with the
-network switched off, and asks the bundled R for the figure packages. Exits
+network switched off, and, in a bundle built with -WithR, asks the bundled R for
+the figure packages (installers leave R out: 06e draws no figures). Exits
 non-zero on the first thing missing, naming it. The app's own --self-test covers
 the window, the local server and QtWebEngine; this covers what the stages need,
 which a window appearing says nothing about.
@@ -33,21 +34,12 @@ def check(name, fn):
 # Every third-party top-level import in app/ and scripts/. stardist and
 # tensorflow are checked by the model load below.
 MODULES = ["numpy", "scipy", "pandas", "PIL", "matplotlib", "tifffile",
-           "czifile", "imagecodecs", "fitz", "itk", "cv2", "skimage",
+           "czifile", "imagecodecs", "fitz", "cv2", "skimage",
            "openpyxl", "pylibCZIrw", "PySide6.QtWebEngineWidgets",
            "PySide6.QtWebChannel"]
 for m in MODULES:
     check(f"import {m}", lambda m=m: getattr(importlib.import_module(m),
                                                "__version__", ""))
-
-
-def elastix():
-    import itk
-    itk.ElastixRegistrationMethod                           # noqa: B018 - lazy load
-    return ""
-
-
-check("itk-elastix registration", elastix)
 
 
 def stardist_offline():

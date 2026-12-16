@@ -18,8 +18,8 @@ imagecodecs>=2026.6.6   # required by czifile: the tiles are JPEG-XR compressed
 # Atlas plate extraction from Salmon Atlas.pdf
 pymupdf>=1.24
 
-# Affine + B-spline registration (BrainJ, AnNoBrainer). abi3 wheel: works on 3.14.
-itk-elastix>=0.25
+# itk-elastix (04e registration, a QC script the app does not run) is in
+# requirements-registration.txt, so the installers do not carry its ~790 MB.
 opencv-python-headless
 
 # Desktop app (app/). QtWebEngine hosts the existing HTML curators unchanged,

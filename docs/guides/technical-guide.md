@@ -531,7 +531,8 @@ each source install needs.
 ### 4.4 Registration: itk-elastix
 
 - **Used by:** `04e_register_elastix.py`, an optional automatic refinement that was assessed on this data
-  and is kept for checking. It is not a stage, and no count passes through it: the operator draws each
+  and is kept for checking. The installers do not carry it (~790 MB); `requirements-registration.txt`
+  installs it for running 04e from source. It is not a stage, and no count passes through it: the operator draws each
   region on the section in the curator (section 3.5); the curator's landmark transform only reports a
   residual per landmark.
 - **What we call:** a parameter ladder of three maps, each with `AdvancedMattesMutualInformation` as the
@@ -635,7 +636,8 @@ with the app (it is in `requirements.txt` and in the installer's smoke test), bu
 ### 4.8 R: statistics and figures
 
 The R step lives in `analysis/` and is switched off in the app for now; the scripts run by hand with
-`Rscript`. R 4.6.0 (R Core Team 2026).
+`Rscript`. The Windows installer no longer bundles R (`build.ps1 -WithR` puts it back); 06e finds an R
+the user installs. R 4.6.0 (R Core Team 2026).
 
 - **lme4 and lmerTest.** `lmerTest::lmer(value ~ group + (1 | sample))` fits a **linear mixed model**: the
   group effect is fixed, and each animal (`sample`) gets its own random intercept, which says that rows
@@ -1510,7 +1512,8 @@ carries the region seeds across with transformix, as a quality check. Nothing do
 - **How:** the plate is the **fixed** image and the section the **moving** one, because elastix's
   transform maps fixed coordinates into moving ones and the seeds have to go from plate to section.
   `--spacing` sets the B-spline grid; `--landmark-weight` adds the curator's point pairs as a penalty.
-- **Failure and re-run:** needs `itk-elastix`; refuses without it. A section it was asked to do and could
+- **Failure and re-run:** needs `itk-elastix` (`requirements-registration.txt`; not in the installers);
+  refuses without it. A section it was asked to do and could
   not (no section picture or plate image, elastix or transformix failed, no seeds on the plate) is named,
   and the run exits 1 with the count as its last line; what was done is written. With `--from-landmarks`,
   sections with fewer than three landmark pairs or an unverified plate are counted but do not fail the

@@ -629,7 +629,8 @@ def main():
     try:
         import itk
     except ImportError:
-        raise SystemExit("itk-elastix not installed:  python -m pip install itk-elastix")
+        raise SystemExit("itk-elastix is not installed (the app installers leave it out). "
+                         "From source:  python -m pip install -r requirements-registration.txt")
 
     if args.from_landmarks:
         return run_from_landmarks(itk, args)

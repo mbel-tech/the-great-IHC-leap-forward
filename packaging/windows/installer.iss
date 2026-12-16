@@ -54,6 +54,7 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\scripts"
 Type: filesandordirs; Name: "{app}\analysis"
 Type: filesandordirs; Name: "{app}\atlas"
+; R is no longer bundled (build.ps1 -WithR); this still clears an older one.
 Type: filesandordirs; Name: "{app}\R"
 Type: filesandordirs; Name: "{app}\keras"
 ; The in-app updater's downloads and its kept previous version, which belong
@@ -88,6 +89,8 @@ Type: files; Name: "{app}\lsapp-selftest.log"
 Type: filesandordirs; Name: "{app}\keras"
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\updates"
+; Bundled R from an older version, if an upgrade ever left it.
+Type: filesandordirs; Name: "{app}\R"
 
 [Code]
 const

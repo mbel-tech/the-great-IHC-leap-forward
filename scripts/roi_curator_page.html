@@ -825,6 +825,8 @@ body.side-off #sideShow{display:block}
         <input type="range" id="roiSize" min="2" max="60" step="1"
                title="Default radius for a background disc - the only thing still placed as a circle. Dragging as you place one still overrides it."
                oninput="onRoiSize(this.value)" onchange="this.blur()"></label>
+        <button id="propBtn" class="btn-region tile" data-ic="select_all" data-k="j" onclick="proposalsToggle(); this.blur()"
+                title="Atlas proposals: where the plate's regions would sit on this section, drawn dashed. y accepts the one under the pointer, Y all of them; nothing is kept until you accept (j)">Proposals</button>
       </div></section>
     <section class="cd" id="cdUndo"><div class="cdh"><h3>Undo action</h3></div>
       <div class="tg undo4">
@@ -3042,6 +3044,238 @@ function tpsApply(T,px,py){
   return [X,Y];
 }
 
+// ---- atlas proposals: the fit ----------------------------------------------
+// A plate's brain SILHOUETTE (04l embeds it as `sil`, plate fractions; see
+// scripts/ls_silhouette.py) is fitted to the section's tissue outline (04r) by
+// an affine, so the plate's region outlines can be carried onto the section as
+// PROPOSALS. Nothing here stores anything: a proposal becomes an ROI only when
+// the person accepts it (see "Atlas proposals" below).
+//
+// Both shapes are rasterised on a small grid over the tissue and compared by
+// overlap (Dice). The affine is searched from a handful of starts - the view
+// rotation the person set in the Prepare step, its half turn, the main axes of
+// the two shapes, each mirrored and not - by Nelder-Mead, coarse then fine.
+// Stretch along one axis and shear are bounded (PROP_ANISO, PROP_SHEAR): a
+// section is distorted by cutting and mounting, not squashed into a ribbon, and
+// without the bound a brain outline would happily fit a torn-off strip.
+// The two halves (either side of the silhouette's centre line) are then fitted
+// on their own, starting from the whole fit, and kept when they explain the
+// tissue clearly better: telencephalic lobes often lie apart on the slide.
+const PROP_RASTER = 256, PROP_MIN_SCORE = 0.6;
+const PROP_ANISO = Math.log(1.5), PROP_SHEAR = 0.35, PROP_HALF_GAIN = 0.02;
+
+/** The part of polygon `pts` ([[x,y],...]) where a*x + b*y + c >= 0. */
+function clipPoly(pts, a, b, c){
+  const out = [], n = pts.length;
+  for(let i = 0; i < n; i++){
+    const P = pts[i], Q = pts[(i + 1) % n];
+    const fp = a*P[0] + b*P[1] + c, fq = a*Q[0] + b*Q[1] + c;
+    if(fp >= 0) out.push(P);
+    if((fp >= 0) !== (fq >= 0)){
+      const t = fp / (fp - fq);
+      out.push([P[0] + t*(Q[0]-P[0]), P[1] + t*(Q[1]-P[1])]);
+    }
+  }
+  return out;
+}
+
+/** OR the filled polygon `xy` (flat [x,y,...], grid units) into `buf` (N x N). */
+function propFill(buf, N, xy){
+  const n = xy.length / 2;
+  if(n < 3) return;
+  let y0 = Infinity, y1 = -Infinity;
+  for(let i = 1; i < xy.length; i += 2){ y0 = Math.min(y0, xy[i]); y1 = Math.max(y1, xy[i]); }
+  const r0 = Math.max(0, Math.floor(y0)), r1 = Math.min(N - 1, Math.ceil(y1));
+  const xs = [];
+  for(let r = r0; r <= r1; r++){
+    const yc = r + 0.5; xs.length = 0;
+    for(let i = 0, j = n - 1; i < n; j = i++){
+      const ya = xy[2*i+1], yb = xy[2*j+1];
+      if((ya > yc) !== (yb > yc)){
+        const xa = xy[2*i], xb = xy[2*j];
+        xs.push(xa + (yc - ya) * (xb - xa) / (yb - ya));
+      }
+    }
+    xs.sort((p, q) => p - q);
+    for(let k = 0; k + 1 < xs.length; k += 2){
+      const c0 = Math.max(0, Math.ceil(xs[k] - 0.5)), c1 = Math.min(N - 1, Math.floor(xs[k+1] - 0.5));
+      for(let c = c0; c <= c1; c++) buf[r*N + c] = 1;
+    }
+  }
+}
+
+function propMoments(buf, N){
+  let n = 0, sx = 0, sy = 0;
+  for(let i = 0; i < buf.length; i++) if(buf[i]){ n++; sx += i % N; sy += (i / N) | 0; }
+  if(!n) return null;
+  const cx = sx / n, cy = sy / n;
+  let xx = 0, yy = 0, xy = 0;
+  for(let i = 0; i < buf.length; i++) if(buf[i]){
+    const dx = i % N - cx, dy = ((i / N) | 0) - cy; xx += dx*dx; yy += dy*dy; xy += dx*dy;
+  }
+  return {n, cx, cy, ang: 0.5 * Math.atan2(2*xy, xx - yy)};
+}
+
+// Parameters: [tx, ty, log sx, log sy, theta, shear], about the two centroids,
+// with the mirror sign m held fixed for a start. Returns the {a, d} form of
+// affine(): x' = a0 x + a1 y + a2.
+function propAffine(p, m, cs, ct){
+  const [tx, ty, lx, ly, th, k] = p, sx = Math.exp(lx), sy = Math.exp(ly);
+  const c = Math.cos(th), s = Math.sin(th);
+  // R(th) . [[sx, k*sx],[0, sy]] . diag(m, 1)
+  const b00 = sx * m, b01 = k * sx, b10 = 0, b11 = sy;
+  const a00 = c*b00 - s*b10, a01 = c*b01 - s*b11, a10 = s*b00 + c*b10, a11 = s*b01 + c*b11;
+  const e = ct[0] + tx - a00*cs[0] - a01*cs[1], f = ct[1] + ty - a10*cs[0] - a11*cs[1];
+  return {kind: "affine", a: [a00, a01, e], d: [a10, a11, f]};
+}
+const propApply = (T, x, y) => [T.a[0]*x + T.a[1]*y + T.a[2], T.d[0]*x + T.d[1]*y + T.d[2]];
+
+function nelderMead(f, x0, steps, iters){
+  const n = x0.length;
+  let pts = [x0.slice()];
+  for(let i = 0; i < n; i++){ const p = x0.slice(); p[i] += steps[i]; pts.push(p); }
+  let val = pts.map(f);
+  for(let it = 0; it < iters; it++){
+    const ord = val.map((v, i) => i).sort((i, j) => val[i] - val[j]);
+    pts = ord.map(i => pts[i]); val = ord.map(i => val[i]);
+    if(Math.abs(val[n] - val[0]) < 1e-6) break;
+    const c = new Array(n).fill(0);
+    for(let i = 0; i < n; i++) for(let k = 0; k < n; k++) c[k] += pts[i][k] / n;
+    const at = t => c.map((ck, k) => ck + t * (pts[n][k] - ck));
+    const r = at(-1), fr = f(r);
+    if(fr < val[0]){
+      const e = at(-2), fe = f(e);
+      if(fe < fr){ pts[n] = e; val[n] = fe; } else { pts[n] = r; val[n] = fr; }
+    } else if(fr < val[n-1]){ pts[n] = r; val[n] = fr; }
+    else {
+      const k = at(fr < val[n] ? -0.5 : 0.5), fk = f(k);
+      if(fk < Math.min(fr, val[n])){ pts[n] = k; val[n] = fk; }
+      else for(let i = 1; i <= n; i++){
+        pts[i] = pts[i].map((v, k2) => pts[0][k2] + 0.5 * (v - pts[0][k2])); val[i] = f(pts[i]);
+      }
+    }
+  }
+  let b = 0; for(let i = 1; i <= n; i++) if(val[i] < val[b]) b = i;
+  return {x: pts[b], v: val[b]};
+}
+
+/**
+ * Fit plate silhouette `sil` (plate fractions) of plate `P` ({w, h}) to the
+ * tissue `rings` (flat [x,y,...] arrays, section pixels). `opts.rot` is the
+ * section's view rotation in degrees. Returns {T, halves, mid, score, low} or
+ * null when there is nothing to fit. T and each half map PLATE PIXELS to
+ * section pixels in affine()'s {a, d} form.
+ */
+function fitSil(sil, P, rings, opts){
+  rings = (rings || []).filter(r => r && r.length >= 6);
+  if(!sil || sil.length < 3 || !rings.length) return null;
+  const silPx = sil.map(([x, y]) => [x * P.w, y * P.h]);
+  // The grid: the tissue's box with room around it (a fit may overhang torn tissue).
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for(const r of rings) for(let i = 0; i < r.length; i += 2){
+    x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i+1]); y1 = Math.max(y1, r[i+1]);
+  }
+  const side = Math.max(x1 - x0, y1 - y0) * 1.6 || 1, ox = (x0 + x1 - side) / 2, oy = (y0 + y1 - side) / 2;
+  const grid = N => {
+    const g = side / N, T = new Uint8Array(N * N);
+    for(const r of rings) propFill(T, N, r.map((v, i) => (v - (i % 2 ? oy : ox)) / g));
+    return {N, g, T};
+  };
+  const silBuf = (G, Tf, pts) => {
+    const S = new Uint8Array(G.N * G.N), xy = [];
+    for(const [x, y] of pts){ const q = propApply(Tf, x, y); xy.push((q[0] - ox) / G.g, (q[1] - oy) / G.g); }
+    propFill(S, G.N, xy); return S;
+  };
+  const dice = (S, T) => {
+    let i = 0, s = 0, t = 0;
+    for(let k = 0; k < S.length; k++){ s += S[k]; t += T[k]; i += S[k] & T[k]; }
+    return {d: s + t ? 2 * i / (s + t) : 0, i, s, t};
+  };
+  const bounded = p => Math.abs(p[2] - p[3]) <= PROP_ANISO && Math.abs(p[5]) <= PROP_SHEAR;
+  const cost = (G, T, pts, m, cs, ct) => p =>
+    bounded(p) ? -dice(silBuf(G, propAffine(p, m, cs, ct), pts), T).d : 1;
+
+  const G1 = grid(128), G2 = grid(PROP_RASTER);
+  const mt = propMoments(G1.T, 128);
+  if(!mt) return null;
+  const ct = [ox + mt.cx * G1.g, oy + mt.cy * G1.g];
+  // The silhouette's own moments, from its polygon on a grid of its own.
+  let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+  for(const [x, y] of silPx){ sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); }
+  const sside = Math.max(sx1 - sx0, sy1 - sy0) || 1, sg = sside / 128, SB = new Uint8Array(128 * 128);
+  propFill(SB, 128, silPx.flatMap(([x, y]) => [(x - sx0) / sg, (y - sy0) / sg]));
+  const ms = propMoments(SB, 128);
+  if(!ms) return null;
+  const cs = [sx0 + ms.cx * sg, sy0 + ms.cy * sg];
+  const k0 = Math.log(Math.sqrt((mt.n * G1.g * G1.g) / (ms.n * sg * sg)));
+
+  const base = -((opts && opts.rot) || 0) * Math.PI / 180;
+  const angles = [base, base + Math.PI, mt.ang - ms.ang, mt.ang - ms.ang + Math.PI,
+                  mt.ang + ms.ang, mt.ang + ms.ang + Math.PI];
+  const steps1 = [0.05 * side, 0.05 * side, 0.1, 0.1, 0.15, 0.1];
+  let best = null;
+  for(const m of [1, -1]) for(const th of angles){
+    const start = [0, 0, k0, k0, m < 0 ? th + 0 : th, 0];
+    const r = nelderMead(cost(G1, G1.T, silPx, m, cs, ct), start, steps1, 220);
+    const v = r.v + (m < 0 ? 0.01 : 0);        // a tie goes to the unmirrored plate
+    if(!best || v < best.v) best = {v, p: r.x, m};
+  }
+  const fine = nelderMead(cost(G2, G2.T, silPx, best.m, cs, ct), best.p,
+                          steps1.map(s => s / 4), 300);
+  const p = fine.x, m = best.m, T = propAffine(p, m, cs, ct);
+  const whole = dice(silBuf(G2, T, silPx), G2.T);
+  let out = {T, halves: null, mid: cs[0], score: whole.d};
+
+  // The two halves, each from the whole fit.
+  const L = clipPoly(silPx, -1, 0, cs[0]), R = clipPoly(silPx, 1, 0, -cs[0]);
+  if(L.length >= 3 && R.length >= 3){
+    // Which tissue pixel belongs to which half: the whole fit, inverted.
+    const det = T.a[0]*T.d[1] - T.a[1]*T.d[0];
+    const N = G2.N, TL = new Uint8Array(N*N), TR = new Uint8Array(N*N);
+    for(let k = 0; k < N*N; k++) if(G2.T[k]){
+      const X = ox + (k % N + 0.5) * G2.g - T.a[2], Y = oy + (((k / N) | 0) + 0.5) * G2.g - T.d[2];
+      const px = ( T.d[1]*X - T.a[1]*Y) / det;
+      (px < cs[0] ? TL : TR)[k] = 1;
+    }
+    const halfFit = (pts, TT) => {
+      const r = nelderMead(cost(G2, TT, pts, m, cs, ct), p, steps1.map(s => s / 3), 300);
+      const Tf = propAffine(r.x, m, cs, ct);
+      return {Tf, D: dice(silBuf(G2, Tf, pts), TT)};
+    };
+    const hl = halfFit(L, TL), hr = halfFit(R, TR);
+    const both = (2 * (hl.D.i + hr.D.i)) / (hl.D.s + hr.D.s + hl.D.t + hr.D.t || 1);
+    if(both > whole.d + PROP_HALF_GAIN){
+      // Which side of the plate is "left" in plate pixels decides the half used.
+      out.halves = [hl.Tf, hr.Tf];
+      out.score = both;
+    }
+  }
+  out.low = out.score < PROP_MIN_SCORE;
+  return out;
+}
+
+/** A plate-pixel point through a fit: its half's affine when halves were kept. */
+function applyFit(F, px, py){
+  const T = F.halves ? F.halves[px < F.mid ? 0 : 1] : F.T;
+  return propApply(T, px, py);
+}
+
+/** Ring `v` (flat, closed) with a corner at least every `step`, at most `cap` corners. */
+function densify(v, step, cap){
+  const n = v.length / 2;
+  if(n < 2) return v.slice();
+  let per = 0;
+  for(let i = 0; i < n; i++){ const j = (i + 1) % n; per += Math.hypot(v[2*j] - v[2*i], v[2*j+1] - v[2*i+1]); }
+  const st = Math.max(step, per / Math.max(cap, n));
+  const out = [];
+  for(let i = 0; i < n; i++){
+    const j = (i + 1) % n, ax = v[2*i], ay = v[2*i+1], bx = v[2*j], by = v[2*j+1];
+    const k = Math.max(1, Math.floor(Math.hypot(bx - ax, by - ay) / st));
+    for(let t = 0; t < k; t++) out.push(ax + (bx - ax) * t / k, ay + (by - ay) * t / k);
+  }
+  return out.length / 2 > cap ? densify(v, st * 1.1, cap) : out;
+}
+
 // The transform actually used: TPS once there are enough points, affine below.
 function transform(s){
   // NOTHING IS COMPUTED FROM AN UNVERIFIED SECTION. Its landmarks were placed
@@ -3417,6 +3651,7 @@ function drawSec(){
   // Cased, like the shapes on the plate: Dl is pure yellow and the tissue under
   // it is pale.
   drawOutline(x, g, u);
+  drawProposals(x, g, u);
   const Ppl = plateAt(s);
   let aqHere = [];
   try { aqHere = areaQcFor(active); } catch(e){ aqHere = []; }
@@ -4756,7 +4991,8 @@ function syncFrame(uid){
   if(have === w) { if(!s.frame){ s.frame = w; } return; }
   const k = w / have;
   s.pairs.forEach(p => { p[0]*=k; p[1]*=k; if(p[5]) p[5]*=k; });
-  (s.polys || []).forEach(pg => { pg.v = pg.v.map(c => c * k); });
+  (s.polys || []).forEach(pg => { pg.v = pg.v.map(c => c * k);
+                                  if(pg.src_v) pg.src_v = pg.src_v.map(c => c * k); });
   s.frame = w; save();
 }
 // Called wherever a pair is pushed: the frame is the image it was clicked on.
@@ -5443,11 +5679,7 @@ function commitPoly(){
   // That is the whole order stamp: if it still carries that many, nothing has
   // been placed since and this region is the newer of the two. See undoZ.
   // `pl` is the plate the ROI number belongs to (see usedRois).
-  const rec = {v: draft.slice(), roi: h.roi, region: h.region, part: h.part,
-               n: s.pairs.length, pl: plateAt(s).id};
-  if(h.pid) rec.pid = h.pid;       // the outline's stable id, see hullFor
-  // Drawn on the outline as it is now: an earlier change to it is no news.
-  { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
+  const rec = polyRecord(s, h, draft.slice());
   polysOf(s).push(rec);
   ownPlate(s);                   // a drawn region is plate work - see ownPlate
   draft = null;
@@ -5869,6 +6101,240 @@ function moveHover(ix, iy){
 // edited, src: "auto"|"drawn"} in the pixels of the picture it was edited on;
 // syncFrame lifts it like the ROI polygons.
 const OUTLINE_DIR = __OUTLINEDIR__;
+const PROPOSALS_DEFAULT = __PROPOSALS__;   // roi_proposals.enabled, see "Atlas proposals"
+
+// ---- atlas proposals --------------------------------------------------------
+// Where the shown plate's regions would land on this section, drawn dashed for
+// the operator to accept (y, or Y for all) or ignore. Placed by the landmark
+// fit when the section has one, otherwise by fitting the plate's brain
+// silhouette (04l, ls_silhouette) to the section's tissue outline (fitSil).
+//
+// A PROPOSAL IS NEVER A RESULT. Warping the seeds onto every section was tried
+// once and taken out, because nobody could tell the untouched ones from
+// measurements (see drawSec). So proposals live in PROPOSALS, a cache this
+// page keeps and never saves, and only acceptProposal turns one into an
+// ordinary polygon - which then carries where it came from (src, src_score,
+// src_v) so the export can say how much it was changed.
+const PROPOSALS = {};           // uid -> {key, list, scale, animal}; a cache, never stored
+// The study's switch (roi_proposals.enabled, baked in at Build page) decides
+// whether proposals exist at all; j only shows or hides them within a study
+// that has them. The j choice is filed per study, with the switch it was made
+// under: flipping the switch in Set up starts from the switch again.
+const PROPS_KEY = "ls_roi_curator_v1_props";
+let propsEnabled = PROPOSALS_DEFAULT;
+let proposalsOn = PROPOSALS_DEFAULT;
+try { const v = ownOr(PROPS_KEY);
+      if(v && typeof v === "object" && v.cfg === PROPOSALS_DEFAULT) proposalsOn = !!v.on; } catch(e){}
+let propWhy = "";               // why the shown section has none, for the hint
+let propTimer = null;           // a fit waiting to run, see propsLater
+function proposalsToggle(on){
+  if(!propsEnabled) return;
+  proposalsOn = on === undefined ? !proposalsOn : !!on;
+  try { saveStudy(PROPS_KEY, {on: proposalsOn, cfg: PROPOSALS_DEFAULT}); } catch(e){}
+  drawSec(); status();
+}
+// What a section's proposals depend on, and the cache key for them. null with
+// propWhy set when it can have none.
+function propInputs(uid){
+  propWhy = "";
+  if(!propsEnabled || !proposalsOn || !uid || !S[uid]) return null;
+  const s = S[uid], P = plateAt(s);
+  if(s.verified && s.verified !== "ok") return null;
+  if(!P || !P.id || !(P.sil && P.sil.length >= 3) || !(P.hulls || []).length) return null;
+  const T = transform(s);
+  const lm = !!T && s.pairs.filter(q => q[6] !== "bg").length >= 3;
+  const o = outlineOf(uid);
+  const w = (uid === active && secImg.naturalWidth) || (o && o.frame) || frameOf(uid);
+  const k = o && o.frame ? w / o.frame : 1;
+  const rings = o ? (o.rings || []).filter(r => r && r.length >= 6) : [];
+  if(!lm && !rings.length){ propWhy = "nooutline"; return null; }
+  // Every coordinate: a corner dragged in Outline mode must refit.
+  const key = [P.id, P.sil.length, w, lm ? JSON.stringify(s.pairs) : "",
+               rings.map(r => r.join(",")).join("|"), s.rot || 0].join(";");
+  return {s, P, T, lm, w, k, rings, key};
+}
+function propCompute(uid, I){
+  const {s, P, T, lm, w, k, rings, key} = I;
+  const c = PROPOSALS[uid] = {key, list: [], scale: null, animal: (D_BY[uid] || {}).animal};
+  let map = null, score = null, low = false, src = "landmarks";
+  if(lm) map = (x, y) => apply(T, x, y);
+  else {
+    const F = fitSil(P.sil, P, rings.map(r => r.map(v => v * k)), {rot: s.rot || 0});
+    if(F){
+      map = (x, y) => applyFit(F, x, y); score = F.score; low = F.low; src = "atlas_fit";
+      const a = F.T.a, d = F.T.d;
+      c.scale = Math.sqrt(Math.abs(a[0] * d[1] - a[1] * d[0])) / w;
+    }
+  }
+  if(map) for(const h of P.hulls){
+    if(h.custom || !(h.v && h.v.length >= 3)) continue;
+    let v = [];
+    for(const [fx, fy] of h.v) v.push(...map(fx * P.w, fy * P.h));
+    if(!v.every(Number.isFinite)) continue;
+    v = densify(v, 15 * imgK(), 60);
+    c.list.push({region: h.region, part: h.part, roi: h.roi, pid: h.pid,
+                 side: sideOf(P, h), v, src, score, low, h});
+  }
+  return c;
+}
+// A fit that matched the tissue by shrinking onto what is left of it (one lobe
+// torn off) scores well on its own, so its size is checked against the same
+// animal's other well-fitted sections: more than a third off their median, and
+// it is marked low. Needs two such sections; read at every call, never cached.
+const PROP_SCALE_TOL = Math.log(1.33);
+function propScaleOff(uid, c){
+  if(!(c.scale > 0)) return false;
+  const peers = [];
+  for(const [u, o] of Object.entries(PROPOSALS))
+    if(u !== uid && o.animal === c.animal && o.scale > 0 && o.list.length
+       && !o.list[0].low && o.list[0].score >= 0.8) peers.push(o.scale);
+  if(peers.length < 2) return false;
+  peers.sort((x, y) => x - y);
+  const m = peers.length >> 1, med = peers.length % 2 ? peers[m] : (peers[m - 1] + peers[m]) / 2;
+  return Math.abs(Math.log(c.scale / med)) > PROP_SCALE_TOL;
+}
+function propRead(uid, c){
+  const s = S[uid];
+  const off = propScaleOff(uid, c);
+  // Read at every call, not cached: the selection and the drawn outlines move.
+  const used = usedRois(Object.assign({}, s, {polys: s.polys || []}));
+  return c.list.filter(p => isSel(p.h) && !used.has(p.roi))
+               .map(p => off && !p.low ? Object.assign({}, p, {low: true}) : p);
+}
+/** The proposals for `uid` on the plate it shows, outlines it answers left out. */
+function proposalsFor(uid){
+  const I = propInputs(uid);
+  if(!I) return [];
+  let c = PROPOSALS[uid];
+  if(!c || c.key !== I.key) c = propCompute(uid, I);
+  return propRead(uid, c);
+}
+// For drawing: what is already fitted, and a fit queued for a moment later
+// when it is not - so stepping through plates or sections never waits on one.
+function propsLater(uid){
+  const I = propInputs(uid);
+  if(!I) return [];
+  const c = PROPOSALS[uid];
+  if(c && c.key === I.key) return propRead(uid, c);
+  if(propTimer) clearTimeout(propTimer);
+  propTimer = setTimeout(() => {
+    propTimer = null;
+    if(uid !== active) return;
+    try { proposalsFor(uid); } catch(e){}
+    drawSec(); status();
+  }, 150);
+  return [];
+}
+/** The proposal `y` takes: the one under the pointer (smallest first), else Guided's. */
+function propPick(uid){
+  const L = proposalsFor(uid);
+  if(!L.length) return -1;
+  if(lastSec){
+    let best = -1, ba = Infinity;
+    L.forEach((p, i) => { if(inPoly(lastSec[0], lastSec[1], p.v)){
+      const a = Math.abs(polyArea(p.v)); if(a < ba){ ba = a; best = i; } } });
+    if(best >= 0) return best;
+  }
+  const g = gRoi();
+  return g ? L.findIndex(p => p.h === g || p.roi === g.roi) : -1;
+}
+function polyRecord(s, h, v){
+  const rec = {v, roi: h.roi, region: h.region, part: h.part,
+               n: s.pairs.length, pl: plateAt(s).id};
+  if(h.pid) rec.pid = h.pid;       // the outline's stable id, see hullFor
+  // Drawn on the outline as it is now: an earlier change to it is no news.
+  { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
+  return rec;
+}
+/** Overlap (intersection over union) of two flat rings, on a raster of their box. */
+function polyIou(a, b){
+  if(!a || !b || a.length < 6 || b.length < 6) return 0;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for(const v of [a, b]) for(let i = 0; i < v.length; i += 2){
+    x0 = Math.min(x0, v[i]); x1 = Math.max(x1, v[i]); y0 = Math.min(y0, v[i+1]); y1 = Math.max(y1, v[i+1]);
+  }
+  const W = x1 - x0, H = y1 - y0;
+  if(!(W > 0 && H > 0)) return 0;
+  // Each axis stretched to the raster: an affine map keeps the ratio of areas.
+  const n = 256, A = new Uint8Array(n * n), B = new Uint8Array(n * n);
+  const px = v => v.map((c, i) => i % 2 ? (c - y0) / H * n : (c - x0) / W * n);
+  propFill(A, n, px(a)); propFill(B, n, px(b));
+  let I = 0, U = 0;
+  for(let i = 0; i < A.length; i++){ if(A[i] && B[i]) I++; if(A[i] || B[i]) U++; }
+  return U ? I / U : 0;
+}
+function propTake(uid, p){
+  const s = st(uid);
+  const rec = polyRecord(s, p.h, p.v.slice());
+  rec.src = p.src; rec.src_score = p.score; rec.src_v = p.v.slice();
+  polysOf(s).push(rec);
+}
+function propDone(uid){
+  ownPlate(st(uid));            // accepted is drawn: plate work, see ownPlate
+  if(uid === active && guided) gSync();
+  save(); drawSec(); drawPl(); status(); paintCell(uid);
+}
+// Held to the rules a drawn region is (commitPoly): one area, not crossing itself.
+function propBad(p){
+  if(ringCrosses(p.v)) return "NOT ACCEPTED - this proposal crosses or touches itself, so it has no"
+                            + " single area. Draw this region by hand.";
+  if(Math.abs(polyArea(p.v)) < 4 * imgK() * imgK())
+    return "NOT ACCEPTED - this proposal encloses no area. Draw this region by hand.";
+  return "";
+}
+function acceptProposal(uid, i){
+  const p = proposalsFor(uid)[i];
+  if(!p) return false;
+  const bad = propBad(p);
+  polyRefuse(bad);
+  if(bad){ drawSec(); status(); return false; }
+  undoMark(uid, "accept proposal");
+  stampFrame(st(uid), uid);
+  propTake(uid, p);
+  propDone(uid);
+  return true;
+}
+function acceptAllProposals(uid){
+  // A poor fit is offered one at a time (y), never swept in with the rest.
+  const L = proposalsFor(uid).filter(p => !p.low && !propBad(p));
+  if(!L.length) return 0;
+  undoMark(uid, "accept all proposals");
+  stampFrame(st(uid), uid);
+  for(const p of L) propTake(uid, p);
+  propDone(uid);
+  return L.length;
+}
+function drawProposals(x, g, u){
+  let L = [];
+  try { L = propsLater(active); } catch(e){ L = []; }
+  if(!L.length) return;
+  const pick = propPick(active);
+  L.forEach((p, i) => {
+    x.save();
+    x.setLineDash([7 * u, 5 * u]);
+    x.globalAlpha = p.low ? 0.4 : 0.9;
+    x.beginPath();
+    for(let j = 0; j < p.v.length; j += 2){
+      const [X, Y] = img2can(p.v[j], p.v[j + 1], g);
+      j ? x.lineTo(X, Y) : x.moveTo(X, Y);
+    }
+    x.closePath();
+    x.lineWidth = (i === pick ? 3.5 : 2) * u;
+    x.strokeStyle = selColour(p.h);
+    x.stroke();
+    x.restore();
+  });
+}
+function propHint(){
+  if(!proposalsOn || !active) return "";
+  const n = propsLater(active).length;
+  if(propWhy === "nooutline")
+    return `<div style="color:var(--dim);margin-top:4px">No atlas proposals: this section has no`
+         + ` tissue outline. Run Tissue outlines (Prepare), or draw one with Outline.</div>`;
+  return n ? `<div style="color:var(--dim);margin-top:4px">${n} atlas proposal${n > 1 ? "s" : ""}`
+           + ` (dashed): <kbd>y</kbd> accepts the one under the pointer, <kbd>Y</kbd> all,`
+           + ` <kbd>j</kbd> hides them</div>` : "";
+}
 const OUTLINE_COL = "#00e5ff";
 const AUTO_OUTLINE = {};        // uid -> {rings, frame} as 04r wrote it, or null
 let outlineMode = false;
@@ -6638,11 +7104,14 @@ function status(){
   el("hullBtn").title = "show each ROI on the plate as one shape rather than"
                       + " loose seeds (h)";
   el("undoPolyBtn").disabled = !nPoly;
+  { const b = el("propBtn"); if(b){ b.style.display = propsEnabled ? "" : "none";
+      pressed("propBtn", proposalsOn); b.classList.toggle("reg-on", proposalsOn); } }
   if(ptDrag){
     el("lmHint").innerHTML =
       `radius <b>${(ptDrag.r/imgK()).toFixed(1)} px</b> `
       + `<span style="color:var(--dim)">drag out to size &middot; release to place</span>`;
   }
+  if(proposalsOn && !draft && !outlineMode && !bgMode) el("lmHint").innerHTML += propHint();
   // Residual per landmark: a mis-clicked pair shows as a large error instead of
   // quietly dragging the whole fit.
   let html="";
@@ -7519,6 +7988,10 @@ addEventListener("keydown", e=>{
     e.preventDefault();
   }
   else if(e.key==="h" || e.key==="H"){ toggleHulls(); }
+  // Atlas proposals: y takes the one under the pointer (or Guided's), Y all.
+  else if(e.key==="j" || e.key==="J"){ proposalsToggle(); e.preventDefault(); }
+  else if(e.key==="y" && !draft){ const i = propPick(active); if(i >= 0) acceptProposal(active, i); e.preventDefault(); }
+  else if(e.key==="Y" && !draft){ acceptAllProposals(active); e.preventDefault(); }
   // , and . (< and > on the same keys) move the section one place in the strip.
   else if(e.key==="," || e.key==="<"){ moveSection(-1); e.preventDefault(); }
   else if(e.key==="." || e.key===">"){ moveSection(1); e.preventDefault(); }
@@ -7608,6 +8081,9 @@ const KEYS = [
   {screen:"curate", group:"Curate", keys:["Delete"], words:"remove the corner under the cursor"},
   {screen:"curate", group:"Curate", keys:["Tab"], words:"right after a redraw in Reshape: replace the other part instead", isNew:true},
   {screen:"curate", group:"Curate", keys:["d"], words:"Background"},
+  {screen:"curate", group:"Curate", keys:["j"], words:"Atlas proposals on / off", isNew:true},
+  {screen:"curate", group:"Curate", keys:["y"], words:"accept the atlas proposal under the pointer (or Guided's)", isNew:true},
+  {screen:"curate", group:"Curate", keys:["Y"], words:"accept every atlas proposal on the section", isNew:true},
   {screen:"curate", group:"Curate", keys:["[","]"], words:"background disc size"},
   {screen:"curate", group:"Extra commands", keys:["o"], words:"ROIs...: choose which you draw"},
   {screen:"curate", group:"Extra commands", keys:["n"], words:"Add ROI"},
@@ -7735,6 +8211,7 @@ function exportCsv(){
              // sides as region_left / region_right. Appended, like every new
              // column: an older reader never sees them.
              "side","split_sides"]];
+  const rgSrc = new Map();      // region row -> its roi_source* cells, see below
 
   // EVERY SECTION THE STORE HOLDS WORK FOR, not only the sections in this
   // build. DATA is what this page was built with - the worklist, the analysis
@@ -7991,6 +8468,10 @@ function exportCsv(){
                "polygon", pg.part, vs.join(";"), pg.roi || "",
                pg.n === undefined ? "" : pg.n,
                sideOf(P, pg), SPLIT_SIDES ? 1 : 0]);
+      if(pg.src) rgSrc.set(rg[rg.length - 1], [pg.src,
+        Number.isFinite(pg.src_score) ? +pg.src_score.toFixed(4) : "",
+        pg.src_v ? +polyIou(pg.src_v, pg.v).toFixed(3)
+                 : (Number.isFinite(pg.src_iou) ? pg.src_iou : "")]);
     }
   }
   // The tissue outlines: one row per ring of every outline a person has
@@ -8044,6 +8525,14 @@ function exportCsv(){
       const m = /^(.+_sc\d+)-(\d+)$/.exec(t[i][0]);
       t[i].push(m ? m[1] : "", m ? m[2] : "");
     }
+  }
+  // Where an ROI came from, when it was an accepted atlas proposal: the source,
+  // the fit's score and how much of the accepted shape survived the operator's
+  // edits (1 = untouched). Appended last, and only when some ROI has one, so a
+  // study that never accepts a proposal exports the columns it always did.
+  if(rgSrc.size){
+    rg[0].push("roi_source", "roi_source_score", "roi_source_iou");
+    for(let i = 1; i < rg.length; i++) rg[i].push(...(rgSrc.get(rg[i]) || ["", "", ""]));
   }
   expSay("exporting " + (pl.length - 1) + " section(s)");
   dl(pl,"roi_plates.csv");

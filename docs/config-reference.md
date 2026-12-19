@@ -65,6 +65,7 @@ A key marked *required* has to be present before any stage will run.
 | `steps.clipping_map` | bool | `true` | `app` | Draw the figure of where clipped pixels fall across the slides (01g). |
 | `steps.reagent_screen` | bool | `true` | `app` | Look for sections stained without the primary antibody (01m). |
 | `steps.tissue_outlines` | bool | `true` | `app`, `04r` | Draw an automatic tissue outline on every section the ROI curator carries (04r), to check and correct in the curator's Outline mode. |
+| `roi_proposals.enabled` | bool | `false` | `04l`, `app` | Show proposed ROIs in the ROI curator: each plate's brain outline is fitted to the section's tissue outline (04r) and the chosen regions are drawn as dashed proposals to accept or fix. |
 | `training.save_examples` | bool | `false` | `04s`, `04t`, `app` | Save each checked or corrected tissue outline as a training example (picture, mask, outline, plate and ROIs) under <out_root>/training when the outlines are exported (04s). |
 | `training.share_url` | str | `""` | `04t`, `app` | The address of the upload relay that receives shared training examples. Empty means sharing is not set up. |
 | `training.contributor_code` | str | `""` | `04t`, `app` | The short code the upload relay asks for, so only invited labs can add to the shared dataset. |

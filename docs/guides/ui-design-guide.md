@@ -425,7 +425,7 @@ Status: Built
 | `rotate_right` | `e41a` | `#rotBtn` |
 | `route` | `eacd` | `#guideBtn` |
 | `science` | `ea4b` | not used on the page yet |
-| `select_all` | `e162` | `selAll()` |
+| `select_all` | `e162` | `#propBtn`, `selAll()` |
 | `send` | `e163` | not used on the page yet |
 | `settings_backup_restore` | `e8ba` | `#revFsRestore`, `#revRestore` |
 | `share` | `e80d` | not used on the page yet |
@@ -655,6 +655,9 @@ letters with other meanings, which is why each row names its screen.
 | curate | Curate | `Delete` | remove the corner under the cursor |
 | curate | Curate | `Tab` | right after a redraw in Reshape: replace the other part instead |
 | curate | Curate | `d` | Background |
+| curate | Curate | `j` | Atlas proposals on / off |
+| curate | Curate | `y` | accept the atlas proposal under the pointer (or Guided's) |
+| curate | Curate | `Y` | accept every atlas proposal on the section |
 | curate | Curate | `[` `]` | background disc size |
 | curate | Extra commands | `o` | ROIs...: choose which you draw |
 | curate | Extra commands | `n` | Add ROI |

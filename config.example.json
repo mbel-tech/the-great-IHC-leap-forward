@@ -107,6 +107,10 @@
     "reagent_screen": true,
     "tissue_outlines": true
   },
+  "roi_proposals": {
+    "_enabled_note": "Off by default. Proposals are only shown: nothing is saved or exported until you accept one, and an accepted one is an ordinary ROI you can move and reshape. Takes effect at the next Build page.",
+    "enabled": false
+  },
   "training": {
     "_save_examples_note": "Off by default. Off means nothing is saved and nothing can be shared. Examples are versioned: a changed outline, plate or ROI set adds a new version, nothing is overwritten or deleted. Only the slide file's name leaves the computer, never a folder path.",
     "save_examples": false,

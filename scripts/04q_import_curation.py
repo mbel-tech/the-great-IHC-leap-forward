@@ -332,6 +332,19 @@ def build(plates, landmarks, regions, k_of):
             at = cell(r, "landmarks_at_draw")
             if at != "":
                 poly["n"] = int(num(at))
+            # An ROI that began as an accepted atlas proposal says so, and the
+            # next export must say the same: the source, the fit's score (none
+            # for a landmark fit) and the overlap with the shape as accepted.
+            # The accepted shape itself is not in the file, so the overlap is
+            # carried as the number it was. Absent columns, or a hand-drawn
+            # row's blanks, leave no src key at all.
+            src = cell(r, "roi_source")
+            if src:
+                sc, io = cell(r, "roi_source_score"), cell(r, "roi_source_iou")
+                poly["src"] = src
+                poly["src_score"] = num(sc) if sc != "" else None
+                if io != "":
+                    poly["src_iou"] = num(io)
             state[uid].setdefault("polys", []).append(poly)
             continue
         # roi_kind is the only thing separating a background disc from an ROI:

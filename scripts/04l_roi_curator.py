@@ -254,6 +254,7 @@ import ls_reagent_controls as RC  # noqa: E402
 import ls_paths as LP  # noqa: E402
 import ls_atlas as AT  # noqa: E402
 import ls_steps as ST  # noqa: E402
+import ls_silhouette as SIL  # noqa: E402
 import ls_sampling as SAMPLING  # noqa: E402
 import atlas_polygons as AP  # noqa: E402
 # Whose curation a stored value holds - shared with 04q and app/import_exports.py,
@@ -1139,6 +1140,21 @@ def plate_rows(plate_dir=None, polygon_statuses=("reviewed",), mirror=None):
                     # What a REGION is on this plate, as opposed to where its
                     # individual seeds are. One entry per region per lobe.
                     "hulls": hulls})
+    # Each plate's whole-brain outline, for the atlas proposals (ls_silhouette).
+    # Polygon plates from the union of ALL their outlines (any status: this is
+    # the brain's edge, not a region name), mirrored about the midline so a
+    # plate drawing one hemisphere still gives the whole brain.
+    rows = {p["plate_id"]: p for p in plates}
+    mids = {}
+    for pid in polys:
+        m = AP.midline(rows[pid]) if pid in rows else None
+        if isinstance(m, tuple):
+            m = sum(m) / 2
+        mids[pid] = m
+    sils = SIL.silhouettes(plate_dir, out,
+                           {pid: [q["v"] for q in qs] for pid, qs in polys.items()}, mids)
+    for o in out:
+        o["sil"] = sils.get(o["id"]) or []
     return out
 
 
@@ -1586,6 +1602,8 @@ def main():
         # Where 04r's automatic outlines are, relative to this page (fetched
         # when a section is opened, so building outlines needs no page rebuild).
         "__OUTLINEDIR__": "../outlines/auto",
+        # Atlas proposals (roi_proposals.enabled): shown only when switched on.
+        "__PROPOSALS__": bool((CONFIG.get("roi_proposals") or {}).get("enabled")),
         "__CITATIONS__": page_citations()},
         # The counterstain's name is the one value here that lands in HTML TEXT
         # rather than in the script: it is the label on the two toggle buttons.

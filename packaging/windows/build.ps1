@@ -1,13 +1,15 @@
 <#
 Build the installable Windows bundle.
 
-    pwsh packaging/windows/build.ps1 [-Out dist\LS-IHC] [-Version 1.2.0] [-NoR] [-PythonVersion 3.13.x]
+    pwsh packaging/windows/build.ps1 [-Out dist\LS-IHC] [-Version 1.2.0] [-WithR] [-PythonVersion 3.13.x]
 
 Produces a self-contained folder:
 
     runtime\     python.org embeddable Python 3.13 with every library installed
     app\ scripts\ analysis\ atlas\   the repository, unchanged
-    R\           R and the figure packages (left out with -NoR)
+    R\           R and the figure packages, only with -WithR. Left out by default:
+                 06e draws no figures (app/stages.py R_FIGURES), and 06e finds
+                 an R the user installs if they are switched back on.
     keras\       StarDist's pretrained model, so Measure works offline
     The Great IHC Leap Forward.cmd           starts the app from the folder (portable use)
     VERSION.json the version and the fingerprints the in-app updater compares
@@ -27,7 +29,7 @@ param(
     [string]$Version = "0.0.0-dev",  # the release tag without its v; the updater reads it
     [string]$PythonVersion = "",     # empty = newest 3.13.x on python.org
     [string]$RVersion = "",          # empty = current CRAN release
-    [switch]$NoR
+    [switch]$WithR                   # bundle R (~340 MB); the app does not use it today
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"      # Invoke-WebRequest is 10x slower with the bar
@@ -152,7 +154,7 @@ if (Test-Path $extracted) {
 Remove-Item Env:\KERAS_HOME
 
 # --- R --------------------------------------------------------------------
-if (-not $NoR) {
+if ($WithR) {
     if (-not $RVersion) {
         $page = (Invoke-WebRequest "https://cloud.r-project.org/bin/windows/base/").Content
         $RVersion = [regex]::Match($page, 'R-(\d+\.\d+\.\d+)-win\.exe').Groups[1].Value

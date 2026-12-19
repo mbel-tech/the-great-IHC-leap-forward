@@ -37,6 +37,8 @@ kept when the app is replaced with a newer one.
 ## Differences from the Windows installer
 
 - **No R.** The R figures are switched off in the app, so R is not bundled.
+- **No itk-elastix.** Only the 04e check script uses it, which the app does not
+  run; `requirements-registration.txt` installs it for running 04e from source.
 - **Updates come as a new disk image.** The app still checks for new releases
   and says when one is out, but its button downloads the new `.dmg` instead of
   swapping code in place: changing files inside a signed `.app` breaks its
@@ -100,6 +102,6 @@ the stages are loaded by file path, so a freezer cannot see their imports.
 `check_macos_min.py` reads the minimum macOS of every library in the app and
 fails the build if one needs newer than `MIN_MACOS` (14.0);
 `constraints.txt` holds back libraries whose newest builds need macOS 15 or later
-(itk-elastix, and PySide6, whose wheels claim an older macOS than their
+(PySide6, whose wheels claim an older macOS than their
 libraries actually load on).
 `bundle-lock.txt`, when committed, pins the runtime as on Windows.

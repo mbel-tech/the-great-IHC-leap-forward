@@ -1,0 +1,10 @@
+# Optional: affine + B-spline registration for scripts/04e_register_elastix.py.
+#
+# 04e is a QC script, not an app stage (nothing downstream reads its output), so
+# the installers leave this out: it is ~790 MB installed. To run 04e from source:
+#
+#     python -m pip install -r requirements-registration.txt
+#
+# abi3 wheel: works on 3.14. On macOS 14 keep itk-elastix<0.25.3 (later Apple
+# Silicon wheels need macOS 15).
+itk-elastix>=0.25

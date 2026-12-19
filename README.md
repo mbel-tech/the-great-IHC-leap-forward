@@ -33,7 +33,7 @@ on that page, under *Assets*, get `The-Great-IHC-Leap-Forward-Setup-<version>.ex
 
 Run it and start **The Great IHC Leap Forward** from the Start menu. It installs for your
 user only, needs no administrator rights, and brings everything with it: Python and every
-library, StarDist's model (Measure works offline) and R with the figure packages. Installing a
+library and StarDist's model (Measure works offline). Installing a
 newer version over it upgrades in place, and your studies (in `%USERPROFILE%\.ls-pipeline`)
 are kept. Windows 10 or 11, 64-bit. Detection runs on the CPU.
 

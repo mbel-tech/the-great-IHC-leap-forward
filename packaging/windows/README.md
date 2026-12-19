@@ -2,8 +2,10 @@
 
 `The-Great-IHC-Leap-Forward-Setup-<version>.exe` installs the app for the current user, with no
 administrator rights and nothing else to install first: Python, every library
-the stages use (including StarDist and TensorFlow for Measure), StarDist's
-model, and R with the figure packages all come inside it.
+the stages use (including StarDist and TensorFlow for Measure) and StarDist's
+model all come inside it. R and itk-elastix are not bundled: the app runs
+neither (06e's R figures are switched off; elastix is only for the 04e check
+script, see `requirements-registration.txt`).
 
 ## Getting it
 
@@ -86,7 +88,8 @@ artifact without releasing.
     pwsh packaging\windows\build.ps1            # -> dist\LS-IHC (runnable: "The Great IHC Leap Forward.cmd")
     iscc packaging\windows\installer.iss        # -> dist\The-Great-IHC-Leap-Forward-Setup-0.0.0-dev.exe
 
-`-NoR` leaves R out. Downloads are cached in `work\packaging-cache`.
+`-WithR` bundles R and the figure packages (~340 MB; left out by default
+because the app draws no R figures). Downloads are cached in `work\packaging-cache`.
 
 ## How it is put together
 
@@ -95,7 +98,7 @@ artifact without releasing.
 | `runtime\` | python.org embeddable Python 3.13 and its `site-packages` |
 | `app\`, `scripts\`, `analysis\` | the repository, unchanged |
 | `ihc.cmd`, `The Great IHC Leap Forward.cmd` | the console and window launchers |
-| `R\` | R and ggplot2, ggtext, lmerTest, emmeans, multcomp, officer, readxl |
+| `R\` | only with `-WithR`: R and ggplot2, ggtext, lmerTest, emmeans, multcomp, officer, readxl |
 | `keras\` | StarDist `2D_versatile_fluo`, so the first Measure run needs no network |
 
 `runtime\sitecustomize.py` points `RSCRIPT` and `KERAS_HOME` at the bundled

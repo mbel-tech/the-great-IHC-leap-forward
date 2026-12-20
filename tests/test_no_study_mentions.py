@@ -16,6 +16,9 @@ SELF = "tests/test_no_study_mentions.py"
 # Built from pieces so this file does not match itself.
 DENY = [
     (r"(?<![A-Za-z0-9])" + "L" + r"S\d+(?!\d)", "a real animal ID; use AN<number>"),
+    # The second study's slide names (subject + number, then _slide). Only the
+    # slide-name shape: a bare "CD8" is a real marker and must stay allowed.
+    (r"(?<![A-Za-z0-9])" + "(C" + r"D|P" + r"O|N" + r"D|C" + r"O)\d+_\d", "a real slide name; use BX<number>_<slide>"),
     ("SLIDES " + "HE DEC", "a real slide folder; use a placeholder path"),
     ("LS" + "-analysis", "a real output folder; use D:\\MyStudy\\output"),
     (r"Users[\\/]" + "marti", "a personal folder; use a placeholder path"),
@@ -55,12 +58,23 @@ def find():
     return hits
 
 
+def test_patterns_catch_ids_but_not_markers():
+    pats = [re.compile(p) for p, _ in DENY]
+    def caught(text):
+        return any(p.search(text) for p in pats)
+    for bad in ("L" + "S53", "L" + "S53_2b-_A568.czi", "C" + "D5_1a.czi", "P" + "O12_3.czi"):
+        assert caught(bad), bad
+    for ok in ("CD8", "CD68", "AN41_2b.czi", "BX5_1a.czi", "PO1"):
+        assert not caught(ok), ok
+
+
 def test_no_study_mentions():
     hits = find()
     assert hits == [], "\n".join(hits[:50])
 
 
 if __name__ == "__main__":
+    test_patterns_catch_ids_but_not_markers()
     hits = find()
     for h in hits[:50]:
         print("FAIL", h)

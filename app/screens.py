@@ -11,17 +11,17 @@ import os
 import re
 
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QFrame, QGridLayout, QMessageBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea,
-    QTabBar, QTabWidget, QVBoxLayout, QWidget)
+    QTabBar, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
 import citations as CIT
 import progress as PR
 import stages as S
 import theme as T
 import workflow as W
-from widgets import (COLOUR, QUIET, WORD, InfoButton, PartHeader, ScreenHeader, StageRow,
+from widgets import (COLOUR, QUIET, WORD, FlowLayout, QuietLabel, InfoButton, PartHeader, ScreenHeader, StageRow,
                      esc, show_applied)
 import icons as IC  # noqa: E402
 
@@ -301,6 +301,36 @@ def coverage_html(cov, label=""):
             f"animal and atlas level; {say} (Set up &gt; Curation)</span>"
             f"<table cellspacing='0' style='margin-top:2px'><tr><th></th>{head}</tr>"
             + "".join(body) + "</table>")
+
+
+#: The least height the slide list on Set up > Slides is given.
+SLIDES_TABLE_MIN = 300
+
+
+def _group_label(text):
+    """A small bold label over one group of buttons on Set up > Slides."""
+    lab = QLabel(text)
+    lab.setFont(T.font(13, QFont.DemiBold))
+    lab.setContentsMargins(0, 6, 0, 0)
+    return lab
+
+
+def coverage_words(covs):
+    """The Coverage button's label: how many animal/level cells, over every
+    pass, are under the target."""
+    gaps = sum(len(c.get("under") or ()) for c in covs if c)
+    if not gaps:
+        return "Coverage: every cell at target"
+    return f"Coverage: {gaps} animal/level cell{'s' if gaps != 1 else ''} under target"
+
+
+#: The least height the curator page is given on the Curate screen.
+CURATOR_MIN_HEIGHT = 320
+
+#: What the line under the curator used to say, now in its (i).
+SAVED_NOTE = ("<p>Your work in a curator is saved into the project as you go, so closing "
+              "the app loses nothing. Export is what hands the decisions to the stages "
+              "that come after.</p>")
 
 
 def marks(st):
@@ -660,8 +690,16 @@ class CurateScreen(QWidget):
         self.curator = curator_view
         self.sids = []
         self.current = None
-        lay = QVBoxLayout(self)
+        # Inside a scroll area: on a screen too short for the header, the
+        # buttons and CURATOR_MIN_HEIGHT of page, the screen scrolls rather
+        # than squeezing the page to nothing.
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        inner.setObjectName("curateBody")
+        lay = QVBoxLayout(inner)
         lay.setContentsMargins(*PAGE_MARGINS)
+        outer.addWidget(_scroll(inner))
         lay.addWidget(ScreenHeader(W.CURATE))
 
         self.tabs = QTabBar()
@@ -688,7 +726,22 @@ class CurateScreen(QWidget):
         self.passes = QLabel("")
         self.passes.setWordWrap(True)
         self.passes.setVisible(False)
-        lay.addWidget(self.passes)
+        counts = QHBoxLayout()
+        counts.addWidget(self.passes, 1)
+        # The coverage tables sit behind a button that says how many cells are
+        # under the target: open, they took the curator page's height on a laptop.
+        self.coverage_btn = QToolButton()
+        self.coverage_btn.setObjectName("coverageButton")
+        self.coverage_btn.setCheckable(True)
+        self.coverage_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.coverage_btn.setArrowType(Qt.RightArrow)
+        self.coverage_btn.setToolTip("Curated sections per animal and atlas level, against "
+                                     "the target in Set up > Curation")
+        self.coverage_btn.toggled.connect(self._show_coverage)
+        self.coverage_btn.setVisible(False)
+        counts.addWidget(self.coverage_btn, 0, Qt.AlignTop)
+        lay.addLayout(counts)
+        self._cov_has = False
         self.coverage = QLabel("")
         self.coverage.setTextFormat(Qt.RichText)
         self.coverage_area = _scroll(self.coverage)
@@ -714,13 +767,11 @@ class CurateScreen(QWidget):
         self.import_btn.clicked.connect(lambda: self.run_requested.emit(["import_curation"]))
         actions.addWidget(self.import_btn)
         lay.addLayout(actions)
+        # The page gets what is left, and never less than this: under it the
+        # sections and plates cannot be worked on. A screen too short for it
+        # scrolls (the scroll area round this screen), it does not squeeze.
+        self.curator.setMinimumHeight(CURATOR_MIN_HEIGHT)
         lay.addWidget(self.curator, 1)
-        foot = QLabel("Your work in a curator is saved into the project as you go, so "
-                      "closing the app loses nothing. Export is what hands the decisions "
-                      "to the stages that come after.")
-        foot.setWordWrap(True)
-        foot.setStyleSheet(T.HINT)
-        lay.addWidget(foot)
         self._study = None
 
         # Done: the one way on from the ROI curator. It presses the page's own
@@ -814,6 +865,10 @@ class CurateScreen(QWidget):
         if words:
             self.decision.setText(words)
 
+    def _show_coverage(self, on):
+        self.coverage_btn.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
+        self.coverage_area.setVisible(bool(on) and self._cov_has)
+
     def _tab_changed(self, i):
         if 0 <= i < len(self.sids):
             self.show_curator(self.sids[i], select=False)
@@ -836,7 +891,7 @@ class CurateScreen(QWidget):
         if not sid or study is None:
             return
         self.help.set_body(W.CURATOR_HELP.get(sid, W.plain(S.BY_ID[sid], study))
-                           + CIT.evidence_html("stage:" + sid))
+                           + SAVED_NOTE + CIT.evidence_html("stage:" + sid))
         self.help.title = W.display_title(S.BY_ID[sid], study)
         latest = W.decision_file(sid, study)
         if sid in W.DECISION_FILES:
@@ -861,7 +916,12 @@ class CurateScreen(QWidget):
                   for m, _c in (W.curation_passes(study) if roi else [])]
         tables = [t for t in tables if t]
         self.coverage.setText("<br>".join(tables))
-        self.coverage_area.setVisible(bool(tables))
+        self._cov_has = bool(tables)
+        self.coverage_btn.setVisible(self._cov_has)
+        if tables:
+            self.coverage_btn.setText(coverage_words(
+                [W.coverage(study, m) for m, _c in W.curation_passes(study)]))
+        self._show_coverage(self.coverage_btn.isChecked())
         self.continue_btn.setVisible(sid == "atlas_reframe")
         self.continue_btn.setEnabled(bool(latest))
         self.import_btn.setVisible(sid == "roi_curator")
@@ -1218,7 +1278,10 @@ class SetupScreen(QWidget):
             "<p>A file name has to fit the pattern under <b>Slide file names</b>, or the "
             "file is invisible to every stage.</p>"))
         sl.addLayout(top)
-        read = QHBoxLayout()
+        # Three groups, each under its own label, each row short enough for a
+        # laptop: on one line the eight buttons were squeezed over each other.
+        sl.addWidget(_group_label("From the slide files"))
+        read = FlowLayout()
         self.detect_btn = QPushButton("Read settings from the slides")
         IC.decorate(self.detect_btn, "auto_fix_high")
         self.detect_btn.setObjectName("readSettings")
@@ -1240,23 +1303,24 @@ class SetupScreen(QWidget):
             + RDLG.WHAT + " " + RDLG.USE)
         self.reagent_btn.clicked.connect(lambda _checked=False: self.show_reagent_controls())
         read.addWidget(self.reagent_btn)
-        self.detect_line = QLabel("")
+        sl.addLayout(read)
+        self.detect_line = QuietLabel("")
+        self.detect_line.setVisible(False)
         self.detect_line.setWordWrap(True)
         self.detect_line.setStyleSheet(QUIET)
-        read.addWidget(self.detect_line, 1)
-        sl.addLayout(read)
+        sl.addWidget(self.detect_line)
         # The sampling workbook is 06b's --xlsx option, kept here too so it is
         # chosen, and checked, when the study is set up rather than first read
         # at Unblind. The check is 06b's own join (ls_sampling), writing nothing.
         import workbook_check as WC
         from widgets import FileField
-        book = QHBoxLayout()
         from widgets import SHEET_FILTER
-        book.addWidget(QLabel("Sampling sheet"))
+        sl.addWidget(_group_label("Sampling sheet"))
         self.workbook_field = FileField("", button="Choose…", filter=SHEET_FILTER)
         self.workbook_field.edit.setPlaceholderText("(choose the sampling sheet)")
         self.workbook_field.valueChanged.connect(self._workbook_chosen)
-        book.addWidget(self.workbook_field, 1)
+        sl.addWidget(self.workbook_field)
+        book = FlowLayout()
         self.paste_sheet_btn = QPushButton("Paste from clipboard")
         IC.decorate(self.paste_sheet_btn, "content_paste")
         self.paste_sheet_btn.setToolTip(
@@ -1300,6 +1364,7 @@ class SetupScreen(QWidget):
         # nothing else: curation, counting and every screen stay keyed by
         # animal, and the per-fish groups are never shown here, only how many
         # fish each has.
+        sl.addWidget(_group_label("Treatment groups"))
         groups = QHBoxLayout()
         self.groups_btn = QPushButton("Shotgun groups…")
         IC.decorate(self.groups_btn, "slide_library")
@@ -1349,8 +1414,10 @@ class SetupScreen(QWidget):
         self.current.setWordWrap(True)
         self.current.setTextFormat(Qt.RichText)
         sl.addWidget(self.current)
+        # The slide table needs room to be read; the tab scrolls to give it.
+        importer.setMinimumHeight(max(importer.minimumHeight(), SLIDES_TABLE_MIN))
         sl.addWidget(importer, 1)
-        self.tabs.addTab(self._slides_tab, "Slides")
+        self.tabs.addTab(_scroll(self._slides_tab), "Slides")
         self.build()
 
     def build(self):

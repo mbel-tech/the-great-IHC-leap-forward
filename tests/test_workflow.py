@@ -1150,12 +1150,17 @@ if MW:
     w.curate._update_actions()
     chk("a paired study's Curate screen shows both passes and the coverage table",
         (w.curate.passes.isVisibleTo(w.curate), "AF488 curation" in w.curate.passes.text(),
-         w.curate.coverage_area.isVisibleTo(w.curate), "<table" in w.curate.coverage.text()),
+         w.curate.coverage_btn.isVisibleTo(w.curate), "<table" in w.curate.coverage.text()),
         (True, True, True, True))
+    chk("...the table folded behind its Coverage button until pressed",
+        w.curate.coverage_area.isVisibleTo(w.curate), False)
+    w.curate.coverage_btn.setChecked(True)
+    chk("...and open once it is", w.curate.coverage_area.isVisibleTo(w.curate), True)
+    w.curate.coverage_btn.setChecked(False)
     w.curate._study = _was
     w.curate._update_actions()
     chk("...and a study with no worklist yet shows neither",
-        (w.curate.passes.isVisibleTo(w.curate), w.curate.coverage_area.isVisibleTo(w.curate)),
+        (w.curate.passes.isVisibleTo(w.curate), w.curate.coverage_btn.isVisibleTo(w.curate)),
         (False, False))
     chk("the ROI curator offers Done above its page",
         (w.curator.done_btn.text(), w.curator.done_btn.isVisibleTo(w.curator)),
@@ -1174,7 +1179,7 @@ if MW:
     w.curator.exported.emit(os.path.join(TMP, "roi_regions_14.10.2026_15.20.csv"))
     chk("...then goes to Measure, with the page back in the app",
         (w.stack.currentWidget() is w.pages["measure"], w.curator.window_btn.isChecked(),
-         w.curator.parentWidget() is w.curate), (True, False, True))
+         w.curate.isAncestorOf(w.curator)), (True, False, True))
     w.curator.exported.emit(os.path.join(TMP, "roi_regions_14.10.2026_15.21.csv"))
     w.goto("curate")
     chk("a plain Export afterwards does not move the screen",

@@ -7,7 +7,7 @@ a study could be curated to the end and reach the Shotgun button to find it off.
 This window puts the question where the groups first become available - right
 after the sampling sheet is matched - and it cannot be closed without an answer:
 
-    Use these groups for Shotgun     one treatment column, and the groups to put
+    Use these groups (...)           one treatment column, and the groups to put
                                      side by side, left to right
     I am not using Shotgun           the study stays blind; nothing is loaded
 
@@ -25,7 +25,7 @@ identify themselves to anyone who knows the design.
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QListWidget,
+    QComboBox, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QListWidget,
     QListWidgetItem, QPushButton, QVBoxLayout)
 import icons as IC  # noqa: E402
 
@@ -109,13 +109,24 @@ class ShotgunDialog(QDialog):
             "each animal's group from the sampling sheet into the study</b>, as Unblind "
             "will later. The curator's sections, plates and ROIs and every count stay "
             "keyed by animal. The groups are only ever shown as <b>Group A, Group B"
-            "…</b>, lettered at random, here and on the deck. But the study then "
-            "counts as unblinded: a positivity cut changed afterwards has to be "
-            "confirmed as such.</p>"
+            "…</b>, lettered at random, here and on the deck.</p>"
             "<p>If you will not use Shotgun, say so and the study stays blind. You can "
             "change the answer later with <b>Shotgun groups…</b> in Set up.</p>")
         intro.setWordWrap(True)
         intro.setTextFormat(Qt.RichText)
+        # The consequence for blinding, in the amber notice at the top: in the
+        # middle of the second paragraph it read like a routine choice.
+        notice = QFrame()
+        notice.setObjectName("notice")
+        nl = QVBoxLayout(notice)
+        nl.setContentsMargins(12, 8, 12, 8)
+        self.warning = QLabel(
+            "<b>Choosing groups here means the study counts as unblinded.</b> A "
+            "positivity cut changed afterwards has to be confirmed as such.")
+        self.warning.setWordWrap(True)
+        self.warning.setTextFormat(Qt.RichText)
+        nl.addWidget(self.warning)
+        lay.addWidget(notice)
         lay.addWidget(intro)
 
         form = QFormLayout()
@@ -166,7 +177,8 @@ class ShotgunDialog(QDialog):
         self.cancel_btn.clicked.connect(self.reject)
         self.cancel_btn.setVisible(self.may_cancel)
         buttons.addWidget(self.cancel_btn)
-        self.use_btn = QPushButton("Use these groups for Shotgun")
+        self.use_btn = QPushButton("Use these groups (study counts as unblinded)")
+        self.use_btn.setProperty("kind", "primary")
         self.use_btn.setDefault(True)
         self.use_btn.clicked.connect(self.use)
         buttons.addWidget(self.use_btn)

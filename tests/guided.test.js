@@ -130,7 +130,10 @@ const drawn = X.usedRois(s).size;
 const other = X.rows()[1].uid;
 X.select(other, true); X.select(uid, true);
 chk("returning resumes rather than restarting", X.usedRois(X.st(uid)).size, drawn);
-chk("...and the cursor points at the first gap", X.gTarget, 2);
+// ROI 2 was SKIPPED, and a skip is now remembered (fbSkipped, its own key):
+// coming back must not ask for a region already said to be absent. Before the
+// curation feedback work a skip was forgotten and the cursor went back to 2.
+chk("...and the cursor points at the first gap not skipped", X.gTarget, 4);
 
 // Undo takes the last region back and frees its number again.
 X.undoPoly();

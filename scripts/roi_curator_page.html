@@ -98,6 +98,25 @@ button.ic-only:not(.nav){padding:6px 7px}
 .selfil .ic[data-ic]::before{font-size:20px;color:var(--dim)}
 .railfoot{font-size:12px;display:flex;flex-direction:column;gap:2px;padding:0 2px}
 #savedAt{color:var(--ok)}
+/* Curation feedback (fbRefresh). Tokens only; no new status colour. */
+#fbChanged{font-size:12px;color:var(--dim);white-space:nowrap}
+#fbNote{color:var(--ok);font-weight:600;margin-right:10px}
+#fbNote button{min-height:24px;padding:0 8px;margin-left:6px;font-size:12px}
+.fbtick{color:var(--ok);font-weight:700}
+.fbtick.fbnew{animation:fbIn .25s ease-out}
+@keyframes fbIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){ .fbtick.fbnew{animation:none} }
+.fbset{display:flex;flex-direction:column;gap:3px;font-size:12px;border-top:1px solid var(--line-soft);padding-top:6px}
+.fbset h4{margin:0;font-size:12px;font-weight:600}
+.fbset input[type=number]{width:52px}
+.fbbtns{display:flex;flex-wrap:wrap;gap:4px}
+.fbmons{display:flex;flex-wrap:wrap;gap:14px}
+.fbmonh{font-size:12px;color:var(--dim);margin-bottom:3px}
+.fbgrid{display:grid;grid-template-columns:repeat(7,14px);gap:3px}
+.fbday{width:14px;height:14px;border:1px solid var(--line);border-radius:3px;box-sizing:border-box}
+.fbday.on{background:var(--ok);border-color:var(--ok)}
+.fbday.pad{border:none}
+.fbtab{border-collapse:collapse;font-size:12.5px}.fbtab td,.fbtab th{padding:2px 10px;text-align:left}
 .disc{font-size:12px;color:var(--dim)}.disc b{color:var(--fg)}
 input[type=range]{width:100%;accent-color:var(--accent)}
 
@@ -598,6 +617,7 @@ body.side-off #sideShow{display:block}
   </span>
   <span class="grow"></span>
   <span id="savedAt"></span>
+  <span id="fbChanged"></span>
   <span class="deliver">
     <button id="revBtn" class="btn-guide" data-ic="fact_check" onclick="toggleReview()">Review</button>
     <span class="pop">
@@ -840,7 +860,7 @@ body.side-off #sideShow{display:block}
       </div></section>
     <div id="extraWrap">
       <button id="extraBtn" class="extra" data-ic="more_horiz" onclick="extraToggle(); this.blur()" aria-expanded="false"
-              title="ROIs..., Add ROI, Outline and Landmarks">Extra commands</button>
+              title="ROIs..., Add ROI, Outline, Landmarks and the feedback switches">Extra commands</button>
       <section class="cd" id="extraCard" hidden><div class="cdh"><h3>Extra commands</h3>
         <button class="ib" data-ic="close" onclick="extraToggle(false)" aria-label="Close" title="Close">Close</button></div>
         <div class="tg c2">
@@ -854,6 +874,21 @@ body.side-off #sideShow{display:block}
                 title="Reset outline: throw away your changes and go back to the automatic outline">Reset outline</button>
           <button id="lmBtn" class="btn-guide tile hz span2" data-ic="my_location" onclick="landmarksMode()"
                   title="Landmarks: click the section, then the matching point on the plate; three pairs fit the plate">Landmarks</button>
+        </div>
+        <!-- Feedback while curating: each piece on its own switch (fbSetOpt). -->
+        <div id="fbSet" class="fbset">
+          <h4>Feedback</h4>
+          <label class="chk" title="the lines in the Plate and Curate headers and the count beside each animal in the strip"><input type="checkbox" id="fbOptProgress" onchange="fbSetOpt('progress', this.checked)"> Progress lines</label>
+          <label class="chk" title="a tick in the strip and a line when every chosen region of a section is drawn or skipped"><input type="checkbox" id="fbOptComplete" onchange="fbSetOpt('complete', this.checked)"> Mark finished sections</label>
+          <label class="chk" title="a suggestion to pause after an animal is finished, or after this many minutes of work"><input type="checkbox" id="fbOptBreaks" onchange="fbSetOpt('breaks', this.checked)"> Suggest breaks after
+            <input type="number" id="fbOptMin" min="10" max="180" step="5" value="40" aria-label="minutes before a break is suggested" onchange="fbSetOpt('breakMin', this.value)"> min</label>
+          <label class="chk" title="on opening, where you last made a change"><input type="checkbox" id="fbOptResume" onchange="fbSetOpt('resume', this.checked)"> Show where I stopped</label>
+          <label class="chk" title="one line about this session when you export"><input type="checkbox" id="fbOptSummary" onchange="fbSetOpt('summary', this.checked)"> Summary at Export</label>
+          <label class="chk" title="a calendar of the days you curated"><input type="checkbox" id="fbOptWorklog" onchange="fbSetOpt('worklog', this.checked)"> Work log</label>
+          <label class="chk" title="redraw a few finished sections with your outlines hidden, to see how consistent you are"><input type="checkbox" id="fbOptRepeat" onchange="fbSetOpt('repeat', this.checked)"> Repeat check</label>
+          <div class="fbbtns"><button id="fbLogBtn" class="btn-edit" hidden onclick="fbLogOpen(); this.blur()">Work log</button>
+            <button id="fbRepBtn" class="btn-edit" hidden onclick="fbRepeatToggle(); this.blur()">Start repeat check</button>
+            <button id="fbRepResBtn" class="btn-edit" onclick="fbRepeatResults(); this.blur()" title="the results of your repeat checks">Repeat results</button></div>
         </div>
         <button hidden id="outlineOkBtn" class="btn-guide" data-ic="check_circle" onclick="outlineAccept()"
                 title="the outline is right as it stands (Enter in Outline mode)">Outline OK</button>
@@ -875,7 +910,7 @@ body.side-off #sideShow{display:block}
          Pure presentation of state the page already keeps (guided, bgMode,
          rotMode); coach() is called from status(), which every mode change
          already ends with. -->
-    <div id="coach" role="status" aria-live="polite"><b id="coachMode">Landmarks</b><span id="coachText"></span></div>
+    <div id="coach" role="status" aria-live="polite"><b id="coachMode">Landmarks</b><span id="fbNote" hidden></span><span id="coachText"></span></div>
     <div id="panes">
       <div class="pane"><h2 id="secTitle">SECTION - click to place a point</h2>
         <div id="cutAsk" role="alertdialog" aria-live="assertive" style="display:none">
@@ -972,6 +1007,13 @@ body.side-off #sideShow{display:block}
      across the whole bottom of the window - every key and every colour in one
      run-on line - which a new operator never read and an experienced one no
      longer needed on screen. Same content, laid out in two columns. -->
+<div id="fbDlg" class="seldlg" onclick="if(event.target===this) fbDlgClose()">
+  <div class="keyscard fbcard" role="dialog" aria-modal="true" aria-labelledby="fbDlgH">
+    <div style="display:flex;align-items:center"><h2 id="fbDlgH">Work log</h2>
+      <button class="ic-only" data-ic="close" title="Close" onclick="fbDlgClose()">Close</button></div>
+    <div id="fbDlgBody"></div>
+  </div>
+</div>
 <div id="keysDlg" class="seldlg" onclick="if(event.target===this) keysClose()">
   <div class="keyscard" role="dialog" aria-modal="true" aria-labelledby="keysH">
     <div style="display:flex;align-items:center"><h2 id="keysH">Keyboard shortcuts</h2>
@@ -2703,6 +2745,8 @@ function save(){
     if(changed.length || !had) saveStudy(KEY, out, MY_UIDS);
     LAST_RAW = localStorage.getItem(KEY);
     for(const [u, now] of changed){ SEEN[u] = BASE[u] = now; WROTE.add(u); }
+    // Feedback reads what was written; it never decides whether a save worked.
+    try { fbAfterSave(changed.map(c => c[0])); } catch(e){ console.warn("feedback:", e && e.message); }
     if(lost.length && CHAN){
       try { CHAN.postMessage({type: "overwrote", study: STUDY, uids: lost, from: TAB}); }
       catch(e){}
@@ -4810,9 +4854,10 @@ const usedRois = s => {
   return out;
 };
 // Resume where the section was left off.
+// A region skipped on this plate stays skipped after a reload (fbSkipped).
 function firstUnusedRoi(s){
-  const u = usedRois(s);
-  for(const h of roisOf(s)) if(!u.has(h.roi)) return h.roi;
+  const u = usedRois(s), sk = s === S[active] ? fbSkipped(active) : new Set();
+  for(const h of roisOf(s)) if(!u.has(h.roi) && !sk.has(fbHid(h))) return h.roi;
   return 0;                                  // 0 = nothing left on this plate
 }
 // NO PROMPTS BEFORE THE PLATE IS DECIDED. The walk lists the ROIs of the plate
@@ -4829,9 +4874,9 @@ function gAdvance(){
   // Walks the SELECTED ROIs in their order, not the seeds and not 1..n: bounding
   // on seeds ran the cursor from 1 to 356 over a list of 134, and counting up
   // would land on regions the operator chose not to draw.
-  const s = st(active), L = roisOf(s), u = usedRois(s);
+  const s = st(active), L = roisOf(s), u = usedRois(s), sk = fbSkipped(active);
   for(let i = L.findIndex(h => h.roi === gTarget) + 1; i < L.length; i++){
-    if(!u.has(L[i].roi)){ gTarget = L[i].roi; return; }
+    if(!u.has(L[i].roi) && !sk.has(fbHid(L[i]))){ gTarget = L[i].roi; return; }
   }
   gTarget = 0;
 }
@@ -4851,8 +4896,16 @@ function toggleGuided(){
   drawSec(); drawPl(); status();
 }
 // A region that is not on this section is skipped, not outlined somewhere vague.
+// The skip is remembered (fbSkip), in its own key: a reload no longer asks for
+// a region you already said is not on this section. Not during a repeat check,
+// whose answers are never the curation's.
 function skipRoi(){ if(!guided || !active || !gTarget) return;
-  draft=null; gAdvance(); drawSec(); drawPl(); status(); }
+  const h = gRoi();
+  const mine = h && !fbShadow(st(active));
+  if(mine) fbSkip(active, h);
+  draft=null; gAdvance();
+  if(mine){ try { fbAfterSave([active], true); } catch(e){ console.warn("feedback:", e && e.message); } }
+  drawSec(); drawPl(); status(); fbRepeatStep(); }
 
 // ---- ROIs the operator adds -------------------------------------------------
 //
@@ -5049,7 +5102,8 @@ function toggleBgMode(){
 // the plate. Keeping them apart is what leaves the landmark fit exactly as it
 // was: `transform()` never sees a polygon, so the affine and the spline are
 // fitted to the same clicks they always were.
-const polysOf = s => (s.polys || (s.polys = []));
+// fbShadow: the repeat check's own list while one of its sections is open.
+const polysOf = s => fbShadow(s) || (s.polys || (s.polys = []));
 
 // Even-odd ray cast. This runs on a click and a redraw over a dozen vertices,
 // not in a loop over pixels, so the obvious algorithm is the right one.
@@ -5672,6 +5726,12 @@ function commitPoly(){
   }
   polyRefuse(tidied ? "TIDIED - the outline crossed itself, so the small loop was dropped"
                     + " and the largest part kept. Press u to undo if that was not meant." : "");
+  // A repeat-check ring goes to the check's own list and nothing is saved.
+  if(fbShadow(st(active))){
+    fbRepeatCommit(h, draft.slice());
+    draft = null; gAdvance(); drawSec(); drawPl(); status(); fbRepeatStep();
+    return;
+  }
   undoMark(active, "region polygon");
   const s = st(active);
   stampFrame(s, active);
@@ -5681,6 +5741,7 @@ function commitPoly(){
   // `pl` is the plate the ROI number belongs to (see usedRois).
   const rec = polyRecord(s, h, draft.slice());
   polysOf(s).push(rec);
+  fbUnskip(active, h);           // drawn now, so no longer skipped
   ownPlate(s);                   // a drawn region is plate work - see ownPlate
   draft = null;
   gAdvance();
@@ -7262,6 +7323,7 @@ function coach(){
   // One line; the whole sentence stays reachable as the tooltip.
   el("coach").title = words[1];
   el("cSec").classList.toggle("regionmode", mode === "guide");
+  try { fbRefresh(); } catch(e){ console.warn("feedback:", e && e.message); }
 }
 
 // Called by the slider's oninput, which fires ONLY on user interaction -
@@ -7714,7 +7776,7 @@ function paintCellNow(uid){
   if(c){
     c.className = "cell " + cellClass(uid) + (active===uid ? " active" : "");
     const cap=c.querySelector(".cap");
-    if(cap) cap.innerHTML = `${ordCap(DATA.find(d=>d.uid===uid))}<br>${cellTag(uid)}`;
+    if(cap) cap.innerHTML = capHtml(uid, DATA.find(d=>d.uid===uid));
     paintCellRot(uid);
   }
   // A change to one section can move the suggestions of every section between
@@ -7739,7 +7801,7 @@ function paintInterp(except){
     c.className = "cell " + cellClass(u) + (active===u ? " active" : "");
     const cap=c.querySelector(".cap");
     const d = DATA.find(x=>x.uid===u);
-    if(cap && d) cap.innerHTML = `${ordCap(d)}<br>${cellTag(u)}`;
+    if(cap && d) cap.innerHTML = capHtml(u, d);
   }
 }
 // Full rebuild. Only on load and on animal change - not on interaction.
@@ -7818,9 +7880,10 @@ function renderNow(){
     if(g && g.animal === d.animal) g.rows.push(d);
     else groups.push({animal: d.animal, rows: [d]});
   }
-  el("strip").innerHTML = groups.map(g =>
+  fbGroupsSeen(groups);
+  el("strip").innerHTML = groups.map((g, gi) =>
     `<div class="sgrp"><div class="sglab">${esc(g.animal)} &middot; ${g.rows.length}`
-    + ` section${g.rows.length === 1 ? "" : "s"}</div><div class="scells">`
+    + ` section${g.rows.length === 1 ? "" : "s"}<span id="fbgrp${gi}">${fbGroupTail(FB_GROUPS[gi])}</span></div><div class="scells">`
     + g.rows.map(d=>{
     const ca = cutPendingAsk(d.uid);
     const halves = ca && cutHalfCells(d, ca, active===d.uid ? "active" : "");
@@ -7828,7 +7891,7 @@ function renderNow(){
     `<div class="cell ${cellClass(d.uid)} ${active===d.uid?"active":""}"
       data-uid="${esc(d.uid)}" title="${esc(d.uid)} - drag to move it in the strip" draggable="${revOn ? "false" : "true"}">
       <img src="${d.img}" loading="lazy" alt="" draggable="false" style="transform:${rotCss(rotOf(d.uid))}">
-      <div class="cap">${ordCap(d)}<br>${cellTag(d.uid)}</div></div>`;}).join("")
+      <div class="cap">${capHtml(d.uid, d)}</div></div>`;}).join("")
     + `</div></div>`).join("");
   INTERP_SHOWN = interpAll();
   VIEW_SHOWN = INTERP_SHOWN === INTERP_OFF ? {} : INTERP_VIEW;
@@ -8137,6 +8200,7 @@ function keysClose(){
 }
 
 function exportCsv(){
+  fbRepeatStop();                // a repeat check's outlines are never exported
   // THREE files, because there are three different decisions and collapsing them
   // loses one. A plate assignment is a judgement in its own right - "this section
   // is plate_020" - and it used to be discarded whenever it carried fewer than
@@ -8539,6 +8603,7 @@ function exportCsv(){
   dl(lm,"roi_landmarks.csv");
   dl(rg,"roi_regions.csv");
   dl(to,"tissue_outlines.csv");
+  try { fbExported(); } catch(e){ console.warn("feedback:", e && e.message); }
 }
 // Every cell goes through csvq: a field with a comma, a quote or a newline is
 // RFC-4180 quoted, anything else is written as it was. Region names like
@@ -9257,6 +9322,7 @@ const PRESPROPS = XML_HEAD + `<p:presentationPr ${NS_A} ${NS_R} ${NS_P}/>`;
 // ---- the deck --------------------------------------------------------------
 
 function shotgun(by){
+  fbRepeatStop();                // the deck shows the curation, never a repeat check
   const why = shotWhyNot();
   if(why){ shotSay(why); return; }
   el("shotBtn").disabled = true;
@@ -10261,6 +10327,522 @@ function exportReview(){
   dl(rows, "section_review.csv");
 }
 
+// ===========================================================================
+// CURATION FEEDBACK
+//
+// Quiet signs of progress while curating, chosen so they can never steer a
+// measurement or hint at a group (docs/guides/user-guide.md, "Feedback while
+// you curate"). The one rule: feedback reacts to FINISHING a decision, never to
+// what the decision contains. So:
+//   - a skipped region, a No ROI section and an excluded section count exactly
+//     as much as a drawn region: nothing here pulls towards drawing;
+//   - nothing reads GROUPS, PROV (nucleus counts), mark_gain (stain strength),
+//     the area check, or the size or shape of an outline;
+//   - no speed, no streaks, no points, no sound, no live tally of the day, and
+//     no comparison between animals.
+// Every piece has its own switch (Extra commands > Feedback).
+//
+// STORAGE. Four keys of their own, never fields of a section record or of KEY:
+// the importers read KEY as {scene_uid: record}, and an extra field there would
+// be exported as a decision. Skips, the session note and the repeat check are
+// filed per study like every other key (saveStudy); the switches are a plain
+// preference. The app mirrors all four to the project (app/state.py KEYS).
+//
+// Declared with `var` and no initialiser on purpose: status() and render() run
+// during the page's own start-up, before this block is reached, and a `let`
+// read then would throw. Every reader goes through a lazy getter instead.
+var FB_SET, FB_SKIPS, FB_SESS, FB_DEC, FB_NOTE, FB_FRESH, FB_DONE_NOW, FB_WORK,
+    FB_REP, FB_REPS, FB_GROUPS;
+function fbKey(sfx){ return KEY + "_" + sfx; }
+function fbDefaults(){
+  return {progress: true, complete: true, breaks: true, breakMin: 40, resume: true,
+          summary: true, worklog: false, repeat: false};
+}
+function fbSet(){
+  if(!FB_SET){
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(fbKey("feedback")) || "null"); } catch(e){}
+    FB_SET = Object.assign(fbDefaults(), (v && typeof v === "object" && !Array.isArray(v)) ? v : {});
+  }
+  return FB_SET;
+}
+function fbOn(k){ return !!fbSet()[k]; }
+function fbBreakMin(){
+  const m = Math.round(+fbSet().breakMin);
+  return m >= 10 && m <= 180 ? m : 40;
+}
+function fbSetOpt(k, v){
+  const s = fbSet();
+  if(!(k in fbDefaults())) return;
+  s[k] = k === "breakMin" ? (Math.round(+v) || 40) : !!v;
+  try { localStorage.setItem(fbKey("feedback"), JSON.stringify(s)); } catch(e){}
+  if(k === "repeat" && !s.repeat && fbRepOn()) fbRepeatStop();
+  if(k === "complete" || k === "progress") { try { render(); } catch(e){} }
+  fbSetShow();
+  fbRefresh();
+}
+// The switches as the Feedback group shows them.
+function fbSetShow(){
+  const s = fbSet();
+  const box = (id, k) => { const e = el(id); if(e) e.checked = !!s[k]; };
+  box("fbOptProgress", "progress"); box("fbOptComplete", "complete");
+  box("fbOptBreaks", "breaks"); box("fbOptResume", "resume");
+  box("fbOptSummary", "summary"); box("fbOptWorklog", "worklog");
+  box("fbOptRepeat", "repeat");
+  const m = el("fbOptMin"); if(m) m.value = fbBreakMin();
+  const lb = el("fbLogBtn"); if(lb) lb.hidden = !s.worklog;
+  const rb = el("fbRepBtn");
+  if(rb){ rb.hidden = !s.repeat; rb.textContent = fbRepOn() ? "Stop repeat check" : "Start repeat check"; }
+}
+
+// ---- one meaning of "decided" ----------------------------------------------
+// A region's identity on its plate, the way usedRois matches a drawing to its
+// outline: the stable id where there is one, else region and lobe. Not the ROI
+// number, which is reading order and moves when the atlas is edited.
+function fbHid(h){ return h ? String(h.pid || ((h.region || "") + "|" + (h.part || ""))) : ""; }
+function fbSkips(){
+  if(!FB_SKIPS){
+    let v;
+    try { v = ownOr(fbKey("skips")); } catch(e){}
+    FB_SKIPS = (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+  }
+  return FB_SKIPS;
+}
+function fbSkipsSave(){
+  try { saveStudy(fbKey("skips"), fbSkips()); }
+  catch(e){ console.warn("skips not saved:", e && e.message); }
+}
+// The regions skipped on this section's plate as it is now. A skip made on
+// another plate does not answer this one, as a drawing does not (usedRois).
+function fbSkipped(uid){
+  const s = S[uid], m = s && fbSkips()[uid];
+  const L = m && m[plateAt(s).id];
+  return new Set(Array.isArray(L) ? L : []);
+}
+function fbSkip(uid, h){
+  const s = S[uid]; if(!s || !h) return;
+  const all = fbSkips(), pid = plateAt(s).id;
+  const m = all[uid] || (all[uid] = {});
+  const L = m[pid] || (m[pid] = []);
+  const id = fbHid(h);
+  if(!L.includes(id)){ L.push(id); fbSkipsSave(); }
+}
+// Drawing a skipped region answers it; the skip goes, so undoing the drawing
+// asks for the region again instead of quietly counting it as skipped.
+function fbUnskip(uid, h){
+  const s = S[uid], m = s && fbSkips()[uid]; if(!m || !h) return;
+  const pid = plateAt(s).id, L = m[pid], id = fbHid(h);
+  if(!Array.isArray(L) || !L.includes(id)) return;
+  m[pid] = L.filter(x => x !== id);
+  if(!m[pid].length) delete m[pid];
+  if(!Object.keys(m).length) delete FB_SKIPS[uid];
+  fbSkipsSave();
+}
+// {done, n}: the chosen regions of this section's plate that are drawn or
+// skipped, of all of them. Read from S directly: st() would make a record.
+function fbRegions(uid){
+  const s = S[uid];
+  if(!s) return {done: 0, n: 0};
+  const L = roisOf(s), u = usedRois(s), sk = fbSkipped(uid);
+  return {done: L.filter(h => u.has(h.roi) || sk.has(fbHid(h))).length, n: L.length};
+}
+// DECIDED: the plate is the section's own and every chosen region on it is
+// drawn or skipped - or the section is No ROI or excluded. Background discs
+// are a separate fact, shown beside it, not folded in.
+function fbDecided(uid){
+  if(isExcl(uid) || isNoRoi(uid)) return true;
+  const s = S[uid];
+  if(!s || !hasPlateWork(s)) return false;
+  const r = fbRegions(uid);
+  return r.n > 0 && r.done === r.n;
+}
+function fbDecMap(){
+  if(!FB_DEC){ FB_DEC = {}; for(const d of DATA) FB_DEC[d.uid] = fbDecided(d.uid); }
+  return FB_DEC;
+}
+function fbDoneNow(){ return FB_DONE_NOW || (FB_DONE_NOW = new Set()); }
+
+// ---- the session note: where you stopped, what changed since export ---------
+function fbSess(){
+  if(!FB_SESS){
+    let v;
+    try { v = ownOr(fbKey("session")); } catch(e){}
+    v = (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+    FB_SESS = {last: typeof v.last === "string" ? v.last : "",
+               changed: (v.changed && typeof v.changed === "object") ? v.changed : {},
+               exportedAt: typeof v.exportedAt === "string" ? v.exportedAt : "",
+               days: (v.days && typeof v.days === "object") ? v.days : {}};
+  }
+  return FB_SESS;
+}
+function fbSessSave(){
+  const s = fbSess();
+  // Days worked only, the newest 400: a calendar, not a log of clicks.
+  const days = Object.keys(s.days).sort();
+  if(days.length > 400) for(const d of days.slice(0, days.length - 400)) delete s.days[d];
+  try { saveStudy(fbKey("session"), s); }
+  catch(e){ console.warn("session note not saved:", e && e.message); }
+}
+function fbToday(t){
+  const d = t ? new Date(t) : new Date(), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+// ---- the note in the coach line -----------------------------------------------
+// One at a time. It says a true thing once and goes: a "complete" or "resume"
+// note when you move to another section, a break or summary note with your next
+// decision. A repeat-check note stays while the check runs.
+function fbNote(text, kind, html){
+  FB_NOTE = {text, kind, html: !!html, at: active, saves: 0};
+  fbNoteShow();
+}
+function fbNoteShow(){
+  const e = el("fbNote"); if(!e) return;
+  if(!FB_NOTE){ e.textContent = ""; e.hidden = true; return; }
+  if(FB_NOTE.html) e.innerHTML = FB_NOTE.text; else e.textContent = FB_NOTE.text;
+  e.hidden = false;
+}
+function fbNoteAge(){
+  if(!FB_NOTE || FB_NOTE.kind === "repeat") return;
+  if(FB_NOTE.saves > 0 && (FB_NOTE.kind === "break" || FB_NOTE.kind === "summary")) FB_NOTE = null;
+  else if(FB_NOTE.at !== active) FB_NOTE = null;
+}
+
+// ---- after every save --------------------------------------------------------
+// `uids`: the sections this save wrote (save() knows them). Nothing here writes
+// to a section record. `quiet`: a change that is not exported (a skip), so it
+// does not count as changed since the last export.
+function fbAfterSave(uids, quiet){
+  if(!uids || !uids.length) return;
+  if(FB_NOTE) FB_NOTE.saves++;
+  fbNoteAge();
+  const sess = fbSess(), dec = fbDecMap(), fresh = [];
+  for(const u of uids){
+    if(!MY_UIDS.has(u)) continue;
+    if(!quiet) sess.changed[u] = 1;
+    sess.last = u;
+    const was = !!dec[u], is = fbDecided(u);
+    dec[u] = is;
+    if(is && !was){ fresh.push(u); fbDoneNow().add(u); }
+    if(!is) fbDoneNow().delete(u);
+  }
+  if(uids.includes(active)) sess.last = active;
+  if(fresh.length) sess.days[fbToday()] = 1;
+  fbSessSave();
+  for(const u of fresh) fbCompleted(u);
+  fbActivity(Date.now());
+  fbRefresh();
+}
+function fbCompleted(u){
+  FB_FRESH = u;                      // the strip's tick fades in once, here
+  if(u !== active) return;
+  const d = DATA.find(x => x.uid === u);
+  const left = inScope().filter(x => !fbDecided(x.uid)).length;
+  const parts = [];
+  if(fbOn("complete")){
+    if(isExcl(u)) parts.push("\u2713 Section decided: excluded.");
+    else if(isNoRoi(u)) parts.push("\u2713 Section decided: no ROI.");
+    else {
+      const r = fbRegions(u), nb = bgPairs(S[u]).length;
+      parts.push(`\u2713 Section complete: ${r.done} of ${r.n} regions decided,`
+               + ` ${nb} background disc${nb === 1 ? "" : "s"}.`);
+    }
+    if(d && !left) parts.push(`${d.animal} complete.`);
+    else parts.push("Press \u2193 for the next section.");
+  }
+  if(d && !left && fbOn("breaks")){
+    parts.push("Good place to pause.");
+    if(FB_WORK) FB_WORK.told = true;
+  }
+  if(parts.length) fbNote(parts.join(" "), "complete");
+}
+// THE BREAK SUGGESTION. Minutes of work since the last pause, counted from
+// decisions: five minutes with none is a pause. In memory only - never stored,
+// never shown as a rate - and said once per stretch.
+function fbActivity(now){
+  const w = FB_WORK || (FB_WORK = {start: now, last: now, told: false});
+  if(now - w.last > 5 * 60000){ w.start = now; w.told = false; }
+  w.last = now;
+  if(!fbOn("breaks") || w.told) return;
+  const mins = Math.floor((now - w.start) / 60000);
+  if(mins < fbBreakMin()) return;
+  w.told = true;
+  const say = `Good place to pause: ${mins} minutes of work since your last break.`;
+  if(FB_NOTE && FB_NOTE.kind === "complete" && FB_NOTE.saves === 0 && !FB_NOTE.html)
+    fbNote(FB_NOTE.text + " " + say, "complete");
+  else fbNote(say, "break");
+}
+
+// ---- what the page shows -----------------------------------------------------
+// Called from the end of status(), which every change already ends with.
+function fbRefresh(){
+  fbNoteAge();
+  fbNoteShow();
+  const ps = el("plateStat"), cs = el("curateStat");
+  if(ps && cs){
+    if(!fbOn("progress")){ ps.textContent = ""; cs.textContent = ""; }
+    else {
+      const L = inScope().filter(d => !isExcl(d.uid) && !isNoRoi(d.uid));
+      const k = L.filter(d => hasPlateWork(S[d.uid]) || isInterp(d.uid)).length;
+      ps.textContent = L.length ? `${k} of ${L.length} with a plate` : "";
+      ps.title = "sections of this animal with a plate assigned or interpolated (excluded and No ROI left out)";
+      if(!active) cs.textContent = "";
+      else if(isExcl(active)) cs.textContent = "excluded";
+      else if(isNoRoi(active)) cs.textContent = "no ROI";
+      else {
+        const r = fbRegions(active), nb = S[active] ? bgPairs(S[active]).length : 0;
+        cs.textContent = (r.n ? `${r.done} of ${r.n} regions decided \u00b7 ` : "")
+                       + `${nb} disc${nb === 1 ? "" : "s"}`;
+        cs.title = "regions of this section drawn or skipped, and background discs placed";
+      }
+    }
+  }
+  for(let i = 0; FB_GROUPS && i < FB_GROUPS.length; i++){
+    const e = el("fbgrp" + i);
+    if(e) e.textContent = fbGroupTail(FB_GROUPS[i]);
+  }
+  const ch = el("fbChanged");
+  if(ch){
+    const n = Object.keys(fbSess().changed).length;
+    ch.textContent = n ? `${n} section${n === 1 ? "" : "s"} changed since last export` : "";
+    ch.title = fbSess().exportedAt ? "last export: " + fbSess().exportedAt.replace("T", " ").slice(0, 16) : "";
+  }
+  if(fbRepOn()) fbRepeatSay();
+}
+// The strip's group label: "AN1 · 12 sections · 9 decided".
+function fbGroupTail(uids){
+  if(!fbOn("progress") || !uids || !uids.length) return "";
+  return ` \u00b7 ${uids.filter(fbDecided).length} decided`;
+}
+function fbGroupsSeen(groups){ FB_GROUPS = groups.map(g => g.rows.map(d => d.uid)); }
+// The strip cell's tick. Not on an excluded or No ROI cell, which already say
+// what they are; not a colour, so no strip status colour changes meaning.
+function fbTick(uid){
+  if(!fbOn("complete") || isExcl(uid) || isNoRoi(uid) || !fbDecided(uid)) return "";
+  const fresh = FB_FRESH === uid;
+  if(fresh) FB_FRESH = null;
+  return ` <span class="fbtick${fresh ? " fbnew" : ""}" title="complete: every chosen region drawn or skipped"`
+       + ` aria-label="complete">\u2713</span>`;
+}
+function capHtml(uid, d){ return `${ordCap(d)}<br>${cellTag(uid)}${fbTick(uid)}`; }
+
+// ---- resume where you left off --------------------------------------------------
+function fbGo(uid){
+  const d = DATA.find(x => x.uid === uid);
+  if(!d) return false;
+  el("animal").value = d.animal;
+  const mk = el("marker").value;
+  if(mk !== "both" && mk !== d.m){ el("marker").value = d.m; try { scopeLabel(); } catch(e){} }
+  render();
+  if(!rows().some(x => x.uid === uid)) return false;
+  select(uid);
+  return true;
+}
+function fbResumeOffer(){
+  if(!fbOn("resume")) return;
+  const last = fbSess().last;
+  if(!last || !MY_UIDS.has(last) || last === active) return;
+  const d = DATA.find(x => x.uid === last);
+  const left = DATA.filter(x => x.animal === d.animal && x.m === d.m && !fbDecided(x.uid)).length;
+  fbNote(`You stopped at ${esc(d.animal)}, section #${esc(d.order)}. `
+       + `${left} section${left === 1 ? "" : "s"} left on this animal. `
+       + `<button id="fbGoBtn" class="btn-edit" onclick="fbGo(${esc(JSON.stringify(last))}); this.blur()">Go there</button>`,
+         "resume", true);
+}
+
+// ---- at Export: the session in one line, and the work log ----------------------
+function fbExported(){
+  const sess = fbSess();
+  sess.changed = {};
+  sess.exportedAt = new Date().toISOString();
+  fbSessSave();
+  if(fbOn("summary")){
+    const done = [...fbDoneNow()].filter(fbDecided);
+    const noDisc = done.filter(u => !isExcl(u) && !isNoRoi(u) && !bgPairs(S[u] || {pairs: []}).length).length;
+    let msg = `This session: ${done.length} section${done.length === 1 ? "" : "s"} decided`;
+    if(noDisc) msg += `, ${noDisc} of them without background discs`;
+    msg += ". Every change is in this export.";
+    fbNote(esc(msg) + (fbOn("worklog")
+      ? ` <button class="btn-edit" onclick="fbLogOpen(); this.blur()">Work log</button>` : ""), "summary", true);
+  }
+  fbRefresh();
+}
+// The days you worked, shaded on a calendar of the last six months. No counts,
+// no best day, and no line joining the days: a chain is what turns a calendar
+// into a streak to protect.
+function fbLogHtml(now){
+  const days = fbSess().days, out = [], t = now ? new Date(now) : new Date();
+  const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  for(let back = 5; back >= 0; back--){
+    const first = new Date(t.getFullYear(), t.getMonth() - back, 1);
+    const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    let cells = "";
+    for(let i = 0; i < (first.getDay() + 6) % 7; i++) cells += `<span class="fbday pad"></span>`;
+    for(let day = 1; day <= n; day++){
+      const key = fbToday(new Date(first.getFullYear(), first.getMonth(), day));
+      const on = !!days[key];
+      cells += `<span class="fbday${on ? " on" : ""}" title="${key}${on ? ": worked" : ""}"></span>`;
+    }
+    out.push(`<div class="fbmon"><div class="fbmonh">${names[first.getMonth()]} ${first.getFullYear()}</div>`
+           + `<div class="fbgrid">${cells}</div></div>`);
+  }
+  return out.join("");
+}
+function fbDlgOpen(title, html){
+  el("fbDlgH").textContent = title;
+  el("fbDlgBody").innerHTML = html;
+  el("fbDlg").style.display = "flex";
+}
+function fbDlgClose(){ el("fbDlg").style.display = "none"; }
+function fbLogOpen(){
+  fbDlgOpen("Work log", `<p>Days you curated in this study, the last six months.`
+    + ` Shaded = worked.</p><div class="fbmons">${fbLogHtml()}</div>`);
+}
+
+// ---- the blind repeat check --------------------------------------------------
+// A few sections you have finished come back with your outlines hidden; you
+// draw the regions again, and the two drawings are compared (overlap, Dice).
+// It measures consistency with YOURSELF - not with the atlas, not with other
+// animals - and says so only once the batch is over.
+//
+// THE SECOND OUTLINES NEVER TOUCH THE CURATION. While a batch section is open,
+// polysOf() hands the drawing tools a separate list (fbShadow), commitPoly puts
+// the new ring there and saves nothing, and every export stops the check
+// first. Anything else changed on that section meanwhile is put back when it is
+// left, so the record ends exactly as it was.
+function fbReps(){
+  if(!FB_REPS){
+    let v;
+    try { v = ownOr(fbKey("repeat")); } catch(e){}
+    FB_REPS = (v && typeof v === "object" && Array.isArray(v.runs)) ? v : {runs: []};
+  }
+  return FB_REPS;
+}
+function fbRepOn(){ return !!(FB_REP && FB_REP.on); }
+function fbShadow(s){
+  return (FB_REP && FB_REP.on && active && s && s === S[active] && FB_REP.shadow[active]) || null;
+}
+function fbRepCandidates(){
+  const mk = el("marker").value;
+  return DATA.filter(d => (mk === "both" || d.m === mk) && !isExcl(d.uid) && !isNoRoi(d.uid)
+                        && fbDecided(d.uid) && S[d.uid] && (S[d.uid].polys || []).length);
+}
+function fbRepeatToggle(){ return fbRepOn() ? fbRepeatStop() : fbRepeatStart(); }
+function fbRepeatStart(n, rnd){
+  if(!fbOn("repeat") || fbRepOn()) return false;
+  const pool = fbRepCandidates();
+  if(pool.length < 2){
+    fbNote("Repeat check: finish at least two sections first.", "break");
+    return false;
+  }
+  const r = rnd || Math.random, L = pool.map(d => d.uid);
+  for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  FB_REP = {on: true, batch: L.slice(0, Math.min(n || 5, L.length)), i: 0, shadow: {}, orig: {}, back: active};
+  fbRepeatOpen(0);
+  fbSetShow();
+  return true;
+}
+function fbRepeatOpen(i){
+  const uid = FB_REP.batch[i];
+  FB_REP.i = i;
+  if(!(uid in FB_REP.orig)) FB_REP.orig[uid] = JSON.stringify(S[uid]);
+  if(!FB_REP.shadow[uid]) FB_REP.shadow[uid] = [];
+  draft = null;
+  if(!fbGo(uid)){ active = uid; }
+  if(!guided) toggleGuided();
+  gSync(); drawSec(); drawPl(); status();
+  fbRepeatSay();
+}
+function fbRepeatSay(){
+  const n = FB_REP.batch.length, uid = FB_REP.batch[FB_REP.i];
+  const here = active === uid;
+  fbNote(here
+    ? `Repeat check ${FB_REP.i + 1} of ${n}: your outlines are hidden. Draw the regions again;`
+      + " this drawing is kept apart from your curation."
+    : `Repeat check ${FB_REP.i + 1} of ${n} is waiting.`
+      + ` <button class="btn-edit" onclick="fbRepeatOpen(FB_REP.i); this.blur()">Back to it</button>`,
+    "repeat", !here);
+}
+// Put back anything other than the repeat drawing that changed on a batch
+// section while it was open (a disc, a plate, a mark): the record is restored
+// field for field, in place, so nothing holding it sees a new object.
+function fbRepeatGuard(uid){
+  const was = FB_REP.orig[uid];
+  if(typeof was !== "string" || !S[uid] || JSON.stringify(S[uid]) === was) return false;
+  const o = JSON.parse(was);
+  for(const k of Object.keys(S[uid])) delete S[uid][k];
+  Object.assign(S[uid], o);
+  save();
+  return true;
+}
+// After a ring or a skip on the open batch section: on to the next one when
+// every chosen region has been answered.
+function fbRepeatStep(){
+  if(!fbRepOn() || active !== FB_REP.batch[FB_REP.i] || gTarget) return;
+  if(FB_REP.i + 1 < FB_REP.batch.length) fbRepeatOpen(FB_REP.i + 1);
+  else fbRepeatStop(true);
+}
+function fbRepeatCommit(h, v){
+  const s = S[active];
+  fbShadow(s).push(polyRecord(s, h, v));
+}
+const fbDice = (a, b) => { const j = polyIou(a, b); return j > 0 ? 2 * j / (1 + j) : 0; };
+function fbRepeatStop(finished){
+  if(!fbRepOn()) return false;
+  const R = FB_REP;
+  R.on = false;                      // from here polysOf reads the curation again
+  draft = null;
+  let restored = 0;
+  for(const uid of Object.keys(R.orig)) if(fbRepeatGuard(uid)) restored++;
+  const pairs = [];
+  const idOf = pg => (pg.pid || ((pg.region || "") + "|" + (pg.part || ""))) + "@" + (pg.pl || "");
+  for(const uid of Object.keys(R.shadow)){
+    const mine = (S[uid] && S[uid].polys) || [];
+    for(const pg of R.shadow[uid]){
+      const first = mine.find(q => idOf(q) === idOf(pg));
+      if(first) pairs.push({region: pg.region, dice: +fbDice(first.v, pg.v).toFixed(3)});
+    }
+  }
+  if(pairs.length){
+    const runs = fbReps().runs;
+    runs.push({at: new Date().toISOString(), sections: Object.keys(R.shadow).length, pairs});
+    while(runs.length > 50) runs.shift();
+    try { saveStudy(fbKey("repeat"), fbReps()); }
+    catch(e){ console.warn("repeat check not saved:", e && e.message); }
+  }
+  FB_NOTE = null;
+  if(R.back && R.back !== active && MY_UIDS.has(R.back)) fbGo(R.back);
+  gSync(); drawSec(); drawPl(); status();
+  if(pairs.length && finished) fbRepeatResults();
+  else fbNote("Repeat check stopped." + (restored ? " Changes made to those sections meanwhile were put back." : ""), "break");
+  fbSetShow();
+  return true;
+}
+function fbMedian(xs){
+  const a = xs.slice().sort((p, q) => p - q), m = a.length >> 1;
+  return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : 0;
+}
+function fbRepeatResults(){
+  const runs = fbReps().runs;
+  if(!runs.length){ fbDlgOpen("Repeat check", "<p>No repeat check has been finished yet.</p>"); return; }
+  const last = runs[runs.length - 1], ds = last.pairs.map(p => p.dice);
+  const low = last.pairs.slice().sort((a, b) => a.dice - b.dice)[0];
+  const row = r => `<tr><td>${esc(r.at.slice(0, 10))}</td><td>${r.sections}</td><td>${r.pairs.length}</td>`
+                 + `<td>${fbMedian(r.pairs.map(p => p.dice)).toFixed(2)}</td></tr>`;
+  fbDlgOpen("Repeat check", `<p>You drew <b>${last.pairs.length}</b> regions a second time on`
+    + ` <b>${last.sections}</b> sections. Median overlap with your first outlines:`
+    + ` <b>${fbMedian(ds).toFixed(2)}</b> (Dice; 1 = identical). Lowest: ${low.dice.toFixed(2)}`
+    + ` (${esc(low.region)}).</p><p>Your curation was not changed; the second outlines are kept`
+    + ` only for this comparison.</p><table class="fbtab"><tr><th>Date</th><th>Sections</th>`
+    + `<th>Regions</th><th>Median</th></tr>${runs.slice().reverse().map(row).join("")}</table>`);
+}
+
+function fbInit(){
+  fbSetShow();
+  fbResumeOffer();
+  fbRefresh();
+}
+
 el("roiSize").value = PT_R_CANON;
 el("roiSizeVal").textContent = PT_R_CANON;
 // Before the first render: a reinstatement made in an earlier session is still
@@ -10277,4 +10859,5 @@ sidesShow();
 expRestoreDir();
 selAsk();
 selStaleNotice();
+fbInit();
 </script>

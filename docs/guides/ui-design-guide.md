@@ -366,7 +366,7 @@ Status: Built
 | `chevron_left` | `e5cb` | `revStep(-1)`, `#secPrev`, `#plPrev` |
 | `chevron_right` | `e5cc` | `revStep(1)`, `#secNext`, `#plNext` |
 | `circle` | `ef4a` | `#bgBtn` |
-| `close` | `e5cd` | `extraToggle(false)`, `#keysClose` |
+| `close` | `e5cd` | `extraToggle(false)`, `fbDlgClose()`, `#keysClose` |
 | `content_cut` | `e14e` | `#cutBtn`, `#cutApply`, `cutApply()` |
 | `content_paste` | `e14f` | not used on the page yet |
 | `conveyor_belt` | `f867` | not used on the page yet |

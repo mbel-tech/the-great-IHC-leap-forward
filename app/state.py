@@ -43,6 +43,10 @@ KEYS = [
     "ls_roi_curator_v1_cuts",      # Scissors: the cuts and joins asked for (04y makes them)
     "ls_roi_curator_v1_cut_backups",  # a cut section's curation, put back by Join back
     "ls_count_check_v1",           # 05e's count check page: the points clicked, filed per study
+    "ls_roi_curator_v1_skips",     # curator feedback: regions skipped (s), so a reload remembers them
+    "ls_roi_curator_v1_session",   # curator feedback: where you stopped, changed since export, days worked
+    "ls_roi_curator_v1_repeat",    # curator feedback: repeat-check results (second outlines never kept)
+    "ls_roi_curator_v1_feedback",  # curator feedback: which feedback switches are on
 ]
 
 # Keys whose refusal by the page's own storage is not news to the operator. The rolling
@@ -54,7 +58,11 @@ KEYS = [
 QUIET_KEYS = {"ls_roi_curator_v1_backup", "ls_roi_curator_v1_size",
               "ls_roi_curator_v1_rois", "ls_roi_curator_v1_custom",
               "ls_roi_curator_v1_order",
-              "ls_roi_curator_v1_cut_backups"}
+              "ls_roi_curator_v1_cut_backups",
+              # The curator feedback keys: written by the feedback alone, and
+              # none of them is curation, so a refusal is not a warning.
+              "ls_roi_curator_v1_skips", "ls_roi_curator_v1_session",
+              "ls_roi_curator_v1_repeat", "ls_roi_curator_v1_feedback"}
 
 # ...but only the snapshot stays quiet on a STALE page (a load that started from an older
 # copy than the file, whose saves are set aside, not written). There the file does NOT have

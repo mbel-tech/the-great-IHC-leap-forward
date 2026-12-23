@@ -38,7 +38,7 @@ from study_picker import reveal
 import updates as UP
 from update_ui import Updater
 from screens import CurateScreen, HomeScreen, SetupScreen, StageListScreen
-from widgets import COLOUR, QUIET, StepList, UnblindDialog
+from widgets import COLOUR, QUIET, ScreenHeader, StepList, UnblindDialog
 import window_fit  # noqa: E402
 import icons as IC  # noqa: E402
 
@@ -451,6 +451,14 @@ class MainWindow(QMainWindow):
         act = self._view_menu.addAction("All stages")
         act.setToolTip("Every stage in one list, in the order of the methods figure")
         act.triggered.connect(lambda: self.goto("all"))
+        self._actions.append(act)
+        # The paragraph under each screen's title, folded away by default to
+        # leave room for the work; its (i) always has it.
+        act = self._view_menu.addAction("Screen introductions")
+        act.setCheckable(True)
+        act.setChecked(ScreenHeader.intros_on())
+        act.setToolTip("Show the paragraph on what each screen is for under its title")
+        act.toggled.connect(ScreenHeader.show_intros)
         self._actions.append(act)
         act = self._view_menu.addAction("Refresh status")
         act.setShortcut(QKeySequence("F5"))

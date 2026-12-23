@@ -81,6 +81,8 @@ Status: Built
 A solid fill (`kind="primary"`, white on `ACCENT`) is kept for the single
 confirming action of a screen or dialog, such as Export, Run all remaining or
 Open study. A dangerous confirming action uses `kind="danger"` instead.
+A stage row's own Run or Redo is plain; only its **Open curator** (the way on
+when Run all remaining stops at a curator) is solid.
 
 ### 2.5 Never colour alone
 
@@ -477,7 +479,9 @@ Status: Built
   - a status bar showing study, run state and output folder.
 - **Screen header** (`widgets.ScreenHeader`):
   - title with an (i) at the right;
-  - an intro of one short paragraph;
+  - an intro of one short paragraph, folded into the (i) and shown under the
+    title only when View > Screen introductions is on (setting
+    `screen_intros`);
   - a "Your part" callout (`yourPart`) that says in one sentence what the
     person does on this screen.
 - **Stage rows** (`StageRow`):
@@ -485,8 +489,14 @@ Status: Built
   - title over a plain-words hint;
   - on the right, never wrapping: an optional Open… button, (i), then the
     action;
-  - a 6 px progress bar while running.
+  - a 6 px progress bar while running;
+  - a done row folds to its name and one status line ("Done · last run took
+    2 min"), with its plain words as the tooltip; a click opens and folds it,
+    and open Options keep it open.
   - A stage that needs the person shows **Open curator** instead of Run.
+- **Rows of buttons** that may not fit a laptop at 125 % use `widgets.FlowLayout`, which
+  wraps them onto the next line, and a screen whose work needs height (Curate, the
+  Slides tab) scrolls rather than squeezing it.
 - **Set up:** one tab per subject. Each tab ends in Apply, which greys to
   "Applied" when nothing has changed. Field hints, ↺ reset and (i) text come
   from `ls_config.dialog_fields()`; never duplicate them in the layout.

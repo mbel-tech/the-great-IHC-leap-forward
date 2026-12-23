@@ -11,7 +11,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget, QProgressBar, QPushButton,
+    QHBoxLayout, QLabel, QLayout, QLineEdit, QListView, QListWidget, QProgressBar, QPushButton,
     QApplication, QScrollArea, QSizePolicy, QSpinBox, QStyle, QStyledItemDelegate, QToolButton,
     QVBoxLayout, QWidget)
 
@@ -159,8 +159,142 @@ def place_popup(size, anchor, anchor_height, avail, gap=4):
     return QPoint(x, max(y, avail.top()))
 
 
+class QuietLabel(QLabel):
+    """A label that takes no room while it has nothing to say."""
+
+    def setText(self, text):
+        super().setText(text)
+        self.setVisible(bool(text))
+
+
+class FlowLayout(QLayout):
+    """Buttons left to right that wrap onto the next line when the row is full.
+
+    A QHBoxLayout of buttons cannot be narrower than all of them side by side:
+    on a laptop at 125 % scaling Set up's rows were squeezed until the buttons
+    overlapped. Qt has no flow layout of its own; this is its documented one.
+    """
+
+    def __init__(self, parent=None, spacing=6, right=False):
+        super().__init__(parent)
+        self._items = []
+        self._right = right             # lines pushed to the right edge, like a button bar
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSpacing(spacing)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientations(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._place(QRect(0, 0, width, 0), move=False)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._place(rect, move=True)
+
+    def sizeHint(self):
+        """One line of everything: what the row would like."""
+        w = h = 0
+        shown = [i for i in self._items if not (i.widget() and i.widget().isHidden())]
+        for item in shown:
+            hint = item.sizeHint()
+            w += hint.width()
+            h = max(h, hint.height())
+        w += self.spacing() * max(0, len(shown) - 1)
+        m = self.contentsMargins()
+        return QSize(w + m.left() + m.right(), h + m.top() + m.bottom())
+
+    def minimumSize(self):
+        """The widest single item: narrower than that nothing can wrap."""
+        size = QSize()
+        for item in self._items:
+            if not (item.widget() and item.widget().isHidden()):
+                size = size.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        return size + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _place(self, rect, move):
+        m = self.contentsMargins()
+        area = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        gap = self.spacing()
+        lines, line, used = [], [], 0
+        for item in self._items:
+            if item.widget() is not None and item.widget().isHidden():
+                continue
+            w = item.sizeHint().width()
+            if line and used + gap + w > area.width():
+                lines.append((line, used))
+                line, used = [], 0
+            used += (gap if line else 0) + w
+            line.append(item)
+        if line:
+            lines.append((line, used))
+        y = area.y()
+        for items, used in lines:
+            x = area.x() + (max(0, area.width() - used) if self._right else 0)
+            tall = max(i.sizeHint().height() for i in items)
+            for item in items:
+                hint = item.sizeHint()
+                if move:
+                    item.setGeometry(QRect(QPoint(x, y), hint))
+                x += hint.width() + gap
+            y += tall + gap
+        if lines:
+            y -= gap
+        return y - rect.y() + m.bottom()
+
+
 class ScreenHeader(QWidget):
-    """A screen's title, its (i), what it is for, and the person's part in it."""
+    """A screen's title, its (i), what it is for, and the person's part in it.
+
+    The paragraph on what the screen is for is read once and then costs a
+    quarter of a laptop screen every time, so it is folded away: the (i) opens
+    with it, and View > Screen introductions puts it back on every screen (the
+    `screen_intros` setting). "Your part" always stays.
+    """
+
+    #: Every header made, so the View menu can show or fold them all at once.
+    _all = []
+
+    @staticmethod
+    def intros_on():
+        import ls_config as LC
+        try:
+            return bool(LC.read_settings().get("screen_intros"))
+        except Exception:                   # unreadable settings: the compact look
+            return False
+
+    @classmethod
+    def show_intros(cls, on):
+        """Show or fold every screen's introduction, and remember the choice."""
+        import ls_config as LC
+        try:
+            LC.write_settings({"screen_intros": bool(on)})
+        except OSError:
+            pass
+        alive = []
+        for head in cls._all:
+            try:
+                head.intro.setVisible(bool(on) and bool(head.intro.text()))
+                alive.append(head)
+            except RuntimeError:            # the C++ side is gone with its window
+                pass
+        cls._all = alive
 
     def __init__(self, screen, parent=None):
         super().__init__(parent)
@@ -171,7 +305,8 @@ class ScreenHeader(QWidget):
         self.title = QLabel(screen.title)
         self.title.setFont(T.font(24, QFont.DemiBold))
         top.addWidget(self.title)
-        self.info = InfoButton(screen.title, screen.info)
+        intro_html = f"<p>{esc(screen.intro)}</p>" if screen.intro else ""
+        self.info = InfoButton(screen.title, intro_html + (screen.info or ""))
         top.addWidget(self.info)
         top.addStretch(1)
         lay.addLayout(top)
@@ -184,6 +319,8 @@ class ScreenHeader(QWidget):
         # the height for the full width and its last line is cut off.
         self._intro_cap = QFontMetrics(self.intro.font()).averageCharWidth() * 88
         lay.addWidget(self.intro)
+        self.intro.setVisible(self.intros_on() and bool(screen.intro))
+        ScreenHeader._all.append(self)
         self.role = QLabel("")
         self.role.setObjectName("yourPart")
         self.role.setWordWrap(True)
@@ -496,6 +633,41 @@ class StageRow(QFrame):
         self.opt_btn.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
         if self.options:
             self.options.setVisible(on)
+        self._show_fold()
+
+    # ---- folding a finished row --------------------------------------------------
+    # A done row is read once; at about 90 px each it pushed the stages still to
+    # run off a laptop screen. Folded, it shows its name and one status line
+    # ("Done · last run took 2 min"); its plain words are its tooltip, and a
+    # click opens it (and folds it again). Open options keep it open.
+
+    _state = ""
+    _status_words = ""
+    _opened = False
+
+    def folded(self):
+        return (self._state == "done" and not self._opened
+                and not (self.options is not None and self.opt_btn.isChecked()))
+
+    def _show_fold(self):
+        fold = self.folded()
+        took = self.took.text()
+        self.plain.setVisible(not fold and bool(self.plain.text()))
+        self.took.setVisible(not fold and bool(took))
+        words = self._status_words
+        if fold and took:
+            words = f"{words} · {took[0].lower()}{took[1:]}" if words else took
+        self.status.setText(words)
+        self.setToolTip(self.plain.text() if fold else "")
+        self.setCursor(Qt.PointingHandCursor if self._state == "done" else Qt.ArrowCursor)
+
+    def mousePressEvent(self, e):
+        if self._state == "done" and e.button() == Qt.LeftButton:
+            self._opened = not self._opened
+            self._show_fold()
+            e.accept()
+            return
+        super().mousePressEvent(e)
 
     def set_last(self, last):
         """The last row of a card draws no divider under itself."""
@@ -517,10 +689,10 @@ class StageRow(QFrame):
         self.name.setToolTip(tip)
         self.code.setText(code)
         self.plain.setText(plain)
-        self.status.setText(status)
         self.status.setStyleSheet(f"color:{colour}")
         self.took.setText(took)
-        self.took.setVisible(bool(took))
+        self._state, self._status_words = state, status
+        self._show_fold()
         self.dot.setStyleSheet(f"background:{colour};border-radius:5px")
         self.mark.setText(mark)
         self.mark.setStyleSheet(f"color:{T.DANGER};font-weight:600" if "unblind" in mark.lower()
@@ -537,9 +709,10 @@ class StageRow(QFrame):
         self.run_btn.setText(action)
         IC.decorate(self.run_btn, "chevron_right" if goto else
                     "refresh" if action.startswith(("Redo", "Rebuild")) else "play_arrow")
-        primary = goto is not None or (state not in ("done", "notused", "off", "manual")
-                                       and action != "Redo")
-        T.mark(self.run_btn, kind="primary" if primary else "")
+        # One solid button per screen (design guide 2.4): Run all remaining is
+        # it, so a row's own Run is plain. "Open curator" keeps the solid blue:
+        # Run all remaining stops there, and it is the only way on.
+        T.mark(self.run_btn, kind="primary" if goto is not None else "")
         self.run_btn.setEnabled(True if goto else can_run)
         if open_visible is not None:
             self.open_btn.setVisible(self._has_open and open_visible)

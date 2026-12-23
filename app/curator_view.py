@@ -43,7 +43,7 @@ from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineScript, QWebEngineProfile)
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
-    QFileDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout, QHBoxLayout, QWidget)
+    QFileDialog, QLabel, QMessageBox, QPushButton, QSizePolicy, QVBoxLayout, QHBoxLayout, QWidget)
 
 import citations as CIT
 import export_backup as EB
@@ -321,13 +321,18 @@ class CuratorView(QWidget):
         self._stale_loads = set()
 
         bar = QHBoxLayout()
-        bar.addWidget(self.title, 1)
-        bar.addWidget(self.cuts_btn)
-        bar.addWidget(self.pictures_btn)
-        bar.addWidget(self.share_btn)
-        bar.addWidget(self.done_btn)
-        bar.addWidget(self.window_btn)
-        bar.addWidget(reload_btn)
+        # The title may shrink to nothing, and the buttons wrap onto a second
+        # line on a narrow window (a laptop at 125 %): side by side they made
+        # the window wider than the screen.
+        self.title.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.title.setMinimumWidth(0)
+        bar.addWidget(self.title)
+        from widgets import FlowLayout
+        buttons = FlowLayout(right=True)
+        for b in (self.cuts_btn, self.pictures_btn, self.share_btn, self.done_btn,
+                  self.window_btn, reload_btn):
+            buttons.addWidget(b)
+        bar.addLayout(buttons, 1)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)

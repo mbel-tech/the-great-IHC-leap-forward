@@ -92,7 +92,8 @@ chk("the Plate header leaves No ROI and excluded out",
 chk("the strip label counts decided sections", X.fbGroupTail(R.map(d => d.uid)), " \u00b7 3 decided");
 
 note("\nchanged since last export, and the summary at Export\n");
-chk("three sections changed since last export", els["fbChanged"].textContent, "3 sections changed since last export");
+chk("three sections changed since last export", els["fbChanged"].textContent, "3 changed since export");
+chk("...said in full in the tooltip", els["fbChanged"].title, "3 sections changed since the last export");
 X.exportCsv();
 chk("export clears it", els["fbChanged"].textContent, "");
 chk("the summary counts this session's decisions",

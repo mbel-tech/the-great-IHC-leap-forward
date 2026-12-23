@@ -10604,8 +10604,10 @@ function fbRefresh(){
   const ch = el("fbChanged");
   if(ch){
     const n = Object.keys(fbSess().changed).length;
-    ch.textContent = n ? `${n} section${n === 1 ? "" : "s"} changed since last export` : "";
-    ch.title = fbSess().exportedAt ? "last export: " + fbSess().exportedAt.replace("T", " ").slice(0, 16) : "";
+    // Short, because the header is full at 1366 px; the tooltip says it whole.
+    ch.textContent = n ? `${n} changed since export` : "";
+    ch.title = n ? `${n} section${n === 1 ? "" : "s"} changed since the last export`
+      + (fbSess().exportedAt ? " (" + fbSess().exportedAt.replace("T", " ").slice(0, 16) + " UTC)" : "") : "";
   }
   if(fbRepOn()) fbRepeatSay();
 }

@@ -22,7 +22,8 @@ GUIDE = os.path.join(WIKI, "..", "guides", "user-guide.md")
 RETIRED = {
     "**Build…**": "**Set up from an example…**",   # Slide file names: the pattern dialog
     "**Mark as…**": "**Set up from an example…**",
-    "The curator is exported.": "Every section is curated or excluded",  # Curate's done rule
+    "The curator is exported.": "Every section is annotated or excluded",  # Annotate's done rule
+    "Every section is curated or excluded": "Every section is annotated or excluded",  # curation renamed
     # A misnamed slide file stops Read slide headers (00); it is not skipped.
     "every stage would silently ignore it": "No stage can use it, and *Read slide headers* (00) stops on it",
     "**Sampling workbook (.xlsx)**": "**Sampling sheet (.xlsx, .csv or .tsv)**",  # the Unblind box

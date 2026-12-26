@@ -1626,7 +1626,7 @@ def _check_project(value):
     synced = value.get("synced")
     if synced is not None and (not isinstance(synced, dict)
                                or not all(isinstance(k, str) and isinstance(v, str) for k, v in synced.items())):
-        out.append("`synced` must map annotation names to hashes")
+        out.append("`synced` must map curation names to hashes")
     slides = value.get("slides")
     if slides is not None and not isinstance(slides, dict):
         out.append("`slides` must be a block")
@@ -1946,7 +1946,7 @@ def validate(cfg, path="<config>", strict_paths=False):
         for problem in _check_project(cfg.get("project")):
             errors.append(f"{path}: `project` {problem}")
         for problem in _check_curation(cfg.get("curation")):
-            errors.append(f"{path}: `annotation` {problem}")
+            errors.append(f"{path}: `curation` {problem}")
         for problem in _check_reagent_controls(cfg.get("reagent_controls")):
             errors.append(f"{path}: `reagent_controls` {problem}")
 

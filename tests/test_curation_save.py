@@ -416,7 +416,7 @@ b_late = dict(b_new, AN9_s3={"plate": "B late"})
 w.session.set_project(LP.Project.open(pc))                       # what New study ends with
 settle(lambda: page_state() == C_ROI)
 spin(800)
-chk("opening it asked which curation to keep", asked_sync, ["Curation differs"])
+chk("opening it asked which curation to keep", asked_sync, ["Annotation differs"])
 chk("after New study, its project file holds only its own curation, as chosen", in_file(pc), C_ROI)
 chk("...the page shows it", page_state(), C_ROI)
 chk("...B's decision in flight reached B", in_file(pb), b_late)
@@ -476,7 +476,7 @@ stale = glob.glob(os.path.join(out, "curation", "_backup_*", "from_stale_page", 
 chk("...they are kept aside instead",
     any(json.load(open(p, encoding="utf-8")).get("AN1_s2") == {"plate": "after reload"}
         for p in stale), True)
-LEAD = "Curation is NOT SAVED - this page's decisions are being set aside, not written to the file."
+LEAD = "Annotation is NOT SAVED - this page's decisions are being set aside, not written to the file."
 chk("...the banner opens with what is true", view.save_warning.text().startswith(LEAD), True)
 chk("...says where they are, and that a reload will not bring them back",
     ("from_stale_page" in view.save_warning.text(),

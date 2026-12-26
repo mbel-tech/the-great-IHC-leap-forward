@@ -45,7 +45,7 @@ KEYS = [
     "ls_count_check_v1",           # 05e's count check page: the points clicked, filed per study
     "ls_roi_curator_v1_skips",     # curator feedback: regions skipped (s), so a reload remembers them
     "ls_roi_curator_v1_session",   # curator feedback: where you stopped, changed since export, days worked
-    "ls_roi_curator_v1_repeat",    # curator feedback: repeat-check results (second outlines never kept)
+    "ls_roi_curator_v1_repeat",    # curator feedback: repeat-check results, its list of sections, the second outlines
     "ls_roi_curator_v1_feedback",  # curator feedback: which feedback switches are on
 ]
 

@@ -887,6 +887,7 @@ body.side-off #sideShow{display:block}
           <label class="chk" title="a calendar of the days you curated"><input type="checkbox" id="fbOptWorklog" onchange="fbSetOpt('worklog', this.checked)"> Work log</label>
           <label class="chk" title="redraw a few finished sections with your outlines hidden, to see how consistent you are"><input type="checkbox" id="fbOptRepeat" onchange="fbSetOpt('repeat', this.checked)"> Repeat check</label>
           <div class="fbbtns"><button id="fbLogBtn" class="btn-edit" hidden onclick="fbLogOpen(); this.blur()">Work log</button>
+            <button id="fbRepListBtn" class="btn-edit" hidden onclick="fbRepListToggle(); this.blur()" title="choose the sections the repeat check brings back; with none chosen it picks five at random">Add section to repeat list</button>
             <button id="fbRepBtn" class="btn-edit" hidden onclick="fbRepeatToggle(); this.blur()">Start repeat check</button>
             <button id="fbRepResBtn" class="btn-edit" onclick="fbRepeatResults(); this.blur()" title="the results of your repeat checks">Repeat results</button></div>
         </div>
@@ -6199,6 +6200,9 @@ function proposalsToggle(on){
 function propInputs(uid){
   propWhy = "";
   if(!propsEnabled || !proposalsOn || !uid || !S[uid]) return null;
+  // A section being redrawn in the repeat check is drawn from nothing: a
+  // proposal there would measure agreement with the atlas, not with yourself.
+  if(fbRepOn() && FB_REP.batch.includes(uid)) return null;
   const s = S[uid], P = plateAt(s);
   if(s.verified && s.verified !== "ok") return null;
   if(!P || !P.id || !(P.sil && P.sil.length >= 3) || !(P.hulls || []).length) return null;
@@ -6306,6 +6310,52 @@ function polyRecord(s, h, v){
   // Drawn on the outline as it is now: an earlier change to it is no news.
   { const t = changeOf(plateAt(s), rec); if(t) rec.atlasOk = t; }
   return rec;
+}
+/** How far apart the edges of two flat rings are: {mean, max}, in the rings' own
+ *  units. Points are stepped along each ring's edge and each takes its distance
+ *  to the nearest point of the other ring's edge; both directions count the
+ *  same, so the answer does not depend on which ring is named first. max is the
+ *  largest gap anywhere (the Hausdorff distance). null when either is no shape. */
+function polyEdgeDist(a, b){
+  if(!a || !b || a.length < 6 || b.length < 6) return null;
+  const segD = (px, py, v) => {
+    let best = Infinity;
+    for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
+      const x1 = v[j], y1 = v[j+1], dx = v[i] - x1, dy = v[i+1] - y1, L = dx*dx + dy*dy;
+      const t = L ? Math.max(0, Math.min(1, ((px - x1)*dx + (py - y1)*dy) / L)) : 0;
+      const d = Math.hypot(px - x1 - t*dx, py - y1 - t*dy);
+      if(d < best) best = d;
+    }
+    return best;
+  };
+  const perim = v => { let p = 0;
+    for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2) p += Math.hypot(v[i] - v[j], v[i+1] - v[j+1]);
+    return p; };
+  // About 400 steps round each ring, never coarser than the ring's own corners.
+  const oneWay = (v, w) => {
+    const step = Math.max(perim(v) / 400, 1e-9);
+    let sum = 0, n = 0, max = 0;
+    for(let i = 0, j = v.length - 2; i < v.length; j = i, i += 2){
+      const x1 = v[j], y1 = v[j+1], dx = v[i] - x1, dy = v[i+1] - y1;
+      const k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / step));
+      for(let q = 0; q < k; q++){
+        const d = segD(x1 + dx*q/k, y1 + dy*q/k, w);
+        sum += d; n++; if(d > max) max = d;
+      }
+    }
+    return {sum, n, max};
+  };
+  const A = oneWay(a, b), B = oneWay(b, a);
+  if(!(A.n && B.n)) return null;
+  return {mean: (A.sum / A.n + B.sum / B.n) / 2, max: Math.max(A.max, B.max)};
+}
+/** Two drawings of one region set side by side: the gap between their edges
+ *  and the area of the second over the first. A comparison of two shapes, no
+ *  more: it knows nothing of the atlas, the area check or what was counted. */
+function polyCompare(first, second){
+  const ed = polyEdgeDist(first, second), a1 = polyArea(first);
+  return {dist: ed ? ed.mean : null, dist_max: ed ? ed.max : null,
+          area_ratio: a1 > 0 ? polyArea(second) / a1 : null};
 }
 /** Overlap (intersection over union) of two flat rings, on a raster of their box. */
 function polyIou(a, b){
@@ -10392,7 +10442,10 @@ function fbSetShow(){
   const m = el("fbOptMin"); if(m) m.value = fbBreakMin();
   const lb = el("fbLogBtn"); if(lb) lb.hidden = !s.worklog;
   const rb = el("fbRepBtn");
-  if(rb){ rb.hidden = !s.repeat; rb.textContent = fbRepOn() ? "Stop repeat check" : "Start repeat check"; }
+  const nl = s.repeat ? fbRepList().length : 0;
+  if(rb){ rb.hidden = !s.repeat;
+          rb.textContent = fbRepOn() ? "Stop repeat check" : "Start repeat check" + (nl ? ` (${nl} listed)` : ""); }
+  fbRepListShow();
 }
 
 // ---- one meaning of "decided" ----------------------------------------------
@@ -10578,6 +10631,7 @@ function fbActivity(now){
 function fbRefresh(){
   fbNoteAge();
   fbNoteShow();
+  fbRepListShow();
   const ps = el("plateStat"), cs = el("curateStat");
   if(ps && cs){
     if(!fbOn("progress")){ ps.textContent = ""; cs.textContent = ""; }
@@ -10717,8 +10771,38 @@ function fbReps(){
     let v;
     try { v = ownOr(fbKey("repeat")); } catch(e){}
     FB_REPS = (v && typeof v === "object" && Array.isArray(v.runs)) ? v : {runs: []};
+    if(!Array.isArray(FB_REPS.list)) FB_REPS.list = [];
   }
   return FB_REPS;
+}
+// The sections chosen for the check. With any on the list the check runs on
+// exactly those (a planned sample, e.g. with damaged sections put in on
+// purpose); with none it picks five finished sections at random, as before.
+function fbRepOk(uid){
+  return !!(uid && S[uid] && MY_UIDS.has(uid) && !isExcl(uid) && !isNoRoi(uid)
+            && fbDecided(uid) && (S[uid].polys || []).length);
+}
+// The list button says what pressing it would do to the OPEN section, so it is
+// set again whenever that changes (fbRefresh), not only when a switch does.
+function fbRepListShow(){
+  const b = el("fbRepListBtn"); if(!b) return;
+  b.hidden = !fbOn("repeat") || fbRepOn();
+  b.textContent = !b.hidden && active && fbReps().list.includes(active)
+    ? "Take section off repeat list" : "Add section to repeat list";
+}
+function fbRepList(){ return fbReps().list.filter(u => S[u] && MY_UIDS.has(u)); }
+function fbRepListToggle(uid){
+  uid = uid || active;
+  const R = fbReps(), i = R.list.indexOf(uid);
+  if(i < 0 && !fbRepOk(uid)){
+    fbNote("Repeat list: finish this section first (every chosen region drawn or skipped).", "break");
+    return false;
+  }
+  if(i >= 0) R.list.splice(i, 1); else R.list.push(uid);
+  try { saveStudy(fbKey("repeat"), R); }
+  catch(e){ console.warn("repeat list not saved:", e && e.message); }
+  fbSetShow();
+  return true;
 }
 function fbRepOn(){ return !!(FB_REP && FB_REP.on); }
 function fbShadow(s){
@@ -10732,14 +10816,17 @@ function fbRepCandidates(){
 function fbRepeatToggle(){ return fbRepOn() ? fbRepeatStop() : fbRepeatStart(); }
 function fbRepeatStart(n, rnd){
   if(!fbOn("repeat") || fbRepOn()) return false;
-  const pool = fbRepCandidates();
-  if(pool.length < 2){
+  const listed = fbRepList().filter(fbRepOk);
+  const pool = listed.length ? listed.map(u => ({uid: u})) : fbRepCandidates();
+  if(pool.length < (listed.length ? 1 : 2)){
     fbNote("Repeat check: finish at least two sections first.", "break");
     return false;
   }
   const r = rnd || Math.random, L = pool.map(d => d.uid);
   for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
-  FB_REP = {on: true, batch: L.slice(0, Math.min(n || 5, L.length)), i: 0, shadow: {}, orig: {}, back: active};
+  // A list is done whole, in a shuffled order; without one, five at random.
+  const take = listed.length ? L.length : Math.min(n || 5, L.length);
+  FB_REP = {on: true, batch: L.slice(0, take), i: 0, shadow: {}, orig: {}, back: active};
   fbRepeatOpen(0);
   fbSetShow();
   return true;
@@ -10802,7 +10889,23 @@ function fbRepeatStop(finished){
     const mine = (S[uid] && S[uid].polys) || [];
     for(const pg of R.shadow[uid]){
       const first = mine.find(q => idOf(q) === idOf(pg));
-      if(first) pairs.push({region: pg.region, dice: +fbDice(first.v, pg.v).toFixed(3)});
+      if(!first) continue;
+      // Beside the overlap: how far apart the two edges are, whether one
+      // drawing is bigger, and the second ring itself (with the picture size
+      // it was drawn on), so a later check can ask which nuclei each holds.
+      // All of it stays in this key; none of it is curation or exported.
+      const pair = {region: pg.region, dice: +fbDice(first.v, pg.v).toFixed(3), uid};
+      if(pg.part) pair.part = pg.part;
+      const frame = frameIn(S[uid], uid), d = D_BY[uid];
+      const c = polyCompare(first.v, pg.v);
+      if(c.dist !== null){ pair.dist = +c.dist.toFixed(2); pair.dist_max = +c.dist_max.toFixed(2); }
+      if(c.area_ratio !== null) pair.area_ratio = +c.area_ratio.toFixed(4);
+      // Micrometres per picture pixel, from the section's own area factor
+      // (05a's geometry, as the area check uses it); null until that exists.
+      pair.um = d && d.aq > 0 && frame > 0 ? +(Math.sqrt(d.aq) * SEC_GRID / frame).toFixed(5) : null;
+      pair.frame = frame;
+      pair.v = pg.v.map(c => +(+c).toFixed(2));
+      pairs.push(pair);
     }
   }
   if(pairs.length){
@@ -10824,19 +10927,44 @@ function fbMedian(xs){
   const a = xs.slice().sort((p, q) => p - q), m = a.length >> 1;
   return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : 0;
 }
+// The repeat results as a table: one row per region drawn twice. Sections are
+// named (the table is for checking a planned sample), groups and counts never.
+function fbRepeatRows(){
+  const out = [["run_at", "scene_uid", "region", "part", "dice", "edge_mean_px", "edge_max_px",
+                "edge_mean_um", "edge_max_um", "area_ratio"]];
+  const f = (v, n) => Number.isFinite(v) ? +v.toFixed(n) : "";
+  for(const r of fbReps().runs) for(const p of r.pairs || []){
+    const um = p.um > 0 ? p.um : NaN;
+    out.push([r.at, p.uid || "", p.region || "", p.part || "", f(p.dice, 3), f(p.dist, 2), f(p.dist_max, 2),
+              f(p.dist * um, 1), f(p.dist_max * um, 1), f(p.area_ratio, 4)]);
+  }
+  return out;
+}
+function fbRepeatSave(){ dl(fbRepeatRows(), "repeat_check.csv"); }
 function fbRepeatResults(){
   const runs = fbReps().runs;
   if(!runs.length){ fbDlgOpen("Repeat check", "<p>No repeat check has been finished yet.</p>"); return; }
   const last = runs[runs.length - 1], ds = last.pairs.map(p => p.dice);
   const low = last.pairs.slice().sort((a, b) => a.dice - b.dice)[0];
+  // Edge distance in micrometres where every pair of the run has a scale, else
+  // in picture pixels, else (a run from before distances were kept) a dash.
+  const edge = r => {
+    const P = r.pairs.filter(p => Number.isFinite(p.dist));
+    if(!P.length) return "\u2013";
+    return P.every(p => p.um > 0) ? fbMedian(P.map(p => p.dist * p.um)).toFixed(0) + " \u00b5m"
+                                  : fbMedian(P.map(p => p.dist)).toFixed(1) + " px";
+  };
   const row = r => `<tr><td>${esc(r.at.slice(0, 10))}</td><td>${r.sections}</td><td>${r.pairs.length}</td>`
-                 + `<td>${fbMedian(r.pairs.map(p => p.dice)).toFixed(2)}</td></tr>`;
+                 + `<td>${fbMedian(r.pairs.map(p => p.dice)).toFixed(2)}</td><td>${edge(r)}</td></tr>`;
   fbDlgOpen("Repeat check", `<p>You drew <b>${last.pairs.length}</b> regions a second time on`
     + ` <b>${last.sections}</b> sections. Median overlap with your first outlines:`
     + ` <b>${fbMedian(ds).toFixed(2)}</b> (Dice; 1 = identical). Lowest: ${low.dice.toFixed(2)}`
-    + ` (${esc(low.region)}).</p><p>Your curation was not changed; the second outlines are kept`
-    + ` only for this comparison.</p><table class="fbtab"><tr><th>Date</th><th>Sections</th>`
-    + `<th>Regions</th><th>Median</th></tr>${runs.slice().reverse().map(row).join("")}</table>`);
+    + ` (${esc(low.region)}). Median distance between the two edges: <b>${edge(last)}</b>.</p>`
+    + `<p>Your curation was not changed; the second outlines are kept`
+    + ` only with these results.</p><table class="fbtab"><tr><th>Date</th><th>Sections</th>`
+    + `<th>Regions</th><th>Median overlap</th><th>Edge distance</th></tr>${runs.slice().reverse().map(row).join("")}</table>`
+    + `<p><button class="btn-edit" onclick="fbRepeatSave(); this.blur()"`
+    + ` title="one row per region drawn twice: section, overlap, edge distance, area ratio">Save results as a table</button></p>`);
 }
 
 function fbInit(){

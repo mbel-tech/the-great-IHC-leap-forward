@@ -1664,8 +1664,16 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
   are a page cache (`PROPOSALS`), never stored; accepting one (`y`, `Y`) writes an ordinary polygon with
   `src`, `src_score` and `src_v`, and the export appends `roi_source`, `roi_source_score` and
   `roi_source_iou` (overlap of `src_v` with the final shape) only when some polygon has `src`. 04q reads
-  them back as `src`, `src_score`, `src_iou`. `scripts/bench_roi_proposals.js` scores proposals against
-  hand-drawn regions on a real study.
+  them back as `src`, `src_score`, `src_iou`. `scripts/bench_roi_proposals.js` (local, not a
+  stage) scores proposals against hand-drawn regions on a real study, and the Repeat check's second
+  drawings (`curation/ls_roi_curator_v1_repeat.json`: each pair keeps `uid`, `dist`, `dist_max`,
+  `area_ratio`, `um`, `frame` and the second ring `v`) against the first, with the same scores: Dice,
+  edge distance (`polyEdgeDist`, µm from the section's `aq` factor when it has one), area ratio and the
+  share of the hand region's counted nuclei the other outline misses (one-sided: `roi_nuclei.csv` only
+  holds nuclei inside drawn regions). `--sections` and `--damaged` take lists of scene uids, regions that
+  began as an accepted proposal are left out unless `--include-accepted`, and `--out` writes the pairs
+  as a table. It switches proposals on for its own run, so a study can be measured before anyone is
+  shown one, and needs a page built since `polyEdgeDist` existed.
 - **How:** Python collects the data and fills twenty-two placeholders (`__DATA__`, `__PLATES__`, `__SEED__` and the rest) in one HTML template with `ls_io.fill`, which escapes the JSON for a `<script>` block.
 - **Settings:** `acquisition`, `atlas_source`, `atlas_scope` (`existing_regions`, `regions_to_add`),
   `atlas_polygon_mirror`, `export_dir`, `display`, and the Shotgun deck's groups

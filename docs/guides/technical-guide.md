@@ -6035,6 +6035,26 @@ One row per ring of every tissue outline a person accepted or edited in the cura
 | `src` | text |  | `auto` when it started from 04r's outline, `drawn` when a person drew it from nothing. |
 | `poly` | text | px (256 grid) | The ring's corners as `x y;x y;...`, pixel i spanning [i, i+1], as sec_poly. |
 
+#### `repeat_check.csv (curator, Repeat results)`
+
+One row per region a person drew a second time in the curator's Repeat check, set against the first drawing. A measure of how consistent the person is; nothing about groups or counts. No stage reads it.
+
+- **Written by:** 04l_roi_curator.py (Repeat results > Save results as a table)
+- **Read by:** a person
+
+| Column | Type | Units | Meaning |
+|------------|------|------|---------------------------|
+| `run_at` | text |  | When that repeat check ended (ISO time, UTC). |
+| `scene_uid` | text |  | One section: `<subject>_s<NN><replicate>_sc<NN>`. Empty for a check run before sections were kept. |
+| `region` | text |  | The region drawn twice. |
+| `part` | int |  | Which outline of the region on that plate, when it has several; else empty. |
+| `dice` | float | 0-1 | Overlap of the two drawings (1 = the same shape). |
+| `edge_mean_px` | float | px (picture) | Mean distance between the two edges, in pixels of the picture the page showed. |
+| `edge_max_px` | float | px (picture) | The largest gap between the two edges. |
+| `edge_mean_um` | float | um | edge_mean_px in micrometres, from the section's area factor; empty until 05a has run and the page was rebuilt. |
+| `edge_max_um` | float | um | edge_max_px in micrometres; empty as edge_mean_um. |
+| `area_ratio` | float |  | Area of the second drawing over the first. |
+
 #### `outlines/outlines.csv`
 
 One row per section whose tissue outline 04s carried to the slide: the newest curator export's outlines, and the automatic one (status auto) for a section of that export nobody touched.

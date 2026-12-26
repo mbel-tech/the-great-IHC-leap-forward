@@ -8678,6 +8678,80 @@
    ]
   },
   {
+   "path": "repeat_check.csv (curator, Repeat results)",
+   "names": [
+    "repeat_check.csv"
+   ],
+   "writer": "04l_roi_curator.py (Repeat results > Save results as a table)",
+   "what": "One row per region a person drew a second time in the curator's Repeat check, set against the first drawing. A measure of how consistent the person is; nothing about groups or counts. No stage reads it.",
+   "readers": [],
+   "column_sources": [
+    "roi_curator_page.html"
+   ],
+   "columns": [
+    {
+     "name": "run_at",
+     "type": "text",
+     "units": "",
+     "meaning": "When that repeat check ended (ISO time, UTC)."
+    },
+    {
+     "name": "scene_uid",
+     "type": "text",
+     "units": "",
+     "meaning": "One section: `<subject>_s<NN><replicate>_sc<NN>`. Empty for a check run before sections were kept."
+    },
+    {
+     "name": "region",
+     "type": "text",
+     "units": "",
+     "meaning": "The region drawn twice."
+    },
+    {
+     "name": "part",
+     "type": "int",
+     "units": "",
+     "meaning": "Which outline of the region on that plate, when it has several; else empty."
+    },
+    {
+     "name": "dice",
+     "type": "float",
+     "units": "0-1",
+     "meaning": "Overlap of the two drawings (1 = the same shape)."
+    },
+    {
+     "name": "edge_mean_px",
+     "type": "float",
+     "units": "px (picture)",
+     "meaning": "Mean distance between the two edges, in pixels of the picture the page showed."
+    },
+    {
+     "name": "edge_max_px",
+     "type": "float",
+     "units": "px (picture)",
+     "meaning": "The largest gap between the two edges."
+    },
+    {
+     "name": "edge_mean_um",
+     "type": "float",
+     "units": "um",
+     "meaning": "edge_mean_px in micrometres, from the section's area factor; empty until 05a has run and the page was rebuilt."
+    },
+    {
+     "name": "edge_max_um",
+     "type": "float",
+     "units": "um",
+     "meaning": "edge_max_px in micrometres; empty as edge_mean_um."
+    },
+    {
+     "name": "area_ratio",
+     "type": "float",
+     "units": "",
+     "meaning": "Area of the second drawing over the first."
+    }
+   ]
+  },
+  {
    "path": "outlines/outlines.csv",
    "names": [
     "outlines.csv"

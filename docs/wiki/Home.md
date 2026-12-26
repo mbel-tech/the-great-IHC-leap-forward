@@ -11,7 +11,7 @@ The program does the repetitive work and asks a person only where judgement is n
 | Install the app and open it for the first time | [Install and first run](Install-and-First-Run) |
 | See the whole job on one page | [Quick start](Quick-Start) |
 | Describe a new study to the app | [Setting up a study](Setting-Up-a-Study) |
-| Understand each step | [Prepare](Prepare), [Curate](Curate), [Measure](Measure), [Results](Results) |
+| Understand each step | [Prepare](Prepare), [Annotate](Annotate), [Measure](Measure), [Results](Results) |
 | Tell the app which sections are reagent (negative) controls, and use them | [Negative reagent controls](Reagent-Controls) |
 | Use the salmon or zebrafish atlas, or your own | [Atlases](Atlases) |
 | Fix something that went wrong | [Troubleshooting](Troubleshooting) |
@@ -36,7 +36,7 @@ The hexagon is the one place a normal run stops for you.
 
 - **The program proposes, you decide.** Exclusions and rotations are made automatically and you can reverse any of them. Atlas matching is always done by a person.
 - **Nothing is deleted.** A section that is set aside keeps a flag saying so and why, and can be brought back without re-reading any scans.
-- **Blind until the end.** No stage before *Unblind* reads which treatment group an animal is in. The one choice that changes this is yours: the ROI curator's Shotgun deck compares groups, so Set up asks whether you use it (see [Setting up a study](Setting-Up-a-Study)).
+- **Blind until the end.** No stage before *Unblind* reads which treatment group an animal is in. The one choice that changes this is yours: the ROI annotation page's Shotgun deck compares groups, so Set up asks whether you use it (see [Setting up a study](Setting-Up-a-Study)).
 
 ## Other documents
 

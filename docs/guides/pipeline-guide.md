@@ -406,9 +406,9 @@ control are marked rather than dropped, so a gap in a series is never silently i
 *`scripts/01l_scene_renders.py` → `scene_renders/<marker>/stain+DAPI/`, `scene_renders/<marker>/stain_only/`, `qc/scene_renders.csv`, `qc/scene_render_failures.csv`*
 
 Every scene of every slide, drawn straight from the scan file, to be looked at in a file viewer.
-The overviews are too coarse to see nuclei and the curation pictures are already cut and rotated;
+The overviews are too coarse to see nuclei and the annotation pictures are already cut and rotated;
 this is the slide as it was scanned. Each marker gets two folders: the stain over the counterstain,
-in the same colours as the curation pictures, and the stain alone in grey, which uses the screen's
+in the same colours as the annotation pictures, and the stain alone in grey, which uses the screen's
 whole brightness range so faint signal stays readable.
 
 Only the section is drawn: everything outside it is black, as in the curator, so the glass around it
@@ -749,7 +749,7 @@ each figure.
 
 The boxes are proposed automatically from the bands of tissue the program can see, so the operator's
 job is checking rather than drawing — and only the multi-section figures need a look at all. It runs
-as a page in a browser, which is how all three curation tools in this pipeline work.
+as a page in a browser, which is how all three annotation tools in this pipeline work.
 
 ## 04a3b  Enforce the declared section counts {#stage-atlas_enforce}
 
@@ -765,10 +765,10 @@ boxes are merged or split to match it.
 *`scripts/04a4_plate_rebuild.py --dpi 300` → `atlas/plates_final/plates.csv`, `seeds.csv`*
 
 Re-renders each box straight from the PDF at full resolution and carries the region markers across.
-This is the plate set the ROI curator and the registration use: a salmon study reads `plates_final`
+This is the plate set ROI annotation and the registration use: a salmon study reads `plates_final`
 unless `atlas_plate_set.dir` in its configuration names another. The set 04a extracts, `plates`, is not a
 substitute. It holds one picture per PDF page, and later in the atlas each of those pictures holds two
-sections stacked, so curating against it would treat two brain levels as one plate and put both levels'
+sections stacked, so annotating against it would treat two brain levels as one plate and put both levels'
 regions on it. Choose the set once, before any landmark is placed: plate ids repeat between sets and
 name different pictures, so changing it later invalidates landmarks made against the old one.
 
@@ -810,7 +810,7 @@ the curator shows only polygons marked reviewed. `--review` writes the page wher
 
 \newpage
 
-# Part 4 — Normalisation and curation
+# Part 4 — Normalisation and annotation
 
 This is the largest part and it carries most of the pipeline's judgement, so it is worth having its
 shape in mind before meeting the steps.
@@ -822,7 +822,7 @@ deliberately kept apart because they mean different things: a whole section can 
 patch inside an otherwise good section can be unusable, or an individual pixel's value can be lost.
 Third, an operator places the **anatomical regions**.
 
-The order of the steps reflects one more thing. Every curation decision is made on the **PCNA pass**,
+The order of the steps reflects one more thing. Every annotation decision is made on the **PCNA pass**,
 and then carried across onto the pERK pass. So the part runs: mask artifacts on both passes, prepare PCNA, propose
 exclusions on PCNA, censor and reformat PCNA once with everything folded in, propagate to pERK, censor and reformat
 pERK once, then build the tables and pages the region curator reads. That is why the two markers are
@@ -858,7 +858,7 @@ the artifact itself.
 It needs nothing from the reformatting that follows. The detector reads the DAPI overview and writes
 its mask in the overview's own frame, and with `--include-excluded` it covers every scanned section
 of the pass, so it runs straight after the export and is finished by the time anyone needs it. Each
-section is flagged with what the curation says about it at the time of the run; masking an excluded
+section is flagged with what the annotation says about it at the time of the run; masking an excluded
 section changes nothing downstream, because 04a reads a mask only for the sections it indexes.
 
 Two design points keep the mask honest. **Detection runs on DAPI only**, so the mask is identical for
@@ -909,19 +909,19 @@ cropping to the DAPI tissue discards it. Measured on reformatted sections, mean 
 the tissue is a fraction of a unit against tens of units inside. **The safeguard holds only as long
 as no geometry is ever computed on the marker channel.**
 
-This same script runs three times across the pipeline: once before curation, because the curator
+This same script runs three times across the pipeline: once before annotation, because the curator
 needs a frame to show, and once per marker after it, with everything decided folded in. The other
 two entries below are short because they are this step with different flags:
 
 | Step | Flags | What it adds |
 |---|---|---|
-| `04a` reformat PCNA | — | the first pass, before any curation |
+| `04a` reformat PCNA | — | the first pass, before any annotation |
 | `04a` reformat PCNA final | `--apply-overrides --mask-artifacts --censor` | the PCNA analysis frame |
 | `04a` reformat pERK final | `--marker AF568`, the same, `+ --render-excluded` | the pERK analysis frame, and pictures of its excluded sections |
 
 It used to run six times. Two of the passes existed only so that the masking and censoring steps
 could read the list of surviving sections off a fresh index, which neither needs: the artifact
-masks are made before any reformat, and censoring takes the same list from the curation files
+masks are made before any reformat, and censoring takes the same list from the annotation files
 directly. The sixth was the excluded-section rendering, which now rides on the final pERK pass.
 
 > **In the code** — `scripts/04a_reformat.py`
@@ -947,12 +947,12 @@ tired standard than the first.
 
 So this step proposes, and a person disposes. **It proposes only the unambiguous cases**, which
 turns the manual pass from a search into an adjudication. The proposals are applied by the final
-reformat, and any the step got wrong is reinstated in the ROI curator's Review mode.
+reformat, and any the step got wrong is reinstated in the ROI annotation page's Review mode.
 
-There is no separate rotation step before the ROI curator. Each section keeps the angle the reformat
-gave it, and the ROI curator's **Rotate** tool turns it on screen when matching it to a plate. That
+There is no separate rotation step before ROI annotation. Each section keeps the angle the reformat
+gave it, and the ROI annotation page's **Rotate** tool turns it on screen when matching it to a plate. That
 rotation is for viewing only: every coordinate stays in the reformatted frame, so it cannot move an
-ROI. A study curated before this change keeps its `rotation_overrides.csv`, and the final reformat
+ROI. A study annotated before this change keeps its `rotation_overrides.csv`, and the final reformat
 still applies it exactly as before, so its frames and ROIs stay where they were.
 
 The conservatism is deliberate and asymmetric. A wrongly *included* section adds a little noise to a
@@ -980,7 +980,7 @@ times that and up. Every proposal carries the numbers that produced it, and ever
 *`scripts/04j_censor_clipped.py --marker AF488` → `reformatted/pcna_analysis_set.csv`*
 
 The same censoring described under the pERK entry below, run for PCNA, straight after the exclusion
-proposals. It checks every scanned PCNA section the curation has not excluded, which it reads from the
+proposals. It checks every scanned PCNA section the annotation has not excluded, which it reads from the
 exclusions and the Review mode's decisions through the reformatting script's own loaders, so
 it needs no reformat in front of it.
 
@@ -1000,13 +1000,13 @@ writing an empty analysis set that would read as done. Both 04j entries behave t
 
 *`scripts/04a_reformat.py --apply-overrides --mask-artifacts --censor` → `reformatted/sections/`*
 
-The PCNA analysis frame, and the only reformat after the exclusion proposals: the curation applied,
+The PCNA analysis frame, and the only reformat after the exclusion proposals: the annotation applied,
 exclusions recorded as flags in `reformatted/excluded_sections.csv` rather than by deleting anything,
 artifact pixels blanked, and the clipping masks carried into the 256-pixel frame. An excluded section
-can be reinstated later without re-reading a single scan. Re-run whenever a mask or a curation
+can be reinstated later without re-reading a single scan. Re-run whenever a mask or an annotation
 decision changes.
 
-## 04i  Carry the curation onto the pERK scans {#stage-propagate_perk}
+## 04i  Carry the annotation onto the pERK scans {#stage-propagate_perk}
 
 *`scripts/04i_propagate_to_perk.py` → `reformatted/perk_overrides.csv`*
 
@@ -1022,7 +1022,7 @@ excluded only if it fails it too. Its reason then starts "own check:".
 **Rotations have to be re-derived.** The scan regions were drawn separately for each pass, so a pERK
 section sits in a differently shaped box from its PCNA partner, and the reformat squeezes each into
 a square differently. An angle that puts the PCNA section upright will not put the pERK section
-upright. So instead of copying the angle, the step aligns the pERK tissue outline onto the curated
+upright. So instead of copying the angle, the step aligns the pERK tissue outline onto the annotated
 PCNA one and reads off the angle that does it. The quality of that alignment is reported per
 section, so a failure is visible rather than silent.
 
@@ -1079,7 +1079,7 @@ a property of the experiment.
 
 *`scripts/04a_reformat.py --marker AF568 --apply-overrides --mask-artifacts --censor --render-excluded` → `reformatted/reformat_index_AF568.csv`, `reformatted/sections_AF568/`*
 
-The pERK pass put into the same 256-pixel frame, with the propagated curation applied. The nuclei
+The pERK pass put into the same 256-pixel frame, with the propagated annotation applied. The nuclei
 detection step reads the artifact and censor masks this writes.
 
 The same pass renders the excluded pERK sections, so they can be looked at in the region curator's
@@ -1108,10 +1108,10 @@ different statements and collapsing them would overstate what is known.
 
 *`scripts/04n_roi_worklist.py` → `reformatted/roi_worklist.csv`*
 
-Region curation is manual and slow, and it will realistically be stopped part-way. This step decides
+Region annotation is manual and slow, and it will realistically be stopped part-way. This step decides
 the order it happens in, so that **any prefix of the queue is a usable dataset.**
 
-That is not a small point. Worked through in animal order, curating half the queue would finish
+That is not a small point. Worked through in animal order, annotating half the queue would finish
 several animals completely and leave the rest untouched — which supports no comparison at all. The
 work would be half done and worth nothing.
 
@@ -1176,7 +1176,7 @@ reinstate a section the pipeline excluded, drop one it kept, or reject a mask wh
 wrong. Reinstating changes the analysis set, so the measurement step has to run again for whatever
 it adds — and the export says so before it writes.
 
-## 04l  ROI curator {#stage-roi_curator}
+## 04l  ROI annotation {#stage-roi_curator}
 
 *`scripts/04l_roi_curator.py --marker AF568 --worklist --rgb` → `reformatted/roi_curator.html`* · **an operator decides here**
 
@@ -1242,7 +1242,7 @@ unchanged: the guided cursor walks your selection, one polygon per region.
   The build also prints how many were found. A choice you already made always wins.
 - The choice is **study-wide**: one list for every section and animal. It is kept under its own
   `ls_roi_curator_v1_rois` key (mirrored by the app to `curation/ls_roi_curator_v1_rois.json`), not
-  inside the curation file, so the importers still see only section records.
+  inside the annotation file, so the importers still see only section records.
 - **Nothing is renumbered in the data.** The atlas's own ROI number stays in every polygon and in
   `roi_n` in the exports; the `1..N` is only what the screen shows. A region with two lobes keeps one
   number and the lobes are lettered (`3a`, `3b`).
@@ -1275,7 +1275,7 @@ regions as vertex lists, all in the normalised 256-pixel frame.
 
 *`scripts/04r_tissue_outlines.py` → `outlines/auto/<uid>.json`*
 
-An outline of the tissue for every section the ROI curator carries, traced at the curation picture's own
+An outline of the tissue for every section ROI annotation carries, traced at the annotation picture's own
 resolution (about 2.6 µm per pixel) with the pipeline's own tissue rule, the log-space Otsu threshold
 04a uses, its smoothing scaled so it means the same in micrometres. It is traced on the 16-bit
 counterstain 04o keeps beside each colour picture, or on the colour picture's blue plane when nothing
@@ -1302,12 +1302,12 @@ passes it. Before anything changes, the previous file is copied beside itself un
 (`ls_roi_curator_v1.json.<date-time>.backup`); no import overwrites an earlier backup, and nothing
 deletes them. The file itself is replaced in one step, so an interrupted import leaves the previous one.
 
-Every curator page opened from the same place shares one browser store, and two studies (a pilot and the
-main study, say) easily share section names. So each study's curation is filed under its own folder, and
+Every annotation page opened from the same place shares one browser store, and two studies (a pilot and the
+main study, say) easily share section names. So each study's annotation is filed under its own folder, and
 neither study's page shows or overwrites the other's work. When a study's folder moves, to another drive
-for instance, its curation follows it. The folder carries a mark, `curation/study_id.txt`, made once, and
+for instance, its annotation follows it. The folder carries a mark, `curation/study_id.txt`, made once, and
 the curator, this import and the app all recognise the study's older entry by that mark and carry it over.
-The curator's header says so. Curation found under another folder without the mark is reported, not
+The curator's header says so. Annotation found under another folder without the mark is reported, not
 taken, because it may belong to a different study.
 
 ## 04s  Export tissue outlines {#stage-export_outlines}
@@ -1322,7 +1322,7 @@ nobody outlined by hand is exported from its automatic outline, marked `auto`. I
 
 When **Set up > Training data > Save training examples** is on (it is off unless you switch it on), every
 outline you accepted or corrected is also saved under `training/examples/` as a training example: the
-curation picture exactly as you saw it, the counterstain, a mask, the outline, the plate and the regions.
+annotation picture exactly as you saw it, the counterstain, a mask, the outline, the plate and the regions.
 A changed outline, plate or region set adds a new version; nothing is overwritten. Only the slide file's
 name is written into an example, never a folder path.
 
@@ -1331,7 +1331,7 @@ name is written into an example, never a folder path.
 *`scripts/04t_share_training.py --yes` → `training/shared.csv`*
 
 Sends the training examples saved since the last share to the shared dataset, after asking: press
-**Share with the dataset** above the ROI curator (shown only when Set up > Training data > Save training
+**Share with the dataset** above ROI annotation (shown only when Set up > Training data > Save training
 examples is on, and greyed with the reason when the upload address or contributor code is missing or
 nothing is new). The examples go to an upload relay that can only propose additions; the dataset's owner
 reviews them before they are added, and nothing already there can be changed or deleted. What was sent is
@@ -1342,14 +1342,14 @@ remaining.
 
 *`scripts/04y_split_scenes.py --apply` → `manifest/scene_splits.json`*
 
-For a scan region that holds two tissue sections. In the ROI curator, press **Scissors** (key **c**) and
+For a scan region that holds two tissue sections. In ROI annotation, press **Scissors** (key **c**) and
 click two points on the gap between the sections (more to go around anything that hangs into it); the
 line carries on to the edges of the picture. Confirm the cut on the picture. The section's regions,
 plate and flags are set aside in a backup, both halves start blank, and the uncut original is excluded at
 once. In the app this stage then runs by itself, followed by the preparation stages for the new
 sections (**Apply cuts** above the curator does the same by hand): `<scene>-1` (the upper one, or the left one when the cut runs top to bottom) and
-`<scene>-2`. Each is curated, measured and reported on its own, and its regions are placed on the same CZI
-scene as before, at full resolution. **Join back** undoes a cut and brings the backed-up curation back.
+`<scene>-2`. Each is annotated, measured and reported on its own, and its regions are placed on the same CZI
+scene as before, at full resolution. **Join back** undoes a cut and brings the backed-up annotation back.
 
 In a paired study each scan is cut by hand; the halves are paired once both scans of that section are cut.
 A study with no cuts is not changed in any way. Never part of Run all remaining.
@@ -1358,7 +1358,7 @@ A study with no cuts is not changed in any way. Never part of Run all remaining.
 
 *`scripts/04u_roi_pictures.py` → `roi_pictures/<marker>/[<group>/]<animal>/`, `roi_pictures/index.csv`*
 
-**Favourite sections only.** Draws each section you marked **f** in the ROI curator, from the newest
+**Favourite sections only.** Draws each section you marked **f** in ROI annotation, from the newest
 curator export, with its ROIs drawn as outlines (no fill), before any cell detection: pictures to put in an
 article or on a poster. Every other section is skipped, and a section that is no longer a favourite has its
 pictures removed on the next run. It is on **Results**, above *Check detection*, and runs only when you
@@ -1374,7 +1374,7 @@ the strip is off (on by default); region labels; the tissue outline; outline wid
 and folders by treatment group. Folders by treatment read the sampling sheet's chosen column, like the
 Shotgun deck, and are named Group A, Group B... unless *Real treatment names* is ticked.
 
-Each file name carries the curation plate the section was matched to, so a picture can be traced to its
+Each file name carries the annotation plate the section was matched to, so a picture can be traced to its
 atlas level: `<marker>_<section>_plate_<N>_section.png` for the whole section and
 `<marker>_<section>_plate_<N>_roi<NN>_<region>.png` for a close-up (ROIs numbered as 05a numbers them),
 with `_<channel>` added in grey mode. A favourite with no plate is named `noplate`.
@@ -1383,14 +1383,14 @@ Brightness is one range per channel shared by every favourite (the counterstain 
 marker over its own), the 1st to 99.8th percentile of the scan pixels inside the favourites' tissue
 outlines, so panels can be compared side by side. The range used is written in `roi_pictures/index.csv`
 for the methods. For the figure legend: the display range was linear and identical for all panels of a
-channel; ROIs are the regions as placed in the ROI curator on the matched atlas plate.
+channel; ROIs are the regions as placed in ROI annotation on the matched atlas plate.
 
-## 04k  Level curator (superseded) {#stage-level_curator}
+## 04k  Plate matching (superseded) {#stage-level_curator}
 
 *`scripts/04k_level_curator.py` → `reformatted/level_curator.html`* · **an operator decides here**
 
 An earlier tool for assigning atlas levels: anchor a few sections to plates and interpolate the rest.
-It was superseded by the plate slider built into the ROI curator, which does the same job in the
+It was superseded by the plate slider built into ROI annotation, which does the same job in the
 place the operator is already working.
 
 It is listed rather than deleted because hiding it would turn "we chose not to use this" into "this
@@ -1409,7 +1409,7 @@ table.** That is a deliberate architectural choice: changing one's mind about wh
 costs a re-run of one cheap step, not a re-read of hundreds of gigabytes of scans.
 
 **When a finished step goes out of date.** From 05a on, a finished step can stop matching what it
-was made from without any file going missing: the curation is re-exported, an earlier step is run
+was made from without any file going missing: the annotation is re-exported, an earlier step is run
 again, or a setting it reads is changed. So each run in the app records what the step read when it
 started, by content rather than by date, which means saving the same export twice changes nothing.
 A finished step whose inputs or settings have changed since, whose results predate a recorded fix
@@ -1448,7 +1448,7 @@ composition is affine and collapses to a single small matrix per section.
 Rather than expand that algebra by hand — six chances to transpose an axis, and a wrong answer that
 still looks plausible — the matrix is obtained by **running the real transform on three points and
 reading off the result.** The actual reformatting function is imported and re-run rather than
-reimplemented, so the very same operations that built the curation frame produce the parameters being
+reimplemented, so the very same operations that built the annotation frame produce the parameters being
 inverted. There is no second implementation to drift.
 
 Two consequences affect the areas that get reported. **A circle drawn in the curator is an ellipse on
@@ -1461,14 +1461,14 @@ because mapping a radius would assume the transform preserves shape.
 Sections whose geometry cannot be reconstructed, and regions carrying neither a radius nor a corner
 list, are refused rather than guessed at.
 
-**Where the regions come from.** The step reads the newest export from the ROI curator, and the
+**Where the regions come from.** The step reads the newest export from ROI annotation, and the
 plate table beside it for the operator's exclusions. The export may have landed in the folder chosen
 for exports, the reformat folder or the browser's download folder; a file in the download folder is
 used only when every section it names belongs to this study, because that folder also holds whatever
 else the browser saved, other studies' exports included. A file can also be named on the command
-line. The step keeps a copy of the export it read beside the boxes, as the record of which curation
+line. The step keeps a copy of the export it read beside the boxes, as the record of which annotation
 they came from. That copy is never itself taken for a newer export, which would quietly re-read the
-old curation without its plate table and lose every exclusion. For a paired study the curator's
+old annotation without its plate table and lose every exclusion. For a paired study the curator's
 export normally carries both markers, and each marker's regions are placed separately, into that
 marker's own files, so placing PCNA can never overwrite the pERK boxes. A marker whose regions place
 nothing is not written at all, and its existing boxes are kept. `--marker` restricts a run to one
@@ -1514,7 +1514,7 @@ right outline on one section differ by more than 1.5 times is flagged too: withi
 shrinkage and cutting angle largely cancel, so this is the tightest check there is.
 
 Only drawn outlines are checked; discs and background discs are not. The same check runs live in the
-ROI curator while drawing, and once it has run, 06a copies each outline's flag and ratio into the
+ROI annotation while drawing, and once it has run, 06a copies each outline's flag and ratio into the
 results (`qc_area_flag`, `qc_area_ratio`, `qc_lr_flag`), so an analysis with and without the flagged
 outlines is one filter away. The thresholds are in Set up → Quality checks.
 
@@ -1719,7 +1719,7 @@ drawn and the acceptance criteria in force then (`count_check.accept.*`), which 
 `--new-sample` draws again, and refuses while a points export exists unless `--force` is given too,
 because a new sample reuses the crop ids.
 
-**The page.** Curate > Count check, once the stage has run. One crop at a time, zoom 1–8× with
+**The page.** Annotate > Count check, once the stage has run. One crop at a time, zoom 1–8× with
 square pixels, brightness and contrast sliders that change the display only, and a scale bar. Enter
 your name, then click the centre of every nucleus whose centre lies inside the frame (dim ones
 included, debris skipped); a click on a point removes it and `z` undoes. Tick *done* when a crop is
@@ -1779,7 +1779,7 @@ kept that record cannot be checked either way, and are reported as unverified, n
 at least the sensor ceiling, which is above any cut, so calling it anything else would be a statement
 the data does not support. On this dataset the rule is currently inert — no measured nucleus falls
 under a censored pixel, because the sections where clipping was severe were removed and what
-survives does not reach the curated regions. The rule is stated because it governs, not because it
+survives does not reach the annotated regions. The rule is stated because it governs, not because it
 has acted.
 
 **The Abercrombie correction.** These are single-plane images of a 14 µm section, so what is counted
@@ -1981,7 +1981,7 @@ joined, and nothing before it is permitted to read one.
 Two steps earlier in the pipeline do read the group key, both deliberately, both recorded in the
 configuration, and neither in a way that touches a measurement. The detection step uses it to choose
 the **order** sections are measured in, so that any prefix of a long run is a balanced dataset — an
-option restores blind ordering, and the finished file is identical either way. The ROI curator uses
+option restores blind ordering, and the finished file is identical either way. ROI annotation uses
 it to lay out a slide deck by treatment, which is not something a group comparison figure can be
 built without. Leaving the key empty in the configuration disables both.
 
@@ -2306,7 +2306,7 @@ cannot take over the gate until its own contrast handling is corrected.
 **The atlas covers the forebrain and the tuberal hypothalamus.** Roughly half the plates still carry
 no region labels, and the periaqueductal grey remains unlabelled, so extending regional
 quantification further caudally requires labelling that does not yet exist. The 2026-09 atlas
-revision that added four tuberal regions post-dates the curated region set, so those regions are not
+revision that added four tuberal regions post-dates the annotated region set, so those regions are not
 in the quantification reported so far.
 
 **Counts are Abercrombie-corrected, not stereological.** See 06a. The unbiased alternative needs

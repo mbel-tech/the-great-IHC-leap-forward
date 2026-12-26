@@ -56,7 +56,7 @@ def main(argv=None):
         for pid, old, new in res["renamed"]:
             print("  %s: %s -> %s" % (pid, old, new))
         return 0
-    print("atlas curator page -> %s" % build(plate_dir, args.out))
+    print("atlas editor page -> %s" % build(plate_dir, args.out))
     return 0
 
 

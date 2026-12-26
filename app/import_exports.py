@@ -366,7 +366,7 @@ def main():
     S = {u: v for u, v in S.items() if u not in gone}
     # ...and the uncut original of a scene cut since: its halves are curated instead.
     for uid in SPL.cut_parents(S, SPL.load(out_root)):
-        print(f"  REFUSED: {uid} has been cut in two - its halves are curated instead "
+        print(f"  REFUSED: {uid} has been cut in two - its halves are annotated instead "
               "- not imported")
         S.pop(uid, None)
     fresh = len(S)
@@ -404,7 +404,7 @@ def main():
     existing = None if merge else raw
     moved = CU.carried_from(stored, study, token)
     if moved:
-        print(f"  Curation from {moved} was carried over (this study's folder moved)")
+        print(f"  Annotation from {moved} was carried over (this study's folder moved)")
     if existing:
         # This study's records only: they are what a replace replaces.
         prior_all = CU.own(stored, study, token) if stored is not None else {}
@@ -427,7 +427,7 @@ def main():
             print(f"\n  REFUSING: {ROI_KEY} holds {had} sections and this "
                   f"export mentions {len(S)}, so replacing it would DROP "
                   f"{len(orphans)} - e.g. {', '.join(orphans[:3])}.")
-            print(f"  One store holds both markers. Curating one cannot disturb "
+            print(f"  One store holds both markers. Annotating one cannot disturb "
                   f"the other, but REPLACING the store can.")
             print(f"  --merge keeps them; --replace drops them anyway.")
             return 1

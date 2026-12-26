@@ -1,5 +1,5 @@
 <!doctype html>
-<meta charset="utf-8"><title>ROI curator</title>
+<meta charset="utf-8"><title>ROI annotation</title>
 <style>
 /* LIGHT THEME. The page used to be dark
    throughout; it is now light around the pictures and dark only where a
@@ -591,7 +591,7 @@ body.side-off #sideShow{display:block}
   <!-- ONE ROW at 1366 px: the filters wait behind Filter and everything that
        writes files behind Export. Every id and handler is the one the page had
        before (tests/test_curator_layout.py). -->
-  <h1>ROI curator</h1>
+  <h1>ROI annotation</h1>
   <span class="row" id="scope" style="color:var(--done)"></span>
   <label class="chk">Animal
     <select id="animal" onchange="render(); this.blur()"></select></label>
@@ -767,7 +767,7 @@ body.side-off #sideShow{display:block}
       </div>
       <div id="cutBar"><button id="cutApply" class="btn-kill ic-only" data-ic="content_cut" style="display:none" onclick="cutApply()"
                 title="cut this section in two along the line (Enter)">Cut in two</button><button id="cutUndoBtn" class="btn-edit ic-only" data-ic="undo" style="display:none" onclick="undoCut()"
-                title="forget the cut and bring this section's curation back">Undo cut</button></div></section>
+                title="forget the cut and bring this section's annotation back">Undo cut</button></div></section>
     <section class="cd" id="cdPlate"><div class="cdh"><h3>Plate</h3>
       <button id="interpInfoBtn" class="ib" data-ic="info" onclick="interpInfo(); this.blur()"
                 aria-label="What interpolate plate assignment does" aria-expanded="false"
@@ -830,7 +830,7 @@ body.side-off #sideShow{display:block}
         plate assignment, flagged in a <code>plate_interpolated</code> column,
         and a favourite goes into the Shotgun deck on its suggested plate.
         <div id="interpEvidence" class="evidence" hidden></div></div></section>
-    <section class="cd" id="cdCurate"><div class="cdh"><h3>Curate</h3><span class="cds" id="curateStat"></span></div>
+    <section class="cd" id="cdCurate"><div class="cdh"><h3>Annotate</h3><span class="cds" id="curateStat"></span></div>
       <div class="tg c3">
         <button id="skipBtn" class="btn-guide tile hz span3" data-ic="step_over" data-k="s" onclick="skipRoi()">Skip ROI</button>
         <div class="seg span3" role="group" aria-label="Show layers" title="Show layers"><span class="ic" data-ic="visibility" aria-hidden="true"></span><button id="dapiBtn" class="btn-plate tile seg-b" data-ic="grain" onclick="toggleDapi()">__NUCLEAR__</button><button id="markBtn" class="btn-fav tile seg-b" data-ic="flare" onclick="toggleMarker()">Marker</button><button id="hullBtn" class="btn-region tile seg-b" data-ic="pentagon" data-k="h" onclick="toggleHulls()"
@@ -878,13 +878,13 @@ body.side-off #sideShow{display:block}
         <!-- Feedback while curating: each piece on its own switch (fbSetOpt). -->
         <div id="fbSet" class="fbset">
           <h4>Feedback</h4>
-          <label class="chk" title="the lines in the Plate and Curate headers and the count beside each animal in the strip"><input type="checkbox" id="fbOptProgress" onchange="fbSetOpt('progress', this.checked)"> Progress lines</label>
+          <label class="chk" title="the lines in the Plate and Annotate headers and the count beside each animal in the strip"><input type="checkbox" id="fbOptProgress" onchange="fbSetOpt('progress', this.checked)"> Progress lines</label>
           <label class="chk" title="a tick in the strip and a line when every chosen region of a section is drawn or skipped"><input type="checkbox" id="fbOptComplete" onchange="fbSetOpt('complete', this.checked)"> Mark finished sections</label>
           <label class="chk" title="a suggestion to pause after an animal is finished, or after this many minutes of work"><input type="checkbox" id="fbOptBreaks" onchange="fbSetOpt('breaks', this.checked)"> Suggest breaks after
             <input type="number" id="fbOptMin" min="10" max="180" step="5" value="40" aria-label="minutes before a break is suggested" onchange="fbSetOpt('breakMin', this.value)"> min</label>
           <label class="chk" title="on opening, where you last made a change"><input type="checkbox" id="fbOptResume" onchange="fbSetOpt('resume', this.checked)"> Show where I stopped</label>
           <label class="chk" title="one line about this session when you export"><input type="checkbox" id="fbOptSummary" onchange="fbSetOpt('summary', this.checked)"> Summary at Export</label>
-          <label class="chk" title="a calendar of the days you curated"><input type="checkbox" id="fbOptWorklog" onchange="fbSetOpt('worklog', this.checked)"> Work log</label>
+          <label class="chk" title="a calendar of the days you annotated"><input type="checkbox" id="fbOptWorklog" onchange="fbSetOpt('worklog', this.checked)"> Work log</label>
           <label class="chk" title="redraw a few finished sections with your outlines hidden, to see how consistent you are"><input type="checkbox" id="fbOptRepeat" onchange="fbSetOpt('repeat', this.checked)"> Repeat check</label>
           <div class="fbbtns"><button id="fbLogBtn" class="btn-edit" hidden onclick="fbLogOpen(); this.blur()">Work log</button>
             <button id="fbRepBtn" class="btn-edit" hidden onclick="fbRepeatToggle(); this.blur()">Start repeat check</button>
@@ -1420,8 +1420,8 @@ function openMine(){
   // old entry left where it is (saveStudy writes only this study's).
   const c = carriedFrom(s, e => !!e && typeof e === "object"
                                && Object.keys(e).some(u => MY_UIDS.has(u)));
-  if(c.from) STUDY_NOTE = `Curation from ${c.from} was carried over`;
-  else if(c.seen.length) STUDY_NOTE = `Curation from another folder exists (${c.seen.join(", ")})`
+  if(c.from) STUDY_NOTE = `Annotation from ${c.from} was carried over`;
+  else if(c.seen.length) STUDY_NOTE = `Annotation from another folder exists (${c.seen.join(", ")})`
     + " and was not carried over: it cannot be told whether it is this study's.";
   const mine = Object.assign({}, s._studies[c.from || STUDY] || {});
   const old = s._legacy;
@@ -2704,7 +2704,7 @@ function saveFailed(e){
   const why = (e && (e.name ? e.name + ": " : "") + (e.message || "")) || String(e);
   const box = el("saveWarn");
   if(box){
-    box.textContent = "NOT SAVED - this browser refused to store the curation (" + why + ")."
+    box.textContent = "NOT SAVED - this browser refused to store the annotation (" + why + ")."
       + " Your latest decisions are only in this page; each new decision tries again."
       + " Export now, or free this browser's site storage.";
     box.style.display = "";
@@ -4314,7 +4314,7 @@ function cutJoin(){
   const sp = active && D_BY[active]?.sp;
   if(!sp) return;
   if(!confirm(`Join ${sp.of} back into one section? Both halves' regions, plates and flags`
-              + " are dropped and its curation from before the cut comes back.")) return;
+              + " are dropped and its annotation from before the cut comes back.")) return;
   try { saveStudy(CUTS_KEY, Object.assign({}, cutAsks(), {[sp.of]: {ask: "join"}})); }
   catch(e){ saveFailed(e); return; }
   status();
@@ -4338,7 +4338,7 @@ function cutState(){
   if(!active) return;
   const d = D_BY[active], sp = d && d.sp, asks = cutAsks();
   const how = window.__lsbridge
-    ? "press <b>Apply cuts</b> in the curator bar"
+    ? "press <b>Apply cuts</b> in the page's bar"
     : "run <code>python scripts/04y_split_scenes.py --apply</code>, then the preparation"
       + " stages, and rebuild this page";
   const lines = [];
@@ -8135,19 +8135,19 @@ const KEYS = [
   {screen:"curate", group:"Slide", keys:["Backspace"], words:"take a cut point back (in Scissors)"},
   {screen:"curate", group:"Plate", keys:["a"], words:"Assign plate; again to take it back"},
   {screen:"curate", group:"Plate", keys:["i"], words:"Interpolate on / off"},
-  {screen:"curate", group:"Curate", keys:["s"], words:"Skip ROI"},
-  {screen:"curate", group:"Curate", keys:["h"], words:"Atlas fill on / off"},
-  {screen:"curate", group:"Curate", keys:["g"], words:"Guided"},
-  {screen:"curate", group:"Curate", keys:["Enter"], words:"close the region (click corners or press and drag to trace)"},
-  {screen:"curate", group:"Curate", keys:["m"], words:"Move; shift + arrows nudge"},
-  {screen:"curate", group:"Curate", keys:["e"], words:"Reshape: drag along a border to redraw that part", isNew:true},
-  {screen:"curate", group:"Curate", keys:["Delete"], words:"remove the corner under the cursor"},
-  {screen:"curate", group:"Curate", keys:["Tab"], words:"right after a redraw in Reshape: replace the other part instead", isNew:true},
-  {screen:"curate", group:"Curate", keys:["d"], words:"Background"},
-  {screen:"curate", group:"Curate", keys:["j"], words:"Atlas proposals on / off", isNew:true},
-  {screen:"curate", group:"Curate", keys:["y"], words:"accept the atlas proposal under the pointer (or Guided's)", isNew:true},
-  {screen:"curate", group:"Curate", keys:["Y"], words:"accept every atlas proposal on the section", isNew:true},
-  {screen:"curate", group:"Curate", keys:["[","]"], words:"background disc size"},
+  {screen:"curate", group:"Annotate", keys:["s"], words:"Skip ROI"},
+  {screen:"curate", group:"Annotate", keys:["h"], words:"Atlas fill on / off"},
+  {screen:"curate", group:"Annotate", keys:["g"], words:"Guided"},
+  {screen:"curate", group:"Annotate", keys:["Enter"], words:"close the region (click corners or press and drag to trace)"},
+  {screen:"curate", group:"Annotate", keys:["m"], words:"Move; shift + arrows nudge"},
+  {screen:"curate", group:"Annotate", keys:["e"], words:"Reshape: drag along a border to redraw that part", isNew:true},
+  {screen:"curate", group:"Annotate", keys:["Delete"], words:"remove the corner under the cursor"},
+  {screen:"curate", group:"Annotate", keys:["Tab"], words:"right after a redraw in Reshape: replace the other part instead", isNew:true},
+  {screen:"curate", group:"Annotate", keys:["d"], words:"Background"},
+  {screen:"curate", group:"Annotate", keys:["j"], words:"Atlas proposals on / off", isNew:true},
+  {screen:"curate", group:"Annotate", keys:["y"], words:"accept the atlas proposal under the pointer (or Guided's)", isNew:true},
+  {screen:"curate", group:"Annotate", keys:["Y"], words:"accept every atlas proposal on the section", isNew:true},
+  {screen:"curate", group:"Annotate", keys:["[","]"], words:"background disc size"},
   {screen:"curate", group:"Extra commands", keys:["o"], words:"ROIs...: choose which you draw"},
   {screen:"curate", group:"Extra commands", keys:["n"], words:"Add ROI"},
   {screen:"curate", group:"Extra commands", keys:["t"], words:"Outline; Enter says it is right"},
@@ -8566,8 +8566,8 @@ function exportCsv(){
   if(w){
     w.style.display = cannot.length ? "" : "none";
     w.textContent = cannot.length
-      ? `NOT EXPORTED - ${cannot.length} curated section(s) outside this build lack what`
-        + ` the export needs; rebuild the curator with them in it, then export again: `
+      ? `NOT EXPORTED - ${cannot.length} annotated section(s) outside this build lack what`
+        + ` the export needs; rebuild the page with them in it, then export again: `
         + cannot.join(", ")
       : "";
   }
@@ -8874,7 +8874,7 @@ try {
   const el2 = el("seedOffer");
   el2.style.display = "";
   el2.innerHTML = `<span style="color:var(--warn)">this page carries `
-    + `<b>${seedN}</b> curated sections, ${missing} not in this browser</span> `
+    + `<b>${seedN}</b> annotated sections, ${missing} not in this browser</span> `
     + `<button class="btn-plate" style="padding:2px 8px;font-size:12px" `
     + `onclick="adoptSeed()">Load them</button>`;
 })();
@@ -8972,18 +8972,18 @@ function shotWhyNot(){
     return "this page was opened from disk, and a file:// page cannot read its own "
          + "images back, so no deck can be built. Serve it instead: run "
          + "serve_curators.bat (or python scripts/serve_curators.py), or open the "
-         + "curator from the app - everything else on this page works either way";
+         + "page from the app - everything else on this page works either way";
   // Asked, and answered no. Said as that, not as "no groups": the remedy is to
   // change the answer, and someone who gave it should recognise it.
   if(GROUPS && GROUPS.off)
     return "this study is not using Shotgun - that was the answer given in Set up. "
          + "To use it after all: Set up > Slides > Shotgun groups, choose the groups, "
-         + "then press Build page on the ROI curator";
+         + "then press Build page on the ROI annotation page";
   if(!(GROUPS && GROUPS.order && GROUPS.order.length
        && GROUPS.by_animal && Object.keys(GROUPS.by_animal).length))
     return "no group key declared - the treatment groups are not in this page. In the "
          + "app: Set up > Slides > Shotgun groups, choose the groups, then press Build "
-         + "page on the ROI curator (by hand: shotgun.order and shotgun.by_animal in "
+         + "page on the ROI annotation page (by hand: shotgun.order and shotgun.by_animal in "
          + "config.json, then regenerate the page)";
   return "";
 }
@@ -10697,7 +10697,7 @@ function fbDlgOpen(title, html){
 }
 function fbDlgClose(){ el("fbDlg").style.display = "none"; }
 function fbLogOpen(){
-  fbDlgOpen("Work log", `<p>Days you curated in this study, the last six months.`
+  fbDlgOpen("Work log", `<p>Days you annotated in this study, the last six months.`
     + ` Shaded = worked.</p><div class="fbmons">${fbLogHtml()}</div>`);
 }
 
@@ -10760,7 +10760,7 @@ function fbRepeatSay(){
   const here = active === uid;
   fbNote(here
     ? `Repeat check ${FB_REP.i + 1} of ${n}: your outlines are hidden. Draw the regions again;`
-      + " this drawing is kept apart from your curation."
+      + " this drawing is kept apart from your annotation."
     : `Repeat check ${FB_REP.i + 1} of ${n} is waiting.`
       + ` <button class="btn-edit" onclick="fbRepeatOpen(FB_REP.i); this.blur()">Back to it</button>`,
     "repeat", !here);
@@ -10834,7 +10834,7 @@ function fbRepeatResults(){
   fbDlgOpen("Repeat check", `<p>You drew <b>${last.pairs.length}</b> regions a second time on`
     + ` <b>${last.sections}</b> sections. Median overlap with your first outlines:`
     + ` <b>${fbMedian(ds).toFixed(2)}</b> (Dice; 1 = identical). Lowest: ${low.dice.toFixed(2)}`
-    + ` (${esc(low.region)}).</p><p>Your curation was not changed; the second outlines are kept`
+    + ` (${esc(low.region)}).</p><p>Your annotation was not changed; the second outlines are kept`
     + ` only for this comparison.</p><table class="fbtab"><tr><th>Date</th><th>Sections</th>`
     + `<th>Regions</th><th>Median</th></tr>${runs.slice().reverse().map(row).join("")}</table>`);
 }

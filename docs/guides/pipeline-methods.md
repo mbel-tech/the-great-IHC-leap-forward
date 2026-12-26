@@ -367,7 +367,11 @@ Censoring can be very unevenly distributed across animals — some lose nothing,
 half their sections — which splits the animals on an axis unrelated to biology and must be checked against
 experimental group at unblinding.
 
-# 9. Regional ROI curation
+# 9. Regional ROI annotation
+
+*Wording.* Versions up to 2.17 called this hand work *curation* (the ROI curator). For a methods
+section: "ROIs were annotated by hand in the app's ROI annotation page (called curation in versions
+up to 2.17)."
 
 Anatomical regions are delineated by hand on each section by an operator, guided by the atlas
 (manual atlas-guided delineation); the plate is chosen by eye, as in SHARCQ (Lauridsen et al.,
@@ -388,7 +392,7 @@ morphological correspondence, a limitation AnNoBrainer (Peter et al., 2024) stat
 and DeepSlice (Carey et al., 2023) reports as underperformance where neuroanatomical landmarks
 are obscured. Silhouette IoU on this dataset tops out near 0.51.
 
-Curation therefore runs in a browser tool. The operator scrubs an atlas plate slider until the
+Annotation therefore runs in a browser tool. The operator scrubs an atlas plate slider until the
 plate matches the section, then clicks matching points alternately on the section and on the
 plate. **Three or more pairs determine an affine by least squares; from six pairs the tool
 switches to a thin-plate spline** (Bookstein, 1989), and the header states which is live. The
@@ -440,8 +444,8 @@ control only and nothing downstream reads them. The regions that reach the measu
 outlines the operator drew on the section; the curator's landmark transform only reports a
 residual per landmark.
 
-**The curation queue is ordered so that stopping early still yields a usable dataset.** Worked
-through in animal order, curating half the queue would finish five animals entirely and leave
+**The annotation queue is ordered so that stopping early still yields a usable dataset.** Worked
+through in animal order, annotating half the queue would finish five animals entirely and leave
 six untouched, which supports no comparison at all. The worklist instead advances every animal
 in proportion to the length of its own series, so after any number of sections every animal sits
 at about the same fraction of its series; and within an animal it uses farthest-point ordering
@@ -463,7 +467,7 @@ resize into a square grid, rotate, flip, crop to the tissue bounding box, pad sq
 transpose an axis and a wrong answer that still looks plausible, the matrix is obtained by
 evaluating the composition at three points and reading off its columns. The reformat function
 itself is imported and re-run rather than reimplemented, so the same Pillow resize and SciPy
-rotation that built the curation frame produce the parameters being inverted.
+rotation that built the annotation frame produce the parameters being inverted.
 
 A verification mode checks the matrix against the real thing by pushing two coordinate planes
 through the same rotate, flip, crop, pad and resize and comparing with what the matrix predicts,
@@ -614,7 +618,7 @@ semi-axes of §10.
 **A censored nucleus is counted as positive by construction.** Its true intensity is unknown but
 is at least the 16-bit ceiling, which is above any cut, so calling it anything else would be a
 statement the data does not support. In practice the rule is often inert, because §8 removes the sections where clipping was severe
-and what survives rarely reaches the curated ROIs. The rule is stated because it governs, not
+and what survives rarely reaches the annotated ROIs. The rule is stated because it governs, not
 because it acts often.
 
 **Abercrombie correction.** These are single-plane images of a 14 µm section, so what is counted
@@ -697,7 +701,7 @@ section stained without the primary from a failed stain or from an animal that d
 marker, and its thresholds are provisional until it has been run on a study with known controls.
 
 *Keeping them out.* Confirmed controls are left out of the display ranges, the detection-tuning
-sample and every experimental output; they are still curated and detected, and 05c measures them
+sample and every experimental output; they are still annotated and detected, and 05c measures them
 first so that a partial run reports them. Because the flag is not blinding information, the stages
 before the unblinding step read it.
 
@@ -809,7 +813,7 @@ by animal identifier alone, and the group key is first joined at stage 06b.
 Two stages read the key earlier, both deliberately, both documented in the configuration, and
 neither in a way that touches a measurement. The detection stage uses it to choose the *order*
 in which sections are measured, so that any prefix of a long run is a balanced dataset; an
-option restores blind ordering, and the finished file is identical either way. The curation tool
+option restores blind ordering, and the finished file is identical either way. The annotation tool
 uses it to lay out a slide deck by treatment, which is not something a group comparison figure
 can be built without. Leaving the key empty in the configuration disables both.
 

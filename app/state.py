@@ -413,7 +413,7 @@ def save_error_text(store, key, exc):
 
 def page_store_error_text(store, key, why):
     """One line for a save that reached disk while the page's own storage refused it."""
-    return (f"{key} was saved to {store.where()}, but the curator page's own storage refused "
+    return (f"{key} was saved to {store.where()}, but the annotation page's own storage refused "
             f"it ({why}). A reload starts from the file; if the browser storage is still "
             "full then, that page's saves are kept aside rather than written. Free the "
             "browser storage, or restart the app (its browser storage is not kept)")
@@ -425,7 +425,7 @@ def stale_load_text(key):
             "browser's storage is full, so the page could not take the file in. Decisions "
             "made on this page will NOT be written to the file - they are set aside under "
             "curation/_backup_*/from_stale_page and will not come back after a reload. Free "
-            "the browser storage, or restart the app, then reload before curating")
+            "the browser storage, or restart the app, then reload before annotating")
 
 
 def stale_save_text(key, path):
@@ -518,7 +518,7 @@ def seed_script(store, guard=None):
 
 
 EXPORT_PAGE = """<!doctype html>
-<meta charset="utf-8"><title>Export curation state</title>
+<meta charset="utf-8"><title>Export annotation state</title>
 <style>
  body{background:#0e1014;color:#e6e6e6;font:15px system-ui;padding:32px;max-width:760px}
  h1{font-size:19px} code{background:#1c2027;padding:1px 5px;border-radius:4px}
@@ -526,10 +526,10 @@ EXPORT_PAGE = """<!doctype html>
         padding:10px 18px;border-radius:8px;cursor:pointer}
  .none{color:#f85149} .found{color:#3fb950} li{margin:3px 0}
 </style>
-<h1>Export curation state</h1>
-<p>This reads the curation decisions this browser is holding and saves them to one
+<h1>Export annotation state</h1>
+<p>This reads the annotation decisions this browser is holding and saves them to one
 file, so the desktop app can take them over. Open it in <b>the same browser you
-have been curating in</b>.</p>
+have been annotating in</b>.</p>
 <ul id=list></ul>
 <p><button id=go>Save curation_state.json</button></p>
 <p id=note></p>
@@ -547,7 +547,7 @@ for (const k of KEYS) {
 if (!Object.keys(found).length) {
   document.getElementById("note").innerHTML =
     "<span class=none>Nothing found in this browser's storage.</span> Pages opened " +
-    "from <code>file://</code> may keep storage per file. Open the curator you " +
+    "from <code>file://</code> may keep storage per file. Open the annotation page you " +
     "actually use, press F12, and run <code>copy(JSON.stringify(Object.fromEntries(" +
     "Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))))</code> " +
     "to put the same JSON on your clipboard.";

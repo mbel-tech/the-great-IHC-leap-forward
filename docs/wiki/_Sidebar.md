@@ -7,7 +7,7 @@
 
 **The steps**
 - [Prepare](Prepare)
-- [Curate](Curate)
+- [Annotate](Annotate)
 - [Measure](Measure)
 - [Results](Results)
 - [Negative reagent controls](Reagent-Controls)

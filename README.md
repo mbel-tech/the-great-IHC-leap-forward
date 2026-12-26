@@ -11,7 +11,7 @@ A desktop app and pipeline for blinded, atlas-guided quantification of immunoflu
 whole-brain sections of fish, from Zeiss CZI whole-slide scans to per-region cell densities.
 
 It reads every section of a study, builds browsable contact sheets and QC, lets an operator
-assign atlas plates and draw anatomical regions (ROIs) in a browser-based curator, puts those
+assign atlas plates and draw anatomical regions (ROIs) in a browser-based annotation page, puts those
 regions back on the native-resolution scan, segments nuclei with StarDist and measures each
 marker in them. Two atlases ship ready to use (Atlantic salmon, Vindas; zebrafish, Wullimann
 1996) and your own can be imported from Fiji ROIs. Windows and Mac installers bring everything
@@ -20,7 +20,7 @@ with them; the same stages run from the command line.
 **Current state (v2.3, November 2026).** Every stage runs from the app or the command line, is
 resumable and fails honestly: a run that skipped work says so and exits non-zero rather than
 showing as done, and partial or trial runs never replace a complete output. Hand decisions made
-in the curators are kept across re-runs. Detection is on the CPU. The R figure steps are switched
+in the annotation pages are kept across re-runs. Detection is on the CPU. The R figure steps are switched
 off in the app for now (see [Quantification](#quantification)). See
 [What's new](https://github.com/mbel-tech/the-great-IHC-leap-forward/releases) and `LOGS.md`.
 
@@ -89,7 +89,7 @@ The step-by-step guide for a newcomer is [docs/guides/user-guide.md](docs/guides
 **Help > User guide** in the app; **Help > Wiki** opens short question-led pages
 ([docs/wiki/](docs/wiki/)).
 **Start the tutorial** on the Project screen (or **Help > Tutorial…**) walks through a whole study
-on a small demo study, with practice in the ROI curator checked against an expert's outlines.
+on a small demo study, with practice in ROI annotation checked against an expert's outlines.
 
 ## Blinding
 
@@ -222,7 +222,7 @@ python -m app --stage overviews D:\MyStudy\output\study.json --opt limit=3
 
 `--list` prints each stage's id, group, title and state. `--stage` refuses (exit 2, with the window's
 reason) a stage the window would hold, such as one whose earlier stages are not done; `--force` overrides
-only those waits. A stage the study does not use, one the app does not run, a curator stage (its page
+only those waits. A stage the study does not use, one the app does not run, an annotation page stage (its page
 path is printed instead, to open in a browser) and an unblinding without `--unblind` are refused
 whatever you add. In the installed Windows app the same thing is `ihc --list study.json`: an app updated
 from inside itself writes `ihc.cmd` on its next start, and typing `ihc` from any folder needs the
@@ -255,14 +255,14 @@ With the salmon or Wullimann atlas the plates ship in `atlas/`, so 4a to 4a4, 4w
 *Not needed* in the app. They run again only with `atlas_rebuild_plates` on, to rebuild a plate
 set from the source PDF.
 
-The 04-series curation chain is not in `run_all.sh`: it needs the operator between the steps —
+The 04-series annotation chain is not in `run_all.sh`: it needs the operator between the steps —
 assigning plates, placing ROIs — so there is nothing to batch.
 
 ### A second atlas: Wullimann 1996 (zebrafish)
 
 `atlas_source` in `config.json` picks the atlas the run uses: `salmon` (the default, unchanged) or
 `wullimann1996`. The Wullimann ids (`wplate_NNN`) are not salmon ids, and the importers already
-verify a stored plate by id and image fingerprint, so a curation made against the other atlas is reported
+verify a stored plate by id and image fingerprint, so an annotation made against the other atlas is reported
 rather than silently restored.
 
 The Wullimann plates carry no colour-coded dots. Each region is drawn as a closed outline, so the outline
@@ -295,7 +295,7 @@ Things that differ from salmon, so they are not a surprise later:
   old behaviour for comparison. On a synthetic exact-affine case the elastic stage moved the point 4.7 px from a truth
   that the landmark fit alone had to 0.35 px, and the whole plate did the same, so it is the elastic stage, not the
   crop. On real stippled zebrafish micrographs against salmon sections it is untested: compare
-  `roi_regions_refined.csv` with the curator's `roi_regions.csv` before trusting it.
+  `roi_regions_refined.csv` with the annotation page's `roi_regions.csv` before trusting it.
 - Needs tesseract for the name proposals: `requirements-wullimann.txt`.
 - The plates ship in `atlas/plates_wullimann/` (with the 04x outlines, not yet reviewed) and the cut-out cross sections in
   `atlas/wullimann1996/`; `04v` cuts them out of the book's PDF again if needed. Cite the book - see
@@ -330,40 +330,40 @@ not listed, and so on). A passing folder is copied to `<out_root>/atlas/plates_<
 `atlases` in the study's config, after which `atlas_source: "<name>"` works in every stage.
 
 Nothing is ever overwritten: a name that is already registered, or a folder that already exists, is refused,
-because curation made against a plate set is keyed to its images. Give plates ids of your own (`mouse_001`,
+because annotation made against a plate set is keyed to its images. Give plates ids of your own (`mouse_001`,
 not `plate_001`) so they are not mistaken for the salmon plates, and number them so they sort in atlas order.
 `--micrograph-half` is for plates that draw the atlas beside a micrograph of the same section (registration then
 reads only that half) and `--mirror` for outlines that cover one hemisphere.
 
-### The pictures the curators show, and what they lose
+### The pictures the annotation pages show, and what they lose
 
 Measurement never loses resolution: `05c` reads the CZI at its native 0.65 µm/px, 16-bit. The
 pictures the operator places ROIs on are another matter. The old route built them from the 01
 overview: 5.20 µm/px (64x fewer pixels), 8-bit through a display range that clips the top 0.5%,
 squashed square by 04a and resampled three times, shown at about 8 µm per pixel.
 
-`04o_section_rgb.py` now renders the ROI curator's composites **from the CZI** by default: the
+`04o_section_rgb.py` now renders the ROI annotation page's composites **from the CZI** by default: the
 16-bit planes, tile field applied, sampled once through the same grid-to-slide map 05a uses, at
 `curation_render.um_per_px` (2.6 by default, 1.3 at the finest: a whole section at the native
 0.65 would be one picture of 10,000+ px a side, more than a laptop renders or a browser shows
 comfortably). The CZI is read in bands, so memory stays at a few hundred MB at either setting. The frame is unchanged, so
-landmarks already placed stay where they are; the curator scales them to the larger picture.
+landmarks already placed stay where they are; the annotation page scales them to the larger picture.
 Existing composites are kept until it runs with `--force`:
 
 ```bash
 work/czienv/Scripts/python.exe scripts/04o_section_rgb.py --marker AF568 --all --force
 ```
 
-**Zoom in the ROI curator** to see that detail: the mouse wheel zooms about the cursor, the middle or
+**Zoom in ROI annotation** to see that detail: the mouse wheel zooms about the cursor, the middle or
 right button drags to pan, `+` / `-` zoom about the centre and `0` fits the section again. The zoom is
 only a view; it changes nothing that is stored or exported.
 
 `--source overview` (or `curation_render.source: "overview"`) is the old route. What no
 software step can undo is the scan's own JPEG-XR tile compression, fixed at acquisition.
 
-### Reviewing the decisions made before the ROI curator
+### Reviewing the decisions made before ROI annotation
 
-Four stages decide a section's fate before it reaches the ROI curator, which loads only the
+Four stages decide a section's fate before it reaches ROI annotation, which loads only the
 survivors — so without a review step **every exclusion and artifact mask would be invisible
 from the tool the operator works in.**
 
@@ -372,7 +372,7 @@ python scripts/04p_section_provenance.py     # one row per SCANNED section
 python scripts/04l_roi_curator.py --marker AF568 --analysis-set --rgb --worklist
 ```
 
-The curator's **Review** button opens a grid of every scanned section — in the analysis or
+The annotation page's **Review** button opens a grid of every scanned section — in the analysis or
 excluded, all renderable — grouped by animal and slide, with the cell vocabulary 04d already uses: a
 dashed amber border is a proposal the program made, a solid red one a decision a person made.
 Clicking one shows the whole chain, from the CZI scene onward: what 04f proposed, what the
@@ -403,12 +403,12 @@ reformatting, which otherwise have no image.
 
 ## Quantification
 
-What runs after a curation pass is exported. Part 5 of `docs/guides/pipeline-guide.md` is
+What runs after an annotation pass is exported. Part 5 of `docs/guides/pipeline-guide.md` is
 the full guide; this is the shape of it.
 
 | Stage | Script | What it does |
 |---|---|---|
-| 5a | `05a_roi_geometry.py` | Puts each curated ROI back on the slide — one affine matrix per section, one CZI pixel box per ROI |
+| 5a | `05a_roi_geometry.py` | Puts each annotated ROI back on the slide — one affine matrix per section, one CZI pixel box per ROI |
 | 5c | `05c_detect_rois.py` | Reads those boxes at native 0.65 µm/px, segments nuclei on DAPI with StarDist, measures the marker inside each mask |
 | 6a | `06a_roi_dataset.py` | The positivity cut, the detector's false-positive rate, and Abercrombie. **Still blind** |
 | 6b | `06b_join_sampling.py` | Joins the sampling workbook — **the unblinding step** |
@@ -508,17 +508,17 @@ screens, each with its progress read from disk:
 |---|---|
 | **Project** | Where the study stands, and a **Next up** card naming the one thing to do now |
 | **Set up** | Slides (with **What the slides say...**, **Match the sheet...**, **Check workbook**, **Slide manifest...** and **Shotgun groups...**), then the study's settings as cards: folders, file names, microscope and channels, atlas, nucleus detection. Done only when the slides are |
-| **Prepare** | The automatic stages, from slide headers to the images the curators show |
-| **Curate** | The ROI curator, with coverage per animal and level, and each marker's own pass |
+| **Prepare** | The automatic stages, from slide headers to the images the annotation pages show |
+| **Annotate** | ROI annotation, with coverage per animal and level, and each marker's own pass |
 | **Measure** | ROIs back onto the slides, nucleus detection, the per-ROI dataset. Still blind |
 | **Results** | Unblinding (it asks first), then the spreadsheets |
 
-A stage counts as done only when it is complete: detection and curation are counted by
-section, so a half-finished run says how far it got. A stage whose inputs, curator export or
+A stage counts as done only when it is complete: detection and annotation are counted by
+section, so a half-finished run says how far it got. A stage whose inputs, annotation page export or
 settings changed after it ran is marked out of date.
 
 **Run all remaining** on a screen runs its missing stages in order. It stops at
-the first failure and never runs past a curator you have not exported yet: a stage
+the first failure and never runs past an annotation page you have not exported yet: a stage
 that needs one waits, with everything behind it, and the screen says what for. The
 project is saved automatically before a run starts.
 
@@ -543,7 +543,7 @@ once it can tell, the time left; a stage's row says how long its last run took.
 CZI self-test (stage 00d), and the updater's Check for updates, Undo last update
 and About.
 
-The curator pages themselves are unchanged — the app hosts them, it does not
+The annotation pages themselves are unchanged — the app hosts them, it does not
 reimplement them, and opening the same file in a browser still works exactly as
 before.
 
@@ -595,7 +595,7 @@ no real signal and are measured by the same detector, so they report its
 false-positive rate. `d` places one; it takes no ROI number and does not move the
 cursor.
 
-### Curators in a plain browser
+### Annotation pages in a plain browser
 
 
 
@@ -605,7 +605,7 @@ serve_curators.bat                       # or: python scripts/serve_curators.py
 
 Opening `roi_curator.html` by double-clicking it loads it as `file://`, and a
 `file://` page cannot read its own images back - every local image taints the
-canvas, so `toBlob()` throws and `fetch()` is refused. The curator is written not
+canvas, so `toBlob()` throws and `fetch()` is refused. The annotation page is written not
 to need either, so landmarking, ROI placement, rotation, the filters and all
 three CSV exports work from disk. The exception is the **Shotgun deck**, which
 has to read bitmaps back to build a .pptx; it disables itself with a reason
@@ -615,19 +615,19 @@ rather than failing at the click.
 browser gets the same terms - Shotgun included. It imports no PySide6, which also
 makes it the way in if the app will not start.
 
-**Curation state.** Decisions made in the app are written to
-`<out_root>/curation/<key>.json`, one file per curator, atomically. The app seeds
+**Annotation state.** Decisions made in the app are written to
+`<out_root>/curation/<key>.json`, one file per annotation page, atomically. The app seeds
 the page's `localStorage` from those files before the page's own script runs, and
-mirrors every write back. Curation done earlier in a web browser lives in that
+mirrors every write back. Annotation done earlier in a web browser lives in that
 browser's storage, which no other application can read: open
 `<out_root>/reformatted/export_curation_state.html` in that browser, save the
-JSON, then use **Tools → Migrate browser curation → Import curation state**.
+JSON, then use **Tools → Migrate browser annotation → Import annotation state**.
 
 ### All stages is the workflow figure
 
 `app/stages.py` lists every stage in the bands of Figure 1 in
 `docs/guides/pipeline-methods.md` — Ingest and QC, Instrument characterisation, Atlas,
-Normalisation and curation, Quantification, Beyond blinding — with the two facts
+Normalisation and annotation, Quantification, Beyond blinding — with the two facts
 the figure encodes: a pencil marks a stage where an operator decides (the red
 outline), and the detail pane names the files each stage leaves behind and which
 reader touched pixels to make them. `tests/test_stages.py` holds the list to the
@@ -679,7 +679,7 @@ runtime\python.exe -m app --self-test
 ```
 
 Run in the install folder. Opens the window, starts the local server and loads a
-curator, then reports PASS/FAIL per check and exits. Results go to
+annotation page, then reports PASS/FAIL per check and exits. Results go to
 `lsapp-selftest.log` beside the app as well as to stdout. A window appearing proves
 nothing about whether QtWebEngine actually renders; this does. The installer build
 runs it on every release.
@@ -692,7 +692,7 @@ runs it on every release.
 bash tests/run.sh
 ```
 
-Node suites over the ROI curator's own JavaScript, evaluated against a small DOM
+Node suites over the ROI annotation page's own JavaScript, evaluated against a small DOM
 stub. They cover seed ordering, guided placement, the landmark radius, the region
 hulls and what a drawn polygon claims, both markers in one page, the filters,
 rotation, and what reaches the exports — 130-odd assertions, most of which exist
@@ -703,11 +703,11 @@ makes the lobe split testable at all: canvas calls are swallowed by the stub, so
 a shape drawn on the plate is invisible to a suite, but the vertex list it was
 drawn from is not.
 
-`run.sh` regenerates the curator with `--no-seed` first and extracts its script.
-That matters: the page normally embeds whatever curation is in
+`run.sh` regenerates the annotation page with `--no-seed` first and extracts its script.
+That matters: the page normally embeds whatever annotation is in
 `out_root/curation`, and a suite reading that would start with hundreds of
 sections it knows nothing about, with counts that changed every time someone
-curated. The page is regenerated *with* the seed afterwards, so running the tests
+annotated. The page is regenerated *with* the seed afterwards, so running the tests
 does not quietly downgrade the file you use. With no `config.json` (a fresh
 clone, or CI) the pages are generated from a small synthetic study written by
 `tests/_curator_study.py` instead, so the page suites run there too.

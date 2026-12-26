@@ -93,7 +93,7 @@ CURATOR_HTML = os.path.join(REFORMAT_DIR, "level_curator.html")
 STUDY_ID = CU.study_id(OUT_ROOT)
 
 PAGE = """<!doctype html>
-<meta charset="utf-8"><title>Atlas level curator</title>
+<meta charset="utf-8"><title>Plate matching (older)</title>
 <style>
 :root{--bg:#14161a;--fg:#e8e8ea;--dim:#9aa0a8;--line:#2a2f37;--accent:#4da3ff;
       --ok:#3fb950;--warn:#d29922;--anchor:#7c5cff}
@@ -142,7 +142,7 @@ kbd{display:inline-block;padding:1px 6px;border:1px solid var(--line);border-rad
 .rcbadge{background:#a05a00;color:#fff;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600}
 </style>
 <header>
-  <h1>Atlas level curator</h1>
+  <h1>Plate matching (older)</h1>
   <select id="animal" onchange="render()"></select>
   <span class="row"><b id="nsec"></b> sections</span>
   <span class="row" style="color:#a48bff"><b id="nanch"></b> anchors</span>

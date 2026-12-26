@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atlas curator</title>
+<title>Atlas editor</title>
 
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f8fa,#0e1014);--sf:light-dark(#fff,#161b22);--ln:light-dark(#d0d7de,#30363d);--tx:light-dark(#1f2328,#e6edf3);--mu:light-dark(#59636e,#9198a1);--ac:#0969da;--acbg:light-dark(#ddf4ff,#0c2d4e);--ok:#1a7f37;--okbg:light-dark(#dafbe1,#0f2e1a);--wa:#9a6700;--wabg:light-dark(#fff8c5,#3a2e05);--dg:#cf222e}
@@ -43,7 +43,7 @@ aside{background:var(--sf);border:1px solid var(--ln);border-radius:8px;overflow
 dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--tx);max-width:560px;width:94vw}
 .hint{font-size:12px;color:var(--mu)}
 </style></head><body>
-<header><h1>Atlas curator</h1><span class="hint" id="setname"></span><span class="sp"></span>
+<header><h1>Atlas editor</h1><span class="hint" id="setname"></span><span class="sp"></span>
 <span class="mid"><button id="prev" aria-label="Previous plate">‹</button><b id="ptitle"></b><button id="next" aria-label="Next plate">›</button><span id="pcount"></span></span><span class="sp"></span>
 <button class="solid" id="np">Next problem <kbd style="color:#fff;border-color:#fff8">n</kbd></button><button id="undo">Undo <kbd>u</kbd></button><button id="more">More ▾</button><button id="done">Save</button></header>
 <div class="note" id="note" style="display:none"></div>
@@ -354,7 +354,7 @@ function save(){
     if(r.data){ const keep = P().id; DATA.plates = r.data.plates; cur = Math.max(0, DATA.plates.findIndex(p => p.id === keep)); }
     touched.clear(); dirty = false; hist = []; sel = null; nb = null; render();
     toast(`Saved: ${r.changes} change${r.changes === 1 ? '' : 's'}` + (r.renamed && r.renamed.length ? `; ${r.renamed.length} renamed (ROIs already drawn count under the new name from the next Measure)` : '')
-      + '. Press Rebuild page on the ROI curator to see them there.');
+      + '. Press Rebuild page on the ROI annotation page to see them there.');
   });
 }
 window.atlasDirty = () => dirty;     // the app asks before closing

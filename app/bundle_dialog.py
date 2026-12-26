@@ -26,7 +26,7 @@ class ExportCopyDialog(QDialog):
         self.cfg, self.out_root = cfg, out_root
         self.setWindowTitle("Export a copy")
         intro = QLabel(
-            "A copy is the project file with your curation inside it, with the paths on this "
+            "A copy is the project file with your annotation inside it, with the paths on this "
             "machine blanked (the person opening it sets their own) and your run history left out.")
         intro.setWordWrap(True)
         self.blinded = QCheckBox("Blinded: leave out the animal-to-treatment key")

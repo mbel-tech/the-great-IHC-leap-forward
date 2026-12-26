@@ -876,7 +876,7 @@ chk("five sections exported of a 1,980-section worklist is not Curate done",
     W.step_progress("curate", dm), (5, 1980))
 chk("...and says how far it has got",
     W.progress_words("curate", *W.step_progress("curate", dm), study=dm),
-    "5 of 1,980 sections curated")
+    "5 of 1,980 sections annotated")
 # The rest curated, three of them excluded in the curator instead (roi_plates
 # beside the export, excluded=1): an excluded section is a decision made.
 _csv(os.path.join(EXP, "roi_regions_02.02.2026_10.00.csv"), ["scene_uid", "roi_kind"],
@@ -993,8 +993,8 @@ chk("...and in the plural for more than one",
         "AF568"), True)
 chk("the Curate screen lists both passes, each with its own count",
     re.sub("<[^>]+>", "", __import__("screens").passes_html(cv)).split("\n")[0],
-    "AF568 curation ● 4 of 5 sections curatedAF488 curation ● 0 of 4 sections curated "
-    "Choose AF488 in the curator's Channel.")
+    "AF568 annotation ● 4 of 5 sections annotatedAF488 annotation ● 0 of 4 sections annotated "
+    "Choose AF488 in the annotation page's Channel.")
 chk("a higher target leaves more under it",
     W.coverage(study(dict(CV_CFG, curation_coverage={"sections_per_level": 2})), 0)["under"],
     [("A1", "plate_010"), ("A1", "plate_020"), ("A2", "plate_010"), ("A2", "plate_020")])
@@ -1013,8 +1013,8 @@ W.run_plan = lambda sid, s, *a, **k: ([], {})
 W.applies = lambda st, s: (False, "") if st.unblinds else _ap(st, s)
 try:
     chk("Next up points to the second marker's pass", W.next_up(cv),
-        ("curate", "AF568 curation is done. 0 of 4 AF488 sections curated: choose "
-                   "AF488 in the ROI curator's Channel and curate or exclude them.",
+        ("curate", "AF568 annotation is done. 0 of 4 AF488 sections annotated: choose "
+                   "AF488 in the ROI annotation page's Channel and annotate or exclude them.",
          "roi_curator"))
     _csv(os.path.join(CVE, "roi_plates_03.03.2026_10.00.csv"),
          ["scene_uid", "animal", "marker", "plate_id", "excluded"],
@@ -1149,7 +1149,7 @@ if MW:
          [("u1", "A1", "AF568", "plate_010", "0")])
     w.curate._update_actions()
     chk("a paired study's Curate screen shows both passes and the coverage table",
-        (w.curate.passes.isVisibleTo(w.curate), "AF488 curation" in w.curate.passes.text(),
+        (w.curate.passes.isVisibleTo(w.curate), "AF488 annotation" in w.curate.passes.text(),
          w.curate.coverage_btn.isVisibleTo(w.curate), "<table" in w.curate.coverage.text()),
         (True, True, True, True))
     chk("...the table folded behind its Coverage button until pressed",
@@ -1296,7 +1296,7 @@ if MW:
     _geo = w.lists["measure"].rows["roi_geometry"]
     chk("a stage held by the ROI export says so and offers the curator",
         (_geo.status.text(), _geo.run_btn.text(), _geo.run_btn.isEnabled()),
-        ("Waiting for your ROI export", "Open curator", True))
+        ("Waiting for your ROI export", "Open page", True))
     _geo.run_btn.click()
     chk("...which goes to Curate", w.stack.currentWidget() is w.curate, True)
     _ws = w.study()

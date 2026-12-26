@@ -13,7 +13,9 @@
 | Channel | One colour recorded by the scanner, such as DAPI or a marker |
 | Corrected rate | The positive rate of a stained section with its no-primary negative reagent controls' false-positive rate taken out, on the **corrected_rate** sheet. Provisional, and a lower bound. |
 | Counterstain (DAPI) | Stains every nucleus. Nuclei are usually found on it; it is not itself measured. |
-| Curator | An interactive page where you make decisions. It saves as you go and hands decisions on with Export. |
+| Annotation page | An interactive page where you make decisions. It saves as you go and hands decisions on with Export. |
+| Annotation | The hand work on each section: tidy it, assign an atlas plate, draw the ROIs. Called *curation* before this version; files in the study folder (the `curation` folder, `roi_curator.html`) still use the old name. |
+| Atlas editor | The window behind **Correct atlas…** that fixes names and outlines on the study's copy of the atlas plates. Called the *Atlas curator* in earlier versions. |
 | CZI | Zeiss's slide file: one slide, several sections, every channel and tile |
 | Rendering of cell detection | A picture with every nucleus the detector found drawn over the marker, coloured by whether it counted as positive; one per region (drawn by 05c) and one per whole scene (06i) |
 | Exclusion | A decision that a section should not be used. It is a flag, not a deletion. |
@@ -26,7 +28,7 @@
 | Overview | A small picture of one section made once, so nothing reopens the large slide file to look at it |
 | Plate set | A folder of atlas plates with the region outlines on them |
 | Positivity cut | The marker brightness above which a nucleus counts as positive, set per section from its background discs |
-| Project | One study in one file: settings, curator decisions and a record of each run |
+| Project | One study in one file: settings, annotation page decisions and a record of each run |
 | Negative reagent control | A slide or section stained without the primary antibody (secondary only), without the secondary antibody (primary only), with an isotype IgG, with a pre-adsorbed antibody, or unstained. Confirmed in Set up > Slides > **Negative reagent controls…**, kept out of the group comparisons and reported on its own. A background disc is not one. See [Negative reagent controls](Reagent-Controls). |
 | Reformat | The standard picture of a section: cleaned, upright, centred and resized to 256 × 256 pixels |
 | ROI (region) | A brain region you outlined on a section, measured as one area |
@@ -39,4 +41,4 @@
 | Tutorial | A guided walk through a whole study on the lab's demo study, started from Project or Help |
 | Tile | One camera frame; the scanner stitches many into a section |
 | Unblinding | Joining animals to their treatment groups, the first stage on the Results screen |
-| Worklist | The order the ROI curator shows sections in, balanced across animals |
+| Worklist | The order ROI annotation shows sections in, balanced across animals |

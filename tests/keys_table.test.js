@@ -34,7 +34,7 @@ chk("every row names a known screen", X.KEYS.every(r => r.screen === "curate" ||
 chk("every row has a group and words", X.KEYS.every(r => r.group && r.words && r.keys.length), true);
 const groups = [...new Set(X.KEYS.map(r => r.group))].join("|");
 chk("groups in work order", groups,
-    "Move around|Slide|Plate|Curate|Extra commands|This section|Undo and panels|Review screen");
+    "Move around|Slide|Plate|Annotate|Extra commands|This section|Undo and panels|Review screen");
 
 X.keysRender("");
 const all = els["keysList"].innerHTML;

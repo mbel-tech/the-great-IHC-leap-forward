@@ -105,7 +105,7 @@ once, sit to the side and feed into the overviews and the curator.
 ### Measuring never loses detail
 
 Every number comes from the scan's own pixels at 0.65 µm. Small pictures (the 5.2 µm overviews, the
-256-pixel curation frame, the 2.6 µm scene pictures) are for finding, deciding and looking; when a
+256-pixel annotation frame, the 2.6 µm scene pictures) are for finding, deciding and looking; when a
 decision made on a small picture has to be measured, its geometry is carried back to the full-resolution
 pixels and they are read again (section 3.6). A crop that is too big to process at once is cut into a
 window, never shrunk.
@@ -223,7 +223,7 @@ sections that can be measured, and a colour picture of each for the curator.
   artifact. A censored pixel is left out of every brightness statistic (it would drag them), but a nucleus
   on clipped pixels still counts, and counts as positive, because a pixel at the ceiling is unambiguously
   bright. Dropping it would undercount positives in exactly the brightest animals.
-- **04i Carry the curation onto the second scan** (paired studies). Exclusions made by hand transfer directly,
+- **04i Carry the annotation onto the second scan** (paired studies). Exclusions made by hand transfer directly,
   because it is one physical section imaged twice; ones 04f proposed are re-checked on the second scan
   with 04f's own measure and thresholds (`own_check`), because focus and scan box belong to each scan. Rotations are re-derived by turning the second scan's tissue
   mask until it best overlaps the first's, over the full 360°. Artifacts are not carried, because they
@@ -236,9 +236,9 @@ sections that can be measured, and a colour picture of each for the curator.
   the marker through exactly the same rotation, crop and resize as the DAPI it rides with, so a landmark
   placed on the colour picture is placed on the right pixel.
 
-### 3.5 Curation (04l, 04q)
+### 3.5 Annotation (04l, 04q)
 
-The **ROI curator** (04l) is a web page the app shows. For each section a person:
+The **ROI annotation** (04l) is a web page the app shows. For each section a person:
 
 1. scrubs through the atlas plates until one matches the section;
 2. clicks matching points, once on the section and once on the plate. Three pairs fix an **affine**
@@ -728,7 +728,7 @@ Figure 1 in the [methods](pipeline-methods.md). Its fields are:
 | `cli_only` | A reason the app does not run it, or a callable that decides (05c asks whether StarDist imports). |
 | `made_from`, `settings` | What the stage reads, for the staleness check (section 5.6). |
 
-`GROUPS` are Ingest and QC, Instrument characterisation, Atlas, Normalisation and curation,
+`GROUPS` are Ingest and QC, Instrument characterisation, Atlas, Normalisation and annotation,
 Quantification, Beyond blinding, and Repair older outputs. `NOT_LISTED` names the numbered scripts that
 are deliberately not stages, each with its reason: `01_overviews.groovy` and `01a_flatfield.groovy`
 (retired), `04b` and `04c` (automatic level matching, measured to fail), `04e` (registration, QC only),
@@ -770,28 +770,28 @@ The full table, generated from the code:
 | `atlas_rebuild` | 04a4 Render the final plate set | Atlas | `04a4_plate_rebuild.py` | atlas_enforce | `atlas/plates_final/plates.csv`, `atlas/plates_final/seeds.csv` | none |  | yes |
 | `atlas_wullimann_plates` | 04w Build the Wullimann plate set | Atlas | `04w_wullimann_plates.py` |  | `atlas/plates_wullimann/plates.csv` | none |  | yes |
 | `atlas_wullimann_polygons` | 04x Region outlines to numbered polygons | Atlas | `04x_wullimann_polygons.py` | atlas_wullimann_plates | `atlas/plates_wullimann/polygons.csv` | none |  | yes |
-| `artifact_pcna` | 04g Mask artifacts - PCNA | Normalisation and curation | `04g_artifact_mask.py` | overviews | `artifacts/artifact_summary.csv` | none |  | yes |
-| `artifact_perk` | 04g Mask artifacts - pERK | Normalisation and curation | `04g_artifact_mask.py` | overviews | `artifact_summary {marker0}` | none |  | yes |
-| `reformat_pcna` | 04a Reformat PCNA sections | Normalisation and curation | `04a_reformat.py` | overviews, atlas_extract | `reformatted/reformat_index.csv` | none |  | yes |
-| `exclusion` | 04f Propose unmeasurable sections | Normalisation and curation | `04f_exclusion_candidates.py` | reformat_pcna | `reformatted/exclusion_candidates.csv` | none |  | yes |
-| `censor_pcna` | 04j Censor clipped pixels - PCNA | Normalisation and curation | `04j_censor_clipped.py` | saturation_raw, exclusion | `analysis_set {marker1}` | none |  | yes |
-| `reformat_pcna_final` | 04a Reformat PCNA - masked and censored | Normalisation and curation | `04a_reformat.py` | artifact_pcna, censor_pcna | `reformatted/sections` | none |  | yes |
-| `propagate_perk` | 04i Carry the curation onto the pERK scans | Normalisation and curation | `04i_propagate_to_perk.py` | pair, reformat_pcna_final | `overrides {marker0}` | none |  | yes |
-| `censor_perk` | 04j Censor clipped pixels - pERK | Normalisation and curation | `04j_censor_clipped.py` | saturation_raw, propagate_perk | `analysis_set {marker0}`, `censor` | none |  | yes |
-| `reformat_perk_final` | 04a Reformat pERK - masked and censored | Normalisation and curation | `04a_reformat.py` | artifact_perk, censor_perk | `index {marker0}`, `sections {marker0}` | none |  | yes |
-| `sections_dataset` | 04m Every pERK section and its fate | Normalisation and curation | `04m_sections_dataset.py` | reformat_perk_final | `sections_dataset {marker0}` | none |  | yes |
-| `worklist` | 04n Order the ROI queue | Normalisation and curation | `04n_roi_worklist.py` | reformat_perk_final, sections_dataset | `reformatted/roi_worklist.csv` | none |  | yes |
-| `rgb_perk` | 04o Colour composites - pERK | Normalisation and curation | `04o_section_rgb.py` | reformat_perk_final | `sections_rgb {marker0}`, `sections_rgb_thumb {marker0}` | pylibCZIrw |  | yes |
-| `rgb_pcna` | 04o Colour composites - PCNA | Normalisation and curation | `04o_section_rgb.py` | reformat_pcna_final | `sections_rgb {marker1}`, `sections_rgb_thumb {marker1}` | pylibCZIrw |  | yes |
-| `provenance` | 04p Trace every scanned section | Normalisation and curation | `04p_section_provenance.py` | reformat_pcna_final, reformat_perk_final | `reformatted/section_provenance.csv`, `tissue` | none |  | yes |
-| `roi_curator` | 04l ROI curator | Normalisation and curation | `04l_roi_curator.py` | worklist, rgb_perk, rgb_pcna, atlas_rebuild | `reformatted/roi_curator.html` | none | person | yes |
-| `tissue_outlines` | 04r Tissue outlines | Normalisation and curation | `04r_tissue_outlines.py` | roi_curator | `outlines/auto` | none |  | yes |
-| `import_curation` | 04q Import the curator's exports | Normalisation and curation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
-| `export_outlines` | 04s Export tissue outlines | Normalisation and curation | `04s_export_outlines.py` | roi_curator | `outlines/outlines.csv` | none |  | yes |
-| `share_training` | 04t Share with the training dataset | Normalisation and curation | `04t_share_training.py` | export_outlines | `training/shared.csv` | none |  | yes |
-| `split_scenes` | 04y Cut scenes in two | Normalisation and curation | `04y_split_scenes.py` | roi_curator | `manifest/scene_splits.json` | none |  | yes |
-| `roi_pictures` | 04u ROI pictures for articles (favourites only) | Normalisation and curation | `04u_roi_pictures.py` | roi_curator | `roi_pictures/index.csv` | pylibCZIrw |  | yes |
-| `level_curator` | 04k Level curator (superseded) | Normalisation and curation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
+| `artifact_pcna` | 04g Mask artifacts - PCNA | Normalisation and annotation | `04g_artifact_mask.py` | overviews | `artifacts/artifact_summary.csv` | none |  | yes |
+| `artifact_perk` | 04g Mask artifacts - pERK | Normalisation and annotation | `04g_artifact_mask.py` | overviews | `artifact_summary {marker0}` | none |  | yes |
+| `reformat_pcna` | 04a Reformat PCNA sections | Normalisation and annotation | `04a_reformat.py` | overviews, atlas_extract | `reformatted/reformat_index.csv` | none |  | yes |
+| `exclusion` | 04f Propose unmeasurable sections | Normalisation and annotation | `04f_exclusion_candidates.py` | reformat_pcna | `reformatted/exclusion_candidates.csv` | none |  | yes |
+| `censor_pcna` | 04j Censor clipped pixels - PCNA | Normalisation and annotation | `04j_censor_clipped.py` | saturation_raw, exclusion | `analysis_set {marker1}` | none |  | yes |
+| `reformat_pcna_final` | 04a Reformat PCNA - masked and censored | Normalisation and annotation | `04a_reformat.py` | artifact_pcna, censor_pcna | `reformatted/sections` | none |  | yes |
+| `propagate_perk` | 04i Carry the annotation onto the pERK scans | Normalisation and annotation | `04i_propagate_to_perk.py` | pair, reformat_pcna_final | `overrides {marker0}` | none |  | yes |
+| `censor_perk` | 04j Censor clipped pixels - pERK | Normalisation and annotation | `04j_censor_clipped.py` | saturation_raw, propagate_perk | `analysis_set {marker0}`, `censor` | none |  | yes |
+| `reformat_perk_final` | 04a Reformat pERK - masked and censored | Normalisation and annotation | `04a_reformat.py` | artifact_perk, censor_perk | `index {marker0}`, `sections {marker0}` | none |  | yes |
+| `sections_dataset` | 04m Every pERK section and its fate | Normalisation and annotation | `04m_sections_dataset.py` | reformat_perk_final | `sections_dataset {marker0}` | none |  | yes |
+| `worklist` | 04n Order the ROI queue | Normalisation and annotation | `04n_roi_worklist.py` | reformat_perk_final, sections_dataset | `reformatted/roi_worklist.csv` | none |  | yes |
+| `rgb_perk` | 04o Colour composites - pERK | Normalisation and annotation | `04o_section_rgb.py` | reformat_perk_final | `sections_rgb {marker0}`, `sections_rgb_thumb {marker0}` | pylibCZIrw |  | yes |
+| `rgb_pcna` | 04o Colour composites - PCNA | Normalisation and annotation | `04o_section_rgb.py` | reformat_pcna_final | `sections_rgb {marker1}`, `sections_rgb_thumb {marker1}` | pylibCZIrw |  | yes |
+| `provenance` | 04p Trace every scanned section | Normalisation and annotation | `04p_section_provenance.py` | reformat_pcna_final, reformat_perk_final | `reformatted/section_provenance.csv`, `tissue` | none |  | yes |
+| `roi_curator` | 04l ROI annotation | Normalisation and annotation | `04l_roi_curator.py` | worklist, rgb_perk, rgb_pcna, atlas_rebuild | `reformatted/roi_curator.html` | none | person | yes |
+| `tissue_outlines` | 04r Tissue outlines | Normalisation and annotation | `04r_tissue_outlines.py` | roi_curator | `outlines/auto` | none |  | yes |
+| `import_curation` | 04q Import the annotation exports | Normalisation and annotation | `04q_import_curation.py` | roi_curator | `curation/ls_roi_curator_v1.json` | none |  | yes |
+| `export_outlines` | 04s Export tissue outlines | Normalisation and annotation | `04s_export_outlines.py` | roi_curator | `outlines/outlines.csv` | none |  | yes |
+| `share_training` | 04t Share with the training dataset | Normalisation and annotation | `04t_share_training.py` | export_outlines | `training/shared.csv` | none |  | yes |
+| `split_scenes` | 04y Cut scenes in two | Normalisation and annotation | `04y_split_scenes.py` | roi_curator | `manifest/scene_splits.json` | none |  | yes |
+| `roi_pictures` | 04u ROI pictures for articles (favourites only) | Normalisation and annotation | `04u_roi_pictures.py` | roi_curator | `roi_pictures/index.csv` | pylibCZIrw |  | yes |
+| `level_curator` | 04k Plate matching (superseded) | Normalisation and annotation | `04k_level_curator.py` | reformat_pcna_final, atlas_extract | `reformatted/level_curator.html` | none | person | yes |
 | `roi_geometry_verify` | 05a Verify the inverse transform | Quantification | `05a_roi_geometry.py` | reformat_perk_final | none | pylibCZIrw |  | yes |
 | `roi_geometry` | 05a Place the ROIs on the slide | Quantification | `05a_roi_geometry.py` | roi_curator | `roi_geometry {marker0}`, `roi_boxes {marker0}` | none |  | yes |
 | `roi_area_qc` | 05d Check ROI areas per atlas plate | Quantification | `05d_roi_area_qc.py` | roi_geometry | `results/qc/roi_area_qc.csv` | none |  | yes |
@@ -861,7 +861,7 @@ named and keeps using them while it cannot be read. Ctrl+C during a wait for the
 "stopped while the drive was disconnected", with exit status 130.
 
 Stages read the study file **at import** into module-level constants. The runner therefore hashes the
-study file (without its `project` and `curation` blocks, which change on every run and every curation
+study file (without its `project` and `curation` blocks, which change on every run and every annotation
 decision and which no stage reads) before each run, and when the hash changes it drops every cached
 stage module and `ls_config` itself, so the next run imports them fresh.
 
@@ -883,7 +883,7 @@ hold stopped it, and 2 for an unknown screen or a missing study file. Unblinding
 the window's Run button does: the study's saved options, Redo when the stage is out of date, the run
 recorded. It refuses (exit 2, nothing run or recorded) a stage whose needs are not done (the window's
 reason), unless `--force`; `--force` overrides only that. A stage the study does not use, one the app does
-not run, a curator page (its path is printed instead) and an unblinding without `--unblind` are refused
+not run, an annotation page (its path is printed instead) and an unblinding without `--unblind` are refused
 regardless.
 `--list <study.json>` prints id, group, title and state. Exit status: 0 ran, 1 failed or stopped, 2
 refused, 130 Ctrl+C. On a terminal a drive loss prints one line naming the folder and the step, and one
@@ -925,7 +925,7 @@ No stage reads `project`, so nothing in it can change a result. The animal-to-tr
 **Paths.** `scripts/ls_paths.py` is the one place that says where a marker's files live. Under the
 `paired` layout each marker is its own scan and gets its own reformat index, section folder and
 exclusion lists. The **second** declared marker owns the unsuffixed names (`reformat_index.csv`,
-`sections/`), because it was the pass curated first; the other gets a suffix
+`sections/`), because it was the pass annotated first; the other gets a suffix
 (`reformat_index_AF568.csv`, `sections_AF568/`). Code that assumes "first declared is unsuffixed" is
 inverted and still produces plausible names, which is why no stage builds these paths itself. Under
 `multiplex` one scan carries every marker and all answer with the unsuffixed names. `ls_paths.LEGACY`
@@ -1507,7 +1507,7 @@ carries the region seeds across with transformix, as a quality check. Nothing do
 
 - **Reads:** reformatted sections (from every marker's section directory, by `ls_paths`'s rule, so a
   paired study's second marker is found), the plates, and the matches in `atlas_proposals_v2.csv` (or, with
-  `--from-landmarks`, the ROI curator's landmarks).
+  `--from-landmarks`, the ROI annotation page's landmarks).
 - **Writes:** `registered/registration_quality.csv` and `registered/roi_regions_refined.csv`.
 - **How:** the plate is the **fixed** image and the section the **moving** one, because elastix's
   transform maps fixed coordinates into moving ones and the seeds have to go from plate to section.
@@ -1517,7 +1517,7 @@ carries the region seeds across with transformix, as a quality check. Nothing do
   not (no section picture or plate image, elastix or transformix failed, no seeds on the plate) is named,
   and the run exits 1 with the count as its last line; what was done is written. With `--from-landmarks`,
   sections with fewer than three landmark pairs or an unverified plate are counted but do not fail the
-  run: they are curation still to finish.
+  run: they are annotation still to finish.
 
 ### `04f_exclusion_candidates.py`
 
@@ -1531,7 +1531,7 @@ Stage `exclusion`. Proposes the sections that cannot be measured, conservatively
   `overview_target_um_per_px` when the row has none; for example 5.20 µm). `out_of_focus`: `focus_score` below 0.070, placed by looking at sections in
   0.01-wide focus bands. Solidity was tried and rejected: it proposed excluding good telencephalon,
   because a section there is two lobes. Every proposal carries the number that produced it, is applied by
-  `04a --apply-overrides`, and can be reinstated in the ROI curator's Review mode.
+  `04a --apply-overrides`, and can be reinstated in the ROI annotation page's Review mode.
 - **Failure and re-run:** it measures the sections in `reformat_index.csv`. A section already in
   `excluded_sections.csv` and no longer in the index (a final reformat left it out) keeps its previous
   row unchanged, and the run says how many it carried (and why, when an existing exclusions or candidates
@@ -1569,21 +1569,21 @@ otherwise good tissue and masks them.
 
 ### `04i_propagate_to_perk.py`
 
-Stage `propagate_perk` (paired layout only). Carries the curation from the geometry-source pass to the
+Stage `propagate_perk` (paired layout only). Carries the annotation from the geometry-source pass to the
 other pass of the same physical sections.
 
-- **Reads:** `pairs.csv`, both passes' reformatted masks, and the curated pass's overrides.
+- **Reads:** `pairs.csv`, both passes' reformatted masks, and the annotated pass's overrides.
 - **Writes:** `reformatted/rotation_overrides[_<marker>].csv` for the other pass, with the alignment
   score of each section, and beside it `<that name>_flip_mismatch.csv`: the kept hand rows whose flip
   differs from their partner's `manual_flip` (header-only when there are none).
 - **How:** exclusions are copied straight through `pairs.csv` (it is one section imaged twice). Rotations
   are **re-derived**, not copied: the other pass is reformatted, and the rotation that best aligns its
-  tissue mask with the curated pass's mask is searched over the full 360°, on a shared physical grid
+  tissue mask with the annotated pass's mask is searched over the full 360°, on a shared physical grid
   (four overview pixels of the configured scale) that each pass is brought onto from its own `um_px` in
   `qc/focus.csv`, with a flip scored alongside as
   a check (a flip should never win). The overlap of the two 256 px masks is reported as `final_iou_256`.
   Artifacts are not propagated: 04g runs on each pass's own overviews. A flip the operator made on the
-  curated section (`manual_flip` in its index) is carried to the partner, applied after the rotation as
+  annotated section (`manual_flip` in its index) is carried to the partner, applied after the rotation as
   04a applies it.
 - **Failure and re-run:** `--limit N` writes a `.trialN` file instead of the real one. A full run keeps
   hand corrections: each row says `source` (`derived` or `manual`) and `derived_as` (what 04i wrote), and a
@@ -1627,18 +1627,18 @@ interpolating the rest.
   numbered it), listed as "<animal> (negative reagent control)", so it neither takes nor moves its donor's levels;
   the export's `animal` column is the real animal.
 - **Failure and re-run:** rebuilding the page never loses work: state lives in `localStorage` and in the
-  app's curation files (chapter 7).
+  app's annotation files (chapter 7).
 
 ### `04l_roi_curator.py`
 
-Stage `roi_curator`. Builds the ROI curator, the page where a person picks the plate for each section,
+Stage `roi_curator`. Builds ROI annotation, the page where a person picks the plate for each section,
 places landmark pairs (used only to report a residual per landmark), and draws each region on the
 section by hand; nothing is warped onto the section. The largest file in the
 repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 describes the page.
 
 - **Reads:** the reformat index and section pictures (the 768 px colour composite from 04o where it
   exists, else the 256 px greyscale), the plate set, `polygons.csv` for an outlined atlas,
-  `reformatted/roi_worklist.csv`, `reformatted/section_provenance.csv`, and the saved curation
+  `reformatted/roi_worklist.csv`, `reformatted/section_provenance.csv`, and the saved annotation
   `curation/ls_roi_curator_v1.json`.
 - **Writes:** `reformatted/roi_curator.html`. Its exports are `roi_plates.csv`, `roi_landmarks.csv` and
   `roi_regions.csv`, each with a timestamp added to its name, and Review mode exports
@@ -1654,7 +1654,7 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
   failing to place it. It is decided from the index, not from 04p's `status` (the furthest point a
   section ever reached, so a section once measured reads `measured` for ever), and it is kept out of
   `excluded`, which is the operator's judgement and which 04q and the app's import store as one. The
-  flag is as of the last curator page build: a section carried again since then stays `not_carried=1`
+  flag is as of the last annotation page build: a section carried again since then stays `not_carried=1`
   until the page is rebuilt.
 - **Atlas proposals** (`roi_proposals.enabled`, off by default; `__PROPOSALS__`): each plate row carries
   `sil`, the plate's brain silhouette (`ls_silhouette`, cached in the set's `silhouettes.json`). The page
@@ -1673,7 +1673,7 @@ repository (about 6,500 lines, most of it the page's JavaScript). Chapter 7 desc
   groups; nothing, with `off` set, when `shotgun.use` is false; otherwise `groups.order` /
   `groups.by_animal`, which is what a study from before the `shotgun` block has). They reach the deck's
   layout and nothing else in the page.
-- **Failure and re-run:** `--no-seed` builds a page with no saved curation (the tests use it);
+- **Failure and re-run:** `--no-seed` builds a page with no saved annotation (the tests use it);
   `--analysis-set`, `--worklist` and `--tier` choose which sections load.
 
 - **ROI area check:** `area_factors` gives each section the µm² per curator grid unit² the page's
@@ -1698,7 +1698,7 @@ happened to it.
 
 ### `04n_roi_worklist.py`
 
-Stage `worklist`. Orders the ROI curation queue so that stopping early still leaves a usable dataset.
+Stage `worklist`. Orders the ROI annotation queue so that stopping early still leaves a usable dataset.
 
 - **Reads:** the analysis set, `pairs.csv` and `manifest/manifest_scenes.csv`.
 - **Writes:** `reformatted/roi_worklist.csv`.
@@ -1714,7 +1714,7 @@ Stage `worklist`. Orders the ROI curation queue so that stopping early still lea
 
 ### `04o_section_rgb.py`
 
-Stages `rgb_perk` and `rgb_pcna`. Colour composites of the curation sections, in exactly the reformatted
+Stages `rgb_perk` and `rgb_pcna`. Colour composites of the annotation sections, in exactly the reformatted
 frame.
 
 - **Reads:** the CZIs (pylibCZIrw, in bands), the reformat index and its recorded parameters, the tile
@@ -1749,11 +1749,11 @@ Stage `provenance`. Every scanned section, both markers, and what each stage dec
 - **Writes:** `reformatted/section_provenance.csv`; with `--tissue-masks`, tissue masks in the overview
   frame under `tissue/`.
 - **How:** a join over every scene, reusing 04m's `classify()`. It is what makes the
-  excluded sections reviewable in the ROI curator, which otherwise loads only the survivors.
+  excluded sections reviewable in ROI annotation, which otherwise loads only the survivors.
 
 ### `04r_tissue_outlines.py`
 
-Stage `tissue_outlines`. An automatic tissue outline for each section the ROI curator carries.
+Stage `tissue_outlines`. An automatic tissue outline for each section ROI annotation carries.
 
 - **Reads:** `curation/curator_sections.json` (written by 04l with the page), and per section
   `<composites>_nuc/<uid>.png` (the 16-bit counterstain 04o writes) or, when the counterstain is drawn
@@ -1777,7 +1777,7 @@ Stage `export_outlines`. The tissue outlines carried to the slide, and training 
 - **Writes:** `outlines/geojson/<uid>.geojson` (one Polygon per ring, slide um = CZI absolute pixel x
   `pixel_size_um`, y down), `outlines/imagej/<uid>.zip` (one polygon ROI per ring, `<uid>_tissue_<i>`, in
   the scene's own full-resolution pixels), `outlines/outlines.csv`. When `training.save_examples` is on:
-  `training/examples/<study token>_<uid>/v<N>/` (example.json, the curation picture(s) copied byte for byte,
+  `training/examples/<study token>_<uid>/v<N>/` (example.json, the annotation picture(s) copied byte for byte,
   `counterstain.png` when 04o kept one, `mask.png`, `outline.geojson`) for every `checked` or `corrected`
   outline, `training/index.csv`, `training/czi_digests.csv`.
 - **How:** the map is 05a's `section_frame` (curator position -> `curator_to_grid` -> 2x3 grid-to-CZI
@@ -1821,7 +1821,7 @@ Stage `roi_pictures`. ROI pictures for articles: FAVOURITE sections only, before
 
 ### `04y_split_scenes.py`
 
-Stage `split_scenes`. Makes the ROI curator's cuts and joins (a scene holding two sections → two sections).
+Stage `split_scenes`. Makes the ROI annotation page's cuts and joins (a scene holding two sections → two sections).
 
 - **Reads:** `curation/ls_roi_curator_v1_cuts.json` (`{parent: {"ask": "cut", "clicks": [[u, v]...]}}`
   in the curator's canonical frame, or `{"ask": "join"}`), 05a's frame tables, the parent's overview PNGs
@@ -1847,17 +1847,17 @@ Stage `split_scenes`. Makes the ROI curator's cuts and joins (a scene holding tw
   move the section's record to `ls_roi_curator_v1_cut_backups` (both in `app/state.py` `KEYS`, the backups
   also quiet); Join back saves `{"ask": "join"}`, and the next page build after the join puts the backup
   back. 04l embeds `SPLITS` (`{has, cuts, refused}`) and an `sp` entry on each half's row (`of`, `part`,
-  `line`, `partner_uncut`); the exports gain `split_of`, `split_part` only when `has`. The curate
+  `line`, `partner_uncut`); the exports gain `split_of`, `split_part` only when `has`. The annotate
   screen runs `workflow.split_chain` by itself when `workflow.auto_cuts` sees a new cut asked for
   (not while a stage runs); **Apply cuts** shows while `ls_split.pending` is true and runs the same chain: 04y, 02 when
-  paired, the Prepare parts *Make the section images*, *Final images*, *Get ready for the ROI curator*
+  paired, the Prepare parts *Make the section images*, *Final images*, *Get ready for ROI annotation*
   this study uses, then 04l and 04r. 04p lists a cut parent with status `cut`; 04q and the app's import
   refuse rows for a half whose cut is gone (`ls_split.orphan_halves`) and for the uncut original of a
   scene that is cut (`ls_split.cut_parents`).
 
 ### `04q_import_curation.py`
 
-Stage `import_curation`. Turns the ROI curator's exported CSVs back into its saved state.
+Stage `import_curation`. Turns the ROI annotation page's exported CSVs back into its saved state.
 
 - **Reads:** `roi_plates.csv`, `roi_landmarks.csv` and `roi_regions.csv` (the newest export by default, or
   the files named by `--plates`, `--landmarks` and `--regions`).
@@ -1935,9 +1935,9 @@ polygons.
 
 ### `atlas_curator.py`
 
-Tool (not a stage). Builds the Atlas curator page, `<out_root>/atlas/atlas_curator.html`, for the
+Tool (not a stage). Builds the Atlas editor page, `<out_root>/atlas/atlas_curator.html`, for the
 study's own copy of its atlas (`ls_atlas.plate_dir`); the app opens it from Set up > Atlas > Correct
-atlas… and hosts it like the ROI curator (loopback server, QWebChannel object `atlasbridge`). On it a
+atlas… and hosts it like ROI annotation (loopback server, QWebChannel object `atlasbridge`). On it a
 person renames outlines, draws and names new ones, reshapes or deletes them, or on a dot atlas renames,
 places, moves or deletes dots; Next problem walks through names that look wrong (empty, a known misread,
 a duplicate, not in the plate's legend). Saving goes through `ls_atlas_edit.apply_edits`.
@@ -1950,7 +1950,7 @@ a duplicate, not in the plate's legend). Saving goes through `ls_atlas_edit.appl
 
 ### `05a_roi_geometry.py`
 
-Stages `roi_geometry` and `roi_geometry_verify`. Maps every ROI placed on the 256 px curation frame back to
+Stages `roi_geometry` and `roi_geometry_verify`. Maps every ROI placed on the 256 px annotation frame back to
 real slide pixels.
 
 - **Reads:** a `roi_regions.csv` export (the newest by default), `roi_plates.csv` for exclusions, the
@@ -1976,7 +1976,7 @@ real slide pixels.
   row) is listed under `SKIPPED` and the run exits 1 with the count as its last line, a trial included
   for the sections it was told to place; the boxes that were placed are written. When one run places
   several markers, a closing line after the last marker names the ones that failed. Sections left out by the
-  analysis-set rule (no background disc) are the curation's decision and do not fail the run. A polygon
+  analysis-set rule (no background disc) are the annotation's decision and do not fail the run. A polygon
   ROI whose outline crosses or touches itself (`ring_crosses`; the curator refuses one since 2026-11-16,
   an older export can still carry one) has no single area - the shoelace and 05c's even-odd membership
   disagree - so it is refused and listed under `REFUSED` by section and region; the rest of the section is
@@ -2088,7 +2088,7 @@ fixed cheaply.
 ### `05e_count_check.py`
 
 Stage `count_check`, on request after 05c. Draws the count check's blind crop sample, cuts the crops
-and builds the page a person clicks nuclei on (Curate > Count check).
+and builds the page a person clicks nuclei on (Annotate > Count check).
 
 - **Reads:** `reformatted/roi_boxes_<marker>.csv` and the geometry (through 05a, loaded as 05c's
   `G5`), the saved outlines `detection_outlines/<marker>/<uid>.npz` (only boxes with a `roi<NN>` key
@@ -2561,7 +2561,7 @@ Set up > Atlas > Add atlas from Fiji calls it.
 
 ### `ls_atlas_edit.py`
 
-Module and tool, standard library only. The engine behind the Atlas curator and Update atlas.
+Module and tool, standard library only. The engine behind the Atlas editor and Update atlas.
 `apply_edits` backs the set up to `atlas/_backups/`, writes the edited plates, logs every change to the
 set's `changes.csv` (rename, add, reshape with its area change, delete, or the dot kinds), never reuses an
 outline id, and saves the plate checks. `export_corrections` zips the edited CSVs and the change list, and
@@ -2646,7 +2646,7 @@ by 05e, 06m and 06n.
 
 ### `ls_curation.py`
 
-Shared module: curation filed per study inside one `localStorage` key. Every page served from one origin
+Shared module: annotation filed per study inside one `localStorage` key. Every page served from one origin
 shares one storage, and two studies can share scene uids, so the value of each key is
 `{"_studies": {<study>: <its value>}, "_legacy": <an old flat value>}`. A study that moved drive is
 recognised by its mark, `<out_root>/curation/study_id.txt` (a random id made once, moving with the folder),
@@ -2668,11 +2668,11 @@ and `embed`/`fill`, which put JSON into an HTML template safely for a `<script>`
 
 ### `ls_page_stamp.py`
 
-Shared module, standard library only: which version of its template a built curator page was made from. 04l writes `<meta name="ls-page-template" content="…">` (a 12-character SHA-1 of `roi_curator_page.html`, read with default newline handling so CRLF does not change it) after the page's charset line. `page_behind(sid, path)` is true when a study's built page carries another stamp or none; the app's ROI curator row then shows *Out of date* with "press Build page". Display only: `workflow.outdated`, run plans and everything made from the curator's export do not read it. Reads no study file other than the page.
+Shared module, standard library only: which version of its template a built annotation page was made from. 04l writes `<meta name="ls-page-template" content="…">` (a 12-character SHA-1 of `roi_curator_page.html`, read with default newline handling so CRLF does not change it) after the page's charset line. `page_behind(sid, path)` is true when a study's built page carries another stamp or none; the app's ROI annotation row then shows *Out of date* with "press Build page". Display only: `workflow.outdated`, run plans and everything made from the curator's export do not read it. Reads no study file other than the page.
 
 ### `ls_overview_gain.py`
 
-Shared module (numpy, Pillow): how much the ROI curator's Review pane brightens each section's marker. The pane shows the 01 overview, drawn through one frozen study-wide range (`qc/display_ranges.json`); when that range's top is the 16-bit ceiling, ordinary staining sits near 10/255. `mark_gain(mark, tissue)` maps the in-tissue 99.5th percentile of `_MARK.png` to 230/255, never below 1 and at most 32 (the tissue mask is used only when it matches the overview's frame). `gains(rows, out_root, cache_path)` is what 04l calls; it caches in `qc/review_mark_gain.csv`, keyed by the file's size and mtime. The page carries the factor as `mark_gain` and multiplies only the marker's input column of its colour matrix. Display only: nothing downstream reads it.
+Shared module (numpy, Pillow): how much the ROI annotation page's Review pane brightens each section's marker. The pane shows the 01 overview, drawn through one frozen study-wide range (`qc/display_ranges.json`); when that range's top is the 16-bit ceiling, ordinary staining sits near 10/255. `mark_gain(mark, tissue)` maps the in-tissue 99.5th percentile of `_MARK.png` to 230/255, never below 1 and at most 32 (the tissue mask is used only when it matches the overview's frame). `gains(rows, out_root, cache_path)` is what 04l calls; it caches in `qc/review_mark_gain.csv`, keyed by the file's size and mtime. The page carries the factor as `mark_gain` and multiplies only the marker's input column of its colour matrix. Display only: nothing downstream reads it.
 
 ### `ls_icons.py`
 
@@ -2709,7 +2709,7 @@ picture's scale. Reads no config, so it imports anywhere.
 
 ### `ls_silhouette.py`
 
-One brain silhouette per atlas plate, for the ROI curator's atlas proposals: `picture_silhouette(path)`
+One brain silhouette per atlas plate, for the ROI annotation page's atlas proposals: `picture_silhouette(path)`
 (the plate picture's non-white foreground, largest piece, holes filled), `polygon_silhouette(rings, size,
 midline)` (the union of a polygon plate's outlines, mirrored about the midline when one is given) and
 `silhouettes(set_dir, plates, polygons, midlines)`, cached in the set's `silhouettes.json` by plate
@@ -2747,8 +2747,8 @@ four tuberal nuclei (Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus 
 Migrated posterior tuberal nucleus) as `TN`. `active(cfg)` gives the {atlas name: pooled name} map of
 the groups switched on, and `pooled_name(region, map)` the name a region is reported under, keeping a
 `_left`/`_right` suffix. `04l` renames the members' seeds before the outlines are built, so a plate
-draws one TN outline; `06a` passes every region it reads through the map, so ROIs curated under the
-members' own names are counted as TN too, and writes the curated name in `atlas_region` while a group
+draws one TN outline; `06a` passes every region it reads through the map, so ROIs annotated under the
+members' own names are counted as TN too, and writes the annotated name in `atlas_region` while a group
 is on. The atlas files never change; with every group off nothing differs from a study without them.
 
 ### `ls_steps.py`
@@ -2776,7 +2776,7 @@ Shared module: reads a slide file name with the study's grammar (`slide_naming`)
 A name that does not match is reported, never skipped. The uid's shape is fixed and only its values come
 from the grammar: subject, slide and replicate give `AN207_s10a_sc03`; subject and slide give
 `AN207_s10_sc03`; subject alone gives `AN207_sc03`. The uid is the key of every table and of the saved
-curation, so making its shape configurable would let an edit orphan every result.
+annotation, so making its shape configurable would let an edit orphan every result.
 
 ### `ls_nucleus_features.py`
 
@@ -2801,11 +2801,11 @@ pixels only; nothing is resampled. Reads no study file.
 
 ### `ls_scalebar.py`
 
-Shared module: the white scale bar 01l puts on the scene pictures (`scene_render.scale_bar`, on by default). The bar sits on a black strip ADDED below the picture, so no pixel is covered, and `remove` takes the strip off again exactly (its height is in `qc/scene_renders.csv` `scale_bar_px`, and 01l reads it from the file's own height too). Its length is the longest of 5 mm down to 1 µm that takes at most a fifth of the picture's width, from the picture's µm per pixel: the pixel size the CZI header states (00's `px_um`, else the header itself) times the block 01l averages. A CZI that states no pixel size gets no bar. Not used on the curation pictures (04o) or the Shotgun deck: those are in the reformatted frame, which is not the same scale in every direction. Reads no study file.
+Shared module: the white scale bar 01l puts on the scene pictures (`scene_render.scale_bar`, on by default). The bar sits on a black strip ADDED below the picture, so no pixel is covered, and `remove` takes the strip off again exactly (its height is in `qc/scene_renders.csv` `scale_bar_px`, and 01l reads it from the file's own height too). Its length is the longest of 5 mm down to 1 µm that takes at most a fifth of the picture's width, from the picture's µm per pixel: the pixel size the CZI header states (00's `px_um`, else the header itself) times the block 01l averages. A CZI that states no pixel size gets no bar. Not used on the annotation pictures (04o) or the Shotgun deck: those are in the reformatted frame, which is not the same scale in every direction. Reads no study file.
 
 ### `ls_parallel.py`
 
-Shared module, standard library only: `--workers N` and stop/resume for 01g, 04g and 04o. `worker_count` caps the request by the cores, the free RAM (each stage's per-worker budget plus 1 GB headroom) and the work left; 1 runs in the stage's own process. `run_shards` starts each worker as the same script with a hidden `--shard-file`; a worker stops when its stdin closes, so killing the parent or closing the app never leaves workers writing on their own. The journal (a `_resume` folder beside each stage's output) holds one atomic JSON file per finished item, keyed on its inputs' size and mtime (`key_of`), so a stopped run resumes where it stopped and an item whose inputs changed is redone. The app's Stop (`LS_STOP_FILE`), a `STOP` file in the output folder, or Ctrl+C finish the current item and fail the stage with `stopped_message`. A worker that crashes (a native access violation, 0xC0000005, in the CZI reader) is restarted on the items it had left, with the one it died on moved last and named in `LS_CRASHED_ITEMS` (`crashed_items`); 04o reads such a section again on one thread, through handles of its own with no tile cache, and if it crashes a second time draws it from the 01 overviews (render log `source` = `overview`) so curation is not held up. Redo the colour pictures to try the CZI again.
+Shared module, standard library only: `--workers N` and stop/resume for 01g, 04g and 04o. `worker_count` caps the request by the cores, the free RAM (each stage's per-worker budget plus 1 GB headroom) and the work left; 1 runs in the stage's own process. `run_shards` starts each worker as the same script with a hidden `--shard-file`; a worker stops when its stdin closes, so killing the parent or closing the app never leaves workers writing on their own. The journal (a `_resume` folder beside each stage's output) holds one atomic JSON file per finished item, keyed on its inputs' size and mtime (`key_of`), so a stopped run resumes where it stopped and an item whose inputs changed is redone. The app's Stop (`LS_STOP_FILE`), a `STOP` file in the output folder, or Ctrl+C finish the current item and fail the stage with `stopped_message`. A worker that crashes (a native access violation, 0xC0000005, in the CZI reader) is restarted on the items it had left, with the one it died on moved last and named in `LS_CRASHED_ITEMS` (`crashed_items`); 04o reads such a section again on one thread, through handles of its own with no tile cache, and if it crashes a second time draws it from the 01 overviews (render log `source` = `overview`) so annotation is not held up. Redo the colour pictures to try the CZI again.
 
 ### `ls_paths.py`
 
@@ -2959,7 +2959,7 @@ own metadata and a renumbered scene list, plus blanked study settings and a work
 IoU) and only then writes the answer key; `calibrate` carries display ranges, tile fields and hand
 rotations into the pack; `align` sets each section's rotation to match the source after a trial run.
 Exits 2 on a check that does not pass. The pack holds real tissue and its answer key is the lab's own
-curation: neither is ever committed or published.
+annotation: neither is ever committed or published.
 
 ### `run_all.sh`
 
@@ -2970,7 +2970,7 @@ applies, runs the Fiji steps through `FIJI`, and runs the pylibCZIrw stages with
 
 ### `serve_curators.py`
 
-Tool. Serves `out_root` on a loopback port so a browser opens the curator pages over http, as the app
+Tool. Serves `out_root` on a loopback port so a browser opens the annotation pages over http, as the app
 does. Everything in the curators works from `file://` except the Shotgun deck, which must read the plate
 and section pictures back; over http it works too. `--page` chooses the page, `--port` the port,
 `--no-open` stops it opening a browser. No Qt.
@@ -3312,8 +3312,8 @@ straight from `sys.argv`) without running it. A script with no options says "(no
 
 ## 7. The browser curators
 
-Two stages build a page where a person decides: `04l_roi_curator.py` (the ROI curator) and
-`04k_level_curator.py` (the level curator). `04a3_plate_reframe.py`, `04b_atlas_match.py`,
+Two stages build a page where a person decides: `04l_roi_curator.py` (ROI annotation) and
+`04k_level_curator.py` (the plate matching page). `04a3_plate_reframe.py`, `04b_atlas_match.py`,
 `01j_build_curator.py` and `04x_wullimann_polygons.py --review` build smaller pages on the same pattern.
 
 How these pages should look (button colours, labels, shortcuts, the rules for adding a button) is in
@@ -3322,14 +3322,14 @@ the [UI design guide](ui-design-guide.md).
 ### 7.1 How a page is built
 
 Each page is one self-contained HTML file. The Python stage collects everything the page needs (the
-sections, the plates, the saved curation, the settings), JSON-encodes it, and fills placeholders such as
+sections, the plates, the saved annotation, the settings), JSON-encodes it, and fills placeholders such as
 `__DATA__` in one template with `ls_io.fill`, which escapes the JSON for a `<script>` block in a single
 pass. Pictures are not embedded: the page refers to them by path relative to itself
 (`sections_AF568_rgb/<uid>.png`, `../atlas/<set>/<plate>.png`). The JavaScript is plain browser code with
 no build step and no library.
 
 Data is embedded rather than fetched because a page opened from `file://` cannot fetch a sibling JSON
-file. Everything in the ROI curator works from `file://` except the Shotgun deck, which must read pictures
+file. Everything in ROI annotation works from `file://` except the Shotgun deck, which must read pictures
 back into a canvas; the page checks `location.protocol` and disables that button with a reason. In the app,
 and with `serve_curators.py`, the page is served over http from `out_root` and everything works.
 
@@ -3341,7 +3341,7 @@ A page keeps its working state in the browser's `localStorage`, under a fixed ke
 filed per study (`ls_curation.py`): `{"_studies": {<study>: <state>}, "_legacy": <old value>}`. A page reads
 and writes only its own study's entry and carries the others through untouched.
 
-The ROI curator saves on every change, writes a snapshot under `ls_roi_curator_v1_backup` every 60
+ROI annotation saves on every change, writes a snapshot under `ls_roi_curator_v1_backup` every 60
 seconds, and keeps the last 80 actions for undo. Restoring the snapshot is deliberately not a button
 (`roiRestoreBackup()` in the browser console), because it replaces the live state wholesale; it goes
 through `initState`, so every restored plate is checked against the atlas again.
@@ -3360,11 +3360,11 @@ that is refused sends its saves of the key aside (`saveFromStale`, under `curati
 rather than over the newer file, until a save the page's own storage accepts. The app warns as
 such a load starts (`Bridge.loadStale`) that what is done on it will not reach the file.
 
-The page is regenerated freely: when it opens, the saved curation embedded by the stage (`__SEED__`, read
+The page is regenerated freely: when it opens, the saved annotation embedded by the stage (`__SEED__`, read
 from `curation/ls_roi_curator_v1.json`) is merged with what `localStorage` holds, so rebuilding the page
 loses nothing.
 
-The **exports** are the durable record. The ROI curator writes three CSVs, each with a timestamp in its
+The **exports** are the durable record. ROI annotation writes three CSVs, each with a timestamp in its
 name: `roi_plates.csv` (one row per section touched: the plate and its fingerprint, the landmark count, the
 transform used, flags and the view rotation),
 `roi_landmarks.csv` (every landmark pair) and `roi_regions.csv` (every placed region and background disc,
@@ -3374,7 +3374,7 @@ in the plate's own pixels. Where the browser allows it, the page remembers a cho
 (IndexedDB `ls_curator_export`); otherwise the file goes to Downloads. `04q_import_curation.py` reads the
 three CSVs back into the saved state. Chapter 9 lists every column.
 
-### 7.3 The ROI curator's parts
+### 7.3 The ROI annotation page's parts
 
 The page's JavaScript (about 4,500 lines inside `04l_roi_curator.py`) falls into these parts, each a set of
 top-level functions:
@@ -3412,7 +3412,7 @@ top-level functions:
 - **Plate identity:** `confirmPlate` stamps `plate_id`, `plate_fp` and `plate_px` when the operator moves
   the plate or presses Assign plate. `ownPlate` does the same the first time plate work is done against
   the plate on screen (a landmark in `clickPl`, a region in `commitPoly`, `toggleNoRoi`), unless the
-  record is flagged or already names that plate, so a section curated without touching the slider is
+  record is flagged or already names that plate, so a section annotated without touching the slider is
   not read as `by_index` on the next load. `initState` drops the `verified` verdict from a record with
   no plate work, which names no plate; `plateNotice` counts the rest.
 - **Export:** `exportCsv`, `saveExport` and `dl`. `exportCsv` loops over the saved state, not `DATA`
@@ -3425,7 +3425,7 @@ top-level functions:
   that would; `polyRefuse` says why in `#polyWarn`. `select()` names any crossed region already stored on
   the section shown.
 
-### 7.4 The level curator
+### 7.4 The plate matching page
 
 `04k_level_curator.py` builds `reformatted/level_curator.html`: the sections of each animal in serial
 order, and a plate slider. A person clicks a section, scrubs the slider until the plate drawn behind it
@@ -3437,7 +3437,7 @@ kept under `ls_level_curator_v1` (filed per study, as above) and exported as `at
 
 The pages' JavaScript is tested under Node (`tests/*.test.js`), against a stub DOM in `tests/harness.js`.
 `tests/run.sh` regenerates each page into `tests/build/` with `--out` (and `--no-seed` for the ROI
-curator, so a suite never starts with a person's curation), lifts out its largest `<script>` block, and
+curator, so a suite never starts with a person's annotation), lifts out its largest `<script>` block, and
 runs the suites against it. The stub absorbs canvas calls, so the suites cover state, ordering and what
 reaches the exports; anything only visible as pixels is checked in a real browser. The pages are built
 from the study in `config.json`; with no `config.json` (a fresh clone, and the GitHub workflow)
@@ -3459,7 +3459,7 @@ on the path, installs a crash handler, and opens `MainWindow` (`app/main_window.
 headless run instead (section 5.4).
 
 The window is a step bar on the left and one screen at a time. The screens are defined in
-`app/workflow.py` and drawn by `app/screens.py`: **Project**, **Set up**, **Prepare**, **Curate**,
+`app/workflow.py` and drawn by `app/screens.py`: **Project**, **Set up**, **Prepare**, **Annotate**,
 **Measure** and **Results**, plus **Instrument** (instrument characterisation, the one-time work on the microscope) and **All stages**.
 `workflow.py` lays the stages of `stages.py` out by job, says in plain words what each does, defines
 the options each stage row offers (`Opt`, `options_for`, `build_argv`), and decides each stage's state
@@ -3520,12 +3520,12 @@ scene_render.out_dir, curator_backup_dir) keep their meaning and a study moved t
 loopback port, so the page can reach `../atlas/` and read its own pictures back, and it catches the page's
 downloads, which QtWebEngine would otherwise discard, so Export saves where the person chose.
 
-`app/state.py` keeps curation in files instead of the view's private browser profile. It wraps
+`app/state.py` keeps annotation in files instead of the view's private browser profile. It wraps
 `Storage.prototype.setItem` when the page is created, so every `localStorage.setItem` the page makes is
 written into the study file's `curation` block, with a plain copy in `<out_root>/curation/<key>.json`
 that the stages and the page's seed read (with no study open, only the files); before the page's
 own script runs, it seeds `localStorage` from those files. The pages are not modified for this, and in a
-plain browser nothing is injected. `collect_state.py` is a one-time migration that lifts curation out of a
+plain browser nothing is injected. `collect_state.py` is a one-time migration that lifts annotation out of a
 browser's `localStorage` into those files; `import_exports.py` rebuilds state from exported CSVs.
 
 ### 8.4 The tutorial
@@ -3538,7 +3538,7 @@ so leaving and coming back resumes. `tutorial_bubble.py` draws the pointer outli
 `tutorial_pack.py` opens a demo pack (a folder or a zip with `pack.json`, `slides/` and `study/`) and makes
 the tutorial study from it. `tutorial_check.py` compares the learner's region outlines with the expert's
 answer key per ROI: both are brought to the 256 px frame, polygons are compared by intersection over union,
-and 0.5 or more is "good"; missing and extra ROIs are named. `tutorial_curator.js` is injected into the curator page with `runJavaScript` only while the tutorial runs,
+and 0.5 or more is "good"; missing and extra ROIs are named. `tutorial_curator.js` is injected into the annotation page with `runJavaScript` only while the tutorial runs,
 to point at controls and draw the expert's outlines dashed; the page itself is not changed. The demo pack itself is lab-only (`make_demo_pack.py`).
 
 ### 8.5 Installers and updates
@@ -3587,7 +3587,7 @@ How to read the entries:
   it; "a person" means no script reads it back.
 - Types are `text`, `int`, `float`, `0/1` (a flag) and `bool` (`True` or `False`). A blank cell means "not
   measured" or "withheld", never zero; where a value is withheld the row says why in its own column.
-- Coordinates in the 256 px frame are the reformatted curation frame (04a). CZI coordinates are the slide's
+- Coordinates in the 256 px frame are the reformatted annotation frame (04a). CZI coordinates are the slide's
   own stage pixels at 0.65 µm.
 
 The entries come from `docs/guides/file_formats.json`, the registry `tests/test_technical_guide.py` checks
@@ -6094,7 +6094,7 @@ One row per training example version the dataset's upload relay accepted, append
 
 ### 10.1 Running them
 
-`bash tests/run.sh` runs everything: the curator page suites under Node (`tests/*.test.js`, section 7.5)
+`bash tests/run.sh` runs everything: the annotation page suites under Node (`tests/*.test.js`, section 7.5)
 and then every Python suite (`tests/test_*.py`). Each Python suite is a plain script that also runs under
 pytest; run one on its own with `python tests/test_<name>.py`. The script sets `LS_CONFIG_STRICT=1`, so a
 suite that forgets to name its own study fails instead of reading a person's real one. The last line says
@@ -6115,7 +6115,7 @@ There are 119 Python suites and 21 page suites. By area:
   `test_ls_paths`, `test_ls_io`, `test_atomic_stage_writes`, `test_atomic_adoption`, `test_layouts`,
   `test_run_all_layouts`, `test_studies`, `test_settings_io`, `test_bundle`.
 - **Atlas:** `test_ls_atlas`, `test_atlas_*`, `test_wullimann_atlas`, `test_wullimann_registration`.
-- **Normalisation and curation:** `test_reformat_layout`, `test_propagate_frames`, `test_censor_gate`,
+- **Normalisation and annotation:** `test_reformat_layout`, `test_propagate_frames`, `test_censor_gate`,
   `test_censor_membership`, `test_analysis_set`, `test_proposed_exclusions`, `test_section_provenance`,
   `test_sections_dataset`, `test_worklist_multiplex`, `test_rgb_per_marker`, `test_composite`,
   `test_import_curation`, `test_curator_offset`, `test_roi_curator_plates`, `test_shotgun_pptx`,

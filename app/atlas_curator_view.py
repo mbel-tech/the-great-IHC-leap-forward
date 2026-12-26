@@ -29,7 +29,7 @@ from widgets import QUIET
 import window_fit  # noqa: E402
 
 #: What to tell a person after a save; the ROI curator page carries the atlas inside it.
-AFTER_SAVE = ("Atlas saved. Press Rebuild page on the ROI curator to see the new names "
+AFTER_SAVE = ("Atlas saved. Press Rebuild page on the ROI annotation page to see the new names "
               "and outlines there; drawn ROIs count under new names from the next Measure.")
 
 
@@ -85,7 +85,7 @@ class AtlasCuratorDialog(QDialog):
 
     def __init__(self, out_root, plate_dir, cfg, parent=None, version="", log=None):
         super().__init__(parent)
-        self.setWindowTitle("Atlas curator")
+        self.setWindowTitle("Atlas editor")
         self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
         self.log = log or (lambda _t: None)
         self.saved = 0

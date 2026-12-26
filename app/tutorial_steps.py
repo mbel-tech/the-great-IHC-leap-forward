@@ -86,7 +86,7 @@ STEPS = [
          target="run_scene_renders", bubble="The slow one: wait, or use ready-made results",
          done="stage:scene_renders", slow=True, ready=("scene_renders",)),
     Step("composites", "prepare", "Colour composites",
-         "The colour composites are what you will curate on. They are slow too, so "
+         "The colour composites are what you will annotate on. They are slow too, so "
          "ready-made ones are offered.",
          target="run_rgb_perk", bubble="Also slow: ready-made results are offered",
          done="stage:rgb_perk", slow=True, ready=("rgb_perk", "rgb_pcna")),
@@ -94,20 +94,20 @@ STEPS = [
          "Open the pictures and look at a few scenes. Good tissue is evenly lit; "
          "clipped areas (pure white) cannot be measured and are censored later.",
          target="open_scene_renders", bubble="Open the scene pictures", done="click"),
-    Step("open_curator", "curate", "The ROI curator",
-         "Curate is the one place where your judgement shapes the results. Press Build "
-         "page to open the ROI curator for the demo sections.",
+    Step("open_curator", "curate", "ROI annotation",
+         "Annotate is the one place where your judgement shapes the results. Press Build "
+         "page to open ROI annotation for the demo sections.",
          target="run_roi_curator", bubble="Press Build page", done="stage:roi_curator"),
-    Step("curator_tour", "curate", "Around the curator",
+    Step("curator_tour", "curate", "Around the annotation page",
          "Pick the atlas plate that matches the section with the arrows, then use "
          "guided mode: it walks the plate's regions one at a time and asks you to "
          "outline each on the section. Rotate only turns the view; Review is where "
          "whole sections are kept or excluded.",
          target="curator:#guideBtn", bubble="Guided mode walks the regions one by one"),
     Step("practice", "curate", "Practise on two sections",
-         "Now curate the two practice sections yourself: match the plate, then outline "
+         "Now annotate the two practice sections yourself: match the plate, then outline "
          "every region guided mode asks for. When you are done, press Done in the "
-         "curator's bar and your outlines are compared with an expert's.",
+         "annotation page's bar and your outlines are compared with an expert's.",
          target="curatorDone", bubble="Press Done when both sections are outlined",
          done="curation-checked"),
     Step("place_rois", "measure", "Place the regions on the slide",

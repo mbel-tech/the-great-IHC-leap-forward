@@ -288,7 +288,7 @@ Every run started from the command prompt is recorded in the study, just as runs
 - **05c Detect and measure nuclei,** but only in a copy whose Python has no StarDist. The installed app
   includes it. From source, the message says which Python to use.
 
-The curators (**04l ROI curator**, **04k Level curator**) are pages you work in, in a browser. The command
+The curators (**04l ROI annotation**, **04k Plate matching**) are pages you work in, in a browser. The command
 gives you the page's path. Importing a curator's export (**04q**) needs the window, which hands the export
 over to the open curator.
 
@@ -310,7 +310,7 @@ Step ids by screen (`--list` shows which apply to your study):
 | Screen | Step ids |
 |---|---|
 | Prepare | `manifest`, `verify`, `czi_selftest`, `overviews`, `reagent_screen`, `contactsheets`, `scene_renders`, `pair`, `channel_identity`, `saturation_raw`, `saturation_map`, `artifact_perk`, `artifact_pcna`, `reformat_pcna`, `exclusion`, `censor_perk`, `censor_pcna`, `propagate_perk`, `reformat_perk_final`, `reformat_pcna_final`, `sections_dataset`, `worklist`, `rgb_perk`, `rgb_pcna`, `provenance`, and the atlas steps (`atlas_*`, only when rebuilding a plate set) |
-| Curate | `roi_curator` (a page), `import_curation` (window only), `atlas_reframe` |
+| Annotate | `roi_curator` (a page), `import_curation` (window only), `atlas_reframe` |
 | Measure | `roi_geometry_verify`, `roi_geometry`, `tune_detection`, `detect`, `roi_dataset`, and the repairs `recensor`, `off_tissue`, `seg_provenance`, `roi_area` |
 | Results | `join_sampling` (unblinds), `build_results`, `excel_sample`, `excel_slide`, `detection_overlays` |
 

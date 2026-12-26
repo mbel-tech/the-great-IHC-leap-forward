@@ -428,7 +428,7 @@ def _self_test(app, w):
         return app.exec()
 
     def loaded(ok):
-        results["curator renders (" + target.curator + ")"] = bool(ok)
+        results["annotation page renders (" + target.curator + ")"] = bool(ok)
         QTimer.singleShot(300, finish)
 
     w.curator.view.loadFinished.connect(loaded)

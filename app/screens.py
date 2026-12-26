@@ -43,7 +43,7 @@ def stage_info(st, study, block=None, values=None):
     if st.sid in W.MORE:
         parts.append(W.more(st, study))
     if st.operator:
-        parts.append("<p><b>You decide here.</b> The page opens on the Curate screen; "
+        parts.append("<p><b>You decide here.</b> The page opens on the Annotate screen; "
                      "its Export button hands your decisions on.</p>")
     if st.unblinds:
         parts.append(f"<p style='color:{T.DANGER}'><b>This stage unblinds the analysis.</b> "
@@ -164,7 +164,7 @@ def auto_tuned_info(project):
 
 #: A curator page an older version of the program built (ls_page_stamp).
 PAGE_BEHIND = ("Page made by an older version of the app: press Build page to get "
-               "the new controls. Your curation is kept")
+               "the new controls. Your annotation is kept")
 
 
 def page_behind(st, study):
@@ -226,7 +226,7 @@ def row_action(st, state, held):
     if state == "waiting" and held and st.sid in held:
         need = S.BY_ID.get(held[st.sid])
         if need is not None and need.operator:
-            return "Open curator", "curate"
+            return "Open page", "curate"
     if st.unblinds and state in ("todo", "failed"):
         # The dots say a question comes before anything runs.
         return "Run…", None
@@ -252,11 +252,11 @@ def passes_html(study):
     lines = []
     for m, (n, total) in W.curation_passes(study):
         colour = COLOUR["done"] if n >= total else COLOUR["waiting"]
-        state = "Done" if n >= total else f"{n:,} of {total:,} sections curated"
+        state = "Done" if n >= total else f"{n:,} of {total:,} sections annotated"
         how = ("" if m == 0 else
                f" <span style='{QUIET}'>Choose {esc(study.marker_label(m))} in the "
-               "curator's Channel.</span>")
-        lines.append(f"<b>{esc(study.marker_label(m))} curation</b> "
+               "annotation page's Channel.</span>")
+        lines.append(f"<b>{esc(study.marker_label(m))} annotation</b> "
                      f"<span style='color:{colour}'>● {state}</span>{how}")
     return "<br>".join(lines)
 
@@ -297,8 +297,8 @@ def coverage_html(cov, label=""):
     # plural belongs on "cell": "6 animal and levels" read as broken English.
     say = (f"{gaps} animal/level cell{'s' if gaps != 1 else ''} under the target of {t}"
            if gaps else f"every animal at or over the target of {t} at every level")
-    return (f"<b>{esc(label)} coverage</b> <span style='{QUIET}'>curated sections per "
-            f"animal and atlas level; {say} (Set up &gt; Curation)</span>"
+    return (f"<b>{esc(label)} coverage</b> <span style='{QUIET}'>annotated sections per "
+            f"animal and atlas level; {say} (Set up &gt; Annotation)</span>"
             f"<table cellspacing='0' style='margin-top:2px'><tr><th></th>{head}</tr>"
             + "".join(body) + "</table>")
 
@@ -328,7 +328,7 @@ def coverage_words(covs):
 CURATOR_MIN_HEIGHT = 320
 
 #: What the line under the curator used to say, now in its (i).
-SAVED_NOTE = ("<p>Your work in a curator is saved into the project as you go, so closing "
+SAVED_NOTE = ("<p>Your work on these pages is saved into the project as you go, so closing "
               "the app loses nothing. Export is what hands the decisions to the stages "
               "that come after.</p>")
 
@@ -381,7 +381,7 @@ class StageListScreen(QWidget):
             "yet. Stages this study does not use, stages that run outside the app, "
             "repairs and the unblinding stage are left out.</p>"
             "<p>It stops at the first failure, and it never runs past a place where you "
-            "decide: a stage that needs a curator you have not exported yet waits, along "
+            "decide: a stage that needs a page you have not exported yet waits, along "
             "with everything after it.</p>"
             "<p>The project is saved automatically before the first stage starts.</p>"))
         self.plan_note = QLabel("")
@@ -735,8 +735,8 @@ class CurateScreen(QWidget):
         self.coverage_btn.setCheckable(True)
         self.coverage_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.coverage_btn.setArrowType(Qt.RightArrow)
-        self.coverage_btn.setToolTip("Curated sections per animal and atlas level, against "
-                                     "the target in Set up > Curation")
+        self.coverage_btn.setToolTip("Annotated sections per animal and atlas level, against "
+                                     "the target in Set up > Annotation")
         self.coverage_btn.toggled.connect(self._show_coverage)
         self.coverage_btn.setVisible(False)
         counts.addWidget(self.coverage_btn, 0, Qt.AlignTop)
@@ -753,7 +753,7 @@ class CurateScreen(QWidget):
         self.decision = QLabel("")
         self.decision.setWordWrap(True)
         actions.addWidget(self.decision, 1)
-        self.help = InfoButton("How to use this curator", "")
+        self.help = InfoButton("How to use this page", "")
         actions.addWidget(self.help)
         self.continue_btn = QPushButton("Continue Prepare")
         IC.decorate(self.continue_btn, "play_arrow")
@@ -829,7 +829,7 @@ class CurateScreen(QWidget):
         if not ok:
             self._stop_waiting(
                 f"<span style='color:{COLOUR['waiting']}'>Could not export:</span> the "
-                "curator page is not loaded. Build it on Prepare, then try again.")
+                "annotation page is not loaded. Build it on Prepare, then try again.")
             return
         self._timeout.start()
 
@@ -1022,7 +1022,7 @@ class HomeScreen(QWidget):
         cl.addLayout(col, 1)
         cl.addWidget(InfoButton("Next up", "<p>The single next thing to do, worked out "
                                 "from what is already in the output folder: unfinished "
-                                "Set up first, then Prepare, then any curator waiting "
+                                "Set up first, then Prepare, then any page waiting "
                                 "for your export, then Measure and Results.</p>"))
         self.next_btn = QPushButton("Go")
         self.next_btn.setMinimumWidth(90)
@@ -1369,7 +1369,7 @@ class SetupScreen(QWidget):
         self.groups_btn = QPushButton("Shotgun groups…")
         IC.decorate(self.groups_btn, "slide_library")
         self.groups_btn.setToolTip(
-            "Check the workbook, then choose which treatment groups the ROI curator's "
+            "Check the workbook, then choose which treatment groups the ROI annotation page's "
             "Shotgun deck puts side by side - or say the study is not using Shotgun")
         self.groups_btn.clicked.connect(self.load_groups)
         groups.addWidget(self.groups_btn)
@@ -1381,19 +1381,19 @@ class SetupScreen(QWidget):
         groups.addWidget(self.clear_groups_btn)
         groups.addWidget(InfoButton(
             "Treatment groups before Unblind",
-            "<p>The Shotgun deck in the ROI curator puts each treatment on its own half "
-            "of the slide, so it needs the groups while you are still curating. You are "
+            "<p>The Shotgun deck in ROI annotation puts each treatment on its own half "
+            "of the slide, so it needs the groups while you are still annotating. You are "
             "asked which groups when the sampling sheet is matched; <b>Shotgun "
             "groups…</b> asks again. Choosing them reads the same workbook, the same "
             "way, as Unblind does. With two treatment columns you choose the one to "
             "compare by; with more than two groups you choose which go on the slide.</p>"
             "<p><b>What sees the groups:</b> the Shotgun deck's layout, and the order "
             "05c measures sections in (so a part-finished run is balanced; the counts "
-            "are the same either way). <b>What stays blind:</b> the curator's sections, "
+            "are the same either way). <b>What stays blind:</b> the annotated sections, "
             "plates and ROIs, every count and threshold, and this screen, which shows "
             "only how many fish each group has. Results are joined to the groups at "
             "Unblind (06b), as before.</p>"
-            "<p>After choosing, press <b>Build page</b> on the ROI curator so its "
+            "<p>After choosing, press <b>Build page</b> on the ROI annotation page so its "
             "Shotgun buttons turn on. <b>Remove the groups</b> makes the study blind "
             "again and turns Shotgun off. A copy shared as blinded never carries the "
             "groups: whoever opens it is asked for them.</p>"))
@@ -2030,8 +2030,8 @@ class SetupScreen(QWidget):
             # count per group (unequal groups would name themselves).
             self.groups_line.setText(
                 "%d groups kept for the Shotgun deck, %d animals between them, shown "
-                "only as %s (left to right). Press Build page on the ROI curator to "
-                "turn Shotgun on. Curation and counting stay blind."
+                "only as %s (left to right). Press Build page on the ROI annotation page to "
+                "turn Shotgun on. Annotation and counting stay blind."
                 % (len(deck["order"]), len(deck["by_animal"]), ", ".join(deck["order"])))
         elif state == SAMPLING.EMPTY:
             self.groups_line.setText(
@@ -2206,7 +2206,7 @@ class SetupScreen(QWidget):
         row.addWidget(note, 1)
         row.addWidget(InfoButton(
             "Correcting the atlas",
-            "<p><b>Correct atlas…</b> opens the Atlas curator: every plate of the study's "
+            "<p><b>Correct atlas…</b> opens the Atlas editor: every plate of the study's "
             "atlas, one at a time. Click a region to rename it, draw a new one with "
             "<i>New outline</i> (w), change its corners with <i>Reshape</i> (e), or delete "
             "it. <i>Next problem</i> (n) walks through names that look wrong. It works on "
@@ -2214,8 +2214,8 @@ class SetupScreen(QWidget):
             "<p>Changes go into this study's own copy, after a backup in "
             "<code>atlas/_backups</code>. ROIs already drawn on a renamed region count "
             "under the new name from the next Measure; ROIs on an outline you deleted or "
-            "reshaped get a mark in the ROI curator so you can check them. Press "
-            "<i>Rebuild page</i> on the ROI curator afterwards.</p>"
+            "reshaped get a mark in ROI annotation so you can check them. Press "
+            "<i>Rebuild page</i> on the ROI annotation page afterwards.</p>"
             "<p><b>More ▸ Export corrections</b> saves your fixes as one zip, to send so "
             "the atlas shipped with the app gets them too.</p>"
             "<p><b>Update atlas…</b> compares the study's copy with the atlas this version "
@@ -2275,7 +2275,7 @@ class SetupScreen(QWidget):
                 % (len(r["plates_updated"]), len(r["kept"]),
                    (", %d picture(s) differ and were left alone" % len(r["images_refused"])
                     if r["images_refused"] else ""), r["backup"],
-                   "Press Rebuild page on the ROI curator to see it there."))
+                   "Press Rebuild page on the ROI annotation page to see it there."))
 
     def add_fiji_atlas(self):
         import atlas_dialog as AD

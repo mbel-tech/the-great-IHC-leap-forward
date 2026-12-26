@@ -70,7 +70,7 @@ class RedesignLayout(unittest.TestCase):
     def test_rail_cards_in_work_order(self):
         rail = section(page(), r'<nav id="rail"', "</nav>")
         titles = re.findall(r'<section class="cd"[^>]*><div class="cdh"><h3>([^<]+)</h3>', rail)
-        self.assertEqual(titles[:4], ["Slide", "Plate", "Curate", "Undo action"])
+        self.assertEqual(titles[:4], ["Slide", "Plate", "Annotate", "Undo action"])
 
     def test_extra_card_holds_the_rare_commands(self):
         card = section(page(), r'<section class="cd" id="extraCard"', "</section>")

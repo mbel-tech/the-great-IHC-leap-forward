@@ -101,12 +101,12 @@ SETUP = Screen(
 PREPARE = Screen(
     "prepare", "Prepare",
     "The automatic part: read the slides, check them, build the atlas, and turn "
-    "every section into a clean, upright, masked image ready for curation. "
+    "every section into a clean, upright, masked image ready for annotation. "
     "Run all remaining does the stages in order and stops where it needs you.",
     "<p><b>Goes in:</b> the slide files and the settings from Set up.</p>"
     "<p><b>Comes out:</b> one standard image per section, the list of sections "
-    "that can be measured, and the pages the curators show you.</p>"
-    "<p>Prepare runs straight through to the ROI curator, with every section "
+    "that can be measured, and the pages you annotate on.</p>"
+    "<p>Prepare runs straight through to ROI annotation, with every section "
     "already turned upright. There you bring back any section the program set "
     "aside in its Review mode.</p>"
     "<p>Every stage can be re-run on its own. Stages skip work already done, so "
@@ -131,24 +131,25 @@ PREPARE = Screen(
          "sets aside saturated sections.",
          ["censor_pcna", "reformat_pcna_final", "propagate_perk", "censor_perk",
           "reformat_perk_final", "sections_dataset"]),
-        ("Get ready for the ROI curator",
-         "Orders the curation queue and makes the colour pictures and Review "
-         "thumbnails the ROI curator shows.",
+        ("Get ready for ROI annotation",
+         "Orders the annotation queue and makes the colour pictures and Review "
+         "thumbnails ROI annotation shows.",
          ["worklist", "rgb_perk", "rgb_pcna", "provenance"]),
     ],
-    role="Press Run all remaining. It runs straight through to the ROI curator.",
+    role="Press Run all remaining. It runs straight through to ROI annotation.",
     subtitle="Automatic: read, check, clean")
 
 CURATE = Screen(
-    "curate", "Curate",
-    "The places where you decide. Each tab is one curator page: work in it, press "
+    "curate", "Annotate",
+    "The places where you decide (this step was called Curate in earlier versions): "
+    "tidy sections, assign plates, draw ROIs. Each tab is one page: work in it, press "
     "its Export button, and the app picks your decisions up from there.",
-    "<p>Your work in a curator is saved into the project as you go, so closing "
+    "<p>Your work on these pages is saved into the project as you go, so closing "
     "the app loses nothing. <b>Export</b> is what hands the decisions to the "
     "stages that come after.</p>"
-    "<p>When the ROI curator is finished, press <b>Done: export and go to "
+    "<p>When ROI annotation is finished, press <b>Done: export and go to "
     "Measure</b> above the page. It exports for you and opens the next phase.</p>"
-    "<p>The ROI curator's own <b>Review</b> button shows every scanned section and "
+    "<p>The ROI annotation page's own <b>Review</b> button shows every scanned section and "
     "what happened to it, including the ones the pipeline excluded.</p>",
     parts=[
         ("Decisions", "", ["atlas_reframe", "roi_curator", "split_scenes", "tissue_outlines",
@@ -156,7 +157,7 @@ CURATE = Screen(
     ],
     # 04a turns every section upright, so rotating is no longer a step of its
     # own; the curator's Rotate is there for the odd section it got wrong.
-    role="In the ROI curator: bring back any sections that were set aside, place "
+    role="In ROI annotation: bring back any sections that were set aside, place "
          "the regions, then press Done: export and go to Measure. Your work saves "
          "as you go.",
     subtitle="You decide: exclude, mark regions")
@@ -166,20 +167,20 @@ MEASURE = Screen(
     "Puts your regions back on the original slides, finds every nucleus inside "
     "them and measures the marker in each. Still blind: nothing here knows which "
     "animal is in which group.",
-    "<p><b>Goes in:</b> the regions you drew in the ROI curator.</p>"
+    "<p><b>Goes in:</b> the regions you drew in ROI annotation.</p>"
     "<p><b>Comes out:</b> <code>results/roi_nuclei.csv</code>, one row per nucleus, "
     "and the per-region numbers built from it.</p>"
     "<p>Nucleus detection takes hours and needs StarDist. It can be stopped and "
     "resumed; finished sections are not redone.</p>",
     parts=[
         ("Place the regions on the slides",
-         "Maps each region from the curated image back to the slide's own pixels.",
+         "Maps each region from the annotated image back to the slide's own pixels.",
          ["roi_geometry_verify", "roi_geometry", "roi_area_qc"]),
         ("Count and measure nuclei",
          "Finds nuclei, measures the marker in each, then builds the per-region table.",
          ["tune_detection", "detect", "roi_dataset"]),
         ("Count check",
-         "On request: a blind sample of crops to click every nucleus on (Curate > Count "
+         "On request: a blind sample of crops to click every nucleus on (Annotate > Count "
          "check), then a report of how well detection agrees with that person, and a "
          "test of other detection settings on those crops (advice for new studies).",
          ["count_check", "count_check_report", "count_check_rerun"]),
@@ -219,7 +220,7 @@ RESULTS = Screen(
                                      if S.R_FIGURES else "."),
          ["build_results", "excel_sample", "excel_slide", "refresh_loop"]),
         ("ROI pictures for articles - favourites only",
-         "The favourite sections (f in the ROI curator) with their ROIs outlined, before "
+         "The favourite sections (f in ROI annotation) with their ROIs outlined, before "
          "cell detection: full scan resolution, for an article or poster. Other sections "
          "are not drawn.",
          ["roi_pictures"]),
@@ -303,7 +304,7 @@ TRAINING_ONLY = {"share_training"}
 COVERED = {"excel_sample", "excel_slide"}
 
 #: Kept only on All stages: superseded, and not to be used by accident.
-HIDDEN = {"level_curator": "Superseded by the ROI curator's own plate slider; kept "
+HIDDEN = {"level_curator": "Superseded by the ROI annotation page's own plate slider; kept "
                            "for the record. Only listed under View > All stages."}
 
 
@@ -348,7 +349,7 @@ PLAIN = {
                      "the stain alone in grey. Nothing is measured from them. For a much "
                      "faster run, Set up > Pictures can draw them from the preview copy "
                      "Zeiss stored in each scan file instead.",
-    "roi_pictures": "FAVOURITES ONLY: only the sections you marked f in the ROI curator are "
+    "roi_pictures": "FAVOURITES ONLY: only the sections you marked f in ROI annotation are "
                     "drawn. A picture of each favourite with its ROIs drawn as outlines "
                     "(no fill), each region in its own colour, before any cell detection, "
                     "to put in an article or on a poster. Full scan resolution, lossless "
@@ -360,7 +361,7 @@ PLAIN = {
                     "favourites share one brightness range per channel so panels can be "
                     "compared; the range is in roi_pictures/index.csv for your methods. "
                     "Saved in roi_pictures/ in the output folder (Open pictures opens it). "
-                    "Run it again after a new curator export: a section that is no "
+                    "Run it again after a new annotation export: a section that is no "
                     "longer a favourite has its pictures removed.",
     "detection_overlays": "Pictures of your tissue with every nucleus the detector found drawn "
                           "on it, so you can see which cells were counted and which were "
@@ -403,16 +404,16 @@ PLAIN = {
     "atlas_enforce": "Corrects the number of boxes on figures where the automatic count was "
                      "wrong, using the counts in the settings.",
     "atlas_rebuild": "Renders the final atlas plates at full resolution. This is the set the "
-                     "ROI curator shows.",
+                     "ROI annotation shows.",
     "atlas_wullimann_plates": "Builds the plate set from the Wullimann 1996 zebrafish atlas.",
     "atlas_wullimann_polygons": "Turns each Wullimann plate's region outlines into numbered "
                                 "shapes and guesses their names. A person reviews the names.",
     "reformat_pcna": "Makes a first standard image of every {m1} section: cleaned, turned "
                      "upright, centred and cropped.",
     "exclusion": "Finds sections that cannot be measured, such as torn or empty ones, "
-                 "and sets them aside. You can bring any back in the ROI curator's Review.",
+                 "and sets them aside. You can bring any back in the ROI annotation page's Review.",
     "artifact_pcna": "Finds bubbles, clumps and fibres inside the {m1} sections and masks them "
-                     "out. Works on the overviews, so it runs before you curate.",
+                     "out. Works on the overviews, so it runs before you annotate.",
     "censor_pcna": "Sets aside {m1} sections with too many saturated pixels and flags the "
                    "rest.",
     "reformat_pcna_final": "The final {m1} images: exclusions applied, artifacts masked, "
@@ -424,27 +425,27 @@ PLAIN = {
     "reformat_perk_final": "The final {m0} images with the exclusions carried over, ready "
                            "for measuring. Excluded sections are drawn too, for Review.",
     "sections_dataset": "A table of every {m0} section and what happened to it.",
-    "worklist": "Orders the ROI curation queue so that stopping part way still leaves every "
+    "worklist": "Orders the ROI annotation queue so that stopping part way still leaves every "
                 "animal equally covered.",
     "rgb_perk": "Colour pictures of the {m0} sections (nuclei blue, marker in colour) for "
-                "the ROI curator, and the small ones for its Review grid.",
+                "ROI annotation, and the small ones for its Review grid.",
     "rgb_pcna": "The same colour pictures and Review thumbnails for {m1}.",
-    "provenance": "Traces every scanned section through every decision, for the curator's "
+    "provenance": "Traces every scanned section through every decision, for the annotation page's "
                   "Review mode.",
     "roi_curator": "You match each section to an atlas plate and draw the brain regions to "
                    "measure, plus background spots for comparison.",
-    "tissue_outlines": "Draws an outline of the tissue on each section in the ROI curator, "
+    "tissue_outlines": "Draws an outline of the tissue on each section in ROI annotation, "
                        "for you to check and correct there.",
-    "import_curation": "Brings ROI curation exported from a web browser into the app.",
+    "import_curation": "Brings ROI annotation exported from a web browser into the app.",
     "split_scenes": "Cuts a scan region that holds two tissue sections into two sections, "
-                    "along the line you drew with the ROI curator's Scissors, or joins one back. "
-                    "The curator's Apply cuts button runs it for you.",
+                    "along the line you drew with the ROI annotation page's Scissors, or joins one back. "
+                    "The annotation page's Apply cuts button runs it for you.",
     "share_training": "Sends the training examples you saved to the shared dataset, "
                       "after asking. Its owner reviews them before they are added.",
     "export_outlines": "Saves the checked tissue outlines as files Fiji and map viewers "
                        "open, and as training examples when you have switched that on.",
-    "level_curator": "An older way of matching sections to plates. Superseded by the ROI "
-                     "curator.",
+    "level_curator": "An older way of matching sections to plates. Superseded by ROI "
+                     "annotation.",
     "roi_geometry_verify": "Checks that regions map back onto the slides accurately before "
                            "anything is measured.",
     "roi_geometry": "Maps every region you drew back onto the original slide.",
@@ -460,7 +461,7 @@ PLAIN = {
               "pictures, one per region, for checking the counts by eye. "
               "Takes hours; can be stopped and resumed.",
     "count_check": "On request: picks a blind sample of small pictures from your regions and "
-                   "background, for you to click every nucleus on in Curate > Count check. "
+                   "background, for you to click every nucleus on in Annotate > Count check. "
                    "Your clicks are then compared with what detection found. The sample is "
                    "kept, so running it again changes nothing.",
     "count_check_report": "On request, after you have clicked the count check crops and "
@@ -804,7 +805,7 @@ OPTIONS = {
     ],
     "atlas_remerge": [
         Opt("--dpi", "int", "Render resolution (dpi)", "How finely the atlas pages are "
-            "rendered. 300 matches the plates the curators were built on.",
+            "rendered. 300 matches the plates the annotation pages were built on.",
             default=300, cli_default=300, minimum=72, maximum=1200),
     ],
     "atlas_rebuild": [
@@ -1005,8 +1006,8 @@ SETTING_SECTIONS = [
       "acquisition.layout", "display.nuclear_colour", "channels.dapi_index",
       "channels.marker_index"]),
     ("pictures", "Pictures",
-     "The pictures Prepare draws for you to look at: the colour pictures in the ROI "
-     "curator, and a picture of every scene. Measuring always reads the scan's own "
+     "The pictures Prepare draws for you to look at: the colour pictures in ROI "
+     "annotation, and a picture of every scene. Measuring always reads the scan's own "
      "pixels, whatever this says.",
      ["curation_render.source", "curation_render.um_per_px",
       "scene_render.out_dir", "scene_render.um_per_px", "scene_render.source",
@@ -1020,7 +1021,7 @@ SETTING_SECTIONS = [
        "roi", "tissue")]),
     ("roi_pictures", "ROI pictures for articles",
      "Favourites only: what the ROI pictures for articles (Results) draw for the sections "
-     "marked f in the ROI curator. Nothing counted changes; the next run redraws.",
+     "marked f in ROI annotation. Nothing counted changes; the next run redraws.",
      ["roi_pictures.channels.counterstain", "roi_pictures.channels.marker",
       "roi_pictures.mode", "roi_pictures.whole_section", "roi_pictures.roi_closeups",
       "roi_pictures.strip", "roi_pictures.scale_bar", "roi_pictures.labels",
@@ -1060,9 +1061,9 @@ SETTING_SECTIONS = [
      "turns and places brain sections. Off unless you switch it on; sharing sends "
      "only what you choose, to a dataset nobody can delete from but its owner.",
      ["training.save_examples", "training.share_url", "training.contributor_code"]),
-    ("curation", "Curation",
-     "What the Curate screen counts your curation against, and whether the ROI "
-     "curator proposes ROIs from the atlas.",
+    ("curation", "Annotation",
+     "What the Annotate screen counts your annotation against, and whether ROI "
+     "annotation proposes ROIs from the atlas.",
      ["curation_coverage.sections_per_level", "roi_proposals.enabled"]),
     ("detection", "Nucleus detection",
      "How nuclei are found and counted inside your regions.",
@@ -1097,8 +1098,8 @@ def cut_k_rows(cfg):
 #: Sub-headings inside a card, shown before the key they name: (heading, one line).
 SECTION_HEADINGS = {
     "curation_render.source": (
-        "Curation pictures",
-        "How sharp the colour pictures in the ROI curator are, and where their pixels "
+        "Annotation pictures",
+        "How sharp the colour pictures in ROI annotation are, and where their pixels "
         "come from. Pictures already made keep their old look until the colour "
         "pictures run again with Redo."),
     "positivity.fp_target": (
@@ -1792,7 +1793,7 @@ def state(stage, study, running=None):
 #: section at a time from the slide pictures on. Reading the slides (and
 #: measuring saturation) is not among them - 04y writes the halves' rows and
 #: pictures from the parent's, with no CZI read - nor is building the atlas.
-SPLIT_PARTS = ("Make the section images", "Final images", "Get ready for the ROI curator")
+SPLIT_PARTS = ("Make the section images", "Final images", "Get ready for ROI annotation")
 
 
 def split_chain(study):
@@ -2042,7 +2043,7 @@ def progress_words(screen_sid, done, total, study=None):
     if done >= total:
         return "Done"
     if screen_sid == "curate" and study is not None and _curate_by_section(study):
-        return f"{done:,} of {total:,} sections curated"
+        return f"{done:,} of {total:,} sections annotated"
     unit = {"setup": "cards", "curate": "exported"}.get(screen_sid, "stages")
     return f"{done} of {total} {unit}"
 
@@ -2417,9 +2418,9 @@ NOT_TRACKED = {
                                 "older-study rewrite must not put a finished stage out of date",
     "source_dir": "where the slides are, not what is measured from them; moving "
                   "them to another drive changes no result",
-    "export_dir": "where the curator's exports are; the export itself is what is "
+    "export_dir": "where the annotation page's exports are; the export itself is what is "
                   "compared",
-    "curator_backup_dir": "where the curator's exports were saved when the output "
+    "curator_backup_dir": "where the annotation page's exports were saved when the output "
                           "folder could not be written; the export itself is what "
                           "is compared",
     "groups.by_animal": "05c reads it only for the order it measures sections in, "
@@ -3050,7 +3051,7 @@ def next_up(study, setup_ok=True, setup_missing=()):
         return "setup", "Finish Set up: %s." % gaps, None
     plan, held = run_plan("prepare", study)
     if plan:
-        return "prepare", "Run Prepare. It goes straight through to the ROI curator.", None
+        return "prepare", "Run Prepare. It goes straight through to ROI annotation.", None
     for sid in required_curators(study):
         st = S.BY_ID[sid]
         if not st.done(study.out_root, study.names):
@@ -3058,8 +3059,8 @@ def next_up(study, setup_ok=True, setup_missing=()):
         if not decided(sid, study):
             if sid == "roi_curator":
                 return "curate", ("Check what was set aside, place the regions, "
-                                  "then export from the ROI curator."), sid
-            return "curate", "Curate: work through %s and export your decisions." % \
+                                  "then export from ROI annotation."), sid
+            return "curate", "Annotate: work through %s and export your decisions." % \
                 display_title(st, study), sid
     if held:
         waits = sorted(set(held.values()))
@@ -3091,8 +3092,8 @@ def next_up(study, setup_ok=True, setup_missing=()):
     count = curated_sections(study) if "roi_curator" in curators(study) else None
     if count and count[0] < count[1]:
         n, m = count
-        return "curate", (f"{n:,} of {m:,} sections curated. Curate or exclude the rest "
-                          "in the ROI curator."), "roi_curator"
+        return "curate", (f"{n:,} of {m:,} sections annotated. Annotate or exclude the rest "
+                          "in ROI annotation."), "roi_curator"
     # The second marker's pass, under `paired`. No stage the app runs reads
     # it (05c is run for the first marker), so like the above it holds nothing;
     # it is the next thing to do once the first marker's curation is.
@@ -3102,9 +3103,9 @@ def next_up(study, setup_ok=True, setup_missing=()):
     if count and count[0] < count[1]:
         n, m = count
         other = study.marker_label(second)
-        return "curate", (f"{study.marker_label(0)} curation is done. {n:,} of {m:,} "
-                          f"{other} sections curated: choose {other} in the ROI "
-                          "curator's Channel and curate or exclude them."), "roi_curator"
+        return "curate", (f"{study.marker_label(0)} annotation is done. {n:,} of {m:,} "
+                          f"{other} sections annotated: choose {other} in the ROI "
+                          "annotation page's Channel and annotate or exclude them."), "roi_curator"
     return "home", "Everything the app can run is done.", None
 
 

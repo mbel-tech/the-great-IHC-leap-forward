@@ -145,7 +145,7 @@ class NewStudyDialog(QDialog):
                            "check it, or take it pasted from the clipboard, before then.")
         book_note.setWordWrap(True)
         book_note.setStyleSheet(T.HINT)
-        out_note = QLabel("The study's settings file, your curation, the pictures and the "
+        out_note = QLabel("The study's settings file, your annotation, the pictures and the "
                           "results all go here, so the whole study is one folder.")
         out_note.setWordWrap(True)
         out_note.setStyleSheet(T.HINT)

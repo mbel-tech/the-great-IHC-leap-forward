@@ -1,6 +1,6 @@
 # The Great IHC Leap Forward: UI design guide
 
-How the desktop app (`app/`) and the ROI curator page
+How the desktop app (`app/`) and ROI annotation page
 (`scripts/04l_roi_curator.py`, built from `scripts/roi_curator_page.html`)
 look and behave. Read it before you add a button, a screen, a colour or a
 shortcut, so that the next one matches the last.
@@ -32,8 +32,8 @@ request, and regenerate the tables.
 repeat it):
 
 - Button icons: `docs/superpowers/specs/2026-12-15-button-icons-design.md`
-  (curator page in PR #198; the desktop app followed).
-- ROI curator redesign: `docs/superpowers/specs/2026-12-15-curator-redesign-design.md`
+  (annotation page in PR #198; the desktop app followed).
+- ROI annotation redesign: `docs/superpowers/specs/2026-12-15-curator-redesign-design.md`
   (design in PR #199, built in PR #205).
 
 **The compatibility rule.** Studies already started must keep working. In the
@@ -135,7 +135,7 @@ there decides what it looks like. Do not write a hex colour anywhere else in
 | `SELECTED_BG` | `#ddf4ff` | same as ACCENT_BG; fill of a selected button |
 <!-- /ui:tokens -->
 
-The curator page keeps its own copy of the theme in its `:root` block
+The annotation page keeps its own copy of the theme in its `:root` block
 (`--bg`, `--fg`, `--dim`, `--line`, `--line-soft`, `--accent`, `--ok`,
 `--warn`, `--done`, `--surface`, `--surface-hover`). A test checks that each
 equals its theme token. `--ink` (`#0e1014`) is the dark ground behind
@@ -331,7 +331,7 @@ Status: Built
 - **No icons** on standard dialog buttons (OK, Cancel, Save, Close, Apply,
   Open) or on menu entries.
 
-### 5.2 Icons on the curator page
+### 5.2 Icons on the annotation page
 
 Status: Built
 
@@ -472,7 +472,7 @@ not been built.
 Status: Built
 
 - **Window:**
-  - a step column on the left: Project, then 1 Set up, 2 Prepare, 3 Curate,
+  - a step column on the left: Project, then 1 Set up, 2 Prepare, 3 Annotate,
     4 Measure, 5 Results, then an Advanced group (All stages, Instrument);
   - one screen at a time on the right;
   - the activity drawer (log and Stop) at the bottom;
@@ -495,7 +495,7 @@ Status: Built
     and open Options keep it open.
   - A stage that needs the person shows **Open curator** instead of Run.
 - **Rows of buttons** that may not fit a laptop at 125 % use `widgets.FlowLayout`, which
-  wraps them onto the next line, and a screen whose work needs height (Curate, the
+  wraps them onto the next line, and a screen whose work needs height (Annotate, the
   Slides tab) scrolls rather than squeezing it.
 - **Set up:** one tab per subject. Each tab ends in Apply, which greys to
   "Applied" when nothing has changed. Field hints, ↺ reset and (i) text come
@@ -506,7 +506,7 @@ Status: Built
   technical detail sits behind (i). The wording lives in `app/workflow.py`
   and `app/stages.py`.
 
-## 7. ROI curator layout
+## 7. ROI annotation layout
 
 Status: Built
 
@@ -531,7 +531,7 @@ From top to bottom (spec: `docs/superpowers/specs/2026-12-15-curator-redesign-de
     - Earlier | Later.
     - Reset order at full width.
   - **Plate:** Assign plate and Interpolate, with an (i) beside the title.
-  - **Curate:**
+  - **Annotate:**
     - Skip ROI on its own row;
     - the Show row (counterstain, Marker, Atlas fill);
     - Guided, Move, Reshape;
@@ -565,7 +565,7 @@ Status: Built
 These pages still use the old dark theme with accent `#4da3ff`. They are
 listed so that nobody copies their colours into new work:
 
-- the level curator (`scripts/04k_level_curator.py`);
+- the plate matching page (`scripts/04k_level_curator.py`);
 - the count check (`scripts/05e_count_check.py`);
 - plate reframe (`scripts/04a3_plate_reframe.py`);
 - build curator (`scripts/01j_build_curator.py`);
@@ -624,7 +624,7 @@ Use the new label in code, docs and tooltips.
 Status: Built
 
 - One lower-case letter, chosen for its word: `g` guided, `x` exclude, `f`
-  favourite. Shift is not a modifier on the curator page, except Shift plus
+  favourite. Shift is not a modifier on the annotation page, except Shift plus
   arrows to nudge.
 - Check the table below and the Review keys before you pick one. A letter
   may mean something else in Review (10.3).
@@ -656,19 +656,19 @@ letters with other meanings, which is why each row names its screen.
 | curate | Slide | `Backspace` | take a cut point back (in Scissors) |
 | curate | Plate | `a` | Assign plate; again to take it back |
 | curate | Plate | `i` | Interpolate on / off |
-| curate | Curate | `s` | Skip ROI |
-| curate | Curate | `h` | Atlas fill on / off |
-| curate | Curate | `g` | Guided |
-| curate | Curate | `Enter` | close the region (click corners or press and drag to trace) |
-| curate | Curate | `m` | Move; shift + arrows nudge |
-| curate | Curate | `e` | Reshape: drag along a border to redraw that part |
-| curate | Curate | `Delete` | remove the corner under the cursor |
-| curate | Curate | `Tab` | right after a redraw in Reshape: replace the other part instead |
-| curate | Curate | `d` | Background |
-| curate | Curate | `j` | Atlas proposals on / off |
-| curate | Curate | `y` | accept the atlas proposal under the pointer (or Guided's) |
-| curate | Curate | `Y` | accept every atlas proposal on the section |
-| curate | Curate | `[` `]` | background disc size |
+| curate | Annotate | `s` | Skip ROI |
+| curate | Annotate | `h` | Atlas fill on / off |
+| curate | Annotate | `g` | Guided |
+| curate | Annotate | `Enter` | close the region (click corners or press and drag to trace) |
+| curate | Annotate | `m` | Move; shift + arrows nudge |
+| curate | Annotate | `e` | Reshape: drag along a border to redraw that part |
+| curate | Annotate | `Delete` | remove the corner under the cursor |
+| curate | Annotate | `Tab` | right after a redraw in Reshape: replace the other part instead |
+| curate | Annotate | `d` | Background |
+| curate | Annotate | `j` | Atlas proposals on / off |
+| curate | Annotate | `y` | accept the atlas proposal under the pointer (or Guided's) |
+| curate | Annotate | `Y` | accept every atlas proposal on the section |
+| curate | Annotate | `[` `]` | background disc size |
 | curate | Extra commands | `o` | ROIs...: choose which you draw |
 | curate | Extra commands | `n` | Add ROI |
 | curate | Extra commands | `t` | Outline; Enter says it is right |
@@ -756,7 +756,7 @@ Status: Built
 1. Give it an `id` and an `onclick` handler. Never rename or reuse an
    existing one (1, compatibility rule).
 2. Make it a tile (`<button class="tile" data-ic="..." data-k="...">`) in the
-   card where the step happens (7): Slide, Plate, Curate, Undo action, the
+   card where the step happens (7): Slide, Plate, Annotate, Undo action, the
    Extra commands card, or This section in the right panel.
 3. If it toggles: reuse an on-class, call `pressed(el, on)` (which sets
    `aria-pressed` and fills the icon), and let the shared on-rule colour it.

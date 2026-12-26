@@ -280,7 +280,7 @@ cout = cs.project.get("out_root")
 os.makedirs(os.path.join(cout, "curation"), exist_ok=True)
 open(os.path.join(cout, "curation", "ls_roi_curator_v1.json"), "w").write('{"AN1_s1":{"plate":"p"}}')
 line = cs.sync_curation(None)
-chk("opening a project with loose curation files takes them in, and says so", ("took 1 curation file" in line, cs.project.curation_keys(), cs.dirty), (True, ["ls_roi_curator_v1"], False))
+chk("opening a project with loose curation files takes them in, and says so", ("took 1 annotation file" in line, cs.project.curation_keys(), cs.dirty), (True, ["ls_roi_curator_v1"], False))
 chk("a second sync has nothing to say", cs.sync_curation(None), None)
 
 store = ST.CurationStore(cout, lambda: cs.project)
@@ -306,16 +306,16 @@ print("--- conflicts are put to the person ---")
 open(store.path("ls_roi_curator_v1"), "w").write('{"AN1_s1":{"plate":"from files"}}')
 cs.project.write_curation("ls_roi_curator_v1", '{"AN1_s1":{"plate":"from project"}}')
 asked.clear()
-answers["Curation differs"] = QMessageBox.Cancel
+answers["Annotation differs"] = QMessageBox.Cancel
 line = cs.sync_curation(None)
 chk("Cancel leaves both as they are and says it is undecided", ("undecided" in line, open(store.path("ls_roi_curator_v1")).read()), (True, '{"AN1_s1":{"plate":"from files"}}'))
-answers["Curation differs"] = QMessageBox.Yes
+answers["Annotation differs"] = QMessageBox.Yes
 line = cs.sync_curation(None)
 chk("Yes: the project wins and the files' version is backed up", (open(store.path("ls_roi_curator_v1")).read(), "previous versions kept in" in line),
     ('{"AN1_s1":{"plate":"from project"}}', True))
 open(store.path("ls_roi_curator_v1"), "w").write('{"AN1_s1":{"plate":"from files 2"}}')
 cs.project.write_curation("ls_roi_curator_v1", '{"AN1_s1":{"plate":"from project 2"}}')
-answers["Curation differs"] = QMessageBox.No
+answers["Annotation differs"] = QMessageBox.No
 cs.sync_curation(None)
 chk("No: the files' version wins", cs.project.curation_text("ls_roi_curator_v1"), '{"AN1_s1":{"plate":"from files 2"}}')
 blank = session_on("cur_blank")

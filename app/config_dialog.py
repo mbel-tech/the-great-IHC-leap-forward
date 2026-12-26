@@ -282,7 +282,7 @@ class _RegionColours(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         self.buttons = {}
         if not self.regions:
-            note = QLabel("No regions yet: export from the ROI curator with some sections "
+            note = QLabel("No regions yet: export from ROI annotation with some sections "
                           "marked f (favourite), then open this card again.")
             note.setWordWrap(True)
             lay.addWidget(note, 0, 0)

@@ -31,7 +31,7 @@ class ExportSettingsDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Export settings")
         intro = QLabel("Writes this study's settings to a JSON file you can import into another "
-                       "study or send to someone. Curation, run history and what was read from the "
+                       "study or send to someone. Annotation, run history and what was read from the "
                        "slides are never included.")
         intro.setWordWrap(True)
         self.paths = QCheckBox("Include folder paths (they only work on this computer)")

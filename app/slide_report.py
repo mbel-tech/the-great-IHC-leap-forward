@@ -67,7 +67,7 @@ def _settings():
 _SETTING_WORDS = {
     "pixel_size_um": "Pixel size",
     "overview_target_um_per_px": "Overview picture resolution",
-    "curation_render.um_per_px": "Curation picture resolution",
+    "curation_render.um_per_px": "Annotation picture resolution",
     "scene_render.um_per_px": "Scene picture resolution",
     "channels.dapi_index": "Counterstain channel",
     "channels.marker_index": "Marker channel",

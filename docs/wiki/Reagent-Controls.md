@@ -54,7 +54,7 @@ When Save changes which sections are controls, it lists the stages to run again,
 
 ## What happens to a confirmed control?
 
-It is curated, detected and measured like any other section, but kept out of every group comparison and out of the samples that set brightness and tune detection. It goes first in the ROI queue and is measured first, so a stopped run still reports it. Results reports it on its own: see [Results](Results#what-do-the-negative-reagent-controls-add-to-the-results).
+It is annotated, detected and measured like any other section, but kept out of every group comparison and out of the samples that set brightness and tune detection. It goes first in the ROI queue and is measured first, so a stopped run still reports it. Results reports it on its own: see [Results](Results#what-do-the-negative-reagent-controls-add-to-the-results).
 
 ## Can the controls set the positivity cut?
 

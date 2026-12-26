@@ -54,7 +54,7 @@ python scripts/ls_atlas_imagej.py my_atlas --name mouse
 
 `--name` is lower-case letters, digits and `_`. Add `--label "Mouse brain (Smith 2020)"` for a readable name in menus, and `--mirror` for a one-hemisphere atlas. Leave out `--name` to check the folder without importing.
 
-After importing, the ROI curator shows your regions as numbered outlines on each plate.
+After importing, ROI annotation shows your regions as numbered outlines on each plate.
 
 ## If you already have tables
 

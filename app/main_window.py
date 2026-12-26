@@ -255,7 +255,7 @@ class MainWindow(QMainWindow):
         self.out_root = self._config()["out_root"]
         line = self.session.sync_curation(self)
         if line:
-            self._pending_log.append(f"curation: {line}")
+            self._pending_log.append(f"annotation: {line}")
         self.server = LocalServer(self.out_root)
         self._thread = None
         self._running = {}          # stage id -> running / queued / failed, this session
@@ -399,7 +399,7 @@ class MainWindow(QMainWindow):
         except OSError as e:
             self._log(f"could not write the state export page: {e}")
         held = ST.CurationStore(self.out_root, lambda: self.session.project).all_present()
-        self._log("curation state on disk: " + (", ".join(held) if held else "none yet"))
+        self._log("annotation state on disk: " + (", ".join(held) if held else "none yet"))
         # The study the app starts on never goes through _project_opened, so it is
         # asked the Shotgun question from here (see SetupScreen.offer_shotgun).
         QTimer.singleShot(0, self._offer_shotgun)
@@ -472,9 +472,9 @@ class MainWindow(QMainWindow):
             act = self._tools_menu.addAction(label)
             act.triggered.connect(slot)
             self._actions.append(act)
-        self._migrate_menu = self._tools_menu.addMenu("Migrate browser curation")
-        for label, slot in (("Import curation state…", self._import_state),
-                            ("Where is my curation state?", self._explain_state)):
+        self._migrate_menu = self._tools_menu.addMenu("Migrate browser annotations")
+        for label, slot in (("Import ROI annotations…", self._import_state),
+                            ("Where is my annotation state?", self._explain_state)):
             act = self._migrate_menu.addAction(label)
             act.triggered.connect(slot)
             self._actions.append(act)
@@ -931,7 +931,7 @@ class MainWindow(QMainWindow):
         line = self.session.sync_curation(self)
         self._rebase()
         if line:
-            self._log(f"curation: {line}")
+            self._log(f"annotation: {line}")
         self._log(f"project is now {self.config_path}")
         self.study_opened.emit(self.config_path)
         # The one place a different study becomes the open one. A study made before the
@@ -972,7 +972,7 @@ class MainWindow(QMainWindow):
         if project is None or project.read_only:
             return
         was_dirty = project.dirty
-        if not project.set(self.BACKUP_KEY, folder, by="ROI curator: exports saved on "
+        if not project.set(self.BACKUP_KEY, folder, by="ROI annotation: exports saved on "
                            "this computer"):
             return
         self._log(f"study: {self.BACKUP_KEY} = {folder}")
@@ -1001,7 +1001,7 @@ class MainWindow(QMainWindow):
                 value = LC.backup_dir(project.cfg)
             except Exception:                               # noqa: BLE001
                 value = None
-            project.set(self.BACKUP_KEY, value, by="Curator exports backup: written on open")
+            project.set(self.BACKUP_KEY, value, by="Annotation exports backup: written on open")
             self._log("study file: added curator_backup_dir"
                       + (f" = {value}" if value else " (empty)"))
             changed = True
@@ -1047,7 +1047,7 @@ class MainWindow(QMainWindow):
         if new_root != self.out_root:
             self._rebase()
             if line:
-                self._log(f"curation: {line}")
+                self._log(f"annotation: {line}")
             self._log(f"saved - out_root {self.out_root}, serving on 127.0.0.1:{self.server.port}; "
                       "stage modules reload on next run")
         else:
@@ -1160,30 +1160,30 @@ class MainWindow(QMainWindow):
         # Not just a new seed: the open curator still holds the old state and would save it
         # straight back over the import on its next autosave. This reloads it with the import.
         self.curator.curation_replaced(keys, aside)
-        self._log(f"imported curation state: {', '.join(keys) or 'nothing'}")
+        self._log(f"imported annotation state: {', '.join(keys) or 'nothing'}")
         QMessageBox.information(
-            self, "Curation state imported",
+            self, "Annotation state imported",
             f"{len(keys)} key(s) imported into\n"
             f"{os.path.join(self.out_root, 'curation')}\n\n"
-            "The curator has been reloaded with it. What it replaced is kept in\n"
+            "The page has been reloaded with it. What it replaced is kept in\n"
             f"{os.path.join(self.out_root, 'curation', aside)}")
 
     def _explain_state(self):
         page = os.path.join(self.out_root, "reformatted",
                             "export_curation_state.html")
         QMessageBox.information(
-            self, "Curation state",
+            self, "Annotation state",
             "Decisions you make in this app are saved into the project file itself, "
             "as you make them:\n"
             f"{self.config_path}\n\n"
             "The stages read plain copies of them in\n"
             f"{os.path.join(self.out_root, 'curation')}\n"
             "which the app rewrites from the project, so edit nothing there.\n\n"
-            "Curation you did earlier in a web browser is still in that "
+            "Annotation you did earlier in a web browser is still in that "
             "browser's storage, which no application can read from outside. "
             "To bring it over, open this page in that browser:\n\n"
             f"{page}\n\n"
-            "then use Tools > Migrate browser curation > Import curation state.")
+            "then use Tools > Migrate browser annotations > Import ROI annotations.")
 
     # ---- helpers ----------------------------------------------------------
 
@@ -1310,7 +1310,7 @@ class MainWindow(QMainWindow):
             return False
         line = self.session.sync_curation(self)
         if line:
-            self._log(f"curation: {line}")
+            self._log(f"annotation: {line}")
         self._queue = [st.sid for st in stages]
         self._shortfalls = []
         self._queue_total = len(self._queue)
@@ -1362,7 +1362,7 @@ class MainWindow(QMainWindow):
         return QMessageBox.question(
             self, "Share with the dataset",
             "Send %d training example version(s), %.1f MB, from this study to\n%s ?\n\n"
-            "Each holds the curation picture, the counterstain, the outline, the plate and "
+            "Each holds the annotation picture, the counterstain, the outline, the plate and "
             "the regions. Only the slide file names leave this computer, never a folder "
             "path or a name. The dataset's owner reviews them before they are added, and "
             "nothing already in the dataset can be changed or deleted."
@@ -1616,7 +1616,7 @@ class MainWindow(QMainWindow):
                 # reloaded from it.
                 line = self.session.sync_curation(self)
                 if line:
-                    self._log(f"curation: {line}")
+                    self._log(f"annotation: {line}")
                 self.curator.curation_replaced(_curation_outputs(st))
             else:
                 self.curator.release()

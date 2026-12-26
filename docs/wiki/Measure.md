@@ -2,7 +2,7 @@
 
 Measure puts your regions back onto the original slides, finds every nucleus inside them, and measures the marker in each. It is still blind: nothing here knows which animal is in which group. Press **Run all remaining**.
 
-**Goes in:** the regions you exported from the ROI curator. **Comes out:** `results/roi_nuclei.csv` (one row per nucleus) and the per-region numbers built from it.
+**Goes in:** the regions you exported from ROI annotation. **Comes out:** `results/roi_nuclei.csv` (one row per nucleus) and the per-region numbers built from it.
 
 > **Detection part way.** Detection keeps every section it has finished, so a run you stopped part way is not done. Its row then says how far it has got, for example *Detection 9 of 15 sections, resume*, and so does the Next up card. **Run all remaining** carries on from there; finished sections are not measured again.
 
@@ -11,7 +11,7 @@ Measure puts your regions back onto the original slides, finds every nucleus ins
 | Stage | What it does | Makes |
 | --- | --- | --- |
 | 05a Verify the inverse transform | Checks that regions map back onto the slides accurately, before anything is measured | A pass or fail in the log |
-| 05a Place the regions on the slides | Maps every region from the 256-pixel curation picture back onto the slide's own 0.65 µm pixels | Region geometry for each marker |
+| 05a Place the regions on the slides | Maps every region from the 256-pixel annotation picture back onto the slide's own 0.65 µm pixels | Region geometry for each marker |
 | 05b Check signal quality and tune detection | Measures how bright, clean and even the signal is on a sample of regions, gives a verdict (good, marginal or poor), and picks the nucleus-detection setting that suits it. One setting per marker for the whole study. **Open report** on its row shows the reasons. | `qc/detection_tuning.md` and `.csv` |
 | 05c Detect and measure nuclei | Reads each region at full resolution, finds nuclei with StarDist, measures the marker in each, and flags nuclei on clipped pixels. Draws each region's rendering of cell detection as it goes. | `results/roi_nuclei.csv`, `cell_detection_renderings/` |
 | 06a Per-ROI dataset | Turns nuclei into per-region numbers: how many cells, how many positive, per mm² | `results/roi_measurements.csv`, `results/detector_specificity.csv` |
@@ -80,8 +80,8 @@ The check pictures show nuclei outlined one by one, with few red ones. The false
 | What you see | What to do |
 | --- | --- |
 | Detection is greyed out | This copy has no StarDist. Use the installed app, or `run_app.bat` with `work/appenv`. |
-| A section is left out of positivity | It has no background disc. Add one in the ROI curator and export. |
-| 05a refuses a section | Its geometry cannot be rebuilt. Check it in the curator's Review. |
+| A section is left out of positivity | It has no background disc. Add one in ROI annotation and export. |
+| 05a refuses a section | Its geometry cannot be rebuilt. Check it in the annotation page's Review. |
 | 06l finishes with *N sections not done* | Usually they were measured before detection saved its outlines: run 06i once, then 06l again. Otherwise fix what the log names. |
 | 06k fails, saying how many control nuclei it had | Not a fault: no marker has 200 nuclei above the cut on its controls. The rest of the results are unaffected. |
 

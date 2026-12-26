@@ -47,7 +47,7 @@ sys.path.insert(0, HERE)
 import state as ST                                          # noqa: E402
 
 PAGE = """<!doctype html>
-<meta charset="utf-8"><title>Collecting curation state</title>
+<meta charset="utf-8"><title>Collecting annotation state</title>
 <style>
  body{background:#0e1014;color:#e6e6e6;font:15px system-ui;padding:36px;max-width:720px}
  h1{font-size:20px} li{margin:4px 0} code{background:#1c2027;padding:1px 5px;border-radius:4px}
@@ -55,7 +55,7 @@ PAGE = """<!doctype html>
  button{background:#4da3ff;border:0;color:#04121f;font:600 15px system-ui;
         padding:10px 18px;border-radius:8px;cursor:pointer;margin-top:10px}
 </style>
-<h1>Collecting curation state</h1>
+<h1>Collecting annotation state</h1>
 <p>Reading what this browser holds for <code id="org"></code> and sending it to the
 pipeline app. You can close this tab when it says done.</p>
 <ul id="list"></ul>
@@ -103,7 +103,7 @@ document.getElementById("list").insertAdjacentHTML("afterend",
     .then(r => r.ok
       ? el.innerHTML = n
           ? `<span class=ok>Sent ${n} key(s). Done - you can close this tab.</span>`
-          : `<span class=err>No curation state on this origin.</span> The app has
+          : `<span class=err>No annotation state on this origin.</span> The app has
              been told what this page could see; close the tab.`
       : offerDownload("The app did not accept it."))
     .catch(() => offerDownload("Could not reach the app."));
@@ -235,7 +235,7 @@ def main():
 
     if not written:
         print("")
-        print("No curation state on that origin.")
+        print("No annotation state on that origin.")
         return 1
     print(f"\nwrote {len(written)} file(s) to {os.path.join(out_root, 'curation')}:")
     for key, n in written:

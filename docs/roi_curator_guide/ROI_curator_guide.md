@@ -11,7 +11,7 @@ Every section in this study has to be matched to an **atlas plate**, and the
 atlas's **region seeds** have to be placed onto the tissue so that each marker's
 signal can be counted per region.
 
-The ROI curator is where that is done by hand. It shows one section beside one
+ROI annotation is where that is done by hand. It shows one section beside one
 atlas plate, you tell it which plate the section is and where a handful of
 matching points are, and it warps the atlas regions onto the section from those
 points.

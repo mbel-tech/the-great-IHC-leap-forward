@@ -241,7 +241,7 @@ class CuratorView(QWidget):
         self.window_btn = QPushButton("Own window", self)
         IC.decorate(self.window_btn, "open_in_new")
         self.window_btn.setCheckable(True)
-        self.window_btn.setToolTip("Open the curator in its own full-size window; "
+        self.window_btn.setToolTip("Open the page in its own full-size window; "
                                    "close that window to put it back here")
         self.window_btn.toggled.connect(self._own_window)
         self._home = None
@@ -301,7 +301,7 @@ class CuratorView(QWidget):
         IC.decorate(self.backup_btn, "download")
         self.backup_btn.setObjectName("curatorBackup")
         self.backup_btn.setToolTip(
-            "Export the curator's decisions to a folder on this computer instead of the "
+            "Export the page's decisions to a folder on this computer instead of the "
             "output folder, which cannot be written now. The folder is recorded in the "
             "study, and \"Bring in browser exports\" imports from it.")
         self.backup_btn.setVisible(False)
@@ -394,7 +394,7 @@ class CuratorView(QWidget):
             self._home = (layout, layout.indexOf(self))
             layout.removeWidget(self)
             self.setParent(None)
-            self.setWindowTitle(self.title.text() or "Curator")
+            self.setWindowTitle(self.title.text() or "Annotation")
             self.window_btn.setText("Back to the app")
             self.showMaximized()
         elif not on and self._home is not None:
@@ -520,7 +520,7 @@ class CuratorView(QWidget):
         self._disk_keys &= self._failing_keys
         self._disk_failing = bool(self._disk_keys) or EXPORT_KEY in self._failing_keys
         self.backup_btn.setVisible(self._disk_failing and self.save_warning.isVisible())
-        self._clear_if_saved("curation saves are reaching disk again")
+        self._clear_if_saved("annotation saves are reaching disk again")
 
     def _clear_if_saved(self, line):
         """Take the warning down once nothing is failing any more."""
@@ -534,7 +534,7 @@ class CuratorView(QWidget):
 
     def _page_store_failed(self, key, message):
         """The file has the save, the page's own storage does not: the same warning, said so."""
-        self._save_failed(key, message, lead="Curation is NOT SAVED in the curator page's own "
+        self._save_failed(key, message, lead="Annotation is NOT SAVED in the annotation page's own "
                           "storage - the file on disk has it. ", disk=False)
 
     def _stale_page(self, load, key, message):
@@ -547,19 +547,19 @@ class CuratorView(QWidget):
         self.logged.emit(f"NOT SAVED  {message}")
         self._failing_keys.add(key)
         self._save_failing = True
-        self.save_warning.setText("Curation is NOT SAVED - this page's decisions are being set "
+        self.save_warning.setText("Annotation is NOT SAVED - this page's decisions are being set "
                                   "aside, not written to the file. " + message)
         self.save_warning.setVisible(True)
         self.backup_btn.setVisible(self._disk_failing)
         if load not in self._stale_loads:
             self._stale_loads.add(load)
-            box = QMessageBox(QMessageBox.Warning, "Curation not saved",
-                              message + "\n\nThe warning above the curator stays until a "
+            box = QMessageBox(QMessageBox.Warning, "Annotation not saved",
+                              message + "\n\nThe warning above the page stays until a "
                               "save reaches the file again.", QMessageBox.Ok, self)
             box.setAttribute(Qt.WA_DeleteOnClose)
             box.open()
 
-    def _save_failed(self, key, message, lead="Curation is NOT being saved to disk - "
+    def _save_failed(self, key, message, lead="Annotation is NOT being saved to disk - "
                      "decisions made now are in this page only. ", disk=True):
         """Show a failed save now, and keep showing it until one succeeds.
 
@@ -579,8 +579,8 @@ class CuratorView(QWidget):
         self.backup_btn.setVisible(self._disk_failing)
         if not self._save_failing:
             self._save_failing = True
-            box = QMessageBox(QMessageBox.Warning, "Curation not saved",
-                              message + "\n\nThe warning above the curator stays until a "
+            box = QMessageBox(QMessageBox.Warning, "Annotation not saved",
+                              message + "\n\nThe warning above the page stays until a "
                               "save succeeds. Fix the cause, then make any decision to "
                               "save again.", QMessageBox.Ok, self)
             box.setAttribute(Qt.WA_DeleteOnClose)
@@ -605,7 +605,7 @@ class CuratorView(QWidget):
     def _choose_folder(self, suggested):
         """Ask for the folder, starting at `suggested` (a seam: the tests answer it)."""
         return QFileDialog.getExistingDirectory(
-            self, "Save the curator's exports on this computer", suggested)
+            self, "Save the page's exports on this computer", suggested)
 
     def _confirm(self, title, text):
         """Yes or no (a seam: the tests answer it)."""
@@ -657,7 +657,7 @@ class CuratorView(QWidget):
                 "anyway?"):
             return False
         self.backup_dir = folder
-        self.logged.emit(f"curator exports go to {folder} while the output folder cannot "
+        self.logged.emit(f"annotation exports go to {folder} while the output folder cannot "
                          "be written; \"Bring in browser exports\" imports them from there")
         self.backup_chosen.emit(folder)
         if self.save_warning.isVisible() and self._disk_failing:
@@ -665,7 +665,7 @@ class CuratorView(QWidget):
             cut = text.find(" Exports go to ")
             self.save_warning.setText((text if cut < 0 else text[:cut]) + self._backup_words())
         self.run_export(lambda ok: ok or self.logged.emit(
-            "could not export: the curator page is not loaded - press Export in it once "
+            "could not export: the annotation page is not loaded - press Export in it once "
             "it is"))
         return True
 
@@ -802,7 +802,7 @@ class CuratorView(QWidget):
             self._save_failing = True
             self._disk_failing = self._disk_failing or stamped
             self.logged.emit(f"export of {name} NOT SAVED: {exc.strerror or exc}"
-                             + (". Use \"Save exports on this computer\" above the curator."
+                             + (". Use \"Save exports on this computer\" above the page."
                                 if stamped else ""))
             self.save_warning.setText(f"Export NOT SAVED - {name} could not be written "
                                       f"({exc.strerror or exc})."

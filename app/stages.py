@@ -251,7 +251,7 @@ class Stage:
 
 # The figure's bands, in sidebar order. "Acquisition" is the Add slides screen.
 GROUPS = ["Ingest and QC", "Instrument characterisation", "Atlas",
-          "Normalisation and curation", "Quantification", "Beyond blinding",
+          "Normalisation and annotation", "Quantification", "Beyond blinding",
           "Repair older outputs"]
 
 FIJI_REASON = ("needs Fiji, which the app does not drive. A one-time "
@@ -297,7 +297,7 @@ NOT_LISTED = {
     "04b_atlas_match.py": "automatic level assignment, measured to fail on "
                           "this data (LOGS 2026-08-12); kept as evidence.",
     "04c_atlas_match.py": "second automatic level matcher, also measured to "
-                          "fail; the ROI curator assigns plates by hand.",
+                          "fail; ROI annotation assigns plates by hand.",
     "04e_register_elastix.py": "elastix registration is QC only - nothing "
                                "downstream reads it (methods section 9).",
     "01i_multisection_review.py": "hand-run review tooling for scenes that may hold "
@@ -550,7 +550,7 @@ STAGES = [
           outputs=["atlas/plates_final/plates.csv", "atlas/plates_final/seeds.csv"],
           needs=["atlas_enforce"],
           blurb="Re-renders each box from the PDF at full resolution and carries "
-                "the seeds across. This is the set the ROI curator uses "
+                "the seeds across. This is the set ROI annotation uses "
                 "(config.atlas_plate_set)."),
     Stage("atlas_wullimann_plates", "04w  Build the Wullimann plate set", "Atlas",
           script="04w_wullimann_plates.py",
@@ -571,7 +571,7 @@ STAGES = [
     # ---- Normalisation and curation ----------------------------------------
     # 04g reads only the overviews, so both markers are masked first, before
     # anything waits on the operator.
-    Stage("artifact_pcna", "04g  Mask artifacts - PCNA", "Normalisation and curation",
+    Stage("artifact_pcna", "04g  Mask artifacts - PCNA", "Normalisation and annotation",
           script="04g_artifact_mask.py", argv=["--include-excluded"],
           outputs=["artifacts/artifact_summary.csv"],
           needs=["overviews"],
@@ -580,14 +580,14 @@ STAGES = [
                 "overview resolution, on every scanned section, so it needs no "
                 "reformat."),
 
-    Stage("artifact_perk", "04g  Mask artifacts - pERK", "Normalisation and curation",
+    Stage("artifact_perk", "04g  Mask artifacts - pERK", "Normalisation and annotation",
           script="04g_artifact_mask.py", argv=["--marker", "{marker0}", "--include-excluded"],
           outputs=[Art("artifact_summary", 0)],
           needs=["overviews"],
           blurb="The same detector on the pERK scan's DAPI. The two scans image "
                 "different fields, so artifacts are not propagated."),
 
-    Stage("reformat_pcna", "04a  Reformat PCNA sections", "Normalisation and curation",
+    Stage("reformat_pcna", "04a  Reformat PCNA sections", "Normalisation and annotation",
           script="04a_reformat.py",
           outputs=[REF + "reformat_index.csv"],
           needs=["overviews", "atlas_extract"],
@@ -596,16 +596,16 @@ STAGES = [
                 "later coordinate lives in. First pass, for the exclusion "
                 "proposals."),
 
-    Stage("exclusion", "04f  Propose unmeasurable sections", "Normalisation and curation",
+    Stage("exclusion", "04f  Propose unmeasurable sections", "Normalisation and annotation",
           script="04f_exclusion_candidates.py",
           outputs=[REF + "exclusion_candidates.csv"],
           needs=["reformat_pcna"],
           blurb="Conservative proposals only: no tissue worth the name, or no "
                 "resolvable nuclear detail. Every call carries its numbers and "
-                "is applied by the final reformat; the ROI curator's Review "
+                "is applied by the final reformat; the ROI annotation page's Review "
                 "mode reinstates any it got wrong."),
 
-    Stage("censor_pcna", "04j  Censor clipped pixels - PCNA", "Normalisation and curation",
+    Stage("censor_pcna", "04j  Censor clipped pixels - PCNA", "Normalisation and annotation",
           script="04j_censor_clipped.py", argv=["--marker", "{marker1}"],
           outputs=[Art("analysis_set", 1)],
           needs=["saturation_raw", "exclusion"],
@@ -614,19 +614,19 @@ STAGES = [
                 "AF488 clips rarely but measurably."),
 
     Stage("reformat_pcna_final", "04a  Reformat PCNA - masked and censored",
-          "Normalisation and curation",
+          "Normalisation and annotation",
           script="04a_reformat.py",
           argv=["--apply-overrides", "--mask-artifacts", "--censor"],
           outputs=[REF + "sections"],
           needs=["artifact_pcna", "censor_pcna"],
-          blurb="The analysis frame for PCNA: curation applied, artifact pixels "
+          blurb="The analysis frame for PCNA: annotation applied, artifact pixels "
                 "blanked, censor masks carried into the 256 px frame, and the "
                 "exclusions recorded in excluded_sections.csv. The one reformat "
-                "after curation. Run again whenever a mask or the curation "
+                "after annotation. Run again whenever a mask or the annotation "
                 "changes."),
 
-    Stage("propagate_perk", "04i  Carry the curation onto the pERK scans",
-          "Normalisation and curation",
+    Stage("propagate_perk", "04i  Carry the annotation onto the pERK scans",
+          "Normalisation and annotation",
           script="04i_propagate_to_perk.py",
           layouts=LY.layouts_for("04i_propagate_to_perk.py"),
           outputs=[Art("overrides", 0)],
@@ -634,10 +634,10 @@ STAGES = [
           blurb="Exclusions you made transfer directly through pairs.csv; ones "
                 "04f proposed are checked again on the pERK scan itself, which "
                 "stays in unless it fails too. Rotations are re-derived by "
-                "aligning the pERK silhouette onto the curated PCNA one, "
+                "aligning the pERK silhouette onto the annotated PCNA one, "
                 "because the scan boxes differ."),
 
-    Stage("censor_perk", "04j  Censor clipped pixels - pERK", "Normalisation and curation",
+    Stage("censor_perk", "04j  Censor clipped pixels - pERK", "Normalisation and annotation",
           script="04j_censor_clipped.py",
           outputs=[Art("analysis_set", 0), "censor"],
           needs=["saturation_raw", "propagate_perk"],
@@ -646,19 +646,19 @@ STAGES = [
                 "measurable set - and the per-section censor mask."),
 
     Stage("reformat_perk_final", "04a  Reformat pERK - masked and censored",
-          "Normalisation and curation",
+          "Normalisation and annotation",
           script="04a_reformat.py",
           argv=["--marker", "{marker0}", "--apply-overrides", "--mask-artifacts",
                 "--censor", "--render-excluded"],
           outputs=[Art("index", 0), Art("sections", 0)],
           needs=["artifact_perk", "censor_perk"],
-          blurb="The analysis frame for pERK, with the propagated curation "
+          blurb="The analysis frame for pERK, with the propagated annotation "
                 "applied. 05c reads the censor and artifact masks this writes. "
                 "Excluded sections are rendered unmasked in the same pass, for "
-                "the curator's Review mode, and never get an index row."),
+                "the annotation page's Review mode, and never get an index row."),
 
     Stage("sections_dataset", "04m  Every pERK section and its fate",
-          "Normalisation and curation",
+          "Normalisation and annotation",
           script="04m_sections_dataset.py",
           layouts=LY.layouts_for("04m_sections_dataset.py"),
           outputs=[Art("sections_dataset", 0)],
@@ -667,17 +667,17 @@ STAGES = [
                 "excluded and why - joined to its PCNA partner. The exclusion "
                 "rate per animal is a result to check at unblinding."),
 
-    Stage("worklist", "04n  Order the ROI queue", "Normalisation and curation",
+    Stage("worklist", "04n  Order the ROI queue", "Normalisation and annotation",
           script="04n_roi_worklist.py",
           outputs=[REF + "roi_worklist.csv"],
           # Paired, it reads 04m's table; multiplex has no 04m (no partner
           # pass) and reads the reformat index and the analysis set instead,
           # so that need does not apply there and holds nothing.
           needs=["reformat_perk_final", "sections_dataset"],
-          blurb="Orders curation so any prefix is a usable dataset: every animal "
+          blurb="Orders annotation so any prefix is a usable dataset: every animal "
                 "advanced to the same fraction, spread across each brain."),
 
-    Stage("rgb_perk", "04o  Colour composites - pERK", "Normalisation and curation",
+    Stage("rgb_perk", "04o  Colour composites - pERK", "Normalisation and annotation",
           script="04o_section_rgb.py", reader="pylibCZIrw",
           argv=["--marker", "{marker0}", "--all", "--thumbs"],
           # Per-marker directories in every layout - see "sections_rgb" in
@@ -686,26 +686,26 @@ STAGES = [
           outputs=[Art("sections_rgb", 0), Art("sections_rgb_thumb", 0)],
           needs=["reformat_perk_final"],
           blurb="DAPI blue plus the marker, in the reformatted frame, so the "
-                "curator shows the channel being quantified, and the 256 px "
+                "annotation page shows the channel being quantified, and the 256 px "
                 "thumbnails of them for the Review grid in the same run."),
 
-    Stage("rgb_pcna", "04o  Colour composites - PCNA", "Normalisation and curation",
+    Stage("rgb_pcna", "04o  Colour composites - PCNA", "Normalisation and annotation",
           script="04o_section_rgb.py", reader="pylibCZIrw",
           argv=["--marker", "{marker1}", "--all", "--thumbs"],
           outputs=[Art("sections_rgb", 1), Art("sections_rgb_thumb", 1)],
           needs=["reformat_pcna_final"],
           blurb="The same for the PCNA channel."),
 
-    Stage("provenance", "04p  Trace every scanned section", "Normalisation and curation",
+    Stage("provenance", "04p  Trace every scanned section", "Normalisation and annotation",
           script="04p_section_provenance.py", argv=["--tissue-masks"],
           outputs=[REF + "section_provenance.csv", "tissue"],
           needs=["reformat_pcna_final", "reformat_perk_final"],
           blurb="One row per scanned section - all 2,572, including the excluded "
                 "ones no other table carries - joining what 04f proposed, what "
                 "the operator decided, what 04g masked and what 04j censored. "
-                "Feeds the ROI curator's Review mode."),
+                "Feeds the ROI annotation page's Review mode."),
 
-    Stage("roi_curator", "04l  ROI curator", "Normalisation and curation",
+    Stage("roi_curator", "04l  ROI annotation", "Normalisation and annotation",
           script="04l_roi_curator.py",
           argv=["--marker", "{marker0}", "--worklist", "--rgb"],
           outputs=[REF + "roi_curator.html"],
@@ -715,17 +715,17 @@ STAGES = [
                 "draw each region as a polygon against its hull on the plate, "
                 "export the three CSVs. Review mode shows every prior decision."),
 
-    Stage("tissue_outlines", "04r  Tissue outlines", "Normalisation and curation",
+    Stage("tissue_outlines", "04r  Tissue outlines", "Normalisation and annotation",
           script="04r_tissue_outlines.py",
           outputs=["outlines/auto"],
           needs=["roi_curator"],
-          blurb="Draws an outline of the tissue on every section the ROI curator "
-                "carries, at the curation picture's own resolution, for you to "
-                "check and correct in the curator's Outline mode (key t). "
+          blurb="Draws an outline of the tissue on every section ROI annotation "
+                "carries, at the annotation picture's own resolution, for you to "
+                "check and correct in the annotation page's Outline mode (key t). "
                 "Measures nothing."),
 
-    Stage("import_curation", "04q  Import the curator's exports",
-          "Normalisation and curation",
+    Stage("import_curation", "04q  Import the annotation exports",
+          "Normalisation and annotation",
           script="04q_import_curation.py",
           # No paths: 04q finds the newest complete export itself - in the
           # output folder, the exports folder, or the backup folder on this
@@ -734,17 +734,17 @@ STAGES = [
           outputs=["curation/ls_roi_curator_v1.json"],
           needs=["roi_curator"],
           blurb="Turns roi_plates / roi_landmarks / roi_regions back into the "
-                "curator's seed state, so work exported from a browser reaches "
+                "annotation page's seed state, so work exported from a browser reaches "
                 "the app. Takes the newest export, and looks in the backup "
                 "folder on this computer when the output folder has none. Merges: sections the export does not hold are kept, "
                 "and the previous seed is kept beside it as a dated backup."),
 
     Stage("export_outlines", "04s  Export tissue outlines",
-          "Normalisation and curation",
+          "Normalisation and annotation",
           script="04s_export_outlines.py",
           outputs=["outlines/outlines.csv"],
           needs=["roi_curator"],
-          blurb="Carries the tissue outlines of the newest curator export to the "
+          blurb="Carries the tissue outlines of the newest annotation export to the "
                 "slide: a GeoJSON file in slide micrometres and a Fiji ROI zip in "
                 "the scene's own pixels for each section, plus outlines.csv. When "
                 "Set up > Training data is on, also saves each checked or corrected "
@@ -752,7 +752,7 @@ STAGES = [
                 "Done: export and go to Measure."),
 
     Stage("share_training", "04t  Share with the training dataset",
-          "Normalisation and curation",
+          "Normalisation and annotation",
           script="04t_share_training.py",
           # The app asks first, in its own dialog; --yes only skips the
           # script's own y/n prompt, which a window cannot answer.
@@ -766,20 +766,20 @@ STAGES = [
                 "reviews; it cannot change or delete anything. Never part of Run "
                 "all remaining."),
 
-    Stage("split_scenes", "04y  Cut scenes in two", "Normalisation and curation",
+    Stage("split_scenes", "04y  Cut scenes in two", "Normalisation and annotation",
           script="04y_split_scenes.py",
           argv=["--apply"],
           outputs=["manifest/scene_splits.json"],
           needs=["roi_curator"],
-          blurb="Makes the cuts you drew with the ROI curator's Scissors: a scan "
+          blurb="Makes the cuts you drew with the ROI annotation page's Scissors: a scan "
                 "region that holds two tissue sections becomes two sections, "
-                "<scene>-1 and <scene>-2, each curated on its own and measured on "
+                "<scene>-1 and <scene>-2, each annotated on its own and measured on "
                 "the same CZI scene. Also joins a cut scene back together. The "
-                "curator's Apply cuts button runs it, then the preparation stages "
+                "annotation page's Apply cuts button runs it, then the preparation stages "
                 "for the new sections. Never part of Run all remaining."),
 
     Stage("roi_pictures", "04u  ROI pictures for articles (favourites only)",
-          "Normalisation and curation",
+          "Normalisation and annotation",
           script="04u_roi_pictures.py", reader="pylibCZIrw",
           outputs=["roi_pictures/index.csv"],
           needs=["roi_curator"],
@@ -792,7 +792,7 @@ STAGES = [
                     "roi_pictures.range.counterstain", "roi_pictures.range.marker",
                     "roi_pictures.region_colours", "roi_pictures.by_group",
                     "roi_pictures.group_column", "roi_pictures.real_group_names"],
-          blurb="FAVOURITE SECTIONS ONLY (marked f in the ROI curator). Pictures of "
+          blurb="FAVOURITE SECTIONS ONLY (marked f in ROI annotation). Pictures of "
                 "each favourite with its ROIs drawn as outlines, before any cell "
                 "detection, for articles and posters: the scan's own pixels, "
                 "lossless PNG with the pixel size in the file. What is drawn is Set "
@@ -803,13 +803,13 @@ STAGES = [
                 "favourite, written in roi_pictures/index.csv. Measures nothing; "
                 "run on request only."),
 
-    Stage("level_curator", "04k  Level curator (superseded)", "Normalisation and curation",
+    Stage("level_curator", "04k  Plate matching (superseded)", "Normalisation and annotation",
           script="04k_level_curator.py",
           outputs=[REF + "level_curator.html"],
           curator=REF + "level_curator.html", operator=True,
           needs=["reformat_pcna_final", "atlas_extract"],
           blurb="Anchor a few sections to plates and interpolate the rest. "
-                "Superseded by the ROI curator's own plate slider; kept for "
+                "Superseded by the ROI annotation page's own plate slider; kept for "
                 "the record. Reads config.atlas_plate_set like 04l."),
 
     # ---- Quantification (blind) --------------------------------------------
@@ -826,7 +826,7 @@ STAGES = [
           needs=["roi_curator"],
           made_from=["roi_curator"],
           settings=["pixel_size_um", "acquisition.markers"],
-          blurb="One affine per section and one CZI-pixel box per curated disc. "
+          blurb="One affine per section and one CZI-pixel box per annotated disc. "
                 "Reads the newest roi_regions.csv export. Per marker, so a PCNA "
                 "run cannot overwrite the pERK boxes."),
 
@@ -984,7 +984,7 @@ STAGES = [
           outputs=["results/qc/count_check_rerun.csv"],
           needs=["count_check_report"],
           cli_only=detect_cli_reason,
-          blurb="Re-runs StarDist on the count check's annotated region crops only, at "
+          blurb="Re-runs StarDist on the count check's hand-counted crops only, at "
                 "native size and upsampled 1.5x and 2x (never downsampled), and scores "
                 "every probability cut of the tuning grid against the clicks with 06m's "
                 "matcher. Says whether the cut in force is within 0.02 F1 of the best and "

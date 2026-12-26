@@ -30,7 +30,7 @@ def copy_question(project, original):
             "This study's file is in\n  %s\n\nbut its settings still write into the folder it "
             "was copied from:\n  %s\n\nRun from here as it is, every step would add to or "
             "replace the results in that original folder.\n\nUse this copy: steps write into "
-            "the folder this file is in (the copy carries on from the curation and results it "
+            "the folder this file is in (the copy carries on from the annotation and results it "
             "was copied with).\nKeep the original: this file goes on writing into the original "
             "folder, as before." % (here, original))
 
@@ -175,7 +175,7 @@ class ProjectSession(QObject):
         """"save", "reload" or "cancel" for a save that found the file changed on disk."""
         box = QMessageBox(QMessageBox.Warning, "The file changed on disk",
                           "%s\n\n%s: write your version over the file. The other change to the "
-                          "settings is lost; curation decisions in the file are kept.\n"
+                          "settings is lost; annotation decisions in the file are kept.\n"
                           "%s: throw away your unsaved changes here and read the file again.\n"
                           "Cancel: leave both as they are for now." % (why, self.SAVE_OVER, self.RELOAD),
                           QMessageBox.NoButton, parent)
@@ -449,8 +449,8 @@ class ProjectSession(QObject):
             if result.conflict:
                 keys = ", ".join(result.conflict)
                 ans = BTN.question(
-                    parent, "Curation differs",
-                    "The curation saved in this project and the files in\n%s\ndiffer for: %s.\n\n"
+                    parent, "Annotation differs",
+                    "The annotation saved in this project and the files in\n%s\ndiffer for: %s.\n\n"
                     "Both changed since they last agreed. Use the project's version?\n\n"
                     "Yes = the project's version (the files are replaced)\n"
                     "No = the files' version (the project is updated)\n"
@@ -463,14 +463,14 @@ class ProjectSession(QObject):
                     resolve = {k: "files" for k in result.conflict}
             done = project.apply_reconcile(out_root, result, resolve)
         except (LP.ProjectError, OSError) as exc:
-            BTN.warning(parent, "Curation not synchronised", str(exc))
+            BTN.warning(parent, "Annotation not synchronised", str(exc))
             return None
         self.changed.emit()
         bits = []
         if done["adopted"]:
-            bits.append("took %d curation file(s) into the project (%s)" % (len(done["adopted"]), ", ".join(done["adopted"])))
+            bits.append("took %d annotation file(s) into the project (%s)" % (len(done["adopted"]), ", ".join(done["adopted"])))
         if done["restored"]:
-            bits.append("rewrote %d curation file(s) from the project" % len(done["restored"]))
+            bits.append("rewrote %d annotation file(s) from the project" % len(done["restored"]))
         left = [k for k in result.conflict if k not in done["restored"] and k not in done["adopted"]]
         if left:
             bits.append("left %s as they are (undecided)" % ", ".join(left))

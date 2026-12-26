@@ -102,12 +102,12 @@ class ShotgunDialog(QDialog):
 
         lay = QVBoxLayout(self)
         intro = QLabel(
-            "<p>The ROI curator's <b>Shotgun</b> deck puts your favourite sections on "
+            "<p>The ROI annotation page's <b>Shotgun</b> deck puts your favourite sections on "
             "PowerPoint slides, one treatment group beside the other, so you can compare "
-            "them at a matched level while you are still curating.</p>"
+            "them at a matched level while you are still annotating.</p>"
             "<p>To do that it needs the treatment groups now. <b>Choosing them here reads "
             "each animal's group from the sampling sheet into the study</b>, as Unblind "
-            "will later. The curator's sections, plates and ROIs and every count stay "
+            "will later. The annotated sections, plates and ROIs and every count stay "
             "keyed by animal. The groups are only ever shown as <b>Group A, Group B"
             "…</b>, lettered at random, here and on the deck.</p>"
             "<p>If you will not use Shotgun, say so and the study stays blind. You can "

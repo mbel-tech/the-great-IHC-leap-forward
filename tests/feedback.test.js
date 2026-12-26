@@ -150,7 +150,11 @@ chk("the comparison is kept in its own key", (study(X.KEY + "_repeat") || {runs:
 const run = X.fbReps().runs[0];
 chk("...the same square twice overlaps fully (Dice 1)",
     run.pairs.length >= 1 && run.pairs.every(p => p.dice > 0.99) && !!first, true);
-chk("...stored by region, with no animal or section named", JSON.stringify(run).includes("AN207"), false);
+// The run names its section since the repeat check became a measuring tool
+// (a planned sample is split by section afterwards, tests/repeat_measure.test.js).
+// What it must still never hold is anything about groups or what was counted.
+chk("...stored by region and section, with no group or count named",
+    /group|treat|nuclei|count|marker_/i.test(JSON.stringify(run)), false);
 
 note("\nevery switch off\n");
 for(const k of ["progress", "complete", "breaks", "resume", "summary", "worklog", "repeat"]) X.fbSetOpt(k, false);

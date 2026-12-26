@@ -101,6 +101,14 @@ check("...and no Curate group", not [g for g in groups if offending(g)], repr(so
 check("the page still keeps its internal screen value", 'screen:"curate"' in page)
 check("the ROI page is titled ROI annotation", "<title>ROI annotation</title>" in page)
 
+print("--- Set up's field names ---")
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+import ls_config as C  # noqa: E402
+labels = [k.label for k in C.SPEC if getattr(k, "ui", None) and k.label]  # fields Set up shows
+check("no Set up field name uses the old word", not [x for x in labels if offending(x)],
+      repr([x for x in labels if offending(x)]))
+check("...and the picture fields say Annotation", "Annotation images from" in labels, repr(labels[:5]))
+
 print("--- user guide and wiki ---")
 docs = ["docs/guides/user-guide.md"]
 wiki = os.path.join(REPO, "docs", "wiki")

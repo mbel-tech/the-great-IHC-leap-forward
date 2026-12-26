@@ -69,6 +69,6 @@ An outline may not cross itself: one that would is not closed, and a corner drag
 
 ## Annotating in a web browser
 
-The annotation pages also work in an ordinary browser (run `serve_curators.bat`). Work done there lives in that browser only. Bring it in with **Bring in browser exports** on the Annotate screen, or **Tools > Migrate browser annotation**. Bringing in exports never loses annotation: sections the export does not include keep what the app already had, and the previous state is kept as a dated backup in the study's `curation` folder.
+The annotation pages also work in an ordinary browser (run `serve_curators.bat`). Work done there lives in that browser only. Bring it in with **Bring in browser exports** on the Annotate screen, or **Tools > Migrate browser annotations**. Bringing in exports never loses annotation: sections the export does not include keep what the app already had, and the previous state is kept as a dated backup in the study's `curation` folder.
 
 Next: [Measure](Measure).

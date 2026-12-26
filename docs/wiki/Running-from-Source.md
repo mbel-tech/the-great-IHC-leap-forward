@@ -41,7 +41,7 @@ Common flags: `--limit N` (first N sections only), `--force` (redo finished work
 
 ## Annotation pages in a browser
 
-`serve_curators.bat` serves the annotation pages to an ordinary web browser. Work done there stays in that browser until you bring it into the app (**Tools > Migrate browser annotation**).
+`serve_curators.bat` serves the annotation pages to an ordinary web browser. Work done there stays in that browser until you bring it into the app (**Tools > Migrate browser annotations**).
 
 ## Instrument characterisation
 

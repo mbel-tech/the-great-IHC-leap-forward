@@ -52,7 +52,7 @@ The window has a step list down the left with six screens, in the order you work
 | Tools | Instrument characterisation | The once-per-microscope stages |
 | Tools | All settings | Every setting in one dialog |
 | Tools | Switch study | Move to another study's project |
-| Tools | Migrate browser annotation | Bring in annotation done earlier in a web browser |
+| Tools | Migrate browser annotations | Bring in annotation done earlier in a web browser |
 | Help | User guide, Wiki | The full guide, and these pages |
 | Help | Tutorial… | Start or continue the tutorial on the demo study (below) |
 | Help | Show the activity log, Open the log folder | The full log, and the folder holding `lsapp-crash.log` |

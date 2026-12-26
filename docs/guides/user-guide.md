@@ -104,7 +104,7 @@ Nucleus detection needs StarDist. The installer and `work/appenv` both have it. 
 | Tools | Instrument | The once-per-microscope stages (section 9). |
 | Tools | All settings | Every setting in one dialog. |
 | Tools | Switch study | Move to another study's project. |
-| Tools | Migrate browser annotation | Bring in annotation done earlier in a web browser (section 6). |
+| Tools | Migrate browser annotations | Bring in annotation done earlier in a web browser (section 6). |
 | Help | User guide | This guide. Running from the code it opens here in the app; an installed copy opens it on GitHub. |
 | Help | Tutorial… | Start or continue the tutorial on the demo study (*The tutorial*, below). |
 | Help | Wiki | The project wiki on GitHub: short pages, one question each. |
@@ -312,7 +312,7 @@ Markers whose nuclei are found on their own channel (e.g. PCNA with a noisy DAPI
 
 Prepare reads the slides, checks them, builds the atlas, and turns every section into a clean, upright, masked picture ready for annotation. Press **Run all remaining** and let it go. It runs straight through to ROI annotation, with one short stop for the atlas plate boxes if you use the salmon atlas.
 
-**Goes in:** the slide files and your Set up settings. **Comes out:** one standard picture per section, the list of sections that can be measured, and the pages the annotation pages show you. Everything is written under your Analysis output folder; the paths below are relative to it.
+**Goes in:** the slide files and your Set up settings. **Comes out:** one standard picture per section, the list of sections that can be measured, and the pages you annotate on. Everything is written under your Analysis output folder; the paths below are relative to it.
 
 ![The Prepare screen: Your part, Run all remaining, and the first stages with their Options, Open and Redo buttons](img/user-guide/05-prepare.png)
 
@@ -545,7 +545,7 @@ A deck with two groups splits each slide in half, five sections across each half
 
 ### Annotation done in a web browser
 
-The annotation pages also work in an ordinary browser (run `serve_curators.bat`). Work done there lives in that browser only. To bring it into the app, either press **Bring in browser exports** to import its newest exported CSV files (it looks in the output folder, the exports folder and the backup folder on this computer; sections the export does not include keep what the app already had, and the previous state is kept as a dated backup in the `curation` folder), or use **Tools > Migrate browser annotation > Import annotation state** to move the whole annotation state.
+The annotation pages also work in an ordinary browser (run `serve_curators.bat`). Work done there lives in that browser only. To bring it into the app, either press **Bring in browser exports** to import its newest exported CSV files (it looks in the output folder, the exports folder and the backup folder on this computer; sections the export does not include keep what the app already had, and the previous state is kept as a dated backup in the `curation` folder), or use **Tools > Migrate browser annotations > Import ROI annotations** to move the whole annotation state.
 
 ## 7. Measure: counting nuclei in your regions
 
@@ -829,7 +829,7 @@ If the drive that holds the study itself is gone, the app cannot write the recor
 | A stage fails with *N section(s) NOT MASKED / MEASURED / BUILT / PLACED …* | The stage could not do some sections it was asked to (an overview missing, no tissue outline, a region whose angle no longer matches). What it could do is kept | **Show log** names the sections and why. Fix the cause and press **Run** again |
 | "Finish Set up" on the Next up card | A required setting is empty, or the Slides tab is not done | The card names each Set up card and the settings it lacks, and what is left on the Slides tab (read the slides, file names that don't fit the rule, markers to name); open Set up and do those |
 | An annotation page's decisions are ignored | You did not press **Export** | Open the annotation page and press Export (in ROI annotation, Done: export and go to Measure does it for you) |
-| Annotation made in a browser is missing | Browser work is stored in that browser only | **Tools > Migrate browser annotation**, or **Bring in browser exports** |
+| Annotation made in a browser is missing | Browser work is stored in that browser only | **Tools > Migrate browser annotations**, or **Bring in browser exports** |
 | Nucleus detection is greyed out | No StarDist in this Python | Use the installer, or start with `run_app.bat` (uses `work/appenv`) |
 | The overview stage fails on Python 3.14 | The CZI reader has no 3.14 version | Use Python 3.13 via `run_app.bat` |
 | An annotation page pane is blank in the .exe | The packaged files are incomplete | Start the app with `--self-test` and read `lsapp-selftest.log`; reinstall if it fails |

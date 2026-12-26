@@ -23,7 +23,7 @@
 | "Finish Set up" on the Next up card | A required setting is empty | The card names each Set up card and the settings it lacks |
 | An annotation page's decisions are ignored | It was not exported | Open the annotation page and press Export, or **Done: export and go to Measure** |
 | A good section is missing from the annotation page | It was set aside automatically | ROI annotation > **Review**, select it, **Reinstate**, export |
-| Annotation made in a browser is missing | Browser work is stored in that browser only | **Tools > Migrate browser annotation**, or **Bring in browser exports** |
+| Annotation made in a browser is missing | Browser work is stored in that browser only | **Tools > Migrate browser annotations**, or **Bring in browser exports** |
 | Nucleus detection is greyed out | No StarDist in this Python | Use the installer, or `run_app.bat` (uses `work/appenv`) |
 | Shotgun shows a red no-entry cursor and *off: no treatment groups loaded* | The annotation page has no treatment groups: they were never chosen, or the page was built before they were | Set up > Slides > **Shotgun groups…**, choose the groups, then **Build page** on the ROI annotation page |
 | Shotgun says *off: not used in this study* | *I am not using Shotgun* was the answer in Set up | **Shotgun groups…**, choose the groups, then **Build page** |

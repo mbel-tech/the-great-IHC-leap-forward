@@ -621,7 +621,7 @@ the page's `localStorage` from those files before the page's own script runs, an
 mirrors every write back. Annotation done earlier in a web browser lives in that
 browser's storage, which no other application can read: open
 `<out_root>/reformatted/export_curation_state.html` in that browser, save the
-JSON, then use **Tools → Migrate browser annotation → Import annotation state**.
+JSON, then use **Tools → Migrate browser annotations → Import ROI annotations**.
 
 ### All stages is the workflow figure
 

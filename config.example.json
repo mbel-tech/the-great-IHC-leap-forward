@@ -64,40 +64,40 @@
   },
   "roi_pictures": {
     "channels": {
-      "_counterstain_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+      "_counterstain_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
       "counterstain": true,
-      "_marker_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+      "_marker_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
       "marker": true
     },
-    "_mode_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Colour uses display.nuclear_colour and display.colours, combined as the curator's pictures are (brightest wins).",
+    "_mode_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. Colour uses display.nuclear_colour and display.colours, combined as the curator's pictures are (brightest wins).",
     "mode": "colour",
-    "_whole_section_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "_whole_section_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
     "whole_section": true,
-    "_roi_closeups_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "_roi_closeups_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
     "roi_closeups": false,
-    "_strip_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "_strip_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
     "strip": true,
-    "_scale_bar_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Its length comes from the study's scan pixel size (pixel_size_um). The pixel size is also written into every PNG.",
+    "_scale_bar_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. Its length comes from the study's scan pixel size (pixel_size_um). The pixel size is also written into every PNG.",
     "scale_bar": true,
-    "_labels_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "_labels_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
     "labels": true,
-    "_tissue_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. A colour as #rrggbb, or off to leave it out.",
+    "_tissue_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. A colour as #rrggbb, or off to leave it out.",
     "tissue": "#00ff00",
-    "_line_um_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Set in micrometres, not pixels, so the line stays visible when a full-resolution picture is shrunk for a figure.",
+    "_line_um_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. Set in micrometres, not pixels, so the line stays visible when a full-resolution picture is shrunk for a figure.",
     "line_um": 3.0,
-    "_closeup_margin_um_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes.",
+    "_closeup_margin_um_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes.",
     "closeup_margin_um": 50.0,
     "range": {
-      "_counterstain_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. One range for every favourite, so panels compare directly. The range used is written in roi_pictures/index.csv for the methods.",
+      "_counterstain_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. One range for every favourite, so panels compare directly. The range used is written in roi_pictures/index.csv for the methods.",
       "counterstain": "",
-      "_marker_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. One range for every favourite of a marker, so panels compare directly. Written in roi_pictures/index.csv.",
+      "_marker_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. One range for every favourite of a marker, so panels compare directly. Written in roi_pictures/index.csv.",
       "marker": ""
     },
-    "_by_group_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Reads the treatment key from the sampling sheet: like the Shotgun deck, a declared exception to blinding that reaches folder names only. Folders are named Group A, Group B... unless real names are ticked.",
+    "_by_group_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. Reads the treatment key from the sampling sheet: like the Shotgun deck, a declared exception to blinding that reaches folder names only. Folders are named Group A, Group B... unless real names are ticked.",
     "by_group": false,
-    "_group_column_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. One of sampling.group_columns (Set up > Slides > Match the sheet).",
+    "_group_column_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. One of sampling.group_columns (Set up > Slides > Match the sheet).",
     "group_column": "",
-    "_real_group_names_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in the ROI curator), from the newest curator export. Pictures only: nothing counted changes. Off keeps the study blind: the letters are the Shotgun deck's.",
+    "_real_group_names_note": "ROI pictures for articles (04u) only, which draws FAVOURITE sections only (marked f in ROI annotation), from the newest curator export. Pictures only: nothing counted changes. Off keeps the study blind: the letters are the Shotgun deck's.",
     "real_group_names": false
   },
   "steps": {
@@ -119,7 +119,7 @@
     "contributor_code": ""
   },
   "curation_coverage": {
-    "_sections_per_level_note": "A goal to curate towards, nothing more: no stage reads it, and nothing is held or refused below it. The levels counted are the plates curated sections were placed on in the newest ROI export, so a level no animal has reached yet is not listed. 1 asks for every animal to be represented at every level any animal was curated at, which is what a matched-level comparison needs.",
+    "_sections_per_level_note": "A goal to annotate towards, nothing more: no stage reads it, and nothing is held or refused below it. The levels counted are the plates annotated sections were placed on in the newest ROI export, so a level no animal has reached yet is not listed. 1 asks for every animal to be represented at every level any animal was annotated at, which is what a matched-level comparison needs.",
     "sections_per_level": 1
   },
   "acquisition": {
@@ -150,7 +150,7 @@
     "composite": [],
     "_colours_note": "Empty means positional: the first marker shown is red, the second green, and any marker beyond the second HAS NO COLOUR. A marker with no colour is measured but NOT DRAWN - absent from the section composites, which say so and stop rather than building them, and grey in the curator's Review pane, which labels it \"no colour set\". Both say so rather than picking one, because a marker silently wearing another marker's colour is exactly the fault this key was added to remove: the Review pane used to draw every marker but one in green while the composites beside it drew the first in red. Names: blue, cyan, green, grey, magenta, orange, red, white, yellow. Anything else must be six hex digits.",
     "colours": {},
-    "_nuclear_colour_note": "Blue is what every composite and every curator page this pipeline has produced has used, and the geometry channel is the counterstain - so the blue plane of a composite is the byte-for-byte greyscale the landmarks were placed on, and `04o --verify` checks exactly that. Changing this changes what --verify is comparing. Where a marker shares a plane with the counterstain - a magenta marker has blue in it - the two are combined with max rather than added, so neither is clipped.",
+    "_nuclear_colour_note": "Blue is what every composite and every annotation page this pipeline has produced has used, and the geometry channel is the counterstain - so the blue plane of a composite is the byte-for-byte greyscale the landmarks were placed on, and `04o --verify` checks exactly that. Changing this changes what --verify is comparing. Where a marker shares a plane with the counterstain - a magenta marker has blue in it - the two are combined with max rather than added, so neither is clipped.",
     "nuclear_colour": "blue"
   },
   "channels": {
@@ -167,7 +167,7 @@
       "enabled": true
     },
     "threshold": {
-      "_mad_k_note": "Separate from positivity.cut_k, the multiplier 06a forms the positivity cut at, and not linked to it: changing one never changes the other. Both start at 3.0. Raising this finds fewer, brighter objects. It is applied to the frame being segmented rather than to curated background discs, because 05c runs before 06a and cannot read a file 06a has not written. Median and MAD rather than mean and SD because the objects are in the sample: a bright object would raise the very cut meant to find it.",
+      "_mad_k_note": "Separate from positivity.cut_k, the multiplier 06a forms the positivity cut at, and not linked to it: changing one never changes the other. Both start at 3.0. Raising this finds fewer, brighter objects. It is applied to the frame being segmented rather than to annotated background discs, because 05c runs before 06a and cannot read a file 06a has not written. Median and MAD rather than mean and SD because the objects are in the sample: a bright object would raise the very cut meant to find it.",
       "mad_k": 3.0,
       "_min_area_um2_note": "Not tidying. At k=3 over a whole frame, thousands of single-pixel excursions clear the cut by chance and each one would be counted as an object. This is what makes the count mean `a stained region` rather than `a pixel that was noisy`. 5 um2 is well below a nucleus (a 7 um nucleus is ~38 um2) and well above sensor noise; a study counting something smaller must lower it deliberately.",
       "min_area_um2": 5.0
@@ -183,12 +183,12 @@
   },
   "_atlas_source_note": "salmon takes its plates from atlas_pdf and atlas_plate_set. wullimann1996 is the zebrafish cross-section atlas: 04w builds its plate set (plates_wullimann), 04x turns each plate's region outlines into numbered polygons, and atlas_plate_set is then ignored. Plate ids differ between the two (wplate_NNN), and the plate fingerprint the importers already check catches rows made against another plate set. teleocichla2025 is the Teleocichla (cichlid) atlas from Leao-Reis et al. 2025: 27 cross sections, photo on the left and outlined drawing on the right (tplate_NN, plates_teleocichla), cut once by 04v2 and shipped ready-made. An atlas made elsewhere is brought in with `python scripts/ls_atlas_import.py` or the Import atlas button, which registers it under `atlases` and is then a valid value here.",
   "atlas_source": "salmon",
-  "_atlas_rebuild_plates_note": "The salmon and Wullimann plates ship ready-made in the repository's atlas/ folder and are copied into <out_root>/atlas/ when a study first needs them, so the extraction stages (04a-04a4, 04w, 04x) are not part of a study that uses them. Turn this on only to remake a plate set from the PDF - for example plates_merged, which does not ship. Plates made again are different pictures: sections curated against the shipped ones then read as changed.",
+  "_atlas_rebuild_plates_note": "The salmon and Wullimann plates ship ready-made in the repository's atlas/ folder and are copied into <out_root>/atlas/ when a study first needs them, so the extraction stages (04a-04a4, 04w, 04x) are not part of a study that uses them. Turn this on only to remake a plate set from the PDF - for example plates_merged, which does not ship. Plates made again are different pictures: sections annotated against the shipped ones then read as changed.",
   "atlas_rebuild_plates": false,
   "_atlas_polygon_mirror_note": "Each Wullimann plate draws one hemisphere beside the micrograph of the other, so the outlines cover half the brain. Mirroring gives the numbered guide on both sides in 04l. Registration (04e) always mirrors, because it reads the micrograph half.",
   "atlas_polygon_mirror": false,
   "atlas_region_groups": {
-    "_tuberal_note": "Salmon atlas only; greyed out for any other. The four are Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior Tuberal and Migrated posterior tuberal nucleus (ls_regions). On: the curator draws one TN outline where they were, and an ROI drawn on it is recorded as TN; ROIs already drawn on one of the four keep their shape and are counted as TN by 06a, which also writes the curated name in atlas_region. Off: the four show again; ROIs drawn as TN stay TN. The atlas files never change. Changing it puts 06a and everything after it out of date; build the curator page again to see it there.",
+    "_tuberal_note": "Salmon atlas only; greyed out for any other. The four are Nucleus Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior Tuberal and Migrated posterior tuberal nucleus (ls_regions). On: the curator draws one TN outline where they were, and an ROI drawn on it is recorded as TN; ROIs already drawn on one of the four keep their shape and are counted as TN by 06a, which also writes the annotated name in atlas_region. Off: the four show again; ROIs drawn as TN stay TN. The atlas files never change. Changing it puts 06a and everything after it out of date; build the annotation page again to see it there.",
     "tuberal": false
   },
   "qc": {
@@ -229,7 +229,7 @@
   "_atlases_note": "Written by `python scripts/ls_atlas_import.py` (or the app's Import atlas button), not by hand. Each entry names a plate set under <out_root>/atlas/ - its own folder, never one a built-in uses - and says how its regions are marked (`region_kind`: seeds or polygons), whether each plate carries a micrograph half (`micrograph_half`), on which side of the midline it sits (`micrograph_side`: right, the default, or left) and whether its polygons can be mirrored (`mirror_allowed`). A plate's midline may be tilted: plates.csv `midline_top_frac` + `midline_bottom_frac`. `atlas_source` then accepts the entry's name. An entry is judged strictly when read: a bad one is an error, not a quiet fall back to salmon.",
   "atlases": {},
   "atlas_plate_set": {
-    "_dir_note": "Both read this, so they cannot drift apart. IDs COLLIDE between sets - the same plate_NNN name exists in more than one set and points at a different image - so a landmark file records the set it was made against. Set this once, before any landmark is placed; changing it later invalidates landmarks made against the old set. plates_final = one section per plate, cut from the salmon atlas and curated (64 plates) - use this one. plates = the pictures as extracted from the PDF, one per page: from page 15 on each holds TWO sections stacked, so the ROI curator and registration would treat two brain levels as one plate. plates_merged = one image per figure, an intermediate step.",
+    "_dir_note": "Both read this, so they cannot drift apart. IDs COLLIDE between sets - the same plate_NNN name exists in more than one set and points at a different image - so a landmark file records the set it was made against. Set this once, before any landmark is placed; changing it later invalidates landmarks made against the old set. plates_final = one section per plate, cut from the salmon atlas and annotated (64 plates) - use this one. plates = the pictures as extracted from the PDF, one per page: from page 15 on each holds TWO sections stacked, so ROI annotation and registration would treat two brain levels as one plate. plates_merged = one image per figure, an intermediate step.",
     "dir": "plates_final"
   },
   "atlas_figure_sections": {
@@ -238,7 +238,7 @@
     "_drop_inset_boxes_note": "Boxes that are labelled INSETS, not sections - a detached callout of a structure that is also shown attached and labelled inside a section elsewhere in the atlas. An inset is not a plate, and holds no region seed. Empty by default on purpose: an entry is a claim about a figure in YOUR atlas, and a copied one would drop a real section box. Note that listing a figure here also exempts it from the two_sections count above, so list only the figures that really carry an inset.",
     "drop_inset_boxes": {}
   },
-  "_atlas_scope_note": "Names are matched EXACTLY as the atlas writes them - no abbreviating, no reinterpreting - so the anatomy stays the atlas author's statement rather than this file's. In the ROI curator, `existing_regions` is the pre-ticked list (in that order) the first time the 'Which ROIs will you draw?' window opens; one that no plate of the atlas carries is flagged, since it is a typo or the wrong atlas. `regions_to_add` are regions you want that this atlas does not have: they are listed, greyed, under 'not in this atlas' so the gap is visible instead of silent. `mode` is a recorded label only.",
+  "_atlas_scope_note": "Names are matched EXACTLY as the atlas writes them - no abbreviating, no reinterpreting - so the anatomy stays the atlas author's statement rather than this file's. In ROI annotation, `existing_regions` is the pre-ticked list (in that order) the first time the 'Which ROIs will you draw?' window opens; one that no plate of the atlas carries is flagged, since it is a typo or the wrong atlas. `regions_to_add` are regions you want that this atlas does not have: they are listed, greyed, under 'not in this atlas' so the gap is visible instead of silent. `mode` is a recorded label only.",
   "atlas_scope": {
     "mode": "sbn_nodes",
     "existing_regions": [],
@@ -250,7 +250,7 @@
       "<TREATMENT A>",
       "<TREATMENT B>"
     ],
-    "_by_animal_note": "UNBLINDING KEY. A DELIBERATE EXCEPTION to the blinding rule ('no stage before 06b may read a group label'): a figure that compares groups cannot be built without knowing them. Nothing here reaches a count, a threshold or a curation decision - the curator's own state is written before this file is read and does not depend on it - but a deck laid out by group is, by construction, not blind. Leave empty to keep it that way; the Shotgun button disables itself when it is. An animal left out is reported and skipped rather than guessed at. The metadata-join sub-project replaces this with a real table join.",
+    "_by_animal_note": "UNBLINDING KEY. A DELIBERATE EXCEPTION to the blinding rule ('no stage before 06b may read a group label'): a figure that compares groups cannot be built without knowing them. Nothing here reaches a count, a threshold or an annotation decision - the curator's own state is written before this file is read and does not depend on it - but a deck laid out by group is, by construction, not blind. Leave empty to keep it that way; the Shotgun button disables itself when it is. An animal left out is reported and skipped rather than guessed at. The metadata-join sub-project replaces this with a real table join.",
     "by_animal": {}
   },
   "positivity": {

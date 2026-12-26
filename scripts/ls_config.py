@@ -203,7 +203,7 @@ _RC_WARNS = (" 05b and 05c read it only to print a warning, which changes no out
 #: The note every roi_pictures key carries: what the step is, and that it is
 #: for favourites only (the owner asked for that to be clearly stated).
 _RP_NOTE = ("ROI pictures for articles (04u) only, which draws FAVOURITE sections "
-            "only (marked f in the ROI curator), from the newest curator export. "
+            "only (marked f in ROI annotation), from the newest curator export. "
             "Pictures only: nothing counted changes.")
 
 SPEC = [
@@ -239,9 +239,9 @@ SPEC = [
         consumers=["04a_atlas_extract", "04a2", "04a4", "app"]),
 
     Key("export_dir", "path_dir_opt",
-        "Where the ROI curator files its exports. Empty means "
+        "Where ROI annotation files its exports. Empty means "
         "<out_root>/exports.",
-        default=None, label="Curator exports", example="<ABSOLUTE PATH FOR CURATOR EXPORTS, OR EMPTY>",
+        default=None, label="Annotation exports", example="<ABSOLUTE PATH FOR CURATOR EXPORTS, OR EMPTY>",
         note="One folder per export, named DD.MM.YYYY_HH.MM, with the same "
              "stamp on every file in it. Read by 04l (shown in the page, and "
              "the default for --export-dir) and by the app's download handler, "
@@ -251,12 +251,12 @@ SPEC = [
         consumers=["04l", "05a", "app/curator_view"]),
 
     Key("curator_backup_dir", "path_dir_opt",
-        "A folder on this computer the ROI curator's exports were saved to "
+        "A folder on this computer the ROI annotation page's exports were saved to "
         "when they could not be written to the output folder. Empty means none.",
-        default=None, label="Curator exports backup", in_example=False,
+        default=None, label="Annotation exports backup", in_example=False,
         note="Set by the app's \"Save exports on this computer\" button, shown "
              "beside the red NOT SAVED warning above the curator. Import "
-             "curation (04q) looks here when the output folder has no export, "
+             "annotation (04q) looks here when the output folder has no export, "
              "and 05a counts an export here among the newest. The same folder "
              "is also kept in settings.json against the output folder, because "
              "this file lives in the output folder and may be the thing that "
@@ -332,8 +332,8 @@ SPEC = [
         consumers=["01_overviews", "01_overviews.groovy", "04f", "04g", "04i"]),
 
     Key("curation_render.source", "str",
-        "Where the curation composites take their pixels from.",
-        default="czi", choices=["czi", "overview"], label="Curation images from",
+        "Where the annotation composites take their pixels from.",
+        default="czi", choices=["czi", "overview"], label="Annotation images from",
         note="`czi` renders each composite from the CZI's own 16-bit pixels "
              "in ONE resampling, onto the same frame the landmarks are stored "
              "in. `overview` is the old route: the 8-bit 5.2 um/px overview, "
@@ -343,8 +343,8 @@ SPEC = [
         consumers=["04o"]),
 
     Key("curation_render.um_per_px", "float",
-        "Resolution of the curation composites rendered from the CZI.",
-        default=2.6, label="Curation image resolution (µm/px)",
+        "Resolution of the annotation composites rendered from the CZI.",
+        default=2.6, label="Annotation image resolution (µm/px)",
 note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "section at that resolution is one picture of 10,000+ px a "
              "side - several GB to render and more than a browser holds "
@@ -553,7 +553,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         consumers=["04u"]),
 
     Key("roi_pictures.tissue", "overlay_colour",
-        "The tissue outline (checked in the ROI curator, else the automatic one).",
+        "The tissue outline (checked in ROI annotation, else the automatic one).",
         default="#00ff00", label="Tissue outline",
         note=_RP_NOTE + " A colour as #rrggbb, or off to leave it out.",
         consumers=["04u"]),
@@ -658,7 +658,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         label="Propose unmeasurable sections", in_example=False,
         note="Off unless switched on. With it off 04f is not part of the study "
              "and the final reformat excludes nothing by itself: a section "
-             "leaves only when it is excluded in the ROI curator's Review mode. "
+             "leaves only when it is excluded in the ROI annotation page's Review mode. "
              "A study that ran 04f before this switch existed keeps it on until "
              "this is set to false.",
         consumers=["04a", "04m", "04p", "app"]),
@@ -680,13 +680,13 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         default=True, label="Screen for negative reagent controls", consumers=["app"]),
 
     Key("steps.tissue_outlines", "bool",
-        "Draw an automatic tissue outline on every section the ROI curator "
+        "Draw an automatic tissue outline on every section ROI annotation "
         "carries (04r), to check and correct in the curator's Outline mode.",
         default=True, label="Tissue outlines", consumers=["app", "04r"]),
 
     # ---- ROI proposals (opt-in) ----------------------------------------------
     Key("roi_proposals.enabled", "bool",
-        "Show proposed ROIs in the ROI curator: each plate's brain outline is "
+        "Show proposed ROIs in ROI annotation: each plate's brain outline is "
         "fitted to the section's tissue outline (04r) and the chosen regions "
         "are drawn as dashed proposals to accept or fix.",
         default=False, label="Propose ROIs from the atlas", consumers=["04l", "app"],
@@ -716,15 +716,15 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         default="", label="Contributor code", consumers=["04t", "app"]),
 
     Key("curation_coverage.sections_per_level", "int",
-        "How many curated sections each animal should have at each brain level "
-        "(atlas plate). The Curate screen marks the animals and levels below it.",
+        "How many annotated sections each animal should have at each brain level "
+        "(atlas plate). The Annotate screen marks the animals and levels below it.",
         default=1, minimum=1, label="Target sections per animal and level",
-        note="A goal to curate towards, nothing more: no stage reads it, and "
+        note="A goal to annotate towards, nothing more: no stage reads it, and "
              "nothing is held or refused below it. The levels counted are the "
-             "plates curated sections were placed on in the newest ROI export, "
+             "plates annotated sections were placed on in the newest ROI export, "
              "so a level no animal has reached yet is not listed. 1 asks for "
              "every animal to be represented at every level any animal was "
-             "curated at, which is what a matched-level comparison needs.",
+             "annotated at, which is what a matched-level comparison needs.",
         consumers=["app"]),
 
     # ---- channels (replaced by the channels/markers sub-project) ---------
@@ -855,7 +855,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         "What colour the nuclear counterstain is drawn in.",
         default="blue", label="Counterstain colour",
         choices=list(COLOUR_NAMES),
-        note="Blue is what every composite and every curator page this "
+        note="Blue is what every composite and every annotation page this "
              "pipeline has produced has used, and the geometry channel is "
              "the counterstain - so the blue plane of a composite is the "
              "byte-for-byte greyscale the landmarks were placed on, and "
@@ -935,7 +935,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "positivity cut at, and not linked to it: changing one never "
              "changes the other. Both start at 3.0. Raising this finds fewer, "
              "brighter objects. It is "
-             "applied to the frame being segmented rather than to curated "
+             "applied to the frame being segmented rather than to annotated "
              "background discs, because 05c runs before 06a and cannot read a "
              "file 06a has not written. Median and MAD rather than mean and "
              "SD because the objects are in the sample: a bright object would "
@@ -1028,12 +1028,12 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "needs them, so the extraction stages (04a-04a4, 04w, 04x) are not part "
              "of a study that uses them. Turn this on only to remake a plate set from "
              "the PDF - for example plates_merged, which does not ship. Plates made "
-             "again are different pictures: sections curated against the shipped "
+             "again are different pictures: sections annotated against the shipped "
              "ones then read as changed.",
         consumers=["app"]),
 
     Key("atlas_polygon_mirror", "bool",
-        "Draw the plate outlines on both sides of the brain in the ROI curator, "
+        "Draw the plate outlines on both sides of the brain in ROI annotation, "
         "numbered 1a/1b, 2a/2b... For an atlas whose outlines cover one "
         "hemisphere (Wullimann); greyed out for any other.",
         default=False, label="Mirror outlines to both sides",
@@ -1045,7 +1045,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
 
     Key("atlas_region_groups.tuberal", "bool",
         "Treat the salmon atlas's four tuberal nuclei as one region, TN, in the "
-        "ROI curator and in the results.",
+        "ROI annotation and in the results.",
         default=False, label="Group tuberal nuclei as TN",
         note="Salmon atlas only; greyed out for any other. The four are Nucleus "
              "Anterior tuberal, Nucleus Lateral tuberal, Nucleus Posterior "
@@ -1053,10 +1053,10 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "the curator draws one TN outline where they were, and an ROI "
              "drawn on it is recorded as TN; ROIs already drawn on one of the "
              "four keep their shape and are counted as TN by 06a, which also "
-             "writes the curated name in atlas_region. Off: the four show "
+             "writes the annotated name in atlas_region. Off: the four show "
              "again; ROIs drawn as TN stay TN. The atlas files never change. "
              "Changing it puts 06a and everything after it out of date; build "
-             "the curator page again to see it there.",
+             "the annotation page again to see it there.",
         consumers=["04l", "06a", "05d"]),
 
     # ---- quality checks (warn only) ----------------------------------------
@@ -1202,7 +1202,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         consumers=["04e", "04k", "04l"]),
 
     Key("atlas_plate_set.dir", "str",
-        "Which plate set the ROI curator and the registration use.",
+        "Which plate set ROI annotation and the registration use.",
         default="plates_final", label="Atlas plate set", choices=["plates", "plates_merged", "plates_final"],
         note="Both read this, so they cannot drift apart. IDs COLLIDE between "
              "sets - the same plate_NNN name exists in more than one set and "
@@ -1210,9 +1210,9 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
              "it was made against. Set this once, before any landmark is "
              "placed; changing it later invalidates landmarks made against the "
              "old set. plates_final = one section per plate, cut from the salmon atlas and "
-             "curated (64 plates) - use this one. plates = the pictures as "
+             "annotated (64 plates) - use this one. plates = the pictures as "
              "extracted from the PDF, one per page: from page 15 on each "
-             "holds TWO sections stacked, so the ROI curator and registration "
+             "holds TWO sections stacked, so ROI annotation and registration "
              "would treat two brain levels as one plate. plates_merged = one "
              "image per figure, an intermediate step.",
         consumers=["04e", "04k", "04l"]),
@@ -1253,7 +1253,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
                  "regions_to_add": []},
         note="Names are matched EXACTLY as the atlas writes them - no "
              "abbreviating, no reinterpreting - so the anatomy stays the atlas "
-             "author's statement rather than this file's. In the ROI curator, "
+             "author's statement rather than this file's. In ROI annotation, "
              "`existing_regions` is the pre-ticked list (in that order) the first "
              "time the 'Which ROIs will you draw?' window opens; one that no "
              "plate of the atlas carries is flagged, since it is a typo or the "
@@ -1281,7 +1281,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         consumers=["app"]),
 
     Key("curation", "raw",
-        "The curation decisions (ROI polygons, which ROIs to draw, rotations, levels), kept "
+        "The annotation decisions (ROI polygons, which ROIs to draw, rotations, levels), kept "
         "inside the project file.",
         default=None, ui=False, in_example=False,
         note="Written by the app as the curators save, so the project file is the one place "
@@ -1321,7 +1321,7 @@ note="1.3 at the finest. The CZI is 0.65 um/px, but a whole "
         note="UNBLINDING KEY. A DELIBERATE EXCEPTION to the blinding rule "
              "('no stage before 06b may read a group label'): a figure that "
              "compares groups cannot be built without knowing them. Nothing "
-             "here reaches a count, a threshold or a curation decision - the "
+             "here reaches a count, a threshold or an annotation decision - the "
              "curator's own state is written before this file is read and does "
              "not depend on it - but a deck laid out by group is, by "
              "construction, not blind. Leave empty to keep it that way; the "
@@ -1626,7 +1626,7 @@ def _check_project(value):
     synced = value.get("synced")
     if synced is not None and (not isinstance(synced, dict)
                                or not all(isinstance(k, str) and isinstance(v, str) for k, v in synced.items())):
-        out.append("`synced` must map curation names to hashes")
+        out.append("`synced` must map annotation names to hashes")
     slides = value.get("slides")
     if slides is not None and not isinstance(slides, dict):
         out.append("`slides` must be a block")
@@ -1946,7 +1946,7 @@ def validate(cfg, path="<config>", strict_paths=False):
         for problem in _check_project(cfg.get("project")):
             errors.append(f"{path}: `project` {problem}")
         for problem in _check_curation(cfg.get("curation")):
-            errors.append(f"{path}: `curation` {problem}")
+            errors.append(f"{path}: `annotation` {problem}")
         for problem in _check_reagent_controls(cfg.get("reagent_controls")):
             errors.append(f"{path}: `reagent_controls` {problem}")
 

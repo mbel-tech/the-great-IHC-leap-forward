@@ -2,7 +2,7 @@
 
 Prepare reads the slides, checks them, builds the atlas, and turns every section into a clean, upright, masked picture ready for annotation. Press **Run all remaining** and let it go. It runs straight through to ROI annotation, with one short stop for the atlas plate boxes if you rebuild the salmon atlas plates.
 
-**Goes in:** the slide files and your Set up settings. **Comes out:** one standard picture per section, the list of sections that can be measured, and the pages the annotation pages show. Everything is written under your Analysis output folder.
+**Goes in:** the slide files and your Set up settings. **Comes out:** one standard picture per section, the list of sections that can be measured, and the pages you annotate on. Everything is written under your Analysis output folder.
 
 ![The Prepare screen: Your part, Run all remaining, and the first stages](images/05-prepare.png)
 
